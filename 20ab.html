@@ -143,7 +143,7 @@
 </script>
 
 <script type="text/babel">
-const { useState, useEffect } = React;
+const { useState, useEffect, useRef } = React;
 
 const SUITS = [
   { id: "eichel", label: "Eichel", emoji: "🌰", icon: "assets/suits/eichel.png", color: "#a0522d", double: false, multiplier: 1 },
@@ -1009,6 +1009,7 @@ let lastSessionMovementRef = null;
 let liveGamesRef = null;
 let cardStatesRef = null;
 let firebaseInitError = null;
+let serverTimeOffset = 0;
 try {
   if (typeof firebase === "undefined") {
     throw new Error("Firebase SDK wurde nicht geladen (CDN-Skript fehlgeschlagen oder blockiert).");
@@ -1020,9 +1021,39 @@ try {
   lastSessionMovementRef = db.ref("20ab/lastSessionMovement"); // Bestenlisten-Platzierungs-Bewegung der zuletzt beendeten Session
   liveGamesRef = db.ref("20ab/liveGames"); // Live-Rundenstand des GERADE laufenden Spiels je Session (geräteübergreifend!)
   cardStatesRef = db.ref("20ab/cardStates"); // Kartenlos-Modus: Hände/Talon/Reizen-Stand je Session (geräteübergreifend!)
+  // Abweichung der Geräte-Uhr von der Server-Uhr - damit Zeitstempel (updatedAt) und die
+  // 2-Tage-Regel nicht von einer falsch gestellten Handy-Uhr abhängen.
+  db.ref(".info/serverTimeOffset").on("value", s => { serverTimeOffset = s.val() || 0; });
 } catch (e) {
   firebaseInitError = e.message;
   console.error("Firebase-Initialisierung fehlgeschlagen:", e);
+}
+
+function serverNow() { return Date.now() + serverTimeOffset; }
+
+// Sessions, in denen 2 Tage lang nicht gespielt wurde, werden automatisch geschlossen (sonst
+// bleiben vergessene Sessions ewig offen und sperren ihre Spieler für jede neue Session).
+const SESSION_IDLE_CLOSE_MS = 2 * 24 * 60 * 60 * 1000;
+
+// Zeitpunkt der letzten Spiel-Aktivität einer Session: Start der Session, zuletzt
+// gespeichertes Spiel, letzte Änderung am Live-Rundenstand (normaler Modus) bzw. am
+// Kartenlos-Stand. Live-Stände von vor diesem Feature haben kein updatedAt - dann zählen nur
+// Start und gespeicherte Spiele.
+function getSessionLastActivity(session, registry, liveGames, cardStates) {
+  let last = Date.parse(session.startedAt) || 0;
+  (registry || []).forEach(p => {
+    (p && p.games || []).forEach(g => {
+      if (g && g.sessionId === session.id) {
+        const t = Date.parse(g.timestamp) || 0;
+        if (t > last) last = t;
+      }
+    });
+  });
+  const live = (liveGames || {})[session.id];
+  if (live && typeof live.updatedAt === "number" && live.updatedAt > last) last = live.updatedAt;
+  const cs = (cardStates || {})[session.id];
+  if (cs && typeof cs.updatedAt === "number" && cs.updatedAt > last) last = cs.updatedAt;
+  return last;
 }
 
 const STORAGE_KEY = "20ab-final-data"; // (nur noch als Bezeichner verwendet, kein localStorage mehr)
@@ -1110,6 +1141,7 @@ function App() {
   // playerStatus, playerTricks, ansagerId, bidTricks } }. Ermöglicht es, ein laufendes Spiel
   // von einem ANDEREN Gerät aus fortzusetzen (z.B. wenn der Akku des ersten Handys leer wird).
   const [liveGames, setLiveGamesRaw] = useState({});
+  const [liveGamesReady, setLiveGamesReady] = useState(false);
 
   // ── KARTENLOS-MODUS (Beta) ──
   // cardStates: geräteübergreifend synchronisierter Stand je Session mit { hands, talon,
@@ -1117,12 +1149,13 @@ function App() {
   // rein lokal (localStorage) - legt fest, welcher Spieler DIESES Gerät am Tisch repräsentiert,
   // damit nur die eigene Hand offen angezeigt wird.
   const [cardStates, setCardStatesRaw] = useState({});
+  const [cardStatesReady, setCardStatesReady] = useState(false);
   const [myCardPlayerId, setMyCardPlayerId] = useState(null);
   const [cardSwapSelection, setCardSwapSelection] = useState([]); // gerade markierte Karten zum Tausch
 
   useEffect(() => {
     if (!cardStatesRef) return;
-    const callback = (snapshot) => setCardStatesRaw(snapshot.val() || {});
+    const callback = (snapshot) => { setCardStatesRaw(snapshot.val() || {}); setCardStatesReady(true); };
     cardStatesRef.on("value", callback, () => {});
     return () => cardStatesRef.off("value", callback);
   }, []);
@@ -1132,12 +1165,27 @@ function App() {
   // gameRounds/dealerIdx-States, damit currentScores/consecutiveRaus (Pflicht-Mit, Punkte-
   // Sperren beim Tausch) auf JEDEM Gerät korrekt sind und GameRoundsTable/Bestenliste/
   // Auszeichnungen exakt wie im normalen Modus aus denselben Daten berechnet werden.
+  // Firebase speichert leere Arrays nicht: ein frisch gestartetes Spiel hat danach GAR KEIN
+  // cardGameRounds-Feld. Das muss als "0 Runden" gespiegelt werden - sonst rechnen alle
+  // anderen Geräte in Runde 1 noch mit den Runden (Punkteständen) des vorherigen Spiels.
   useEffect(() => {
     const cs = cardStates[currentSessionId];
-    if (!cs || !Array.isArray(cs.cardGameRounds)) return;
-    setGameRounds(cs.cardGameRounds);
+    if (!cs) return;
+    const rounds = Array.isArray(cs.cardGameRounds) ? cs.cardGameRounds : (cs.phase === "playing" ? [] : null);
+    if (!rounds) return;
+    setGameRounds(rounds);
     if (typeof cs.dealerIdx === "number") setDealerIdx(cs.dealerIdx);
   }, [cardStates, currentSessionId]);
+
+  // Sitzordnung eines laufenden Kartenlos-Spiels kommt aus dem gemeinsamen Stand (playerIds),
+  // damit jedes Gerät dieselbe Reihenfolge (Geber, Aussetzer, Reizen) verwendet.
+  useEffect(() => {
+    const cs = cardStates[currentSessionId];
+    if (!cs || cs.phase !== "playing" || !Array.isArray(cs.playerIds) || registry.length === 0) return;
+    if (gamePlayers.map(p => p && p.id).join(",") === cs.playerIds.join(",")) return;
+    const gp = cs.playerIds.map(id => registry.find(p => p.id === id));
+    if (gp.every(Boolean)) setGamePlayers(gp);
+  }, [cardStates, currentSessionId, registry]);
 
   // Eine Kartenlos-Session soll NIE im manuellen "game"-Screen landen: startet irgendein
   // Gerät (per "➕ Neues Spiel"/startNewCardGame) ein neues Spiel innerhalb derselben Session,
@@ -1159,24 +1207,72 @@ function App() {
   // gelegten) noch 2s sichtbar, bevor automatisch weitergeschaltet wird (siehe playCard/
   // advanceAfterTrick). Abhängigkeiten bewusst eng gefasst (nur resolved-Flag + Stich-Nummer),
   // damit der Timer nicht bei jeder unabhängigen Firebase-Änderung neu startet.
+  // Jedes Gerät mit offener Session startet den Timer (falls eins offline ist, schaltet ein
+  // anderes weiter) - advanceAfterTrick ist aber eine Transaktion, die nur dann etwas tut,
+  // wenn auf dem Server noch GENAU dieser Stich aufgelöst auf das Weiterschalten wartet.
   const cardTrickResolved = cardStates[currentSessionId]?.trick?.resolved;
   const cardTrickNum = cardStates[currentSessionId]?.trick?.trickNum;
+  const cardRoundCount = (cardStates[currentSessionId]?.cardGameRounds || []).length;
   useEffect(() => {
     if (!cardTrickResolved) return;
-    const t = setTimeout(() => advanceAfterTrick(), 2000);
+    const t = setTimeout(() => advanceAfterTrick(cardRoundCount, cardTrickNum), 2000);
     return () => clearTimeout(t);
-  }, [cardTrickResolved, cardTrickNum, currentSessionId]);
+  }, [cardTrickResolved, cardTrickNum, cardRoundCount, currentSessionId]);
+
+  // Neue Runde/neues Spiel -> evtl. noch markierte Tauschkarten der alten Hand vergessen.
+  useEffect(() => { setCardSwapSelection([]); }, [cardRoundCount, currentSessionId]);
 
   // Beim (Wieder-)Betreten des Kartenlos-Identitäts-Screens gespeicherte Auswahl von diesem
   // Gerät automatisch übernehmen (z.B. nach Reload), statt jedes Mal neu zu fragen.
+  // Ist die gespeicherte Identität im Beitritts-Zustand (noch) nicht als beigetreten vermerkt,
+  // wird der Beitritt dabei nachgeholt - sonst hinge die Session für immer im "joining".
   useEffect(() => {
     if (screen !== "cardIdentity" || !currentSessionId) return;
     const stored = localStorage.getItem("20ab_cardIdentity_" + currentSessionId);
     if (stored && gamePlayers.some(p => p.id === stored)) {
-      setMyCardPlayerId(stored);
+      const session = activeSessions.find(s => s.id === currentSessionId);
+      const cs = cardStates[currentSessionId];
+      if (session && cs && cs.phase === "joining" && !(cs.joined || {})[stored]) {
+        joinCardSession(currentSessionId, stored, session.playerIds || []);
+      } else {
+        setMyCardPlayerId(stored);
+      }
       setScreen("cardGame");
     }
   }, [screen, currentSessionId, gamePlayers]);
+
+  // Spielende im Kartenlos-Modus: der "finished"-Stand enthält das komplette Ergebnis
+  // (Runden, Endstand, Sieger, gameId). JEDES Gerät wechselt dann in den Spiel-Screen (dort
+  // gibt es "Neues Spiel"/"Session beenden") und zeigt einmalig an, wer gewonnen hat.
+  const announcedCardGamesRef = useRef({});
+  useEffect(() => {
+    const cs = cardStates[currentSessionId];
+    if (!cs || cs.phase !== "finished" || !cs.gameId) return;
+    if (announcedCardGamesRef.current[cs.gameId]) return;
+    announcedCardGamesRef.current[cs.gameId] = true;
+    if (screen !== "cardGame" && screen !== "game") return;
+    setScreen("game");
+    const names = (cs.winnerIndices || []).map(i => {
+      const p = registry.find(rp => rp.id === (cs.playerIds || [])[i]);
+      return p ? p.name : "?";
+    });
+    const text = names.length > 1
+      ? `${names.slice(0, -1).join(", ")} und ${names[names.length - 1]} haben gemeinsam gewonnen! Das Preisgeld wurde geteilt.`
+      : `${names[0]} hat gewonnen!`;
+    setTimeout(() => alert(`Spiel beendet! 🏆 ${text}`), 0);
+  }, [cardStates, currentSessionId, screen]);
+
+  // Ergebnis eines beendeten Kartenlos-Spiels speichern: sofort durch das Gerät, das das
+  // Spielende festgeschrieben hat (siehe advanceAfterTrick). Fällt das aus (Akku, Netz),
+  // speichert nach ein paar Sekunden ein anderes Gerät - doppelt gespeichert wird nie, weil
+  // das Spiel eine feste gameId hat und saveGameResult vorhandene Spiele überspringt.
+  useEffect(() => {
+    const cs = cardStates[currentSessionId];
+    if (!cs || cs.phase !== "finished" || !cs.gameId || syncState !== "ready") return;
+    if (registry.some(p => (p.games || []).some(g => g.id === cs.gameId))) return;
+    const t = setTimeout(() => saveFinishedCardGame(currentSessionId, cs), 4000 + Math.random() * 3000);
+    return () => clearTimeout(t);
+  }, [cardStates, currentSessionId, registry, syncState]);
 
   useEffect(() => {
     if (!activeSessionsRef) { setSessionSyncReady(true); return; }
@@ -1190,7 +1286,7 @@ function App() {
 
   useEffect(() => {
     if (!liveGamesRef) return;
-    const callback = (snapshot) => setLiveGamesRaw(snapshot.val() || {});
+    const callback = (snapshot) => { setLiveGamesRaw(snapshot.val() || {}); setLiveGamesReady(true); };
     liveGamesRef.on("value", callback, () => {});
     return () => liveGamesRef.off("value", callback);
   }, []);
@@ -1211,7 +1307,8 @@ function App() {
   // herstellt, statt wirklich ein neues Spiel zu beginnen.
   useEffect(() => {
     if (!liveGamesRef || !currentSessionId || screen !== "game" || isObserver || gameIsOver) return;
-    const payload = { gameRounds, dealerIdx, roundPhase, selectedTrump, playerStatus, playerTricks, ansagerId, bidTricks };
+    // updatedAt: letzte Spiel-Aktivität (für das automatische Schließen nach 2 Tagen).
+    const payload = { gameRounds, dealerIdx, roundPhase, selectedTrump, playerStatus, playerTricks, ansagerId, bidTricks, updatedAt: serverNow() };
     liveGamesRef.child(currentSessionId).set(payload).catch(() => {});
   }, [currentSessionId, screen, isObserver, gameRounds, dealerIdx, roundPhase, selectedTrump, playerStatus, playerTricks, ansagerId, bidTricks, gameIsOver]);
 
@@ -1232,19 +1329,20 @@ function App() {
     setBidTricks(live.bidTricks ?? 2);
   }, [liveGames, isObserver, screen, currentSessionId]);
 
-  // Erkennt, wenn die gerade angeschaute/gespielte Session anderswo (vom Host) beendet
-  // wurde, während man noch im "game"-Screen ist - zeigt einen Hinweis und springt zurück
-  // ins Hauptmenü (betrifft v.a. Beobachter; der Host selbst navigiert bereits in
-  // endSession() weg, bevor dieser Effekt greifen könnte).
+  // Erkennt, wenn die gerade angeschaute/gespielte Session anderswo beendet wurde (vom Host
+  // oder automatisch nach 2 Tagen ohne Spiel), während man noch im Spiel-, Kartenlos- oder
+  // Beitritts-Screen ist - zeigt einen Hinweis und springt zurück ins Hauptmenü (der Host
+  // selbst navigiert bereits in endSession() weg, bevor dieser Effekt greifen könnte).
   useEffect(() => {
-    if (screen !== "game" || !currentSessionId) return;
+    if (!["game", "cardGame", "cardIdentity"].includes(screen) || !currentSessionId || !sessionSyncReady) return;
     const stillExists = activeSessions.some(s => s.id === currentSessionId);
     if (!stillExists) {
-      alert("Diese Session wurde vom Host beendet.");
+      alert("Diese Session wurde beendet.");
       setCurrentSessionId(null);
+      setMyCardPlayerId(null);
       setScreen("home");
     }
-  }, [activeSessions, screen, currentSessionId]);
+  }, [activeSessions, screen, currentSessionId, sessionSyncReady]);
 
   // Pflegt "hostActive" für jede Session, die DIESES Gerät hostet: aktiv (=nicht
   // übernehmbar), solange der Host im laufenden Spiel dieser Session ist (Screen "game");
@@ -1261,6 +1359,60 @@ function App() {
     });
     if (changed) setActiveSessions(updated);
   }, [screen, currentSessionId, activeSessions, deviceId]);
+
+  // ── Automatisches Schließen vergessener Sessions ──
+  // Jede Session, in der seit 2 Tagen nicht mehr gespielt wurde (siehe
+  // getSessionLastActivity), wird von jedem Gerät, das die App offen hat, automatisch
+  // geschlossen - so bleiben keine Sessions ewig offen, deren Host-Handy weg ist, und ihre
+  // Spieler sind wieder für neue Sessions frei. Die Spiele selbst sind längst gespeichert und
+  // bleiben unter "Alte Sessions" sichtbar; es entfällt nur das Abschluss-Popup.
+  // Außerdem werden Live-/Kartenlos-Stände aufgeräumt, die zu keiner laufenden Session mehr
+  // gehören (Altlasten aus der Zeit vor diesem Feature haben kein updatedAt).
+  // Läuft erst, wenn ALLE Daten geladen sind, sonst könnte eine Session fälschlich als
+  // inaktiv gelten; danach alle 10 Minuten erneut (für Geräte, die die App lange offen haben).
+  const autoCloseDataRef = useRef(null);
+  autoCloseDataRef.current = { activeSessions, registry, liveGames, cardStates };
+  const autoCloseReady = syncState === "ready" && sessionSyncReady && liveGamesReady && cardStatesReady;
+  useEffect(() => {
+    if (!autoCloseReady || !activeSessionsRef) return;
+    const run = () => closeIdleSessions(autoCloseDataRef.current);
+    run();
+    const iv = setInterval(run, 10 * 60 * 1000);
+    return () => clearInterval(iv);
+  }, [autoCloseReady]);
+
+  function closeIdleSessions(data) {
+    const now = serverNow();
+    const sessions = (data.activeSessions || []).filter(Boolean);
+    const staleIds = sessions
+      .filter(s => now - getSessionLastActivity(s, data.registry, data.liveGames, data.cardStates) > SESSION_IDLE_CLOSE_MS)
+      .map(s => s.id);
+    if (staleIds.length > 0) {
+      // Transaktion statt set(): entfernt NUR die inaktiven Sessions aus dem aktuellen
+      // Server-Stand, ohne gleichzeitige Änderungen anderer Geräte zu überschreiben.
+      activeSessionsRef.transaction(list => {
+        if (!list) return list;
+        const arr = Array.isArray(list) ? list : Object.values(list);
+        if (!arr.some(s => s && staleIds.includes(s.id))) return; // schon erledigt
+        return arr.filter(s => s && !staleIds.includes(s.id));
+      }).then(res => {
+        if (!res || !res.committed) return;
+        staleIds.forEach(id => {
+          if (liveGamesRef) liveGamesRef.child(id).remove().catch(() => {});
+          if (cardStatesRef) cardStatesRef.child(id).remove().catch(() => {});
+        });
+      }).catch(() => {});
+    }
+    const activeIds = new Set(sessions.map(s => s.id));
+    const isOrphan = (id, entry) => !activeIds.has(id) && !staleIds.includes(id)
+      && (!entry || typeof entry.updatedAt !== "number" || now - entry.updatedAt > SESSION_IDLE_CLOSE_MS);
+    Object.entries(data.liveGames || {}).forEach(([id, entry]) => {
+      if (isOrphan(id, entry) && liveGamesRef) liveGamesRef.child(id).remove().catch(() => {});
+    });
+    Object.entries(data.cardStates || {}).forEach(([id, entry]) => {
+      if (isOrphan(id, entry) && cardStatesRef) cardStatesRef.child(id).remove().catch(() => {});
+    });
+  }
 
   useEffect(() => {
     if (!lastSessionMovementRef) return;
@@ -1332,7 +1484,9 @@ function App() {
   function setRegistry(updater) {
     setRegistryRaw(prev => {
       const next = typeof updater === "function" ? updater(prev) : updater;
-      if (registryRef) {
+      // Gibt der Updater den unveränderten Stand zurück (z.B. Spiel schon gespeichert), wird
+      // auch nichts geschrieben.
+      if (registryRef && next !== prev) {
         registryRef.set(next).catch(() => setSyncState("error"));
       }
       return next;
@@ -1560,7 +1714,7 @@ function App() {
 
     localStorage.setItem("20ab_cardIdentity_" + targetSession.id, creatorPlayerId);
     setMyCardPlayerId(creatorPlayerId);
-    if (cardStatesRef) cardStatesRef.child(targetSession.id).set({ phase: "joining", joined: { [creatorPlayerId]: true } }).catch(() => {});
+    if (cardStatesRef) cardStatesRef.child(targetSession.id).set({ phase: "joining", joined: { [creatorPlayerId]: true }, updatedAt: serverNow() }).catch(() => {});
     setPendingCardRosterIds(null);
     setScreen("cardGame");
   }
@@ -1570,12 +1724,17 @@ function App() {
   // aus). Wird beim ERSTEN Austeilen (sobald der letzte Spieler beitritt) UND für jede weitere
   // Runde derselben Session aufgerufen (dealerIdx rotiert dann weiter, cardGameRounds bleibt
   // die bisherige Rundenhistorie dieses Spiels).
+  // Der aussetzende Geber (zu fünft) bekommt KEINE Karten: so bleiben 16 im Talon - genug für
+  // 4 Spieler mit je bis zu 4 Tauschkarten. Früher bekam er 6 Karten mit, dann blieben nur 10
+  // im Talon, späte Tauscher hatten danach zu wenige Karten und das Spiel hing. Wird Herz
+  // Blind angesagt, spielt er doch mit - dann wird ohnehin für alle neu ausgeteilt.
   // herzBlindOffer (optional): { candidates: [playerId,...], askIdx: 0 } - wird vor dem
   // Reizen abgefragt (siehe respondHerzBlindOffer), falls jemand letzte Runde die 50 von
   // unten durchschritten hat. null/undefined = niemand berechtigt, normales Reizen sofort.
+  // gp: Spieler in Sitzordnung (es wird nur .id gebraucht).
   function buildPlayingCardState(gp, joined, dealerIdx, cardGameRounds, herzBlindOffer) {
-    const { hands, talon } = dealCards(gp);
     const sittingOut = getSittingOutId(gp, dealerIdx);
+    const { hands, talon } = dealCards(gp.filter(p => p.id !== sittingOut));
     const order = [];
     for (let i = 1; i <= gp.length; i++) {
       const pid = gp[(dealerIdx + i) % gp.length].id;
@@ -1583,6 +1742,7 @@ function App() {
     }
     return {
       phase: "playing",
+      playerIds: gp.map(p => p.id),
       dealerIdx,
       hands, talon,
       reizen: { order, turnIdx: 0, currentBid: 0, currentBidderId: null, passed: {}, finished: false, winnerId: null },
@@ -1590,31 +1750,88 @@ function App() {
       wentMit: {}, swapped: {}, joined,
       cardGameRounds: cardGameRounds || [],
       herzBlindOffer: herzBlindOffer || null,
+      updatedAt: serverNow(),
     };
   }
 
-  // Ein Spieler (an einem beliebigen Gerät) gibt an, wer er in dieser Session ist - solange
-  // die Session noch im Zustand "joining" ist. Sind danach ALLE Rollen belegt, wird sofort
-  // ausgeteilt und das Reizen beginnt. Anklicken einer schon belegten Rolle ist erlaubt (z.B.
-  // um auf einem neuen Gerät weiterzumachen) und ändert am Beitritts-Stand nichts.
+  // Schreibt den Kartenlos-Stand einer Session IMMER per Transaktion: mutate(cs) bekommt den
+  // aktuellen Server-Stand und liefert den neuen Stand - oder undefined, wenn der Zug dort
+  // nicht (mehr) gültig ist. Bei Konflikten rechnet Firebase automatisch auf dem neuesten
+  // Stand neu. Dadurch kann kein Gerät mit veraltetem Stand mehr etwas überschreiben - weder
+  // wenn mehrere Geräte gleichzeitig weiterschalten, noch wenn ein Handy nach kurzem Offline-
+  // Sein seine zwischengespeicherten Schreibvorgänge nachschickt (früher sprang das Spiel
+  // dadurch auf einen alten Stich zurück). applyLocally=false: angezeigt wird erst, was der
+  // Server bestätigt hat.
+  function updateCardState(sessionId, mutate) {
+    if (!cardStatesRef || !sessionId) return Promise.resolve({ committed: false, snapshot: null });
+    return cardStatesRef.child(sessionId).transaction(cs => {
+      if (cs === null) return null; // kein Stand (mehr) da -> nichts anlegen
+      const next = mutate(cs);
+      if (next === undefined) return; // Zug ungültig -> abbrechen
+      return { ...next, updatedAt: serverNow() };
+    }, undefined, false).catch(() => ({ committed: false, snapshot: null }));
+  }
+
+  // Alles, was eine Regelentscheidung braucht, direkt aus dem gemeinsamen Stand berechnet -
+  // NICHT aus den lokalen React-States, die auf einzelnen Geräten veraltet sein können.
+  function getCardCtx(cs) {
+    const ids = Array.isArray(cs.playerIds) && cs.playerIds.length > 0 ? cs.playerIds : gamePlayers.map(p => p.id);
+    const players = ids.map(id => ({ id }));
+    const { scores, consecutiveRaus: raus } = calculateScoresFromRounds(players, cs.cardGameRounds || []);
+    const sittingOutId = getSittingOutId(players, cs.dealerIdx || 0, cs.trumpId || null);
+    const trumpObj = cs.trumpId ? SUITS.find(s => s.id === cs.trumpId) : null;
+    return { ids, players, scores, raus, sittingOutId, trumpObj };
+  }
+
+  // "mit"-Spieler für eine (hypothetische oder tatsächliche) wentMit-Belegung; Pflicht-Regeln
+  // (Eichel/Ansager/Punkte/3.-Mal) zählen automatisch als "mit".
+  function getCardMitIdsFromCs(cs, ctx, wentMitOverride) {
+    const wentMit = wentMitOverride || cs.wentMit || {};
+    return ctx.players.filter((p, idx) => {
+      if (p.id === ctx.sittingOutId) return false;
+      const forced = getForcedReason(p, idx, ctx.trumpObj, cs.ansagerId, ctx.scores, ctx.raus);
+      return forced ? true : (wentMit[p.id] || "mit") === "mit";
+    }).map(p => p.id);
+  }
+
+  // Haben alle "mit"-Spieler getauscht (oder bewusst nicht), beginnt der erste Stich. Geprüft
+  // wird nach JEDER Änderung in der Mitgeh-/Tausch-Phase - also auch, wenn der letzte
+  // Unentschlossene "Raus" wählt, nachdem alle anderen schon getauscht haben (früher startete
+  // nur ein Tausch den Stich, und das Spiel hing in diesem Fall).
+  function withTrickStartIfReady(cs, ctx) {
+    if (cs.trick) return cs;
+    const mitIds = getCardMitIdsFromCs(cs, ctx);
+    const swapped = cs.swapped || {};
+    if (mitIds.length < 2 || !mitIds.every(id => swapped[id])) return cs;
+    return {
+      ...cs,
+      trick: {
+        order: getTrickPlayOrder(ctx.players, cs.ansagerId, mitIds),
+        turnIdx: 0, ledSuit: null, cardsPlayed: {}, playOrder: [],
+        tricksWon: {}, trickNum: 1,
+      },
+    };
+  }
+
+  // Ein Spieler (an einem beliebigen Gerät) gibt an, wer er in dieser Session ist. Im Zustand
+  // "joining" wird er als beigetreten vermerkt; sind danach ALLE Rollen belegt, wird sofort
+  // ausgeteilt und das Reizen beginnt. Läuft das Spiel schon, wird nur die Identität auf
+  // diesem Gerät gespeichert (Weiterspielen auf einem anderen Handy, z.B. bei leerem Akku).
+  // Transaktion: treten zwei Spieler gleichzeitig bei, geht kein Beitritt mehr verloren
+  // (früher überschrieb der zweite den ersten, und es wurde nie ausgeteilt).
   function joinCardSession(sessionId, playerId, rosterIds) {
     localStorage.setItem("20ab_cardIdentity_" + sessionId, playerId);
     setMyCardPlayerId(playerId);
-
-    const cs = cardStates[sessionId];
-    if (!cs || cs.phase !== "joining") return;
-
-    const joined = { ...(cs.joined || {}), [playerId]: true };
-    const allJoined = rosterIds.every(id => joined[id]);
-    if (!cardStatesRef) return;
-    if (allJoined) {
-      const gp = rosterIds.map(id => registry.find(p => p.id === id));
-      // Ein im Beitritts-Zustand vorgemerkter dealerIdx (Sieger des letzten Spiels setzt
-      // aus, siehe startNewCardGame) muss beim Austeilen erhalten bleiben.
-      cardStatesRef.child(sessionId).set(buildPlayingCardState(gp, joined, cs.dealerIdx || 0, [])).catch(() => {});
-    } else {
-      cardStatesRef.child(sessionId).set({ ...cs, joined }).catch(() => {});
-    }
+    updateCardState(sessionId, cs => {
+      if (cs.phase !== "joining") return;
+      const joined = { ...(cs.joined || {}), [playerId]: true };
+      if (rosterIds.length >= 2 && rosterIds.every(id => joined[id])) {
+        // Ein im Beitritts-Zustand vorgemerkter dealerIdx (Sieger des letzten Spiels gibt
+        // zuerst, siehe startNewCardGame) muss beim Austeilen erhalten bleiben.
+        return buildPlayingCardState(rosterIds.map(id => ({ id })), joined, cs.dealerIdx || 0, []);
+      }
+      return { ...cs, joined };
+    });
   }
 
   // Reizen: "gut" (Passen) ist NICHT endgültig - sobald danach jemand höher bietet, darf
@@ -1622,326 +1839,313 @@ function App() {
   // komplett zurückgesetzt; die Auktion endet erst, wenn eine volle Runde (reihum zurück zum
   // aktuellen Höchstbietenden) vergeht, ohne dass jemand nochmal höher geboten hat.
   function reizenBid(amount) {
-    const cs = cardStates[currentSessionId];
-    if (!cs || cs.reizen.finished) return;
-    const order = cs.reizen.order;
-    const turnPlayerId = order[cs.reizen.turnIdx];
-    if (turnPlayerId !== myCardPlayerId || amount <= cs.reizen.currentBid || amount > 6) return;
-
-    const nextIdx = (cs.reizen.turnIdx + 1) % order.length;
-    const newReizen = {
-      ...cs.reizen, currentBid: amount, currentBidderId: turnPlayerId,
-      passed: {}, turnIdx: nextIdx, finished: false, winnerId: null,
-    };
-    if (cardStatesRef) cardStatesRef.child(currentSessionId).set({ ...cs, reizen: newReizen }).catch(() => {});
+    const me = myCardPlayerId;
+    if (!me) return;
+    updateCardState(currentSessionId, cs => {
+      if (cs.phase !== "playing" || !cs.reizen || cs.reizen.finished || cs.herzBlindOffer || cs.trumpId) return;
+      const order = cs.reizen.order;
+      if (order[cs.reizen.turnIdx] !== me || amount <= cs.reizen.currentBid || amount > 6) return;
+      const nextIdx = (cs.reizen.turnIdx + 1) % order.length;
+      return {
+        ...cs,
+        reizen: { ...cs.reizen, currentBid: amount, currentBidderId: me, passed: {}, turnIdx: nextIdx, finished: false, winnerId: null },
+      };
+    });
   }
 
   function reizenPass() {
-    const cs = cardStates[currentSessionId];
-    if (!cs || cs.reizen.finished) return;
-    const order = cs.reizen.order;
-    const turnPlayerId = order[cs.reizen.turnIdx];
-    if (turnPlayerId !== myCardPlayerId) return;
-
-    const passed = { ...(cs.reizen.passed || {}), [turnPlayerId]: true };
-    const nextIdx = (cs.reizen.turnIdx + 1) % order.length;
-    let newReizen;
-    if (cs.reizen.currentBid === 0) {
-      // Noch nie wurde geboten - Auktion endet erst, wenn WIRKLICH alle (reihum) "gut" gesagt
-      // haben; dann gilt die Ansage als 0 und der Spieler rechts vom Geber (erster in der
-      // Reihenfolge) wird trotzdem zum Ansager, als hätte er "nichts angesagt".
-      if (order.every(id => passed[id])) {
-        newReizen = { ...cs.reizen, passed, finished: true, winnerId: order[0], currentBid: 0, currentBidderId: order[0] };
+    const me = myCardPlayerId;
+    if (!me) return;
+    updateCardState(currentSessionId, cs => {
+      if (cs.phase !== "playing" || !cs.reizen || cs.reizen.finished || cs.herzBlindOffer || cs.trumpId) return;
+      const order = cs.reizen.order;
+      if (order[cs.reizen.turnIdx] !== me) return;
+      const passed = { ...(cs.reizen.passed || {}), [me]: true };
+      const nextIdx = (cs.reizen.turnIdx + 1) % order.length;
+      let newReizen;
+      if (cs.reizen.currentBid === 0) {
+        // Noch nie wurde geboten - Auktion endet erst, wenn WIRKLICH alle (reihum) "gut"
+        // gesagt haben; dann gilt die Ansage als 0 und der Spieler rechts vom Geber (erster in
+        // der Reihenfolge) wird trotzdem zum Ansager, als hätte er "nichts angesagt".
+        if (order.every(id => passed[id])) {
+          newReizen = { ...cs.reizen, passed, finished: true, winnerId: order[0], currentBid: 0, currentBidderId: order[0] };
+        } else {
+          newReizen = { ...cs.reizen, passed, turnIdx: nextIdx };
+        }
+      } else if (order[nextIdx] === cs.reizen.currentBidderId) {
+        // Einmal komplett rundherum wieder beim Höchstbietenden angekommen, ohne dass
+        // zwischendurch jemand höher geboten hat -> Auktion entschieden.
+        newReizen = { ...cs.reizen, passed, finished: true, winnerId: cs.reizen.currentBidderId };
       } else {
         newReizen = { ...cs.reizen, passed, turnIdx: nextIdx };
       }
-    } else if (order[nextIdx] === cs.reizen.currentBidderId) {
-      // Einmal komplett rundherum wieder beim Höchstbietenden angekommen, ohne dass
-      // zwischendurch jemand höher geboten hat -> Auktion entschieden.
-      newReizen = { ...cs.reizen, passed, finished: true, winnerId: cs.reizen.currentBidderId };
-    } else {
-      newReizen = { ...cs.reizen, passed, turnIdx: nextIdx };
-    }
-    if (cardStatesRef) cardStatesRef.child(currentSessionId).set({ ...cs, reizen: newReizen }).catch(() => {});
+      return { ...cs, reizen: newReizen };
+    });
   }
 
   // Herz Blind: nur der GERADE abgefragte Kandidat (herzBlindOffer.candidates[askIdx]) darf
-  // antworten. Bei Zusage wird die Runde SOFORT als Herz-Blind-Runde aufgesetzt - kein
-  // Reizen, kein Tausch (man kann ja nicht sehen, was man tauscht), alle Spieler sind
-  // automatisch "mit" - und startet direkt mit dem ersten Stich (Ansager fängt an). Bei
-  // Absage rückt der nächste Kandidat aus der Gleichstands-Gruppe nach; sind alle durch,
-  // bleibt herzBlindOffer null und das bereits vorbereitete normale Reizen läuft los.
+  // antworten. Bei Zusage wird KOMPLETT NEU gemischt und an ALLE ausgeteilt (zu fünft auch an
+  // den, der sonst als Geber aussetzen würde) - die neuen Karten sieht niemand, auch nicht
+  // die eigenen. Kein Reizen, kein Tausch, alle sind automatisch "mit", und es geht direkt
+  // mit dem ersten Stich los (der Ansager fängt an). Bei Absage rückt der nächste Kandidat
+  // aus der Gleichstands-Gruppe nach; sind alle durch, läuft das normale Reizen los.
   function respondHerzBlindOffer(accept) {
-    const cs = cardStates[currentSessionId];
-    const offer = cs && cs.herzBlindOffer;
-    if (!cs || !offer) return;
-    const candidateId = offer.candidates[offer.askIdx];
-    if (candidateId !== myCardPlayerId) return;
+    const me = myCardPlayerId;
+    if (!me) return;
+    updateCardState(currentSessionId, cs => {
+      const offer = cs.herzBlindOffer;
+      if (cs.phase !== "playing" || !offer || cs.trumpId) return;
+      const candidateId = offer.candidates[offer.askIdx];
+      if (candidateId !== me) return;
 
-    if (!accept) {
-      const nextAskIdx = offer.askIdx + 1;
-      const newOffer = nextAskIdx < offer.candidates.length ? { ...offer, askIdx: nextAskIdx } : null;
-      if (cardStatesRef) cardStatesRef.child(currentSessionId).set({ ...cs, herzBlindOffer: newOffer }).catch(() => {});
-      return;
-    }
+      if (!accept) {
+        const nextAskIdx = offer.askIdx + 1;
+        return { ...cs, herzBlindOffer: nextAskIdx < offer.candidates.length ? { ...offer, askIdx: nextAskIdx } : null };
+      }
 
-    // Herz Blind ist die Ausnahme von der 5-Spieler-Aussetz-Regel: hier spielen ALLE mit,
-    // auch der, der sonst diese Runde als Geber ausgesetzt hätte. Karten hat er ohnehin
-    // schon bekommen (buildPlayingCardState teilt immer an alle aus).
-    const mitIds = gamePlayers.map(p => p.id);
-    const wentMit = {};
-    const swapped = {};
-    mitIds.forEach(id => { wentMit[id] = "mit"; swapped[id] = true; });
-    const update = {
-      ...cs,
-      herzBlindOffer: null,
-      trumpId: "herzblind",
-      ansagerId: candidateId,
-      bidTricks: null,
-      wentMit, swapped,
-      trick: {
-        order: getTrickPlayOrder(gamePlayers, candidateId, mitIds),
-        turnIdx: 0, ledSuit: null, cardsPlayed: {}, playOrder: [],
-        tricksWon: {}, trickNum: 1,
-      },
-    };
-    if (cardStatesRef) cardStatesRef.child(currentSessionId).set(update).catch(() => {});
+      const ctx = getCardCtx(cs);
+      const { hands, talon } = dealCards(ctx.players);
+      const wentMit = {};
+      const swapped = {};
+      ctx.ids.forEach(id => { wentMit[id] = "mit"; swapped[id] = true; });
+      return {
+        ...cs,
+        hands, talon,
+        herzBlindOffer: null,
+        trumpId: "herzblind",
+        ansagerId: candidateId,
+        bidTricks: null,
+        wentMit, swapped,
+        trick: {
+          order: getTrickPlayOrder(ctx.players, candidateId, ctx.ids),
+          turnIdx: 0, ledSuit: null, cardsPlayed: {}, playOrder: [],
+          tricksWon: {}, trickNum: 1,
+        },
+      };
+    });
   }
 
   // Nur der Reizen-Gewinner darf den Trumpf festlegen.
   function chooseCardTrump(suitId) {
-    const cs = cardStates[currentSessionId];
-    if (!cs || !cs.reizen.finished || cs.trumpId || cs.reizen.winnerId !== myCardPlayerId) return;
-    if (cardStatesRef) cardStatesRef.child(currentSessionId).set({ ...cs, trumpId: suitId, ansagerId: cs.reizen.winnerId, bidTricks: cs.reizen.currentBid }).catch(() => {});
-  }
-
-  // Liefert für eine (hypothetische oder tatsächliche) wentMit-Belegung die Liste der "mit"-
-  // Spieler-IDs (Pflicht-Regeln automatisch "mit" berücksichtigt). Wird sowohl zur Anzeige
-  // als auch für die "mindestens 2 mit"-Prüfung und den Stich-Start gebraucht.
-  function getCardMitIds(cs, trumpObj, wentMitOverride) {
-    const wentMit = wentMitOverride || cs.wentMit || {};
-    return gamePlayers.filter((p, idx) => {
-      if (p.id === sittingOutId) return false;
-      const forced = getForcedReason(p, idx, trumpObj, cs.ansagerId, currentScores, consecutiveRaus);
-      return forced ? true : (wentMit[p.id] || "mit") === "mit";
-    }).map(p => p.id);
+    const me = myCardPlayerId;
+    if (!me) return;
+    updateCardState(currentSessionId, cs => {
+      if (cs.phase !== "playing" || !cs.reizen || !cs.reizen.finished || cs.trumpId || cs.reizen.winnerId !== me) return;
+      if (suitId === "herzblind" || !SUITS.some(s => s.id === suitId)) return;
+      return { ...cs, trumpId: suitId, ansagerId: cs.reizen.winnerId, bidTricks: cs.reizen.currentBid };
+    });
   }
 
   // Jeder Spieler entscheidet nur für sich selbst (kein Fremd-Setzen); Pflicht-Mit-Regeln
-  // (Eichel/Ansager/Punkte/3.-Mal) werden über die bestehende getForcedReason() geprüft.
-  // Genau wie im normalen Modus muss (neben dem immer erzwungenen Ansager) mindestens ein
-  // weiterer Spieler mitgehen - sonst gäbe es keinen sinnvollen Stich.
+  // (Eichel/Ansager/Punkte/3.-Mal) werden über getForcedReason() geprüft. Genau wie im
+  // normalen Modus muss (neben dem immer erzwungenen Ansager) mindestens ein weiterer Spieler
+  // mitgehen - sonst gäbe es keinen sinnvollen Stich. Alle entscheiden gleichzeitig, deshalb
+  // als Transaktion (sonst überschreibt die zuletzt geschriebene Wahl die der anderen).
   function setCardWentMit(playerId, status) {
-    const csNow = cardStates[currentSessionId];
-    if (!csNow || !csNow.trumpId || playerId !== myCardPlayerId) return;
-    const trumpObj = SUITS.find(s => s.id === csNow.trumpId);
-    const idx = gamePlayers.findIndex(p => p.id === playerId);
-    if (getForcedReason(gamePlayers[idx], idx, trumpObj, csNow.ansagerId, currentScores, consecutiveRaus)) return;
-    if (!cardStatesRef) return;
-
-    // Wie beim Tauschen entscheiden hier alle gleichzeitig - deshalb ebenfalls als
-    // Transaktion, sonst überschreibt die zuletzt geschriebene Wahl die der anderen.
-    cardStatesRef.child(currentSessionId).transaction(cs => {
-      if (!cs || cs.trick) return;
-      if (status === "raus") {
-        const projected = { ...(cs.wentMit || {}), [playerId]: "raus" };
-        if (getCardMitIds(cs, trumpObj, projected).length < 2) return; // mind. 2 müssen mit
-      }
-      return { ...cs, wentMit: { ...(cs.wentMit || {}), [playerId]: status } };
-    }).catch(() => {});
+    if (playerId !== myCardPlayerId) return;
+    updateCardState(currentSessionId, cs => {
+      if (cs.phase !== "playing" || !cs.trumpId || cs.trumpId === "herzblind" || cs.trick) return;
+      const ctx = getCardCtx(cs);
+      const idx = ctx.ids.indexOf(playerId);
+      if (idx === -1 || playerId === ctx.sittingOutId) return;
+      if (getForcedReason(ctx.players[idx], idx, ctx.trumpObj, cs.ansagerId, ctx.scores, ctx.raus)) return;
+      const wentMit = { ...(cs.wentMit || {}), [playerId]: status };
+      if (status === "raus" && getCardMitIdsFromCs(cs, ctx, wentMit).length < 2) return; // mind. 2 müssen mit
+      return withTrickStartIfReady({ ...cs, wentMit }, ctx);
+    });
   }
 
   // Hausregel: maximale Tauschanzahl hängt von der Spielerzahl ab (siehe getMaxSwapCount),
   // kein Tausch mehr bei <= 3 Punkten. cardIdsToSwap leer lassen = bewusst kein Tausch (zählt
   // trotzdem als "fertig" für diese Person). Haben danach ALLE "mit"-Spieler getauscht (oder
   // bewusst nicht), beginnt automatisch das Ausspielen der Stiche - kein Extra-Klick nötig.
+  // Transaktion, weil in der Tauschphase alle gleichzeitig tippen.
   function submitCardSwap(playerId, cardIdsToSwap) {
-    const csNow = cardStates[currentSessionId];
-    if (!csNow || playerId !== myCardPlayerId || cardIdsToSwap.length > getMaxSwapCount(gamePlayers.length)) return;
-    const idx = gamePlayers.findIndex(p => p.id === playerId);
-    if ((currentScores[idx] || 0) <= 3 && cardIdsToSwap.length > 0) return;
-    const trumpObj = SUITS.find(s => s.id === csNow.trumpId);
-    if (!cardStatesRef) return;
-
-    // TRANSAKTION statt set(): In der Tauschphase tippen ALLE Mitspieler gleichzeitig. Vorher
-    // wurde hier der komplette Datensatz gelesen und wieder zurückgeschrieben - wer als
-    // Zweiter fertig war, hat den Tausch des Ersten damit gelöscht (dessen Karten und
-    // "fertig"-Haken waren wieder weg, und beide zogen dieselbe Karte vom Talon). Firebase
-    // führt eine Transaktion bei einem Konflikt automatisch erneut auf dem aktuellen Stand
-    // aus, dadurch gehen gleichzeitige Tauschvorgänge nicht mehr verloren.
-    cardStatesRef.child(currentSessionId).transaction(cs => {
-      if (!cs || cs.trick) return;              // Runde läuft schon / kein Stand -> abbrechen
+    if (playerId !== myCardPlayerId) return;
+    updateCardState(currentSessionId, cs => {
+      if (cs.phase !== "playing" || !cs.trumpId || cs.trumpId === "herzblind" || cs.trick) return;
       if ((cs.swapped || {})[playerId]) return; // schon getauscht -> nicht nochmal ziehen
-
+      const ctx = getCardCtx(cs);
+      const idx = ctx.ids.indexOf(playerId);
+      if (idx === -1 || !getCardMitIdsFromCs(cs, ctx).includes(playerId)) return; // nur wer mitgeht, tauscht
+      if (cardIdsToSwap.length > getMaxSwapCount(ctx.ids.length)) return;
+      if (ctx.scores[idx] <= 3 && cardIdsToSwap.length > 0) return;
       const talon = cs.talon || [];
       const hand = (cs.hands || {})[playerId] || [];
+      const toSwap = hand.filter(c => cardIdsToSwap.includes(c.id));
+      // Nie mit weniger als 6 Karten dastehen: reicht der Talon nicht, wird nicht getauscht.
+      if (toSwap.length !== cardIdsToSwap.length || talon.length < toSwap.length) return;
       const keep = hand.filter(c => !cardIdsToSwap.includes(c.id));
-      const drawCount = Math.min(cardIdsToSwap.length, talon.length);
-      const swapped = { ...(cs.swapped || {}), [playerId]: true };
-
       const next = {
         ...cs,
-        hands: { ...(cs.hands || {}), [playerId]: [...keep, ...talon.slice(0, drawCount)] },
-        talon: talon.slice(drawCount),
-        swapped,
+        hands: { ...(cs.hands || {}), [playerId]: [...keep, ...talon.slice(0, toSwap.length)] },
+        talon: talon.slice(toSwap.length),
+        swapped: { ...(cs.swapped || {}), [playerId]: true },
       };
-      // Sind danach ALLE "mit"-Spieler durch, beginnt automatisch der erste Stich.
-      const mitIds = getCardMitIds(cs, trumpObj);
-      if (mitIds.every(id => swapped[id])) {
-        next.trick = {
-          order: getTrickPlayOrder(gamePlayers, cs.ansagerId, mitIds),
-          turnIdx: 0, ledSuit: null, cardsPlayed: {}, playOrder: [],
-          tricksWon: {}, trickNum: 1,
-        };
-      }
-      return next;
-    }).catch(() => {});
+      return withTrickStartIfReady(next, ctx);
+    });
   }
 
-  // Spielt eine Karte im aktuellen Stich aus (Farbzwang + Stichzwang, siehe unten). Ist der
-  // Stich damit komplett, wird er sofort ausgewertet; ist die 6. (letzte) Karte jedes "mit"-
-  // Spielers gespielt, wird die Runde automatisch gewertet (finishCardRound).
+  // Spielt eine Karte im aktuellen Stich aus (Farbzwang + Stichzwang, siehe isLegalTrickPlay).
+  // Ist der Stich damit komplett, wird er sofort ausgewertet ("resolved"); das Weiterschalten
+  // zum nächsten Stich bzw. die Rundenwertung macht 2s später advanceAfterTrick().
   function playCard(playerId, card) {
-    const cs = cardStates[currentSessionId];
-    if (!cs || !cs.trick || playerId !== myCardPlayerId) return;
-    const trick = cs.trick;
-    if (trick.order[trick.turnIdx] !== playerId) return;
-    const hand = (cs.hands || {})[playerId] || [];
-    if (!hand.some(c => c.id === card.id)) return;
+    if (playerId !== myCardPlayerId) return;
+    updateCardState(currentSessionId, cs => {
+      const trick = cs.trick;
+      if (cs.phase !== "playing" || !trick || trick.resolved) return;
+      if (trick.order[trick.turnIdx] !== playerId) return;
+      const hand = (cs.hands || {})[playerId] || [];
+      const handCard = hand.find(c => c.id === card.id);
+      if (!handCard || !isLegalTrickPlay(cs, handCard, hand)) return;
 
-    // Herz Blind: niemand sieht seine Karten, es wird komplett blind abgelegt - Farbzwang/
-    // Stichzwang entfallen zwangsläufig (man kann ja nicht bewusst bedienen). "Herz" (nicht
-    // die Ansage "herzblind" selbst) ist der tatsächliche Trumpf für Stich-Zwecke.
-    const isBlind = cs.trumpId === "herzblind";
-    const effectiveTrumpId = isBlind ? "herz" : cs.trumpId;
+      // Herz Blind: "Herz" (nicht die Ansage "herzblind" selbst) ist der tatsächliche Trumpf.
+      const effectiveTrumpId = cs.trumpId === "herzblind" ? "herz" : cs.trumpId;
+      const newHands = { ...(cs.hands || {}), [playerId]: hand.filter(c => c.id !== card.id) };
+      const cardsPlayed = { ...(trick.cardsPlayed || {}), [playerId]: handCard };
+      const playOrder = [...(trick.playOrder || []), playerId];
+      const ledSuit = trick.ledSuit || handCard.suit;
 
-    // Farbzwang: muss die angespielte Farbe bedienen, wenn möglich. Stichzwang: kann er
-    // nicht bedienen, muss er stechen (Trumpf spielen), falls er welchen hat. Nur wenn beides
-    // nicht geht, darf er eine beliebige Karte abwerfen.
-    if (!isBlind && trick.ledSuit) {
-      const hasLed = hand.some(c => c.suit === trick.ledSuit);
-      if (hasLed && card.suit !== trick.ledSuit) return;
-      if (!hasLed) {
-        const hasTrump = hand.some(c => c.suit === effectiveTrumpId);
-        if (hasTrump && card.suit !== effectiveTrumpId) return;
+      if (playOrder.length < trick.order.length) {
+        return { ...cs, hands: newHands, trick: { ...trick, cardsPlayed, playOrder, ledSuit, turnIdx: trick.turnIdx + 1 } };
       }
-    }
-
-    const newHand = hand.filter(c => c.id !== card.id);
-    const cardsPlayed = { ...(trick.cardsPlayed || {}), [playerId]: card };
-    const playOrder = [...(trick.playOrder || []), playerId];
-    const ledSuit = trick.ledSuit || card.suit;
-    const newHands = { ...(cs.hands || {}), [playerId]: newHand };
-
-    if (playOrder.length < trick.order.length) {
-      // Stich noch nicht komplett - einfach zum nächsten Spieler weiterreichen.
-      const newTrick = { ...trick, cardsPlayed, playOrder, ledSuit, turnIdx: trick.turnIdx + 1 };
-      if (cardStatesRef) cardStatesRef.child(currentSessionId).set({ ...cs, hands: newHands, trick: newTrick }).catch(() => {});
-      return;
-    }
-
-    // Stich komplett -> Gewinner ermitteln, aber NICHT sofort weiterschalten: erst bleiben
-    // alle gespielten Karten (inkl. der zuletzt gelegten) noch kurz sichtbar ("resolved"),
-    // ein Timer im UI (siehe useEffect weiter unten) macht nach 2s per advanceAfterTrick()
-    // erst den eigentlichen Übergang zum nächsten Stich bzw. zur Rundenwertung.
-    const winnerId = resolveTrick(cardsPlayed, playOrder, ledSuit, effectiveTrumpId);
-    const resolvedTrick = { ...trick, cardsPlayed, playOrder, ledSuit, turnIdx: trick.turnIdx + 1, resolved: true, winnerId };
-    if (cardStatesRef) cardStatesRef.child(currentSessionId).set({ ...cs, hands: newHands, trick: resolvedTrick }).catch(() => {});
+      // Stich komplett -> Gewinner ermitteln, aber NICHT sofort weiterschalten: alle Karten
+      // bleiben noch kurz sichtbar (Timer im UI, siehe useEffect bei cardTrickResolved).
+      const winnerId = resolveTrick(cardsPlayed, playOrder, ledSuit, effectiveTrumpId);
+      return { ...cs, hands: newHands, trick: { ...trick, cardsPlayed, playOrder, ledSuit, turnIdx: trick.turnIdx + 1, resolved: true, winnerId } };
+    });
   }
 
-  // Wird ~2s nachdem ein Stich komplett ist (resolved: true) aufgerufen (siehe useEffect) und
-  // macht den eigentlichen Übergang: Stich-Zähler hochzählen, dann entweder nächster Stich
-  // oder - nach dem 6. Stich - automatische Rundenwertung. Mehrere Geräte können das
-  // gleichzeitig auslösen, das Ergebnis ist aber deterministisch/idempotent.
-  function advanceAfterTrick() {
-    const cs = cardStates[currentSessionId];
-    if (!cs || !cs.trick || !cs.trick.resolved) return;
-    const trick = cs.trick;
-    const tricksWon = { ...(trick.tricksWon || {}), [trick.winnerId]: ((trick.tricksWon || {})[trick.winnerId] || 0) + 1 };
-
-    if (trick.trickNum >= 6) {
-      finishCardRound(cs, tricksWon);
-      return;
-    }
-    const newTrick = {
-      order: getTrickPlayOrder(gamePlayers, trick.winnerId, trick.order),
-      turnIdx: 0, ledSuit: null, cardsPlayed: {}, playOrder: [],
-      tricksWon, trickNum: trick.trickNum + 1, resolved: false, winnerId: null,
-    };
-    if (cardStatesRef) cardStatesRef.child(currentSessionId).set({ ...cs, trick: newTrick }).catch(() => {});
+  // Wird ~2s nachdem ein Stich komplett ist aufgerufen (auf JEDEM Gerät mit offener Session)
+  // und macht den eigentlichen Übergang: nächster Stich oder - nach dem 6. Stich - die
+  // Rundenwertung. Die Transaktion greift nur, wenn auf dem Server noch genau dieser Stich
+  // (Runde/Stichnummer) aufgelöst wartet - so schaltet immer nur EIN Gerät weiter, alle
+  // anderen brechen ab. Das Gerät, dessen Transaktion das Spielende festschreibt, speichert
+  // anschließend das Ergebnis (andere Geräte springen ein, falls es ausfällt).
+  function advanceAfterTrick(expectRoundCount, expectTrickNum) {
+    const sessionId = currentSessionId;
+    let finishedState = null;
+    updateCardState(sessionId, cs => {
+      finishedState = null;
+      const trick = cs.trick;
+      if (cs.phase !== "playing" || !trick || !trick.resolved) return;
+      if ((cs.cardGameRounds || []).length !== expectRoundCount || trick.trickNum !== expectTrickNum) return;
+      const tricksWon = { ...(trick.tricksWon || {}), [trick.winnerId]: ((trick.tricksWon || {})[trick.winnerId] || 0) + 1 };
+      if (trick.trickNum >= 6) {
+        const next = buildCardRoundEnd(cs, tricksWon);
+        if (next.phase === "finished") finishedState = next;
+        return next;
+      }
+      const ctx = getCardCtx(cs);
+      return {
+        ...cs,
+        trick: {
+          order: getTrickPlayOrder(ctx.players, trick.winnerId, trick.order),
+          turnIdx: 0, ledSuit: null, cardsPlayed: {}, playOrder: [],
+          tricksWon, trickNum: trick.trickNum + 1, resolved: false, winnerId: null,
+        },
+      };
+    }).then(res => {
+      if (res && res.committed && finishedState) saveFinishedCardGame(sessionId, finishedState);
+    });
   }
 
-  // Wertet die komplette Runde automatisch (baut denselben Runden-Datensatz wie der manuelle
-  // Modus, siehe evaluateRound) und macht entweder mit der nächsten Runde weiter (neu
-  // austeilen, Reizen von vorn) oder beendet - bei Spielende - die Session ganz normal über
-  // die bestehende saveGameResult()-Logik, damit Auszeichnungen/Bestenliste/Abrechnung exakt
-  // wie bei einer normalen Session berechnet werden.
-  function finishCardRound(cs, tricksWon) {
-    const trumpObj = SUITS.find(s => s.id === cs.trumpId);
+  // Wertet die komplette Runde (gleicher Runden-Datensatz wie im manuellen Modus, siehe
+  // evaluateRound) und liefert den nächsten Stand: entweder die nächste Runde (neu
+  // austeilen, Reizen von vorn, ggf. Herz-Blind-Angebot) oder - bei Spielende - einen
+  // "finished"-Stand mit dem kompletten Ergebnis (Runden, Endstand, Sieger, fester gameId).
+  // Rein aus dem gemeinsamen Stand berechnet, damit das Ergebnis nicht davon abhängt, welches
+  // Gerät gerade weiterschaltet.
+  function buildCardRoundEnd(cs, tricksWon) {
+    const ctx = getCardCtx(cs);
     const csWentMit = cs.wentMit || {};
     const effStatus = {};
-    gamePlayers.forEach((p, idx) => {
-      if (p.id === sittingOutId) return;
-      const forced = getForcedReason(p, idx, trumpObj, cs.ansagerId, currentScores, consecutiveRaus);
+    ctx.players.forEach((p, idx) => {
+      if (p.id === ctx.sittingOutId) return;
+      const forced = getForcedReason(p, idx, ctx.trumpObj, cs.ansagerId, ctx.scores, ctx.raus);
       effStatus[p.id] = forced ? "mit" : (csWentMit[p.id] || "mit");
     });
     const playerTricksResult = {};
-    gamePlayers.forEach(p => { playerTricksResult[p.id] = tricksWon[p.id] || 0; });
+    ctx.ids.forEach(id => { playerTricksResult[id] = tricksWon[id] || 0; });
+    const isBlind = cs.trumpId === "herzblind";
 
     const newRoundData = {
       roundNum: (cs.cardGameRounds || []).length + 1,
-      trump: trumpObj,
+      trump: ctx.trumpObj,
       playerStatus: effStatus,
       playerTricks: playerTricksResult,
       dealerIdx: cs.dealerIdx,
-      sittingOutId: sittingOutId,
+      sittingOutId: ctx.sittingOutId,
       // Herz Blind hat wie im manuellen Modus keinen "echten" Ansager/keine Ansage - nur für
       // die Stich-Reihenfolge dieser Runde wird cs.ansagerId intern als Wer-fängt-an genutzt.
-      ansagerId: cs.trumpId === "herzblind" ? null : cs.ansagerId,
-      bidTricks: cs.trumpId === "herzblind" ? null : cs.bidTricks,
+      ansagerId: isBlind ? null : cs.ansagerId,
+      bidTricks: isBlind ? null : cs.bidTricks,
     };
     const updatedRounds = [...(cs.cardGameRounds || []), newRoundData];
-    const { scores: nextScores } = calculateScoresFromRounds(gamePlayers, updatedRounds);
-    setGameRounds(updatedRounds);
+    const { scores: nextScores } = calculateScoresFromRounds(ctx.players, updatedRounds);
 
-    const hasWinner = nextScores.some(s => s <= 0);
-    if (hasWinner) {
+    if (nextScores.some(s => s <= 0)) {
       const winnerIndices = nextScores.map((s, idx) => s <= 0 ? idx : -1).filter(idx => idx !== -1);
-      const clampedScores = nextScores.map(s => s < 0 ? 0 : s);
-      // Statt cardStates komplett zu entfernen, bleibt ein schlanker "finished"-Marker mit dem
-      // zuletzt bekannten joined-Stand stehen - startNewCardGame() braucht den, um bei "Neues
-      // Spiel" zu wissen, wer schon eine Geräte-Identität für diese Session hat (siehe dort).
-      if (cardStatesRef) cardStatesRef.child(currentSessionId).set({ phase: "finished", joined: cs.joined || {} }).catch(() => {});
-      saveGameResult(clampedScores, winnerIndices, updatedRounds);
-      setScreen("game");
-    } else {
-      const nextDealerIdx = (cs.dealerIdx + 1) % gamePlayers.length;
-      setDealerIdx(nextDealerIdx);
-      setCardSwapSelection([]);
-
-      // Herz-Blind-Berechtigung: wer hat MIT DIESER Runde die 50 von unten durchschritten
-      // (Punktestand vorher <50, jetzt >=50)? Bei mehreren gleichzeitig gilt der/die mit der
-      // höchsten Punktzahl; bei Gleichstand wird eine Zufallsreihenfolge unter ihnen
-      // festgelegt - lehnt der erste ab, wird noch in derselben Runde der nächste gefragt usw.
-      const crossers = gamePlayers
-        .map((p, idx) => ({ id: p.id, before: currentScores[idx], after: nextScores[idx] }))
-        .filter(c => c.before < 50 && c.after >= 50);
-      let herzBlindOffer = null;
-      if (crossers.length > 0) {
-        const maxAfter = Math.max(...crossers.map(c => c.after));
-        const topCrossers = shuffle(crossers.filter(c => c.after === maxAfter).map(c => c.id));
-        herzBlindOffer = { candidates: topCrossers, askIdx: 0 };
-      }
-
-      const nextState = buildPlayingCardState(gamePlayers, cs.joined, nextDealerIdx, updatedRounds, herzBlindOffer);
-      if (cardStatesRef) cardStatesRef.child(currentSessionId).set(nextState).catch(() => {});
+      // Hausregel: der Sieger gibt im nächsten Spiel zuerst; bei mehreren Siegern wird hier
+      // EINMALIG ausgelost (steht danach fest im Stand, alle Geräte sehen denselben Geber).
+      const nextDealerPlayerId = ctx.ids[winnerIndices[Math.floor(Math.random() * winnerIndices.length)]];
+      // Der "finished"-Stand bleibt bis zum nächsten Spiel stehen: startNewCardGame() braucht
+      // joined (wer hat schon eine Geräte-Identität) und nextDealerPlayerId; alle Geräte
+      // zeigen damit denselben Endstand (cardGameRounds) und das Ergebnis lässt sich auch von
+      // einem anderen Gerät noch speichern, falls das schreibende ausfällt.
+      return {
+        phase: "finished",
+        joined: cs.joined || {},
+        playerIds: ctx.ids,
+        dealerIdx: cs.dealerIdx,
+        cardGameRounds: updatedRounds,
+        finalScores: nextScores.map(s => s < 0 ? 0 : s),
+        winnerIndices,
+        nextDealerPlayerId,
+        gameId: uid(),
+        finishedAt: serverNow(),
+      };
     }
+
+    const nextDealerIdx = (cs.dealerIdx + 1) % ctx.ids.length;
+    // Herz-Blind-Berechtigung: wer hat MIT DIESER Runde die 50 von unten durchschritten
+    // (Punktestand vorher <50, jetzt >=50)? Bei mehreren gleichzeitig gilt der/die mit der
+    // höchsten Punktzahl; bei Gleichstand wird eine Zufallsreihenfolge unter ihnen
+    // festgelegt - lehnt der erste ab, wird noch in derselben Runde der nächste gefragt usw.
+    const crossers = ctx.ids
+      .map((id, idx) => ({ id, before: ctx.scores[idx], after: nextScores[idx] }))
+      .filter(c => c.before < 50 && c.after >= 50);
+    let herzBlindOffer = null;
+    if (crossers.length > 0) {
+      const maxAfter = Math.max(...crossers.map(c => c.after));
+      const topCrossers = shuffle(crossers.filter(c => c.after === maxAfter).map(c => c.id));
+      herzBlindOffer = { candidates: topCrossers, askIdx: 0 };
+    }
+    return buildPlayingCardState(ctx.players, cs.joined || {}, nextDealerIdx, updatedRounds, herzBlindOffer);
+  }
+
+  // Speichert ein beendetes Kartenlos-Spiel aus dem "finished"-Stand. Mehrfacher Aufruf (von
+  // mehreren Geräten) ist unschädlich: saveGameResult überspringt eine schon vorhandene gameId.
+  function saveFinishedCardGame(sessionId, cs) {
+    if (!cs || !cs.gameId || !Array.isArray(cs.playerIds)) return;
+    const players = cs.playerIds.map(id => {
+      const p = registry.find(rp => rp.id === id);
+      return { id, name: p ? p.name : "?" };
+    });
+    saveGameResult(cs.finalScores || [], cs.winnerIndices || [], cs.cardGameRounds || [], {
+      gameId: cs.gameId,
+      timestamp: new Date(cs.finishedAt || serverNow()).toISOString(),
+      players,
+      sessionId,
+      nextDealerPlayerId: cs.nextDealerPlayerId || null,
+      silent: true, // "Spiel beendet" zeigt jedes Gerät selbst an (siehe announcedCardGamesRef)
+    });
   }
 
   // "➕ Neues Spiel" für eine Session, die im Kartenlos-Modus läuft (session.cardMode) - eine
   // Kartenlos-Session soll komplett aus Kartenlos-Spielen bestehen, nie in den manuellen
   // Trumpf/Ansager/Stiche-Screen zurückfallen. Wer schon beim letzten Spiel dieser Session
-  // dabei war, bleibt automatisch "beigetreten" (siehe joined-Marker in finishCardRound) und
+  // dabei war, bleibt automatisch "beigetreten" (siehe joined im "finished"-Stand) und
   // muss sich nicht erneut über den Beitritts-Screen identifizieren. Wurde die Spielerliste
   // zwischenzeitlich per "Spieler ändern" erweitert (neue(r) Spieler noch nie beigetreten),
   // startet die Session stattdessen wieder im Zustand "joining" - genau wie beim allerersten
@@ -1949,26 +2153,30 @@ function App() {
   // ausgeteilt, sobald wirklich ALLE aktuellen Spieler beigetreten sind.
   function startNewCardGame() {
     const session = activeSessions.find(s => s.id === currentSessionId);
-    if (!session) return;
-    const gp = (session.playerIds || []).map(id => registry.find(p => p.id === id));
-    const startDealerIdx = getStartDealerIdx(gp, session);
-    setGamePlayers(gp);
+    if (!session || !cardStatesRef) return;
+    const ids = (session.playerIds || []).slice();
+    setGamePlayers(ids.map(id => registry.find(p => p.id === id)));
     setGameRounds([]);
     setUndoneRounds([]);
-    setDealerIdx(startDealerIdx);
     setCardSwapSelection([]);
 
-    const prevJoined = (cardStates[currentSessionId] || {}).joined || {};
-    const joined = {};
-    gp.forEach(p => { if (prevJoined[p.id]) joined[p.id] = true; });
-    const allAlreadyJoined = gp.every(p => joined[p.id]);
-
-    // dealerIdx wandert bei "joining" mit in den Beitritts-Zustand, damit der Aussetzer
-    // auch dann stimmt, wenn erst später (per joinCardSession) ausgeteilt wird.
-    const nextState = allAlreadyJoined
-      ? buildPlayingCardState(gp, joined, startDealerIdx, [])
-      : { phase: "joining", joined, dealerIdx: startDealerIdx };
-    if (cardStatesRef) cardStatesRef.child(currentSessionId).set(nextState).catch(() => {});
+    // Transaktion, nur aus dem beendeten Zustand heraus: ein doppelter Klick kann so kein
+    // schon laufendes neues Spiel nochmal neu austeilen.
+    cardStatesRef.child(session.id).transaction(cs => {
+      if (cs && cs.phase !== "finished") return;
+      const prevJoined = (cs && cs.joined) || {};
+      const joined = {};
+      ids.forEach(id => { if (prevJoined[id]) joined[id] = true; });
+      // Sieger des letzten Spiels gibt zuerst (steht im "finished"-Stand; ältere Sessions
+      // haben ihn nur in der Session gespeichert, siehe getStartDealerIdx).
+      const dealerId = (cs && cs.nextDealerPlayerId) || session.nextDealerPlayerId || session.nextSitOutPlayerId;
+      const startDealerIdx = Math.max(0, ids.indexOf(dealerId));
+      // dealerIdx wandert bei "joining" mit in den Beitritts-Zustand, damit der Aussetzer
+      // auch dann stimmt, wenn erst später (per joinCardSession) ausgeteilt wird.
+      return ids.every(id => joined[id])
+        ? buildPlayingCardState(ids.map(id => ({ id })), joined, startDealerIdx, [])
+        : { phase: "joining", joined, dealerIdx: startDealerIdx, updatedAt: serverNow() };
+    }, undefined, false).catch(() => {});
     setScreen("cardGame");
   }
 
@@ -2077,6 +2285,9 @@ function App() {
   // Mitspieler - das bleibt allein dem Host vorbehalten.
   function watchSession(session) {
     setCurrentSessionId(session.id);
+    // Kartenlos: nur die auf DIESEM Gerät für diese Session gespeicherte Identität verwenden
+    // (sonst bliebe evtl. die Identität aus einer früheren Session stehen).
+    if (session.cardMode) setMyCardPlayerId(localStorage.getItem("20ab_cardIdentity_" + session.id));
     const gp = (session.playerIds || []).map(id => registry.find(p => p.id === id));
     setGamePlayers(gp);
 
@@ -2110,7 +2321,10 @@ function App() {
   // ist (im Hauptmenü). Score, Spieler und Rundenverlauf bleiben komplett unverändert -
   // es ändert sich nur, wer sie steuern darf.
   function takeoverHost(session) {
-    if (!window.confirm("Host-Rolle für diese Session übernehmen? Punktestand und Verlauf bleiben erhalten.")) return;
+    setPendingConfirm({ message: "Host-Rolle für diese Session übernehmen? Punktestand und Verlauf bleiben erhalten.", onConfirm: () => confirmTakeoverHost(session) });
+  }
+
+  function confirmTakeoverHost(session) {
 
     // Genau wie beim Start einer neuen Session: sobald ein Stammspieler beteiligt ist, muss
     // vor der Host-Übernahme das Passwort bestätigt werden (verhindert, dass Fremde/Gäste
@@ -2306,18 +2520,27 @@ function App() {
   // options.skipSessionEndScreen: true -> zeigt eine andere Erfolgsmeldung, da hier direkt im
   // Anschluss automatisch ein neues Spiel gestartet wird (manueller "Runde abbrechen &
   // werten"-Flow), statt dass der Nutzer erst "Neues Spiel" anstoßen muss.
+  // Kartenlos-Modus (siehe saveFinishedCardGame) übergibt zusätzlich: options.gameId/timestamp
+  // (fest vorgegeben, damit mehrfaches Speichern desselben Spiels erkannt und übersprungen
+  // wird), options.players/sessionId (aus dem gemeinsamen Stand statt aus lokalen States),
+  // options.nextDealerPlayerId (schon beim Spielende ausgelost) und options.silent (die
+  // "Spiel beendet"-Meldung zeigt dort jedes Gerät selbst an).
   function saveGameResult(finalScores, winnerIndices, finishedRounds, options = {}) {
-    const gameId = uid();
-    const timestamp = new Date().toISOString();
+    const gameId = options.gameId || uid();
+    const timestamp = options.timestamp || new Date().toISOString();
+    const players = options.players || gamePlayers.map(g => ({ id: g.id, name: g.name }));
+    const sessionId = options.sessionId !== undefined ? options.sessionId : currentSessionId;
 
-    const losers = gamePlayers.map((p, i) => ({ id: p.id, pts: finalScores[i], idx: i })).filter(p => !winnerIndices.includes(p.idx));
+    const losers = players.map((p, i) => ({ id: p.id, pts: finalScores[i], idx: i })).filter(p => !winnerIndices.includes(p.idx));
     const totalPrizeMoney = losers.reduce((sum, l) => sum + (l.pts * CENT_PER_POINT), 0);
     // Bei mehreren gleichzeitigen Siegern wird das gesamte Preisgeld gleichmäßig geteilt.
     const prizePerWinner = winnerIndices.length > 0 ? Math.round((totalPrizeMoney / winnerIndices.length) * 100) / 100 : 0;
     
     setRegistry(prev => {
+      // Schon gespeichert (z.B. von einem anderen Gerät)? Dann nichts tun.
+      if (prev.some(p => (p.games || []).some(g => g.id === gameId))) return prev;
       const updated = prev.map(p => {
-        const gpIdx = gamePlayers.findIndex(gp => gp.id === p.id);
+        const gpIdx = players.findIndex(gp => gp.id === p.id);
         if (gpIdx === -1) return p; 
         
         const won = winnerIndices.includes(gpIdx);
@@ -2326,9 +2549,9 @@ function App() {
         return {
           ...p,
           games: [...(p.games || []), {
-            id: gameId, timestamp, date: new Date().toLocaleDateString("de-DE"),
-            sessionId: currentSessionId, // null, falls (theoretisch) außerhalb einer Session gespielt
-            players: gamePlayers.map(g => ({ id: g.id, name: g.name })),
+            id: gameId, timestamp, date: new Date(timestamp).toLocaleDateString("de-DE"),
+            sessionId: sessionId, // null, falls (theoretisch) außerhalb einer Session gespielt
+            players: players.map(g => ({ id: g.id, name: g.name })),
             finalScores: [...finalScores],
             winnerIndices: [...winnerIndices],
             rounds: finishedRounds ? [...finishedRounds] : [],
@@ -2343,21 +2566,23 @@ function App() {
     // Das Spiel ist beendet -> es gibt keinen "live" Rundenstand mehr für diese Session,
     // bis ggf. ein neues Spiel gestartet wird (verhindert, dass andere Geräte den bereits
     // abgeschlossenen Stand fälschlich noch als "läuft gerade" anzeigen).
-    if (liveGamesRef && currentSessionId) liveGamesRef.child(currentSessionId).remove().catch(() => {});
+    if (liveGamesRef && sessionId) liveGamesRef.child(sessionId).remove().catch(() => {});
 
     // Hausregel: Wer ein Spiel gewinnt, ist im NÄCHSTEN Spiel dieser Session der erste Geber -
     // bei jeder Spielerzahl. Zu fünft setzt er dadurch zugleich als Erster aus, sonst gibt er
     // einfach. Haben mehrere gleichzeitig gewonnen, wird EINER von ihnen zufällig ausgelost -
     // und zwar genau hier, einmalig beim Spielende. Würde erst beim Start des nächsten Spiels
     // gewürfelt, könnten zwei Geräte unterschiedlich losen und danach verschiedene Geber zeigen.
-    const nextDealerWinnerId = winnerIndices.length > 0
-      ? (gamePlayers[winnerIndices[Math.floor(Math.random() * winnerIndices.length)]] || {}).id || null
-      : null;
-    if (currentSessionId && nextDealerWinnerId) {
-      setActiveSessions(activeSessions.map(s => s.id === currentSessionId ? { ...s, nextDealerPlayerId: nextDealerWinnerId } : s));
+    const nextDealerWinnerId = options.nextDealerPlayerId || (winnerIndices.length > 0
+      ? (players[winnerIndices[Math.floor(Math.random() * winnerIndices.length)]] || {}).id || null
+      : null);
+    const sessionForDealer = activeSessions.find(s => s.id === sessionId);
+    if (sessionForDealer && nextDealerWinnerId && sessionForDealer.nextDealerPlayerId !== nextDealerWinnerId) {
+      setActiveSessions(activeSessions.map(s => s.id === sessionId ? { ...s, nextDealerPlayerId: nextDealerWinnerId } : s));
     }
 
-    const winnerNames = winnerIndices.map(i => gamePlayers[i].name);
+    if (options.silent) return;
+    const winnerNames = winnerIndices.map(i => players[i].name);
     const winnerText = winnerNames.length > 1
       ? `${winnerNames.slice(0, -1).join(", ")} und ${winnerNames[winnerNames.length - 1]} haben gemeinsam gewonnen! Das Preisgeld wurde geteilt.`
       : `${winnerNames[0]} hat gewonnen!`;
@@ -2458,11 +2683,17 @@ function App() {
     const afterRanks = rankOf(currentBalances);
     const movement = {};
     registry.forEach(p => { movement[p.id] = beforeRanks[p.id] - afterRanks[p.id]; });
-    setLastSessionMovement(movement);
+    // Eine Session ohne ein einziges gespeichertes Spiel (z.B. in der Beitrittsphase
+    // abgebrochen) verändert keine Platzierung - dann bleiben die Pfeile der letzten
+    // richtigen Session stehen, statt auf "−" zurückgesetzt zu werden.
+    if (summary.gameCount > 0) setLastSessionMovement(movement);
 
     setSessionSummary(summary); // zeigt das Abschluss-Popup an (nur einmalig, wird nicht gespeichert)
     setActiveSessions(activeSessions.filter(s => s.id !== sessionId)); // Session ist damit beendet; ab jetzt zählt sie in "Alte Spiele"
     if (liveGamesRef) liveGamesRef.child(sessionId).remove().catch(() => {});
+    // Auch einen evtl. laufenden Kartenlos-Stand entfernen - die anderen Geräte merken über
+    // activeSessions, dass die Session beendet ist, und springen ins Hauptmenü.
+    if (cardStatesRef) cardStatesRef.child(sessionId).remove().catch(() => {});
     if (currentSessionId === sessionId) setCurrentSessionId(null);
     setScreen("home");
   }
@@ -2853,8 +3084,11 @@ function App() {
               const isCardSession = !!session.cardMode;
               const cs = isCardSession ? cardStates[session.id] : null;
               const myIdentity = isCardSession ? localStorage.getItem("20ab_cardIdentity_" + session.id) : null;
-              const iHaveJoined = !!myIdentity && (session.playerIds || []).includes(myIdentity);
               const isJoiningPhase = isCardSession && cs && cs.phase === "joining";
+              // Im Beitritts-Zustand zählt nur, was wirklich als beigetreten gespeichert ist -
+              // ist ein Beitritt verloren gegangen, kann man so einfach nochmal beitreten.
+              const iHaveJoined = !!myIdentity && (session.playerIds || []).includes(myIdentity)
+                && (!isJoiningPhase || !!(cs.joined || {})[myIdentity]);
               const enterCardGame = () => {
                 setCurrentSessionId(session.id);
                 setGamePlayers((session.playerIds || []).map(id => registry.find(p => p.id === id)));
@@ -2882,37 +3116,54 @@ function App() {
                   Spieler: {(session.playerIds || []).map(id => registry.find(p => p.id === id)?.name || "?").join(", ")}
                 </div>
                 {isCardSession ? (
-                  isJoiningPhase ? (
-                    <div>
+                  <div>
+                    {isJoiningPhase && (
                       <div style={{ fontSize: "12px", color: "#aaa", marginBottom: "10px" }}>
                         {(session.playerIds || []).map(id => ((cs.joined || {})[id] ? "✅ " : "⏳ ") + (registry.find(p => p.id === id)?.name || "?")).join("   ")}
                       </div>
-                      {iHaveJoined ? (
-                        <button disabled style={{ ...btnStyle, width: "100%", opacity: 0.6, cursor: "default", background: "rgba(255,255,255,0.1)" }}>
-                          ⏳ Warte auf andere Mitspieler...
+                    )}
+                    <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+                      {isJoiningPhase ? (
+                        iHaveJoined ? (
+                          <button disabled style={{ ...btnStyle, flex: "1 1 100%", padding: "10px", fontSize: "13px", opacity: 0.6, cursor: "default", background: "rgba(255,255,255,0.1)" }}>
+                            ⏳ Warte auf andere Mitspieler...
+                          </button>
+                        ) : (
+                          <button onClick={enterJoinScreen} style={{ ...btnStyle, flex: "1 1 100%", padding: "10px", fontSize: "13px", background: "linear-gradient(45deg, #7c3aed, #a855f7)" }}>
+                            🎴 Session beitreten
+                          </button>
+                        )
+                      ) : iHaveJoined ? (
+                        <button onClick={enterCardGame} style={{ ...btnStyle, flex: 1, padding: "10px", fontSize: "13px", background: "linear-gradient(45deg, #d4af37, #c9a83e)" }}>
+                          ▶️ Weiterspielen
                         </button>
                       ) : (
-                        <button onClick={enterJoinScreen} style={{ ...btnStyle, width: "100%", background: "linear-gradient(45deg, #7c3aed, #a855f7)" }}>
-                          🎴 Session beitreten
-                        </button>
+                        <>
+                          <button onClick={() => watchSession(session)} style={{ ...btnStyle, flex: 1, padding: "10px", fontSize: "13px", background: "rgba(255,255,255,0.1)", border: "1px solid rgba(255,255,255,0.25)" }}>
+                            👁️ Ansehen
+                          </button>
+                          {/* Für Mitspieler, deren Handy ausgefallen ist: auf diesem Gerät als
+                              dieselbe Person weiterspielen. */}
+                          <button onClick={enterJoinScreen} title="Als Mitspieler dieser Session auf diesem Gerät weiterspielen" style={{ ...btnStyle, flex: 1, padding: "10px", fontSize: "13px", background: "linear-gradient(45deg, #7c3aed, #a855f7)" }}>
+                            🔄 Gerät wechseln
+                          </button>
+                        </>
                       )}
-                    </div>
-                  ) : iHaveJoined ? (
-                    <div style={{ display: "flex", gap: "8px" }}>
-                      <button onClick={enterCardGame} style={{ ...btnStyle, flex: 1, padding: "10px", fontSize: "13px", background: "linear-gradient(45deg, #d4af37, #c9a83e)" }}>
-                        ▶️ Weiterspielen
-                      </button>
-                      {isMine && (
-                        <button onClick={() => setPendingConfirm({ message: "Session wirklich beenden und abrechnen?", onConfirm: () => endSession(session.id) })} style={{ ...btnStyle, flex: 1, padding: "10px", fontSize: "13px", background: "linear-gradient(45deg, #a3383c, #6e1f28)" }}>
+                      {/* Beenden geht immer (auch in der Beitrittsphase). Wer nicht Host ist,
+                          kann die Host-Rolle übernehmen - im Kartenlos-Modus jederzeit, damit
+                          die Session nicht am Handy des Erstellers hängt (Passwort-Schutz bei
+                          Stammspielern bleibt). */}
+                      {isMine ? (
+                        <button onClick={() => setPendingConfirm({ message: isJoiningPhase ? "Session wirklich abbrechen?" : "Session wirklich beenden und abrechnen?", onConfirm: () => endSession(session.id) })} style={{ ...btnStyle, flex: 1, padding: "10px", fontSize: "13px", background: "linear-gradient(45deg, #a3383c, #6e1f28)" }}>
                           🏁 Session beenden
                         </button>
+                      ) : (
+                        <button onClick={() => takeoverHost(session)} style={{ ...btnStyle, flex: 1, padding: "10px", fontSize: "13px", background: "linear-gradient(45deg, #5c616c, #2c2e35)" }}>
+                          🎮 Host werden
+                        </button>
                       )}
                     </div>
-                  ) : (
-                    <button onClick={() => watchSession(session)} style={{ ...btnStyle, width: "100%", padding: "10px", fontSize: "13px", background: "rgba(255,255,255,0.1)", border: "1px solid rgba(255,255,255,0.25)" }}>
-                      👁️ Ansehen
-                    </button>
-                  )
+                  </div>
                 ) : isMine ? (
                   <div style={{ display: "flex", gap: "8px" }}>
                     <button onClick={() => startGame(session.playerIds || [], session.id)} style={{ ...btnStyle, flex: 1, padding: "10px", fontSize: "13px", background: "linear-gradient(45deg, #d4af37, #c9a83e)" }}>
@@ -4367,10 +4618,12 @@ function App() {
             <h3 style={{ color: "#c9a83e", fontSize: "14px", marginBottom: "6px" }}>🎴 Kartenlos-Modus (Beta): Reizen</h3>
             <p style={{ fontSize: "13px", color: "#ccc" }}>
               Statt Trumpf/Ansager frei zu wählen, wird geboten: reihum, beginnend rechts vom Geber, sagt
-              jeder entweder eine höhere Stichzahl als der Vorherige an oder "gut" (endgültig raus aus der
-              Auktion). Wer als letzter übrig bleibt, bestimmt den Trumpf und ist Ansager mit seiner zuletzt
-              genannten Zahl als Ansage. Bietet niemand, gilt die Ansage als 0 und der Spieler rechts vom
-              Geber wird trotzdem zum Ansager (genau wie bei einer "echten" Ansage von 0 gewertet).
+              jeder entweder eine höhere Stichzahl als der Vorherige an oder "gut". "Gut" ist nicht endgültig:
+              bietet danach noch jemand höher, darf wer vorher "gut" gesagt hat wieder mitbieten. Entschieden
+              ist das Reizen, sobald nach dem letzten Gebot alle anderen reihum "gut" gesagt haben. Wer
+              zuletzt geboten hat, bestimmt den Trumpf und ist Ansager mit seinem Gebot als Ansage. Bietet
+              niemand, gilt die Ansage als 0 und der Spieler rechts vom Geber wird trotzdem zum Ansager
+              (genau wie bei einer "echten" Ansage von 0 gewertet).
             </p>
 
             <h3 style={{ color: "#c9a83e", fontSize: "14px", marginBottom: "6px", marginTop: "16px" }}>🃏❤️ Kartenlos-Modus (Beta): Herz Blind</h3>
@@ -4381,8 +4634,9 @@ function App() {
               Erstes fragen darf - lehnt der/die Erste ab, rückt reihum der/die Nächste aus der Gleichstands-
               Gruppe nach, noch in derselben Runde. Sagt niemand zu, läuft das normale Reizen wie gewohnt.
               <br/><br/>
-              Bei Zusage sieht niemand mehr seine Karten - es wird komplett blind ausgespielt, man sieht eine
-              Karte erst, sobald sie abgelegt wird. Herz ist automatisch Trumpf und zählt 4-fach. Farbzwang und
+              Bei Zusage wird komplett neu gemischt und an alle ausgeteilt. Die neuen Karten sieht niemand,
+              auch nicht die eigenen - es wird blind ausgespielt, man sieht eine Karte erst, sobald sie
+              abgelegt wird. Herz ist automatisch Trumpf und zählt 4-fach. Farbzwang und
               Stichzwang entfallen (man kann ja nicht bewusst bedienen), Kartentausch entfällt ebenfalls, und
               alle Spieler sind automatisch mit dabei (kein Aussteigen möglich) - zu fünft spielen dabei
               ausnahmsweise alle 5 mit, es setzt niemand aus. Wer Herz Blind angesagt hat,
@@ -4443,14 +4697,13 @@ function App() {
         {screen === "cardGame" && (() => {
           const cs = cardStates[currentSessionId];
           if (!cs || cs.phase === "finished") {
-            // cardStates wurde schon entfernt bzw. steht nur noch als "finished"-Marker da
-            // (das vorherige Spiel dieser Session ist bereits abgeschlossen, z.B. weil ein
-            // anderes Gerät schneller war) -> einfach in den normalen Stiche-Screen
-            // weiterleiten, dort steht alles Nötige schon bereit.
+            // Das Spiel ist beendet ("finished"-Stand) bzw. es gibt keinen Kartenstand mehr ->
+            // Endstand/"Neues Spiel"/"Session beenden" gibt es im normalen Spiel-Screen (dorthin
+            // wechselt jedes Gerät beim Spielende auch automatisch, siehe announcedCardGamesRef).
             return (
               <div className="glass" style={{ padding: "20px", textAlign: "center" }}>
-                <p style={{ color: "#aaa", marginBottom: "15px" }}>Diese Runde ist schon weiter.</p>
-                <button onClick={() => setScreen("game")} style={{ ...btnStyle, background: "linear-gradient(45deg, #c9a83e, #a3383c)" }}>Weiter zu den Stichen</button>
+                <p style={{ color: "#aaa", marginBottom: "15px" }}>{cs ? "Dieses Spiel ist beendet." : "Es läuft gerade kein Kartenlos-Spiel."}</p>
+                <button onClick={() => setScreen("game")} style={{ ...btnStyle, background: "linear-gradient(45deg, #c9a83e, #a3383c)" }}>Zum Spielstand</button>
               </div>
             );
           }
@@ -4476,6 +4729,13 @@ function App() {
                   <p style={{ fontSize: "11px", color: "#888", marginTop: "12px" }}>
                     Sobald {missing.map(p => p.name).join(", ")} beigetreten {missing.length === 1 ? "ist" : "sind"}, wird automatisch ausgeteilt.
                   </p>
+                )}
+                {/* Abbrechen, falls jemand nicht beitreten kann/will - sonst bliebe die Session
+                    hängen und alle Spieler wären für andere Sessions gesperrt. */}
+                {!isObserver && (
+                  <button onClick={() => setPendingConfirm({ message: "Session wirklich abbrechen?", onConfirm: () => endSession(currentSessionId) })} style={{ ...btnStyle, width: "100%", marginTop: "15px", padding: "9px", fontSize: "12px", background: "linear-gradient(45deg, #a3383c, #6e1f28)" }}>
+                    🏁 Session abbrechen
+                  </button>
                 )}
               </div>
             );
@@ -4598,6 +4858,7 @@ function App() {
                     <h3 style={{ color: "#c9a83e", marginBottom: "10px", fontSize: "15px" }}>🃏❤️ Herz Blind</h3>
                     <p style={{ fontSize: "13px", color: "#ccc", marginBottom: "12px" }}>
                       {candidate?.name} hat die 50 durchschritten (Punktestand {currentScores[candidateIdx]}) und darf Herz Blind ansagen.
+                      Bei Zusage wird neu gemischt und an alle ausgeteilt - die neuen Karten sieht niemand.
                     </p>
                     {isMeAsked ? (
                       <div style={{ display: "flex", gap: "10px" }}>
