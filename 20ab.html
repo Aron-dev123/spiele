@@ -128,6 +128,41 @@
   .kl-panel .kl-box { padding: 14px; margin-bottom: 8px; }
   .kl-h { color: #c9a83e; margin-bottom: 10px; font-size: 15px; }
   .kl-info { font-size: 12px; color: #e8d8b8; margin: 0 2px 8px; }
+  /* ═══ Kartenlos-Modus: Animationen (nur CSS-Transforms, ohne Bibliothek) ═══ */
+  /* Austeilen: Karten fliegen gestaffelt von der Tischmitte in die Hand */
+  @keyframes klDealIn { from { transform: translateY(-230px) rotate(-14deg) scale(0.45); opacity: 0; } 60% { opacity: 1; } }
+  .kl-dealin { animation: klDealIn 0.45s cubic-bezier(0.2, 0.7, 0.3, 1) backwards; }
+  /* Kleines "Aufploppen" (verdeckte Gegnerkarten, Trumpf, Stich-Sieger) */
+  @keyframes klPopIn { from { transform: scale(0); opacity: 0; } }
+  .kl-pop { animation: klPopIn 0.3s cubic-bezier(0.3, 1.6, 0.5, 1) backwards; }
+  /* Ausspielen und Einsammeln: die Hülle ist so groß wie die Tischfläche, deshalb bedeuten
+     Prozent-Verschiebungen hier "Prozent des Tisches" (--fx/--fy = Start am Sitzplatz,
+     --cx/--cy = Ziel beim Stich-Gewinner). */
+  .kl-fly { position: absolute; inset: 0; pointer-events: none; z-index: 2;
+    animation: klFly 0.35s cubic-bezier(0.2, 0.7, 0.3, 1) backwards; }
+  .kl-fly.kl-collect { animation: klFly 0.35s cubic-bezier(0.2, 0.7, 0.3, 1) backwards, klCollect 0.55s ease-in 1.25s forwards; }
+  @keyframes klFly { from { transform: translate(var(--fx), var(--fy)) scale(0.85); } }
+  @keyframes klCollect { to { transform: translate(var(--cx), var(--cy)) scale(0.45); opacity: 0; } }
+  /* Fächer schließt sich weich, markierte Karten heben sich weich an */
+  .kl-fan-card { transition: left 0.25s ease, transform 0.2s ease; }
+  /* Wechsel des aktiven Spielers: Rahmen blendet über, aktiver Platz pulsiert sanft */
+  .kl-seat { transition: border-color 0.3s, box-shadow 0.3s, opacity 0.3s; }
+  .kl-seat.kl-active { animation: klGlow 1.6s ease-in-out infinite; }
+  @keyframes klGlow { 50% { box-shadow: 0 0 0 4px rgba(242,201,76,0.5), 0 0 26px rgba(242,201,76,0.85); } }
+  @keyframes klBadgeIn { from { transform: translateX(-50%) scale(0); opacity: 0; } }
+  .kl-turn { animation: klBadgeIn 0.3s cubic-bezier(0.3, 1.6, 0.5, 1) backwards; }
+  /* Ansager / Herz-Blind-Ansager: Schild über dem Platz */
+  .kl-seat.kl-ansager { border-color: #c9a83e; }
+  .kl-seat.kl-hbcaller { border-color: #e0707a; }
+  .kl-crown { position: absolute; top: -13px; left: 50%; transform: translateX(-50%); white-space: nowrap;
+    font-size: 10px; font-weight: 800; padding: 1px 7px; border-radius: 8px; color: #2a1a08; background: #c9a83e;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.5); animation: klBadgeIn 0.35s cubic-bezier(0.3, 1.6, 0.5, 1) backwards; }
+  .kl-crown.kl-hb { background: #e0707a; }
+  /* Wer Bewegung reduziert haben möchte (Systemeinstellung), bekommt alles ohne Animation */
+  @media (prefers-reduced-motion: reduce) {
+    .kl-dealin, .kl-pop, .kl-fly, .kl-fly.kl-collect, .kl-turn, .kl-crown, .kl-seat, .kl-seat.kl-active, .kl-fan-card {
+      animation: none !important; transition: none !important; }
+  }
   /* Querformat am Handy: Tisch links, Aktionen rechts */
   @media (orientation: landscape) and (max-height: 560px) {
     .kl-layout { flex-direction: row; align-items: flex-start; }
@@ -1066,6 +1101,8 @@ function App() {
   const [cardSwapSelection, setCardSwapSelection] = useState([]); // gerade markierte Karten zum Tausch
   // Am Kartentisch kein Pull-to-Refresh/Überscrollen (würde die Seite mitten im Stich neu laden).
   useEffect(() => { document.body.classList.toggle("kl-at-table", screen === "cardGame"); }, [screen]);
+  // Wann wurde welches Geben zum ersten Mal angezeigt? (nur für die Austeil-Animation)
+  const dealSeenRef = React.useRef({});
   const [cardScoredChoice, setCardScoredChoice] = useState(null); // beim Erstellen: true = zählt, false = Training, null = noch nicht gewählt
 
   useEffect(() => {
@@ -4263,6 +4300,22 @@ function App() {
               : <span className="kl-tag" style={{ color: "#f0959a" }}>raus</span>;
           };
 
+          // Austeilen: in den ersten 2,5 s nach einem neuen Geben fliegen die Karten gestaffelt
+          // ein, reihum ab dem Spieler nach dem Geber (wie am echten Tisch). Später neu
+          // hinzukommende Karten (z. B. nach dem Tauschen) kommen sofort.
+          const dealKey = [currentSessionId, c.gameNo, c.roundNo, isBlind ? "hb" : ""].join("|");
+          if (!dealSeenRef.current[dealKey]) dealSeenRef.current[dealKey] = Date.now();
+          const freshDeal = Date.now() - dealSeenRef.current[dealKey] < 2500;
+          const seatOf = {};
+          seats.forEach(s => { seatOf[s.id] = s; });
+          const nSeats = seats.length;
+          const dealerRel = seatOf[dealerId] ? seatOf[dealerId].rel : 0;
+          const dealDelay = (pid, i) => {
+            if (!freshDeal || !seatOf[pid]) return "0ms";
+            const turn = (seatOf[pid].rel - dealerRel - 1 + 2 * nSeats) % nSeats;
+            return ((i * nSeats + turn) * 55) + "ms";
+          };
+
           // Ein Sitzplatz: Name, Punkte, verdeckte Karten (nur bei den anderen), Markierungen
           const renderSeat = s => {
             const pid = s.id;
@@ -4271,13 +4324,16 @@ function App() {
             const isActive = active.includes(pid);
             const cardCount = KL.hand(c, pid).length;
             return (
-              <div key={pid} className={"kl-seat" + (isActive ? " kl-active" : "") + (isOut ? " kl-out" : "") + (isMe ? " kl-me" : "")}
+              <div key={pid} className={"kl-seat" + (isActive ? " kl-active" : "") + (isOut ? " kl-out" : "") + (isMe ? " kl-me" : "")
+                + (pid === c.ansagerId ? " kl-ansager" : "") + (pid === c.hbCallerId ? " kl-hbcaller" : "")}
                 style={{ left: s.x + "%", top: s.y + "%" }}>
+                {pid === c.ansagerId && <div className="kl-crown">📣 Ansager · {c.bidTricks}</div>}
+                {pid === c.hbCallerId && <div className="kl-crown kl-hb">❤️ Herz Blind</div>}
                 <div className="kl-seat-name">{nameOf(pid)}{isMe && <span style={{ fontWeight: 400, color: "#c9a83e" }}> (du)</span>}</div>
                 <div className="kl-seat-score">{st.scores[pid]} Pkt{t && !isOut ? ` · 🏆 ${t.tricksWon[pid] || 0}` : ""}</div>
                 {!isMe && !isOut && cardCount > 0 && (
                   <div className="kl-minihand" aria-label={`${cardCount} Karten`}>
-                    {Array.from({ length: cardCount }).map((_, i) => <span key={i} />)}
+                    {Array.from({ length: cardCount }).map((_, i) => <span key={i} className="kl-pop" style={{ animationDelay: dealDelay(pid, i) }} />)}
                   </div>
                 )}
                 <div className="kl-tags">
@@ -4286,8 +4342,6 @@ function App() {
                   {/* Reizen: wer bietet gerade wie viel, wer hat "gut" gesagt */}
                   {!c.trumpId && !c.herzBlindOffer && r.currentBidderId === pid && <span className="kl-tag" style={{ color: "#f2c94c" }}>bietet {r.currentBid}</span>}
                   {!c.trumpId && !c.herzBlindOffer && r.passed[pid] && <span className="kl-tag">gut</span>}
-                  {pid === c.ansagerId && <span className="kl-tag" style={{ color: "#f2c94c" }}>📣 {c.bidTricks}</span>}
-                  {pid === c.hbCallerId && <span className="kl-tag" style={{ color: "#ff9aa2" }}>❤️ Blind</span>}
                   {mitTag(pid)}
                 </div>
                 {isActive && <div className="kl-turn">{isMe ? "du bist dran" : "am Zug"}</div>}
@@ -4318,16 +4372,24 @@ function App() {
                     <div className="kl-felt" />
                     <div className="kl-ring">
                       <div className="kl-center">
-                        {trumpObj && <img src={trumpObj.icon} alt={"Trumpf " + trumpObj.label} style={{ height: "26px", width: "auto", display: "block", margin: "0 auto 2px" }} />}
+                        {trumpObj && <img key={trumpObj.id} className="kl-pop" src={trumpObj.icon} alt={"Trumpf " + trumpObj.label} style={{ height: "26px", width: "auto", display: "block", margin: "0 auto 2px" }} />}
                         <div style={{ fontWeight: 700 }}>{phaseLabel}</div>
-                        {t && t.resolved && <div style={{ color: "#f2c94c", fontWeight: 700 }}>🏆 {nameOf(t.winnerId)}</div>}
+                        {t && t.resolved && <div className="kl-pop" style={{ color: "#f2c94c", fontWeight: 700 }}>🏆 {nameOf(t.winnerId)}</div>}
                       </div>
                       {/* Gespielte Karten liegen vor dem jeweiligen Spieler, Richtung Tischmitte */}
-                      {t && seats.filter(s => t.cardsPlayed[s.id]).map(s => (
-                        <div key={"tc-" + s.id} className="kl-trickcard" style={{ left: (50 + (s.x - 50) * 0.42) + "%", top: (50 + (s.y - 50) * 0.4) + "%" }}>
-                          <TableCard card={t.cardsPlayed[s.id]} w={40} winner={t.resolved && t.winnerId === s.id} />
-                        </div>
-                      ))}
+                      {t && seats.filter(s => t.cardsPlayed[s.id]).map(s => {
+                        const tx = 50 + (s.x - 50) * 0.42, ty = 50 + (s.y - 50) * 0.4; // Ablageplatz vor dem Spieler
+                        const from = { x: s.x, y: s.id === me ? s.y + 35 : s.y };         // eigene Karte kommt aus dem Fächer
+                        const win = seatOf[t.winnerId] || s;
+                        return (
+                          <div key={"tc-" + s.id} className={"kl-fly" + (t.resolved ? " kl-collect" : "")}
+                            style={{ "--fx": (from.x - tx) + "%", "--fy": (from.y - ty) + "%", "--cx": (win.x - tx) + "%", "--cy": (win.y - ty) + "%" }}>
+                            <div className="kl-trickcard" style={{ left: tx + "%", top: ty + "%" }}>
+                              <TableCard card={t.cardsPlayed[s.id]} w={40} winner={t.resolved && t.winnerId === s.id} />
+                            </div>
+                          </div>
+                        );
+                      })}
                       {seats.map(renderSeat)}
                     </div>
                   </div>
@@ -4351,8 +4413,10 @@ function App() {
                             onClick={onClick}
                             style={{ left: `calc(50% + ${off * spread}px)`, zIndex: i + 1, cursor: onClick ? "pointer" : "default",
                               transform: `translateX(-50%) translateY(${off * off * 1.6 - (selected ? 18 : 0)}px) rotate(${off * tilt}deg)` }}>
-                            <TableCard card={card} hidden={hideOwn} w={62} selected={selected}
-                              dim={!!t && !hideOwn && !(myTurnPlay && legal)} />
+                            <div className="kl-dealin" style={{ animationDelay: dealDelay(me, i) }}>
+                              <TableCard card={card} hidden={hideOwn} w={62} selected={selected}
+                                dim={!!t && !hideOwn && !(myTurnPlay && legal)} />
+                            </div>
                           </div>
                         );
                       })}
