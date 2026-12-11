@@ -93,21 +93,50 @@
     100% { transform: translateY(-120vh) rotate(360deg); opacity: 0; }
   }
 
-  /* Kartenlos-Modus (Beta): einfache Austeil-Animation, Karten selbst gezeichnet - Platzhalter,
-     kann später durch echte Kartengrafiken ersetzt werden. */
-  @keyframes dealCardIn {
-    0% { transform: translateY(-40px) scale(0.7) rotate(-6deg); opacity: 0; }
-    100% { transform: translateY(0) scale(1) rotate(0deg); opacity: 1; }
+  /* ═══ Kartenlos-Modus: Tischansicht ═══ */
+  body.kl-at-table { overscroll-behavior: none; } /* kein Pull-to-Refresh mitten im Spiel */
+  .kl-topbar { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 6px; }
+  .kl-layout { display: flex; flex-direction: column; gap: 8px; }
+  .kl-tablecol, .kl-panel { min-width: 0; }
+  .kl-table { position: relative; height: clamp(250px, 40vh, 380px); touch-action: none; user-select: none; -webkit-user-select: none; }
+  .kl-felt { position: absolute; inset: 24px 26px; border-radius: 50%;
+    background: radial-gradient(ellipse at 50% 40%, #3f8a5a 0%, #2a6340 55%, #1c4630 100%);
+    border: 7px solid #4a2c16; box-shadow: inset 0 0 30px rgba(0,0,0,0.55), 0 8px 24px rgba(0,0,0,0.5); }
+  .kl-ring { position: absolute; inset: 36px 50px; } /* Koordinatenfläche für Sitzplätze + Stichkarten */
+  .kl-seat { position: absolute; transform: translate(-50%, -50%); min-width: 70px; max-width: 98px; padding: 5px 7px 6px;
+    border-radius: 10px; background: rgba(24,16,9,0.86); border: 2px solid rgba(255,255,255,0.2); text-align: center; z-index: 3; }
+  .kl-seat.kl-me { border-color: rgba(201,168,62,0.6); }
+  .kl-seat.kl-active { border-color: #f2c94c; box-shadow: 0 0 0 3px rgba(242,201,76,0.35), 0 0 18px rgba(242,201,76,0.65); }
+  .kl-seat.kl-out { opacity: 0.55; }
+  .kl-seat-name { font-size: 12px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .kl-seat-score { font-size: 11px; color: #e8d8b8; white-space: nowrap; }
+  .kl-minihand { display: flex; justify-content: center; margin-top: 3px; }
+  .kl-minihand span { width: 11px; height: 16px; border-radius: 2px; margin-left: -4px;
+    background: repeating-linear-gradient(45deg, #474d5a 0 2px, #2c2e35 2px 4px); border: 1px solid rgba(255,255,255,0.45); }
+  .kl-minihand span:first-child { margin-left: 0; }
+  .kl-tags { display: flex; flex-wrap: wrap; justify-content: center; gap: 3px; margin-top: 3px; }
+  .kl-tags:empty { display: none; }
+  .kl-tag { font-size: 10px; padding: 1px 5px; border-radius: 6px; background: rgba(255,255,255,0.13); white-space: nowrap; }
+  .kl-turn { position: absolute; left: 50%; bottom: -10px; transform: translateX(-50%); background: #f2c94c; color: #2a1a08;
+    font-size: 10px; font-weight: 800; padding: 1px 7px; border-radius: 8px; white-space: nowrap; }
+  .kl-center { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); text-align: center;
+    font-size: 11px; color: #e8f3ea; z-index: 1; white-space: nowrap; text-shadow: 0 1px 2px rgba(0,0,0,0.7); }
+  .kl-trickcard { position: absolute; transform: translate(-50%, -50%); z-index: 2; }
+  .kl-fan { position: relative; height: 132px; touch-action: none; user-select: none; -webkit-user-select: none; }
+  .kl-fan-card { position: absolute; bottom: 16px; transform-origin: 50% 140%; }
+  .kl-fan-note { position: absolute; left: 0; right: 0; top: 40%; text-align: center; font-size: 13px; color: #e8d8b8; }
+  .kl-panel .kl-box { padding: 14px; margin-bottom: 8px; }
+  .kl-h { color: #c9a83e; margin-bottom: 10px; font-size: 15px; }
+  .kl-info { font-size: 12px; color: #e8d8b8; margin: 0 2px 8px; }
+  /* Querformat am Handy: Tisch links, Aktionen rechts */
+  @media (orientation: landscape) and (max-height: 560px) {
+    .kl-layout { flex-direction: row; align-items: flex-start; }
+    .kl-tablecol { flex: 1.35; }
+    .kl-panel { flex: 1; max-height: calc(100vh - 70px); overflow-y: auto; }
+    .kl-table { height: calc(100vh - 190px); min-height: 190px; }
+    .kl-fan { height: 124px; }
+    .kl-topbar { margin-bottom: 0; }
   }
-  .deal-card { animation: dealCardIn 0.4s ease backwards; }
-
-  /* Kompletter Stich bleibt kurz stehen (alle Karten sichtbar), bevor er automatisch
-     weggeräumt wird - die Karten fadenverzögert erst am Ende des 2s-Fensters aus. */
-  @keyframes trickClear {
-    0% { transform: scale(1); opacity: 1; }
-    100% { transform: scale(0.7) translateY(-16px); opacity: 0; }
-  }
-  .trick-clear { animation: trickClear 0.5s ease forwards; animation-delay: 1.5s; }
 </style>
 <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
@@ -1035,6 +1064,8 @@ function App() {
   const [cardStates, setCardStatesRaw] = useState({});
   const [myCardPlayerId, setMyCardPlayerId] = useState(null);
   const [cardSwapSelection, setCardSwapSelection] = useState([]); // gerade markierte Karten zum Tausch
+  // Am Kartentisch kein Pull-to-Refresh/Überscrollen (würde die Seite mitten im Stich neu laden).
+  useEffect(() => { document.body.classList.toggle("kl-at-table", screen === "cardGame"); }, [screen]);
   const [cardScoredChoice, setCardScoredChoice] = useState(null); // beim Erstellen: true = zählt, false = Training, null = noch nicht gewählt
 
   useEffect(() => {
@@ -2454,16 +2485,17 @@ function App() {
   return (
     <div style={{ position: "relative", minHeight: "100vh" }}>
       <BackgroundEffects />
-      <div style={{ padding: "15px", maxWidth: "600px", margin: "0 auto", position: "relative", zIndex: 10 }}>
-        
-        <h1 className="neon-text" onClick={() => setScreen("home")} style={{ cursor: "pointer", margin: "15px 0 5px 0", display: "flex", alignItems: "center", justifyContent: "center", gap: "10px" }}><img src="assets/ace_hearts.png" alt="" style={{ height: "1.4em", width: "auto" }} /> 20 AB</h1>
+      <div style={{ padding: screen === "cardGame" ? "8px 10px" : "15px", maxWidth: screen === "cardGame" ? "960px" : "600px", margin: "0 auto", position: "relative", zIndex: 10 }}>
+
+        {/* Am Kartentisch ohne großes Logo/Hauptmenü-Knopf (eigene schmale Kopfzeile) */}
+        {screen !== "cardGame" && <h1 className="neon-text" onClick={() => setScreen("home")} style={{ cursor: "pointer", margin: "15px 0 5px 0", display: "flex", alignItems: "center", justifyContent: "center", gap: "10px" }}><img src="assets/ace_hearts.png" alt="" style={{ height: "1.4em", width: "auto" }} /> 20 AB</h1>}
         {syncState === "error" && (
           <div style={{ textAlign: "center", marginBottom: "20px", fontSize: "11px", color: "#a3383c", letterSpacing: "1px" }}>
             ⚠️ Sync-Fehler{firebaseInitError ? " — " + firebaseInitError : " — Änderung evtl. nicht gespeichert"}
           </div>
         )}
 
-        {screen !== "home" && (
+        {screen !== "home" && screen !== "cardGame" && (
           <button style={{ ...btnStyle, padding: "8px 15px", fontSize: "13px", background: "rgba(255,255,255,0.1)", border: "1px solid rgba(255,255,255,0.2)", marginBottom: "15px" }} onClick={() => setScreen("home")}>
             ← HAUPTMENÜ
           </button>
@@ -4100,12 +4132,14 @@ function App() {
           const nameOf = id => (registry.find(p => p.id === id) || {}).name || "?";
           const me = myCardPlayerId && ids.includes(myCardPlayerId) ? myCardPlayerId : null;
           const roundPlayers = ids.map(id => registry.find(p => p.id === id) || { id, name: "?" });
+          // Schmale Kopfzeile statt großem Logo: am Tisch zählt jeder Pixel Höhe.
           const header = (
-            <div className="glass" style={{ padding: "14px 18px", marginBottom: "15px", textAlign: "center" }}>
-              <h2 style={{ color: "#c9a83e", fontSize: "18px", marginBottom: "5px" }}>🎴 Kartenlos (Beta)</h2>
-              <p style={{ fontSize: "12px", color: "#aaa" }}>
-                Du bist: {me ? nameOf(me) : "Zuschauer"} · {c.scored ? "✅ zählt" : "🧪 Training (zählt nicht)"}
-              </p>
+            <div className="kl-topbar">
+              <button onClick={() => setScreen("home")} style={{ ...btnStyle, padding: "0 14px", minHeight: "44px", fontSize: "13px", background: "rgba(255,255,255,0.1)", border: "1px solid rgba(255,255,255,0.2)" }}>← Menü</button>
+              <div style={{ fontSize: "12px", color: "#e8d8b8", textAlign: "right", lineHeight: 1.3 }}>
+                🎴 Kartenlos (Beta)<br />
+                {me ? nameOf(me) : "Zuschauer"} · {c.scored ? "✅ zählt" : "🧪 Training"}
+              </div>
             </div>
           );
 
@@ -4196,7 +4230,7 @@ function App() {
             );
           }
 
-          // ── Laufende Runde ──
+          // ── Laufende Runde: Tischansicht ──
           const st = KL.standings(c);
           const out = KL.sittingOut(c);
           const r = c.reizen || { order: [], passed: {} };
@@ -4212,218 +4246,262 @@ function App() {
           const canSwap = !!trumpObj && !isBlind && !t && !!me && mit.includes(me) && !c.swapped[me];
           const maxSwap = KL.maxSwap(ids.length);
           const myScore = me ? st.scores[me] : null;
-          const smallBtn = { minHeight: "44px", minWidth: "64px", padding: "10px 16px", borderRadius: "8px", border: "none", fontWeight: "bold", color: "#fff", fontSize: "14px" };
+          const smallBtn = { minHeight: "48px", minWidth: "72px", padding: "10px 16px", borderRadius: "10px", border: "none", fontWeight: "bold", color: "#fff", fontSize: "15px" };
+          const dealerId = ids[c.dealerIdx];
+          const seats = KL.seatLayout(ids, me); // ich unten, die anderen gleichmäßig drumherum
+          const toggleSwap = card => setCardSwapSelection(sel =>
+            sel.includes(card.id) ? sel.filter(id => id !== card.id) : (sel.length < maxSwap ? [...sel, card.id] : sel));
+
+          // Mit/Raus-Anzeige am Sitzplatz (unentschieden = "…", zählt aber als mit)
+          const mitTag = pid => {
+            if (!trumpObj || isBlind || t || pid === out) return null; // im Stich sind eh alle Übrigen mit
+            const forced = KL.forcedFor(c, pid, st);
+            const choice = forced ? "mit" : (c.wentMit[pid] || (c.swapped[pid] ? "mit" : null));
+            if (!choice) return <span className="kl-tag">…</span>;
+            return choice === "mit"
+              ? <span className="kl-tag" style={{ color: "#9be0b4" }}>{forced ? "mit 🔒" : "mit"}</span>
+              : <span className="kl-tag" style={{ color: "#f0959a" }}>raus</span>;
+          };
+
+          // Ein Sitzplatz: Name, Punkte, verdeckte Karten (nur bei den anderen), Markierungen
+          const renderSeat = s => {
+            const pid = s.id;
+            const isMe = pid === me;
+            const isOut = pid === out;
+            const isActive = active.includes(pid);
+            const cardCount = KL.hand(c, pid).length;
+            return (
+              <div key={pid} className={"kl-seat" + (isActive ? " kl-active" : "") + (isOut ? " kl-out" : "") + (isMe ? " kl-me" : "")}
+                style={{ left: s.x + "%", top: s.y + "%" }}>
+                <div className="kl-seat-name">{nameOf(pid)}{isMe && <span style={{ fontWeight: 400, color: "#c9a83e" }}> (du)</span>}</div>
+                <div className="kl-seat-score">{st.scores[pid]} Pkt{t && !isOut ? ` · 🏆 ${t.tricksWon[pid] || 0}` : ""}</div>
+                {!isMe && !isOut && cardCount > 0 && (
+                  <div className="kl-minihand" aria-label={`${cardCount} Karten`}>
+                    {Array.from({ length: cardCount }).map((_, i) => <span key={i} />)}
+                  </div>
+                )}
+                <div className="kl-tags">
+                  {pid === dealerId && <span className="kl-tag" title="Geber">Geber</span>}
+                  {isOut && <span className="kl-tag">🪑 setzt aus</span>}
+                  {/* Reizen: wer bietet gerade wie viel, wer hat "gut" gesagt */}
+                  {!c.trumpId && !c.herzBlindOffer && r.currentBidderId === pid && <span className="kl-tag" style={{ color: "#f2c94c" }}>bietet {r.currentBid}</span>}
+                  {!c.trumpId && !c.herzBlindOffer && r.passed[pid] && <span className="kl-tag">gut</span>}
+                  {pid === c.ansagerId && <span className="kl-tag" style={{ color: "#f2c94c" }}>📣 {c.bidTricks}</span>}
+                  {pid === c.hbCallerId && <span className="kl-tag" style={{ color: "#ff9aa2" }}>❤️ Blind</span>}
+                  {mitTag(pid)}
+                </div>
+                {isActive && <div className="kl-turn">{isMe ? "du bist dran" : "am Zug"}</div>}
+              </div>
+            );
+          };
+
+          // Text in der Tischmitte: Trumpf + Phase
+          const phaseLabel = c.herzBlindOffer ? "Herz Blind?"
+            : (!r.finished && !c.trumpId) ? "Reizen"
+            : !c.trumpId ? "Trumpf wählen"
+            : !t ? (isBlind ? "Herz Blind" : "Mit / Tauschen")
+            : `Stich ${t.trickNum} von 6`;
+
+          // Meine Hand als Fächer: Abstand und Drehung passen sich der Kartenzahl an
+          const fanCards = me && !(me === out) ? myHand : [];
+          const k = fanCards.length;
+          const spread = k > 1 ? Math.min(46, 250 / (k - 1)) : 0;
+          const tilt = k > 1 ? Math.min(6, 30 / (k - 1)) : 0;
 
           return (
             <div>
               {header}
-
-              {/* Hände: eigene offen, alle anderen verdeckt */}
-              <div className="glass" style={{ padding: "15px", marginBottom: "15px" }}>
-                {ids.map(pid => {
-                  if (pid === out) {
-                    return <div key={pid} style={{ fontSize: "12px", color: "#888", marginBottom: "8px" }}>🪑 {nameOf(pid)} ({st.scores[pid]} Pkt) setzt diese Runde als Geber aus.</div>;
-                  }
-                  const hand = KL.hand(c, pid);
-                  const isMe = pid === me;
-                  const isActive = active.includes(pid);
-                  return (
-                    <div key={pid} style={{ marginBottom: "12px" }}>
-                      <div style={{ fontSize: "12px", color: "#c9a83e", marginBottom: "6px", fontWeight: "bold" }}>
-                        {isMe ? `🫵 ${nameOf(pid)} (du)` : nameOf(pid)}
-                        <span style={{ color: "#ccc", fontWeight: "normal" }}> · {st.scores[pid]} Pkt</span>
-                        {pid === c.ansagerId && <span style={{ color: "#c9a084" }}> · 📣 Ansager ({c.bidTricks})</span>}
-                        {pid === c.hbCallerId && <span style={{ color: "#c9a084" }}> · 🃏❤️ Herz Blind</span>}
-                        {isActive && <span style={{ color: "#6ea88a" }}> — am Zug</span>}
-                        {t && <span style={{ fontSize: "11px", color: "#888", marginLeft: "8px" }}>🏆 {t.tricksWon[pid] || 0}</span>}
+              <div className="kl-layout">
+                <div className="kl-tablecol">
+                  {/* DER TISCH */}
+                  <div className="kl-table">
+                    <div className="kl-felt" />
+                    <div className="kl-ring">
+                      <div className="kl-center">
+                        {trumpObj && <img src={trumpObj.icon} alt={"Trumpf " + trumpObj.label} style={{ height: "26px", width: "auto", display: "block", margin: "0 auto 2px" }} />}
+                        <div style={{ fontWeight: 700 }}>{phaseLabel}</div>
+                        {t && t.resolved && <div style={{ color: "#f2c94c", fontWeight: 700 }}>🏆 {nameOf(t.winnerId)}</div>}
                       </div>
-                      <div style={{ display: "flex", gap: "6px", flexWrap: "wrap" }}>
-                        {hand.map((card, i) => {
-                          if (!isMe || hideOwn) {
-                            // Bei Herz Blind tippt man verdeckt auf eine echte Karte.
-                            const onClick = (isMe && myTurnPlay && isBlind) ? () => playCard(card) : undefined;
-                            return <PlayingCardView key={card.id || i} hidden delay={i * 0.05} onClick={onClick} />;
-                          }
-                          const legal = myTurnPlay ? KL.isLegalPlay(card, hand, t.ledSuit, c.trumpId) : true;
-                          const onClick = canSwap
-                            ? () => setCardSwapSelection(sel => sel.includes(card.id) ? sel.filter(id => id !== card.id) : (sel.length < maxSwap ? [...sel, card.id] : sel))
-                            : (myTurnPlay && legal) ? () => playCard(card) : undefined;
-                          return (
-                            <PlayingCardView key={card.id} card={card} delay={i * 0.05}
-                              selected={canSwap && cardSwapSelection.includes(card.id)}
-                              dim={!!t && !(myTurnPlay && legal)}
-                              onClick={onClick} />
-                          );
-                        })}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-
-              {/* AKTUELLER STICH */}
-              {t && (
-                <div className="glass" style={{ padding: "20px", marginBottom: "15px" }}>
-                  <h3 style={{ color: "#c9a83e", marginBottom: "10px", fontSize: "15px" }}>🎯 Stich {t.trickNum} von 6</h3>
-                  <div style={{ display: "flex", gap: "10px", flexWrap: "wrap", marginBottom: "10px" }}>
-                    {t.order.map(pid => {
-                      const card = t.cardsPlayed[pid];
-                      const isWinner = t.resolved && t.winnerId === pid;
-                      return (
-                        <div key={pid} style={{ textAlign: "center" }}>
-                          <div style={{ fontSize: "11px", color: isWinner ? "#6ea88a" : "#aaa", marginBottom: "4px", fontWeight: isWinner ? "bold" : "normal" }}>
-                            {isWinner && "🏆 "}{nameOf(pid)}
-                          </div>
-                          {card
-                            ? <PlayingCardView card={card} winner={isWinner} clearing={t.resolved} />
-                            : <div style={{ width: "46px", height: "66px", borderRadius: "6px", border: "2px dashed rgba(255,255,255,0.15)" }} />}
+                      {/* Gespielte Karten liegen vor dem jeweiligen Spieler, Richtung Tischmitte */}
+                      {t && seats.filter(s => t.cardsPlayed[s.id]).map(s => (
+                        <div key={"tc-" + s.id} className="kl-trickcard" style={{ left: (50 + (s.x - 50) * 0.42) + "%", top: (50 + (s.y - 50) * 0.4) + "%" }}>
+                          <TableCard card={t.cardsPlayed[s.id]} w={40} winner={t.resolved && t.winnerId === s.id} />
                         </div>
-                      );
-                    })}
-                  </div>
-                  <p style={{ fontSize: "13px", color: "#6ea88a" }}>
-                    {t.resolved ? `${nameOf(t.winnerId)} gewinnt den Stich…` : `Am Zug: ${nameOf(t.order[t.turnIdx])}`}
-                  </p>
-                </div>
-              )}
-
-              {/* HERZ BLIND ANSAGE (vor dem Reizen) */}
-              {c.herzBlindOffer && (() => {
-                const candidateId = c.herzBlindOffer.candidates[c.herzBlindOffer.askIdx];
-                return (
-                  <div className="glass" style={{ padding: "20px", marginBottom: "15px" }}>
-                    <h3 style={{ color: "#c9a83e", marginBottom: "10px", fontSize: "15px" }}>🃏❤️ Herz Blind</h3>
-                    <p style={{ fontSize: "13px", color: "#ccc", marginBottom: "12px" }}>
-                      {nameOf(candidateId)} hat die 50 überschritten (Punktestand {st.scores[candidateId]}) und darf Herz Blind ansagen. Bis zur Entscheidung sieht niemand seine Karten.
-                    </p>
-                    {candidateId === me ? (
-                      <div style={{ display: "flex", gap: "10px" }}>
-                        <button onClick={() => respondHerzBlindOffer(true)} style={{ ...btnStyle, flex: 1, minHeight: "48px", background: "linear-gradient(45deg, #4e8b5c, #6ea88a)" }}>Ja, Herz Blind!</button>
-                        <button onClick={() => respondHerzBlindOffer(false)} style={{ ...btnStyle, flex: 1, minHeight: "48px", background: "rgba(255,255,255,0.1)" }}>Nein, normal weiter</button>
-                      </div>
-                    ) : (
-                      <p style={{ fontSize: "12px", color: "#888" }}>Warte auf {nameOf(candidateId)}…</p>
-                    )}
-                  </div>
-                );
-              })()}
-
-              {/* REIZEN */}
-              {!r.finished && !c.herzBlindOffer && !c.trumpId && (
-                <div className="glass" style={{ padding: "20px", marginBottom: "15px" }}>
-                  <h3 style={{ color: "#c9a83e", marginBottom: "10px", fontSize: "15px" }}>📢 Reizen</h3>
-                  <p style={{ fontSize: "13px", color: "#ccc", marginBottom: "6px" }}>
-                    Aktuelles Gebot: <b>{r.currentBid || "–"}</b>{r.currentBidderId && ` (${nameOf(r.currentBidderId)})`}
-                  </p>
-                  <p style={{ fontSize: "13px", color: "#6ea88a", marginBottom: "12px" }}>Am Zug: {nameOf(r.order[r.turnIdx])}</p>
-                  {r.order[r.turnIdx] === me ? (
-                    <div>
-                      <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", marginBottom: "10px" }}>
-                        {[1, 2, 3, 4, 5, 6].filter(n => n > r.currentBid).map(n => (
-                          <button key={n} onClick={() => reizenBid(n)} style={{ ...btnStyle, minWidth: "52px", minHeight: "48px", padding: "10px 16px", background: "linear-gradient(45deg, #c9a83e, #a15c2a)" }}>{n}</button>
-                        ))}
-                      </div>
-                      <button onClick={reizenPass} style={{ ...btnStyle, width: "100%", minHeight: "48px", background: "rgba(255,255,255,0.1)" }}>Gut (passen)</button>
-                      <p style={{ fontSize: "11px", color: "#888", marginTop: "6px" }}>„Gut“ ist nicht endgültig: Bietet danach jemand höher, bist du wieder dran.</p>
-                    </div>
-                  ) : (
-                    <p style={{ fontSize: "12px", color: "#888" }}>Warte, bis du dran bist…</p>
-                  )}
-                  {Object.keys(r.passed).length > 0 && (
-                    <p style={{ fontSize: "11px", color: "#888", marginTop: "10px" }}>„Gut“ gesagt: {Object.keys(r.passed).map(nameOf).join(", ")}</p>
-                  )}
-                </div>
-              )}
-
-              {/* TRUMPF WÄHLEN - nur der Reiz-Gewinner */}
-              {r.finished && !c.trumpId && (
-                <div className="glass" style={{ padding: "20px", marginBottom: "15px" }}>
-                  <h3 style={{ color: "#c9a83e", marginBottom: "10px", fontSize: "15px" }}>
-                    🏆 {nameOf(r.winnerId)} hat das Reizen gewonnen (Ansage: {r.currentBid || 0}) und bestimmt den Trumpf.
-                  </h3>
-                  {r.winnerId === me ? (
-                    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px" }}>
-                      {SUITS.filter(s => s.id !== "herzblind").map(s => (
-                        <button key={s.id} onClick={() => chooseCardTrump(s.id)} style={{ ...btnStyle, minHeight: "56px", display: "flex", alignItems: "center", justifyContent: "center", gap: "8px", padding: "8px 5px", fontSize: "14px", background: s.color }}>
-                          <img src={s.icon} alt={s.label} style={{ height: "24px", width: "auto" }} />
-                          {s.label}
-                        </button>
                       ))}
+                      {seats.map(renderSeat)}
+                    </div>
+                  </div>
+
+                  {/* MEINE HAND (Ego-Perspektive, Fächer) */}
+                  {me ? (
+                    <div className="kl-fan">
+                      {fanCards.map((card, i) => {
+                        const off = i - (k - 1) / 2;
+                        const selected = canSwap && cardSwapSelection.includes(card.id);
+                        const legal = myTurnPlay ? KL.isLegalPlay(card, fanCards, t.ledSuit, c.trumpId) : true;
+                        let onClick;
+                        if (hideOwn) onClick = (myTurnPlay && isBlind) ? () => playCard(card) : undefined; // blind tippen
+                        else if (canSwap) onClick = () => toggleSwap(card);
+                        else if (myTurnPlay && legal) onClick = () => playCard(card);
+                        const rank = CARD_RANKS.find(x => x.id === card.rank);
+                        const suit = SUITS.find(x => x.id === card.suit);
+                        return (
+                          <div key={card.id || i} className="kl-fan-card" role={onClick ? "button" : undefined}
+                            aria-label={hideOwn ? "verdeckte Karte" : `${suit ? suit.label : ""} ${rank ? rank.label : ""}`}
+                            onClick={onClick}
+                            style={{ left: `calc(50% + ${off * spread}px)`, zIndex: i + 1, cursor: onClick ? "pointer" : "default",
+                              transform: `translateX(-50%) translateY(${off * off * 1.6 - (selected ? 18 : 0)}px) rotate(${off * tilt}deg)` }}>
+                            <TableCard card={card} hidden={hideOwn} w={62} selected={selected}
+                              dim={!!t && !hideOwn && !(myTurnPlay && legal)} />
+                          </div>
+                        );
+                      })}
+                      {me === out && <p className="kl-fan-note">🪑 Du setzt diese Runde als Geber aus.</p>}
                     </div>
                   ) : (
-                    <p style={{ fontSize: "12px", color: "#888" }}>Warte auf Trumpf-Ansage…</p>
+                    <p className="kl-fan-note" style={{ position: "static", margin: "8px 0" }}>👁️ Du schaust zu.</p>
                   )}
                 </div>
-              )}
 
-              {/* WER GEHT MIT + TAUSCHEN */}
-              {trumpObj && (
-                <div className="glass" style={{ padding: "20px", marginBottom: "15px" }}>
-                  <h3 style={{ color: "#c9a83e", marginBottom: "10px", fontSize: "15px", display: "flex", alignItems: "center", gap: "6px", flexWrap: "wrap" }}>
-                    Trumpf: <img src={trumpObj.icon} alt={trumpObj.label} style={{ height: "20px", width: "auto" }} /> {trumpObj.label}
-                    {isBlind
-                      ? <span style={{ fontSize: "12px", color: "#aaa", fontWeight: "normal" }}>— {nameOf(c.hbCallerId)} hat Herz Blind angesagt (4-fach, alle blind dabei)</span>
-                      : <span style={{ fontSize: "12px", color: "#aaa", fontWeight: "normal" }}>— Ansager: {nameOf(c.ansagerId)} ({c.bidTricks})</span>}
-                  </h3>
-                  {!isBlind && ids.map(pid => {
-                    if (pid === out) return null;
-                    const forced = KL.forcedFor(c, pid, st);
-                    const status = mit.includes(pid) ? "mit" : "raus";
-                    const isMe = pid === me;
-                    const rausBlock = isMe ? KL.rausBlockedReason(c, pid) : null;
+                {/* AKTIONEN je nach Phase */}
+                <div className="kl-panel">
+                  {trumpObj && (
+                    <div className="kl-info">
+                      Trumpf: <img src={trumpObj.icon} alt="" style={{ height: "16px", width: "auto", verticalAlign: "middle" }} /> <b>{trumpObj.label}</b>
+                      {isBlind ? ` — ${nameOf(c.hbCallerId)} hat Herz Blind angesagt (4-fach, alle blind)` : ` — Ansager: ${nameOf(c.ansagerId)} (${c.bidTricks})`}
+                    </div>
+                  )}
+
+                  {/* STICH: wer ist dran */}
+                  {t && (
+                    <div className="glass kl-box">
+                      <p style={{ fontSize: "15px", fontWeight: 700, color: t.resolved ? "#f2c94c" : "#9be0b4" }}>
+                        {t.resolved ? `🏆 ${nameOf(t.winnerId)} gewinnt den Stich`
+                          : myTurnPlay ? (isBlind ? "Du bist dran – tippe blind eine Karte an." : "Du bist dran – tippe eine Karte an.")
+                          : `Am Zug: ${nameOf(t.order[t.turnIdx])}`}
+                      </p>
+                    </div>
+                  )}
+
+                  {/* HERZ BLIND ANSAGE (vor dem Reizen) */}
+                  {c.herzBlindOffer && (() => {
+                    const candidateId = c.herzBlindOffer.candidates[c.herzBlindOffer.askIdx];
                     return (
-                      <div key={pid} style={{ padding: "8px 10px", background: "rgba(255,255,255,0.05)", borderRadius: "8px", marginBottom: "6px" }}>
-                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px" }}>
-                          <span>
-                            {nameOf(pid)}
-                            {forced && <span style={{ fontSize: "10px", color: "#c9a084", marginLeft: "6px" }}>{KL.FORCED_LABEL[forced]}</span>}
-                            {c.swapped[pid] && <span style={{ fontSize: "10px", color: "#6ea88a", marginLeft: "6px" }}>✔ fertig</span>}
-                          </span>
-                          {isMe && !forced && !t ? (
-                            <div style={{ display: "flex", gap: "6px" }}>
-                              <button onClick={() => setCardWentMit("mit")} style={{ ...smallBtn, background: status === "mit" ? "#4e8b5c" : "rgba(0,0,0,0.3)" }}>Mit</button>
-                              <button onClick={() => setCardWentMit("raus")} disabled={status !== "raus" && !!rausBlock}
-                                style={{ ...smallBtn, background: status === "raus" ? "#a3383c" : "rgba(0,0,0,0.3)", opacity: status !== "raus" && rausBlock ? 0.4 : 1 }}>Raus</button>
-                            </div>
-                          ) : (
-                            <span style={{ fontSize: "12px", fontWeight: "bold", color: status === "mit" ? "#6ea88a" : "#c9545a" }}>{status === "mit" ? "Mit" : "Raus"}</span>
-                          )}
-                        </div>
-                        {isMe && !forced && !t && status !== "raus" && rausBlock && (
-                          <div style={{ fontSize: "11px", color: "#c9a084", marginTop: "4px" }}>Raus geht gerade nicht: {rausBlock}</div>
+                      <div className="glass kl-box">
+                        <h3 className="kl-h">🃏❤️ Herz Blind</h3>
+                        <p style={{ fontSize: "13px", color: "#ccc", marginBottom: "12px" }}>
+                          {nameOf(candidateId)} hat die 50 überschritten (Punktestand {st.scores[candidateId]}) und darf Herz Blind ansagen. Bis zur Entscheidung sieht niemand seine Karten.
+                        </p>
+                        {candidateId === me ? (
+                          <div style={{ display: "flex", gap: "10px" }}>
+                            <button onClick={() => respondHerzBlindOffer(true)} style={{ ...btnStyle, flex: 1, minHeight: "48px", background: "linear-gradient(45deg, #4e8b5c, #6ea88a)" }}>Ja, Herz Blind!</button>
+                            <button onClick={() => respondHerzBlindOffer(false)} style={{ ...btnStyle, flex: 1, minHeight: "48px", background: "rgba(255,255,255,0.1)" }}>Nein, normal weiter</button>
+                          </div>
+                        ) : (
+                          <p style={{ fontSize: "12px", color: "#888" }}>Warte auf {nameOf(candidateId)}…</p>
                         )}
                       </div>
                     );
-                  })}
+                  })()}
 
-                  {canSwap && (
-                    <div style={{ marginTop: "15px", paddingTop: "15px", borderTop: "1px solid rgba(255,255,255,0.1)" }}>
-                      {myScore <= 3 ? (
-                        <p style={{ fontSize: "12px", color: "#c9545a", marginBottom: "10px" }}>⚠️ Bei ≤3 Punkten ist kein Tausch mehr erlaubt.</p>
-                      ) : (
-                        <p style={{ fontSize: "12px", color: "#aaa", marginBottom: "10px" }}>Tippe oben auf deine Karten, um sie zu markieren (max. {maxSwap}), dann tauschen.</p>
+                  {/* REIZEN */}
+                  {!r.finished && !c.herzBlindOffer && !c.trumpId && (
+                    <div className="glass kl-box">
+                      <h3 className="kl-h">📢 Reizen</h3>
+                      <p style={{ fontSize: "13px", color: "#ccc", marginBottom: "10px" }}>
+                        Aktuelles Gebot: <b>{r.currentBid || "–"}</b>{r.currentBidderId && ` (${nameOf(r.currentBidderId)})`}
+                        {r.order[r.turnIdx] !== me && <span style={{ color: "#9be0b4" }}> · Am Zug: {nameOf(r.order[r.turnIdx])}</span>}
+                      </p>
+                      {r.order[r.turnIdx] === me && (
+                        <div>
+                          <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", marginBottom: "10px" }}>
+                            {[1, 2, 3, 4, 5, 6].filter(n => n > r.currentBid).map(n => (
+                              <button key={n} onClick={() => reizenBid(n)} style={{ ...btnStyle, minWidth: "52px", minHeight: "48px", padding: "10px 16px", background: "linear-gradient(45deg, #c9a83e, #a15c2a)" }}>{n}</button>
+                            ))}
+                          </div>
+                          <button onClick={reizenPass} style={{ ...btnStyle, width: "100%", minHeight: "48px", background: "rgba(255,255,255,0.1)" }}>Gut (passen)</button>
+                          <p style={{ fontSize: "11px", color: "#888", marginTop: "6px" }}>„Gut“ ist nicht endgültig: Bietet danach jemand höher, bist du wieder dran.</p>
+                        </div>
                       )}
-                      <div style={{ display: "flex", gap: "10px" }}>
-                        <button onClick={() => submitCardSwap(cardSwapSelection.filter(id => myHand.some(x => x.id === id)))}
-                          disabled={cardSwapSelection.length === 0 || myScore <= 3}
-                          style={{ ...btnStyle, flex: 2, minHeight: "48px", background: "linear-gradient(45deg, #4e8b5c, #6ea88a)", opacity: (cardSwapSelection.length === 0 || myScore <= 3) ? 0.4 : 1 }}>
-                          🔄 {cardSwapSelection.length} tauschen
-                        </button>
-                        <button onClick={() => submitCardSwap([])} style={{ ...btnStyle, flex: 1, minHeight: "48px", background: "rgba(255,255,255,0.1)" }}>Kein Tausch</button>
-                      </div>
+                      {Object.keys(r.passed).length > 0 && (
+                        <p style={{ fontSize: "11px", color: "#888", marginTop: "8px" }}>„Gut“ gesagt: {Object.keys(r.passed).map(nameOf).join(", ")}</p>
+                      )}
                     </div>
                   )}
-                  {!t && !isBlind && (
-                    <p style={{ fontSize: "11px", color: "#888", marginTop: "10px" }}>
-                      Noch offen: {active.length ? active.map(nameOf).join(", ") : "–"}. Der erste Stich beginnt, sobald alle Mitspieler getauscht haben.
-                    </p>
+
+                  {/* TRUMPF WÄHLEN - nur der Reiz-Gewinner */}
+                  {r.finished && !c.trumpId && (
+                    <div className="glass kl-box">
+                      <h3 className="kl-h">🏆 {nameOf(r.winnerId)} hat das Reizen gewonnen (Ansage: {r.currentBid || 0}) und bestimmt den Trumpf.</h3>
+                      {r.winnerId === me ? (
+                        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px" }}>
+                          {SUITS.filter(s => s.id !== "herzblind").map(s => (
+                            <button key={s.id} onClick={() => chooseCardTrump(s.id)} style={{ ...btnStyle, minHeight: "56px", display: "flex", alignItems: "center", justifyContent: "center", gap: "8px", padding: "8px 5px", fontSize: "14px", background: s.color }}>
+                              <img src={s.icon} alt={s.label} style={{ height: "24px", width: "auto" }} />
+                              {s.label}
+                            </button>
+                          ))}
+                        </div>
+                      ) : (
+                        <p style={{ fontSize: "12px", color: "#888" }}>Warte auf Trumpf-Ansage…</p>
+                      )}
+                    </div>
                   )}
+
+                  {/* MIT / RAUS + TAUSCHEN (nur meine eigene Entscheidung, die der anderen steht am Tisch) */}
+                  {trumpObj && !isBlind && !t && (() => {
+                    const forced = me && me !== out ? KL.forcedFor(c, me, st) : null;
+                    const status = me && mit.includes(me) ? "mit" : "raus";
+                    const rausBlock = me ? KL.rausBlockedReason(c, me) : null;
+                    return (
+                      <div className="glass kl-box">
+                        {me && me !== out && (
+                          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px" }}>
+                            <span style={{ fontSize: "14px" }}>
+                              Du gehst: <b style={{ color: status === "mit" ? "#9be0b4" : "#f0959a" }}>{status === "mit" ? "Mit" : "Raus"}</b>
+                              {forced && <span style={{ display: "block", fontSize: "11px", color: "#c9a084" }}>{KL.FORCED_LABEL[forced]}</span>}
+                            </span>
+                            {!forced && (
+                              <div style={{ display: "flex", gap: "6px" }}>
+                                <button onClick={() => setCardWentMit("mit")} style={{ ...smallBtn, background: status === "mit" ? "#4e8b5c" : "rgba(0,0,0,0.3)" }}>Mit</button>
+                                <button onClick={() => setCardWentMit("raus")} disabled={status !== "raus" && !!rausBlock}
+                                  style={{ ...smallBtn, background: status === "raus" ? "#a3383c" : "rgba(0,0,0,0.3)", opacity: status !== "raus" && rausBlock ? 0.4 : 1 }}>Raus</button>
+                              </div>
+                            )}
+                          </div>
+                        )}
+                        {me && !forced && status !== "raus" && rausBlock && (
+                          <div style={{ fontSize: "11px", color: "#c9a084", marginTop: "4px" }}>Raus geht gerade nicht: {rausBlock}</div>
+                        )}
+                        {canSwap && (
+                          <div style={{ marginTop: "12px" }}>
+                            {myScore <= 3 ? (
+                              <p style={{ fontSize: "12px", color: "#f0959a", marginBottom: "8px" }}>⚠️ Bei ≤3 Punkten ist kein Tausch mehr erlaubt.</p>
+                            ) : (
+                              <p style={{ fontSize: "12px", color: "#aaa", marginBottom: "8px" }}>Tippe Karten in deiner Hand an (max. {maxSwap}), dann tauschen.</p>
+                            )}
+                            <div style={{ display: "flex", gap: "10px" }}>
+                              <button onClick={() => submitCardSwap(cardSwapSelection.filter(id => myHand.some(x => x.id === id)))}
+                                disabled={cardSwapSelection.length === 0 || myScore <= 3}
+                                style={{ ...btnStyle, flex: 2, minHeight: "48px", background: "linear-gradient(45deg, #4e8b5c, #6ea88a)", opacity: (cardSwapSelection.length === 0 || myScore <= 3) ? 0.4 : 1 }}>
+                                🔄 {cardSwapSelection.length} tauschen
+                              </button>
+                              <button onClick={() => submitCardSwap([])} style={{ ...btnStyle, flex: 1, minHeight: "48px", background: "rgba(255,255,255,0.1)" }}>Kein Tausch</button>
+                            </div>
+                          </div>
+                        )}
+                        <p style={{ fontSize: "11px", color: "#888", marginTop: "10px" }}>
+                          Noch offen: {active.length ? active.map(nameOf).join(", ") : "–"}. Der erste Stich beginnt, sobald alle Mitspieler getauscht haben.
+                        </p>
+                      </div>
+                    );
+                  })()}
                 </div>
-              )}
+              </div>
 
               {/* RUNDEN-HISTORIE (gleiche Tabelle wie im Punktezähler) */}
               {c.cardGameRounds.length > 0 && (
-                <div className="glass" style={{ padding: "16px", marginBottom: "15px" }}>
+                <div className="glass" style={{ padding: "16px", margin: "15px 0" }}>
                   <h3 style={{ color: "#b8bcc4", marginBottom: "12px", fontSize: "15px" }}>🛠️ Runden</h3>
                   <GameRoundsTable players={roundPlayers} rounds={c.cardGameRounds} />
                 </div>
@@ -4437,36 +4515,29 @@ function App() {
   );
 }
 
-// Kartenlos-Modus (Beta): einfache selbstgezeichnete Kartengrafik (Platzhalter, siehe
-// Kommentar bei CARD_SUIT_IDS - kann später durch echte Kartenbilder ersetzt werden).
-// "hidden" zeigt einen Kartenrücken statt der eigentlichen Karte (für fremde Hände).
-// "selected" hebt die Karte optisch hervor (fürs Auswählen beim Tauschen).
-function PlayingCardView({ card, hidden, selected, dim, winner, clearing, onClick, delay = 0 }) {
-  if (hidden) {
-    return (
-      <div className={"deal-card" + (clearing ? " trick-clear" : "")} onClick={onClick} style={{
-        animationDelay: clearing ? undefined : `${delay}s`, width: "46px", height: "66px", borderRadius: "6px",
-        background: "linear-gradient(135deg, #5c616c, #2c2e35)", border: "2px solid rgba(255,255,255,0.15)",
-        display: "flex", alignItems: "center", justifyContent: "center", fontSize: "18px", flexShrink: 0,
-        cursor: onClick ? "pointer" : "default", opacity: dim ? 0.35 : 1,
-      }}>🂠</div>
-    );
+// Kartenlos-Modus: selbstgezeichnete Karte für Tisch und Fächer (ohne Animation).
+// w = Breite in px (Höhe ergibt sich), "hidden" = Kartenrücken, "selected" = zum Tauschen markiert,
+// "dim" = gerade nicht spielbar, "winner" = gewinnt den Stich.
+function TableCard({ card, hidden, w = 40, selected, dim, winner }) {
+  const h = Math.round(w * 1.45);
+  const base = {
+    width: w + "px", height: h + "px", borderRadius: Math.max(4, Math.round(w / 9)) + "px", position: "relative",
+    flexShrink: 0, opacity: dim ? 0.45 : 1, boxSizing: "border-box",
+    boxShadow: winner ? "0 0 0 3px #f2c94c, 0 0 14px #f2c94caa" : selected ? "0 0 0 3px #c9a83e, 0 6px 14px rgba(0,0,0,0.5)" : "0 2px 6px rgba(0,0,0,0.45)",
+  };
+  if (hidden || !card) {
+    return <div style={{ ...base, background: "repeating-linear-gradient(45deg, #474d5a 0 4px, #2c2e35 4px 8px)", border: "2px solid rgba(255,255,255,0.35)" }} />;
   }
-  const suit = SUITS.find(s => s.id === card.suit);
-  const rank = CARD_RANKS.find(r => r.id === card.rank);
+  const suit = SUITS.find(s => s.id === card.suit) || {};
+  const rank = CARD_RANKS.find(r => r.id === card.rank) || {};
   return (
-    <div className={"deal-card" + (clearing ? " trick-clear" : "")} onClick={onClick} style={{
-      animationDelay: clearing ? undefined : `${delay}s`, width: "46px", height: "66px", borderRadius: "6px",
-      background: selected ? "linear-gradient(135deg, #c9a83e, #a3383c)" : "#fff",
-      border: winner ? "3px solid #4e8b5c" : selected ? "2px solid #fff" : "2px solid rgba(0,0,0,0.15)",
-      display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: "2px",
-      cursor: onClick ? "pointer" : "default", flexShrink: 0,
-      transform: selected ? "translateY(-6px)" : "none", transition: "transform 0.15s",
-      boxShadow: winner ? "0 0 12px #4e8b5c99" : selected ? "0 4px 10px rgba(0,0,0,0.4)" : "0 2px 4px rgba(0,0,0,0.3)",
-      opacity: dim ? 0.35 : 1,
-    }}>
-      <span style={{ fontSize: "13px", fontWeight: "900", color: selected ? "#fff" : "#222" }}>{rank.short}</span>
-      <img src={suit.icon} alt={suit.label} style={{ height: "16px", width: "auto" }} />
+    <div style={{ ...base, background: selected ? "#fff3c4" : "#fffdf7", border: "1px solid rgba(0,0,0,0.25)" }}>
+      {/* Ecke oben links: bleibt im Fächer sichtbar, auch wenn Karten sich überlappen */}
+      <div style={{ position: "absolute", top: Math.round(w * 0.06) + "px", left: Math.round(w * 0.08) + "px", textAlign: "center", lineHeight: 1 }}>
+        <div style={{ fontSize: Math.round(w * 0.27) + "px", fontWeight: 900, color: "#222" }}>{rank.short}</div>
+        <img src={suit.icon} alt="" style={{ height: Math.round(w * 0.22) + "px", width: "auto", display: "block", margin: "1px auto 0" }} />
+      </div>
+      <img src={suit.icon} alt={suit.label} style={{ position: "absolute", left: "58%", top: "58%", transform: "translate(-50%, -50%)", height: Math.round(w * 0.46) + "px", width: "auto" }} />
     </div>
   );
 }

@@ -449,5 +449,28 @@ test("300 zufällige Komplettspiele laufen ohne Hänger bis zum Sieger durch", (
   console.log(`   (${rounds} Runden gespielt, davon ${blind} Herz-Blind-Runden)`);
 });
 
+test("Tisch: ich unten, Nächster rechts, gleichmäßig verteilt (2–5 Spieler)", () => {
+  for (let n = 2; n <= 5; n++) {
+    const ids = ["A", "B", "C", "D", "E"].slice(0, n);
+    const seats = KL.seatLayout(ids, "C".charCodeAt(0) - 65 < n ? "C" : "A");
+    const me = seats[0];
+    assert.equal(seats.length, n);
+    assert.deepEqual([me.x, me.y], [50, 100], "ich sitze unten in der Mitte");
+    // jeder Spieler genau einmal, Reihenfolge = Spielreihenfolge ab mir
+    assert.deepEqual([...seats.map(s => s.id)].sort(), ids);
+    seats.forEach((s, k) => assert.equal(s.id, ids[(ids.indexOf(me.id) + k) % n]));
+    // gleiche Abstände
+    seats.forEach((s, k) => k && assert.equal(Math.round((seats[k - 1].deg - s.deg + 360) % 360), Math.round(360 / n)));
+    // alles innerhalb der Tischfläche
+    seats.forEach(s => assert.ok(s.x >= 0 && s.x <= 100 && s.y >= 0 && s.y <= 100));
+  }
+  // 2 Spieler: Gegner genau gegenüber; 4 Spieler: Nächster rechts, dann oben, dann links
+  assert.deepEqual(KL.seatLayout(["A", "B"], "A").map(s => [s.x, s.y]), [[50, 100], [50, 0]]);
+  assert.deepEqual(KL.seatLayout(["A", "B", "C", "D"], "B").map(s => s.id + ":" + s.x + "/" + s.y), ["B:50/100", "C:100/50", "D:50/0", "A:0/50"]);
+  // Zuschauer: erster Spieler unten
+  assert.equal(KL.seatLayout(["A", "B", "C"], null)[0].id, "A");
+  assert.deepEqual(KL.seatLayout(undefined, "A"), []);
+});
+
 console.log(`\n${passed} bestanden, ${failures.length} fehlgeschlagen`);
 process.exit(failures.length ? 1 : 0);

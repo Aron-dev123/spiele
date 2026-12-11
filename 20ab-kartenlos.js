@@ -247,6 +247,27 @@
     return [];
   }
 
+  // ── Sitzordnung für die Tischansicht ──
+  // Ich sitze unten (Ego-Perspektive), alle anderen gleichmäßig auf einer Ellipse um den Tisch.
+  // Reihenfolge wie im Spiel: der Nächste in der Liste ist "rechts" von mir (Regel "rechts vom
+  // Geber" = nächster in der Liste), also gegen den Uhrzeigersinn: unten -> rechts -> oben -> links.
+  // Zuschauer (meId fehlt): der erste Spieler sitzt unten.
+  // Liefert je Spieler x/y in Prozent der Tischfläche (0..100, Mitte 50/50) und den Winkel.
+  function seatLayout(playerIds, meId) {
+    const ids = arr(playerIds);
+    const n = ids.length;
+    if (!n) return [];
+    const start = Math.max(0, ids.indexOf(meId));
+    return ids.map((_, k) => {
+      const rel = k; // 0 = unten (ich), 1 = rechts daneben, ...
+      const id = ids[(start + rel) % n];
+      const deg = 90 - rel * 360 / n; // Bildschirm-Koordinaten: 90° = unten, 0° = rechts
+      const rad = deg * Math.PI / 180;
+      const round = v => Math.round(v * 10) / 10;
+      return { id, rel, deg: (deg + 360) % 360, x: round(50 + 50 * Math.cos(rad)), y: round(50 + 50 * Math.sin(rad)) };
+    });
+  }
+
   // ── Austeilen (Abschnitt 4) ──
   // Bei 5 Spielern bekommt der aussetzende Geber KEINE Karten (Entscheidung Aron,
   // 2026-12-11) -> 16 Karten im Talon, das reicht für jeden Tausch.
@@ -602,7 +623,7 @@
     SUIT_IDS, RANKS, RANK_VALUE, MULTIPLIER, START_POINTS, HAND_SIZE, TRICKS_PER_ROUND, FORCED_LABEL,
     arr, obj, clean, norm, buildDeck, shuffle, maxSwap, sittingOutFor, trickOrder, isLegalPlay,
     trickWinner, forcedReason, scoreRounds, moneyFor,
-    standings, sittingOut, hand, forcedFor, mitIds, rausBlockedReason, activePlayerIds,
+    standings, sittingOut, hand, forcedFor, mitIds, rausBlockedReason, activePlayerIds, seatLayout,
     newGameState, apply, addGameToRegistry,
   };
 
