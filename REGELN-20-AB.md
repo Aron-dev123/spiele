@@ -76,9 +76,10 @@ Kartenwerte als Augen spielen **keine** Rolle – es zählt nur die **Anzahl der
 - Jeder Spieler bekommt **6 Karten**, reihum in **2er-Paketen**.
 - Die restlichen Karten bilden den **Talon** (Stapel zum Tauschen).
 - Talon-Größe = 40 − 6 × (Anzahl Spieler, die Karten bekommen): bei 2 Spielern 28, bei 3 → 22,
-  bei 4 → 16, bei 5 → 10.
-- In der App (Kartenlos-Modus) bekommt **auch der aussetzende Geber** Karten, damit er bei einer
-  Herz-Blind-Runde mitspielen kann. Ob das am echten Tisch auch so ist: siehe Offene Fragen.
+  bei 4 → 16, bei 5 → 16 (der Geber bekommt keine Karten, siehe nächster Punkt).
+- **Bei 5 Spielern bekommt der aussetzende Geber keine Karten** (festgelegt von Aron, 11.12.2026).
+  Damit reicht der Talon (16 Karten) immer für alle Tausche. Wird Herz Blind angesagt, wird neu
+  gemischt und an **alle 5** ausgeteilt.
 
 ## 5. Ablauf einer Runde
 
@@ -297,8 +298,7 @@ C zahlt 0,70 €, D zahlt 1,50 € → Topf 2,20 € → A und B bekommen je +1,
 
 ## 13. Pyramide
 
-Eine Regel „Pyramide“ wurde **nie besprochen** und ist in der App **nicht umgesetzt**. Hier steht deshalb
-bewusst nichts – siehe [Offene Fragen](#16-offene-fragen), Punkt 1.
+Gibt es in 20 Ab **nicht** – die Pyramide stammt aus einem anderen Spiel (geklärt mit Aron, 11.12.2026).
 
 ## 14. Sonderfälle
 
@@ -360,8 +360,7 @@ Firebase hat kein Undo. Deshalb gibt es Sicherungen als Textdateien im Repo.
 Diese Punkte sind nie eindeutig festgelegt worden oder widersprechen sich. Bitte vor einer
 Neu-Implementierung klären.
 
-1. **Pyramide:** Eine Regel namens „Pyramide“ wurde nie besprochen und kommt im Code nicht vor.
-   Was ist damit gemeint?
+1. ~~**Pyramide**~~ – geklärt: gehört zu einem anderen Spiel (Abschnitt 13).
 2. **Herz Blind bei Gleichstand – gleiche oder nächste Runde?** Ursprünglich hieß es: einer wird ausgelost,
    „die anderen dann in der Runde drauf einmal die Möglichkeit“. Umgesetzt ist: Lehnt der Ausgeloste ab,
    werden die anderen **noch in derselben Runde** gefragt. Nimmt der Erste an, bekommen die anderen in der
@@ -379,13 +378,12 @@ Neu-Implementierung klären.
    beschrieben. Ob am echten Tisch genauso gereizt wird, wurde nicht festgehalten.
 8. **Ansage 0:** Im Kartenlos-Modus kann die Ansage 0 sein (wenn niemand bietet). Im manuellen Modus kann man
    nur 1–6 eintragen. Gibt es Ansage 0 am echten Tisch?
-9. **Regeltext zum Reizen ist veraltet:** Der Regeln-Screen in der App sagt, „gut“ sei „endgültig raus aus der
-   Auktion“. Umgesetzt und besprochen ist das Gegenteil (siehe Abschnitt 7). Der App-Text sollte angepasst werden.
-10. **Talon reicht nicht:** Bei 5 Spielern bleiben nur 10 Karten im Talon, aber 4 Mitspieler dürfen je bis zu
-    4 tauschen (16). Die App gibt dann einfach weniger Karten zurück – der Spieler hat danach **weniger als 6
-    Karten**. Was soll in diesem Fall gelten?
-11. **Aussetzender Geber und Karten:** Bekommt der aussetzende Geber bei 5 Spielern am echten Tisch auch Karten
-    (für den Fall Herz Blind)?
+9. ~~**Regeltext zum Reizen**~~ – erledigt: Der Regeln-Screen der App sagt jetzt, dass „gut“ nicht endgültig ist
+   (Branch `kartenlos-v2`).
+10. ~~**Talon reicht nicht**~~ – geklärt durch Punkt 11: Der Talon hat bei 5 Spielern jetzt 16 Karten, das reicht
+    für 4 × 4 Tausch.
+11. ~~**Aussetzender Geber und Karten**~~ – geklärt: Der Geber bekommt bei 5 Spielern **keine** Karten; bei
+    Herz Blind wird neu an alle 5 ausgeteilt (Abschnitt 4).
 12. **Raus nach dem Tauschen:** In der App kann man nach dem Tauschen noch von „Mit“ auf „Raus“ wechseln, solange
     der erste Stich nicht begonnen hat. Soll das erlaubt sein?
 13. **„Rechts vom Geber“:** Die App nimmt einfach den nächsten Spieler in der Liste. Ob die Liste der echten
