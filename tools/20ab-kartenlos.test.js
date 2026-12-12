@@ -294,7 +294,7 @@ test("Herz Blind: Wer noch nicht gefragt wurde, ist nächste Runde zuerst dran; 
   const n1 = tx(cs, { type: "herzBlind", playerId: "A", accept: false }, ctx());
   const hb = tx(n1, { type: "herzBlind", playerId: "B", accept: true }, ctx(3));
   assert.deepEqual(hb.hbPending, ["C"], "nur C wartet, A hat abgelehnt");
-  // Runde-3-Beispiel mit wartendem B: B kommt vor dem neuen Überschreiter D.
+  // Runde-3-Beispiel mit wartendem B: B steht nur auf 16 -> seine Chance verfällt, nur D wird gefragt.
   const r3 = {
     phase: "playing", playerIds: P4, joined: { A: 1, B: 1, C: 1, D: 1 }, dealerIdx: 2, roundNo: 3,
     cardGameRounds: [R1, R2], hands: {}, talon: [], trumpId: "blatt", ansagerId: "A", bidTricks: 1,
@@ -303,10 +303,31 @@ test("Herz Blind: Wer noch nicht gefragt wurde, ist nächste Runde zuerst dran; 
     trick: { order: ["C", "D", "A"], trickNum: 6, resolved: true, winnerId: "C", tricksWon: { A: 1, C: 4 }, cardsPlayed: { C: card("blatt", "A") }, playOrder: ["C"] },
   };
   const next = tx(r3, { type: "advance", trickNum: 6, roundNo: 3 }, ctx(5));
-  assert.deepEqual(next.herzBlindOffer.candidates, ["B", "D"]);
+  assert.deepEqual(next.herzBlindOffer.candidates, ["D"], "B ist unter 50: Chance verfallen");
   assert.ok(!next.hbPending, "Warteliste ist verbraucht");
+});
+test("Herz Blind: Wartender über 50 kommt vor dem neuen Überschreiter", () => {
+  // Vorher A 38, B 56, C 20 (2x raus), D 2. Letzte Runde Blatt: A Ansager 6 verfehlt -> 50,
+  // B 0 Stiche -> 62, C 6 Stiche -> 14, D 0 Stiche -> 8. B wartet aus der Vorrunde.
+  const pre = [
+    { trump: T.herz, ansagerId: "B", bidTricks: 6, playerStatus: { A: "mit", B: "mit", C: "raus", D: "mit" }, playerTricks: { D: 6 } },
+    { trump: T.blatt, ansagerId: "B", bidTricks: 6, playerStatus: { A: "mit", B: "mit", C: "raus", D: "mit" }, playerTricks: { D: 6 } },
+  ];
+  assert.deepEqual(KL.scoreRounds(P4, pre).scores, { A: 38, B: 56, C: 20, D: 2 });
+  const state = pending => ({
+    phase: "playing", playerIds: P4, joined: { A: 1, B: 1, C: 1, D: 1 }, dealerIdx: 2, roundNo: 3,
+    cardGameRounds: pre, hands: {}, talon: [], trumpId: "blatt", ansagerId: "A", bidTricks: 6,
+    wentMit: { A: "mit", B: "mit", C: "mit", D: "mit" }, swapped: { A: true, B: true, C: true, D: true }, hbPending: pending,
+    reizen: { order: ["D", "A", "B", "C"], finished: true, winnerId: "A", currentBid: 6 },
+    trick: { order: ["A", "B", "C", "D"], trickNum: 6, resolved: true, winnerId: "C", tricksWon: { C: 5 }, cardsPlayed: { C: card("blatt", "A") }, playOrder: ["C"] },
+  });
+  const next = tx(state(["B"]), { type: "advance", trickNum: 6, roundNo: 3 }, ctx(5));
+  assert.deepEqual(KL.scoreRounds(P4, next.cardGameRounds).scores, { A: 50, B: 62, C: 14, D: 8 });
+  assert.deepEqual(next.herzBlindOffer.candidates, ["B", "A"], "erst der Wartende, dann der Neue (genau 50 reicht)");
   const n2 = tx(next, { type: "herzBlind", playerId: "B", accept: false }, ctx());
-  assert.equal(n2.herzBlindOffer.candidates[n2.herzBlindOffer.askIdx], "D", "lehnt B ab, wird D gefragt");
+  assert.equal(n2.herzBlindOffer.candidates[n2.herzBlindOffer.askIdx], "A", "lehnt B ab, wird A gefragt");
+  const n3 = tx(state(["C"]), { type: "advance", trickNum: 6, roundNo: 3 }, ctx(5));
+  assert.deepEqual(n3.herzBlindOffer.candidates, ["A"], "C steht auf 14: Chance verfallen");
 });
 
 // ═══════════ Mit/Raus, Tauschen, Rennsituationen ═══════════

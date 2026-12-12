@@ -202,7 +202,10 @@ wählbarer Trumpf beim Reizen).
   bei **Gleichstand** entscheidet das **Los** (geklärt mit Aron, 12.12.2026).
 - **Lehnt** jemand ab, wird noch in **derselben Runde** der Nächste gefragt.
 - **Nimmt** jemand an, bekommen alle, die **noch nicht gefragt** wurden, in der **nächsten Runde** ihre
-  Chance – in derselben Reihenfolge. Wer schon gefragt wurde und abgelehnt hat, bekommt keine mehr.
+  Chance – in derselben Reihenfolge, und zwar **vor** neuen Überschreitern dieser Runde. Wer schon gefragt
+  wurde und abgelehnt hat, bekommt keine mehr.
+- Wer wartet, aber in der Zwischenzeit wieder **unter 50** gefallen ist, verliert seine Chance – ansagen
+  kann man nur mit 50 oder mehr Punkten (geklärt mit Aron, 12.12.2026).
 - Sagt niemand zu, läuft die Runde normal mit Reizen weiter.
 
 ### Was dann gilt
@@ -380,11 +383,10 @@ Neu-Implementierung klären.
 12. ~~**Raus nach dem Tauschen**~~ – geklärt: nicht erlaubt. Erst entscheiden alle Mit/Raus, dann wird getauscht.
 13. ~~**„Rechts vom Geber“**~~ – geklärt: Der Nächste in der Liste sitzt rechts, also gegen den Uhrzeigersinn
     (so auch in der Tischansicht).
-14. **Herz Blind – Wartende und neue Überschreiter in derselben Runde:** Wartet jemand aus der Vorrunde und
-    überschreitet gleichzeitig ein anderer die 50, fragt die App **zuerst den Wartenden**, dann die neuen
-    (nach Punkten). Stimmt das?
-15. **Herz Blind – Wartender ist wieder unter 50:** Fällt ein Wartender in der Herz-Blind-Runde wieder unter
-    50, behält er in der App trotzdem seine Chance. Stimmt das?
+14. ~~**Herz Blind – Wartende und neue Überschreiter**~~ – geklärt: zuerst die Wartenden, dann die neuen.
+15. ~~**Herz Blind – Wartender wieder unter 50**~~ – geklärt: die Chance verfällt.
+
+Zurzeit sind keine Fragen offen.
 
 ## 17. Beispielrunden zum Nachrechnen
 

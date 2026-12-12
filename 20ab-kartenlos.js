@@ -399,9 +399,10 @@
 
     // Herz-Blind-Berechtigung: wer hat mit DIESER Runde die 50 von unten überschritten?
     // Reihenfolge: höchste Punktzahl zuerst, bei Gleichstand ausgelost (Entscheidung Aron, 12.12.2026).
-    // Vorne stehen die, die in der Vorrunde noch nicht gefragt wurden, weil jemand angenommen hatte.
+    // Vorne stehen die, die in der Vorrunde noch nicht gefragt wurden, weil jemand angenommen hatte –
+    // aber nur, wenn sie noch auf 50 oder mehr stehen, sonst verfällt die Chance (Aron, 12.12.2026).
     const crossers = c.playerIds.filter(pid => st.scores[pid] < HERZ_BLIND_LIMIT && after[pid] >= HERZ_BLIND_LIMIT);
-    const pending = c.hbPending.filter(pid => c.playerIds.includes(pid));
+    const pending = c.hbPending.filter(pid => c.playerIds.includes(pid) && after[pid] >= HERZ_BLIND_LIMIT);
     const fresh = shuffle(crossers.filter(pid => !pending.includes(pid)), ctx.rng).sort((a, b) => after[b] - after[a]);
     const candidates = [...pending, ...fresh];
     const offer = candidates.length ? { candidates, askIdx: 0 } : null;
