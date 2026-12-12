@@ -510,7 +510,7 @@
   const LANGS = [
     { id: "de", name: "Deutsch", flag: "🇩🇪", locale: "de-DE" },
     { id: "en", name: "English", flag: "🇬🇧", locale: "en-GB" },
-    { id: "es", name: "Español", flag: "🇪🇸", locale: "es-ES" },
+    { id: "es", name: "Español", flag: "🇨🇱", locale: "es-ES" },
   ];
   let lang = "de";
   try { lang = localStorage.getItem("20ab_lang") || "de"; } catch (e) {}
