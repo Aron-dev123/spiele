@@ -193,6 +193,8 @@
     .kl-fan { height: 124px; }
     .kl-topbar { margin-bottom: 0; }
   }
+  /* Schmale Handys: Logo unter den Sprach-Knopf schieben, damit sich nichts überlappt */
+  @media (max-width: 420px) { .app-logo { margin-top: 50px !important; } }
 </style>
 <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
@@ -2549,7 +2551,8 @@ function App() {
       <div style={{ padding: screen === "cardGame" ? "8px 10px" : "15px", maxWidth: screen === "cardGame" ? "960px" : "600px", margin: "0 auto", position: "relative", zIndex: 10 }}>
 
         {/* Am Kartentisch ohne großes Logo/Hauptmenü-Knopf (eigene schmale Kopfzeile) */}
-        {screen !== "cardGame" && <h1 className="neon-text" onClick={() => setScreen("home")} style={{ cursor: "pointer", margin: "15px 0 5px 0", display: "flex", alignItems: "center", justifyContent: "center", gap: "10px" }}><img src="assets/ace_hearts.png" alt="" style={{ height: "1.4em", width: "auto" }} /> 20 AB</h1>}
+        {screen !== "cardGame" && <LangMenu />}
+        {screen !== "cardGame" && <h1 className="neon-text app-logo" onClick={() => setScreen("home")} style={{ cursor: "pointer", margin: "15px 0 5px 0", display: "flex", alignItems: "center", justifyContent: "center", gap: "10px" }}><img src="assets/ace_hearts.png" alt="" style={{ height: "1.4em", width: "auto" }} /> 20 AB</h1>}
         {syncState === "error" && (
           <div style={{ textAlign: "center", marginBottom: "20px", fontSize: "11px", color: "#a3383c", letterSpacing: "1px" }}>
             {tl("⚠️ Sync-Fehler")}{firebaseInitError ? " — " + firebaseInitError : tl(" — Änderung evtl. nicht gespeichert")}
@@ -2670,17 +2673,6 @@ function App() {
                 <button style={{ ...btnStyle, background: "linear-gradient(45deg, #c9a83e, #a3383c)" }} onClick={() => setScreen("history")}>{tl("🕰️ Alte Sessions")}</button>
               </div>
               <button style={{ ...btnStyle, width: "100%", marginTop: "12px", background: "rgba(255,255,255,0.08)", border: "1px solid rgba(255,255,255,0.2)" }} onClick={() => setScreen("rules")}>{tl("📜 Spielregeln")}</button>
-              {/* Sprachauswahl: speichert die Wahl im Gerät und lädt die Seite neu */}
-              <div role="group" aria-label={tl("Sprache")} style={{ display: "flex", gap: "8px", marginTop: "12px" }}>
-                {LANGS.map(l => (
-                  <button key={l.id} onClick={() => setLang(l.id)} aria-pressed={LANG === l.id}
-                    style={{ ...btnStyle, flex: 1, padding: "10px 6px", fontSize: "14px", minHeight: "44px", textTransform: "none", letterSpacing: 0,
-                      background: LANG === l.id ? "linear-gradient(45deg, #c9a83e, #8a6d1f)" : "rgba(255,255,255,0.06)",
-                      border: LANG === l.id ? "1px solid #c9a83e" : "1px solid rgba(255,255,255,0.15)" }}>
-                    {l.flag} {l.name}
-                  </button>
-                ))}
-              </div>
             </div>
 
             <div className="glass" style={{ padding: "20px" }}>
@@ -4884,6 +4876,42 @@ function RoundInlineEditor({ gamePlayers, roundData, onSave, onCancel }) {
 
 // Aufklappbare Statistik-Kachel: zeigt Label + Wert, beim Aufklappen zusätzlich
 // Beschreibung und die genaue Berechnungsformel dieser Kennzahl.
+// Sprach-Knopf oben rechts mit Ausklappliste. Die Wahl gilt nur für dieses Gerät
+// (localStorage) – jeder Mitspieler stellt seine Sprache selbst ein.
+function LangMenu() {
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (!open) return;
+    const close = e => { if (!e.target.closest(".lang-menu")) setOpen(false); };
+    document.addEventListener("pointerdown", close);
+    return () => document.removeEventListener("pointerdown", close);
+  }, [open]);
+  const cur = LANGS.find(l => l.id === LANG);
+  return (
+    <div className="lang-menu" style={{ position: "absolute", top: "12px", right: "12px", zIndex: 50 }}>
+      <button onClick={() => setOpen(o => !o)} aria-haspopup="listbox" aria-expanded={open} aria-label={tl("Sprache")}
+        style={{ minHeight: "44px", minWidth: "64px", padding: "8px 12px", borderRadius: "12px", border: "1px solid rgba(255,255,255,0.25)",
+          background: "rgba(0,0,0,0.45)", color: "#fff", fontWeight: "bold", fontSize: "14px", cursor: "pointer" }}>
+        🌐 {cur.id.toUpperCase()} ▾
+      </button>
+      {open && (
+        <div role="listbox" aria-label={tl("Sprache")} style={{ position: "absolute", right: 0, top: "50px", minWidth: "160px", borderRadius: "12px", overflow: "hidden",
+          background: "rgba(20,14,10,0.97)", border: "1px solid rgba(201,168,62,0.5)", boxShadow: "0 8px 24px rgba(0,0,0,0.5)" }}>
+          {LANGS.map(l => (
+            <button key={l.id} role="option" aria-selected={l.id === LANG}
+              onClick={() => { setOpen(false); if (l.id !== LANG) setLang(l.id); }}
+              style={{ display: "block", width: "100%", minHeight: "48px", padding: "10px 14px", textAlign: "left", border: "none", cursor: "pointer",
+                fontSize: "15px", fontWeight: l.id === LANG ? "bold" : "normal",
+                background: l.id === LANG ? "rgba(201,168,62,0.25)" : "transparent", color: l.id === LANG ? "#f2d27a" : "#fff" }}>
+              {l.flag} {l.name}{l.id === LANG ? " ✓" : ""}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function StatCard({ label, value, description, formula, onDetails }) {
   const [open, setOpen] = useState(false);
   return (
