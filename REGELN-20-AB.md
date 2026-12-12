@@ -90,16 +90,18 @@ Die Reihenfolge, wie sie im Kartenlos-Modus umgesetzt ist:
    (siehe [Abschnitt 8](#8-sonderansage-herz-blind)). Wird Herz Blind angesagt, entfallen die Schritte 3–6.
 3. **Reizen** – bestimmt Ansager und Ansage (siehe [Abschnitt 7](#7-ansager-und-reizen)).
 4. **Trumpf wählen** – der Ansager wählt Eichel, Herz, Bollen oder Blatt.
-5. **Wer geht mit?** – jeder entscheidet „Mit“ oder „Raus“, sofern er nicht zum Mitgehen gezwungen ist
-   (siehe 5.1).
-6. **Tauschen** – jeder Spieler, der mitgeht, darf einmal Karten tauschen (siehe 5.2).
+5. **Wer geht mit?** – nachdem Ansage und Trumpf verkündet sind, wird jeder gefragt und muss sich für
+   „Mit“ oder „Raus“ entscheiden, sofern er nicht zum Mitgehen gezwungen ist (siehe 5.1). Haben sich alle
+   entschieden, steht das fest – ein späterer Wechsel (z. B. nach dem Tauschen) ist **nicht** erlaubt
+   (geklärt mit Aron, 12.12.2026).
+6. **Tauschen** – erst danach darf jeder Spieler, der mitgeht, einmal Karten tauschen (siehe 5.2).
 7. **6 Stiche spielen** (siehe [Abschnitt 6](#6-stichregeln)).
 8. **Wertung** (siehe [Abschnitt 10](#10-punktezählung)).
 9. Hat jemand ≤ 0 Punkte → **Spielende** ([Abschnitt 11](#11-spielende)). Sonst wandert der Geber einen
    Platz weiter und die nächste Runde beginnt.
 
 Im **manuellen Modus** (Karten liegen echt auf dem Tisch, die App zählt nur) trägt man pro Runde ein:
-Trumpf → Ansager und Ansage (1–6) → Mit/Raus → Stiche je Spieler. Die eingetragenen Stiche müssen sich
+Trumpf → Ansager und Ansage (0–6) → Mit/Raus → Stiche je Spieler. Die eingetragenen Stiche müssen sich
 **exakt auf 6** summieren.
 
 ### 5.1 Pflicht zum Mitgehen
@@ -110,6 +112,7 @@ Ein Spieler darf **nicht raus**, wenn mindestens einer dieser Gründe zutrifft
 | Grund | Bedingung |
 |---|---|
 | Eichel-Runde | Trumpf ist Eichel → **alle** müssen mit |
+| Herz Blind | **alle** müssen mit, zu fünft auch der Geber – in **jeder** Version der App, auch im manuellen Modus (geklärt mit Aron, 12.12.2026) |
 | Ansager | Der Ansager muss immer mit (gilt nicht bei Herz Blind, da gibt es keinen Ansager) |
 | Wenig Punkte | Punktestand **≤ 6** |
 | Raus-Serie | Schon **2 Runden hintereinander raus** → beim 3. Mal muss er mit |
@@ -171,7 +174,7 @@ gewinner(stich):
 Der **Ansager** sagt an, wie viele Stiche er mindestens macht (die **Ansage**), und bestimmt den Trumpf.
 Er muss immer mitgehen. Verfehlt er seine Ansage, wird es teuer (siehe [Abschnitt 10](#10-punktezählung)).
 
-### Reizen (so im Kartenlos-Modus umgesetzt)
+### Reizen (so wird auch am echten Tisch gereizt – geklärt mit Aron, 12.12.2026)
 
 - Reihenfolge: beginnend **rechts vom Geber** (in der App: der nächste Spieler in der Sitzordnung),
   der Geber kommt zuletzt. Ein aussetzender Geber (5 Spieler) reizt nicht mit.
@@ -180,7 +183,7 @@ Er muss immer mitgehen. Verfehlt er seine Ansage, wird es teuer (siehe [Abschnit
   in der nächsten Runde des Reizens wieder gefragt.
 - Das Reizen endet, wenn es einmal reihum zurück beim Höchstbietenden ist, ohne dass jemand erhöht hat.
   Der Höchstbietende wird Ansager, sein Gebot ist die Ansage.
-- **Bietet niemand** (alle sagen „gut“): Die Ansage ist **0**, Ansager wird der **erste Spieler der
+- **Bietet niemand** (alle sagen „gut“): Die Ansage ist **0** (gibt es auch am echten Tisch, im manuellen Modus eintragbar), Ansager wird der **erste Spieler der
   Reiz-Reihenfolge**. Er wählt trotzdem den Trumpf und muss mit. Mit Ansage 0 kann er nicht „verfehlen“
   – er wird wie ein normaler Mitspieler gewertet.
 
@@ -192,13 +195,14 @@ wählbarer Trumpf beim Reizen).
 ### Wer darf
 
 - Wer mit einer Runde die **50 Punkte von unten überschreitet** (Punktestand vorher **< 50**, nachher
-  **≥ 50**), darf **vor dem Reizen der nächsten Runde** Herz Blind ansagen.
+  **≥ 50** – genau 50 reicht, geklärt mit Aron, 12.12.2026), darf **vor dem Reizen der nächsten Runde** Herz Blind ansagen.
 - Das geht **bei jedem Überschreiten** – fällt man wieder unter 50 und steigt erneut darüber, darf man
   wieder.
-- Überschreiten **mehrere gleichzeitig**: Es darf, wer danach die **höchste Punktzahl** hat.
-- **Gleichstand** an der Spitze: Die Reihenfolge unter ihnen wird **ausgelost**. Lehnt der Erste ab,
-  wird in der App noch in **derselben Runde** der Nächste gefragt usw. (siehe Offene Fragen – das weicht
-  möglicherweise von der ursprünglichen Absprache ab).
+- Überschreiten **mehrere gleichzeitig**, werden sie **der Reihe nach** gefragt: höchste Punktzahl zuerst,
+  bei **Gleichstand** entscheidet das **Los** (geklärt mit Aron, 12.12.2026).
+- **Lehnt** jemand ab, wird noch in **derselben Runde** der Nächste gefragt.
+- **Nimmt** jemand an, bekommen alle, die **noch nicht gefragt** wurden, in der **nächsten Runde** ihre
+  Chance – in derselben Reihenfolge. Wer schon gefragt wurde und abgelehnt hat, bekommt keine mehr.
 - Sagt niemand zu, läuft die Runde normal mit Reizen weiter.
 
 ### Was dann gilt
@@ -211,13 +215,13 @@ wählbarer Trumpf beim Reizen).
 | Mitgehen | **alle** müssen mit, kein Raus |
 | Aussetzen bei 5 Spielern | **niemand** setzt aus, alle 5 spielen |
 | Tauschen | entfällt |
-| Karten sehen | **niemand** sieht seine Karten, man legt blind; sichtbar ist eine Karte erst, wenn sie liegt |
-| Farbzwang / Stichzwang | entfallen (man kann nicht bewusst bedienen) |
+| Karten sehen | **niemand** sieht seine Karten, man legt einfach eine nach der anderen ab; sichtbar ist eine Karte erst, wenn sie liegt. In der App liegen die eigenen Karten verdeckt vor einem. |
+| Farbzwang / Stichzwang | entfallen (man kann nicht bewusst bedienen) – bestätigt von Aron, 12.12.2026 |
 | 1. Stich | spielt an, wer Herz Blind angesagt hat; danach wie immer der Stichgewinner |
 | Stichgewinner | normale Regel aus Abschnitt 6 mit Herz als Trumpf |
 
 Im **manuellen Modus** kann Herz Blind jederzeit als Trumpf eingetragen werden – die App prüft dort
-nicht, ob jemand berechtigt ist.
+nicht, ob jemand berechtigt ist. Auch dort müssen alle mit (Raus ist gesperrt), zu fünft auch der Geber.
 
 ## 9. Geber und Aussetzen
 
@@ -361,33 +365,26 @@ Diese Punkte sind nie eindeutig festgelegt worden oder widersprechen sich. Bitte
 Neu-Implementierung klären.
 
 1. ~~**Pyramide**~~ – geklärt: gehört zu einem anderen Spiel (Abschnitt 13).
-2. **Herz Blind bei Gleichstand – gleiche oder nächste Runde?** Ursprünglich hieß es: einer wird ausgelost,
-   „die anderen dann in der Runde drauf einmal die Möglichkeit“. Umgesetzt ist: Lehnt der Ausgeloste ab,
-   werden die anderen **noch in derselben Runde** gefragt. Nimmt der Erste an, bekommen die anderen in der
-   App **gar kein** Angebot mehr. Was ist richtig?
-3. **Herz Blind – Spieler mit niedrigerer Punktzahl:** Überschreiten mehrere die 50, wird nur gefragt, wer die
-   höchste Punktzahl hat. Bekommen die anderen Überschreiter später noch eine Chance?
-4. **Herz Blind – genau 50:** Umgesetzt ist „nachher ≥ 50“. Die ursprüngliche Formulierung war „überschreitet
-   die 50“. Zählt genau 50 schon? (Die Statistik „Herz Blind“ zählt übrigens erst ab > 50.)
-5. **Herz Blind – Farbzwang und Tauschen:** Dass bei Herz Blind Farb- und Stichzwang sowie das Tauschen
-   entfallen, war eine Annahme bei der Umsetzung, der nicht widersprochen wurde – ausdrücklich bestätigt
-   wurde sie nie.
-6. **Herz Blind im manuellen Modus:** Im Kartenlos-Modus müssen bei Herz Blind alle mit. Im manuellen Modus
-   erzwingt die App das nicht – dort kann man bei Herz Blind „Raus“ eintragen. Was gilt?
-7. **Wie wird am echten Tisch der Ansager bestimmt?** Das Reizen ist als Hausregel für den Kartenlos-Modus
-   beschrieben. Ob am echten Tisch genauso gereizt wird, wurde nicht festgehalten.
-8. **Ansage 0:** Im Kartenlos-Modus kann die Ansage 0 sein (wenn niemand bietet). Im manuellen Modus kann man
-   nur 1–6 eintragen. Gibt es Ansage 0 am echten Tisch?
-9. ~~**Regeltext zum Reizen**~~ – erledigt: Der Regeln-Screen der App sagt jetzt, dass „gut“ nicht endgültig ist
-   (Branch `kartenlos-v2`).
-10. ~~**Talon reicht nicht**~~ – geklärt durch Punkt 11: Der Talon hat bei 5 Spielern jetzt 16 Karten, das reicht
-    für 4 × 4 Tausch.
+2. ~~**Herz Blind bei Gleichstand**~~ – geklärt (12.12.2026): der Reihe nach fragen; wer bei einer Zusage noch
+   nicht gefragt wurde, ist in der nächsten Runde dran (Abschnitt 8).
+3. ~~**Herz Blind – niedrigere Punktzahl**~~ – geklärt: gleiche Regel wie Punkt 2.
+4. ~~**Herz Blind – genau 50**~~ – geklärt: genau 50 reicht.
+5. ~~**Herz Blind – Farbzwang und Tauschen**~~ – bestätigt: entfallen, man sieht seine Karten ja nicht.
+6. ~~**Herz Blind im manuellen Modus**~~ – geklärt: niemand darf raus, auch der Geber zu fünft nicht.
+7. ~~**Reizen am echten Tisch**~~ – geklärt: wird genauso gereizt.
+8. ~~**Ansage 0**~~ – geklärt: gibt es, ist jetzt auch im manuellen Modus eintragbar.
+9. ~~**Regeltext zum Reizen**~~ – erledigt: Der Regeln-Screen der App sagt jetzt, dass „gut“ nicht endgültig ist.
+10. ~~**Talon reicht nicht**~~ – geklärt durch Punkt 11.
 11. ~~**Aussetzender Geber und Karten**~~ – geklärt: Der Geber bekommt bei 5 Spielern **keine** Karten; bei
     Herz Blind wird neu an alle 5 ausgeteilt (Abschnitt 4).
-12. **Raus nach dem Tauschen:** In der App kann man nach dem Tauschen noch von „Mit“ auf „Raus“ wechseln, solange
-    der erste Stich nicht begonnen hat. Soll das erlaubt sein?
-13. **„Rechts vom Geber“:** Die App nimmt einfach den nächsten Spieler in der Liste. Ob die Liste der echten
-    Sitzordnung im Uhrzeigersinn oder gegen den Uhrzeigersinn entspricht, ist nicht festgelegt.
+12. ~~**Raus nach dem Tauschen**~~ – geklärt: nicht erlaubt. Erst entscheiden alle Mit/Raus, dann wird getauscht.
+13. ~~**„Rechts vom Geber“**~~ – geklärt: Der Nächste in der Liste sitzt rechts, also gegen den Uhrzeigersinn
+    (so auch in der Tischansicht).
+14. **Herz Blind – Wartende und neue Überschreiter in derselben Runde:** Wartet jemand aus der Vorrunde und
+    überschreitet gleichzeitig ein anderer die 50, fragt die App **zuerst den Wartenden**, dann die neuen
+    (nach Punkten). Stimmt das?
+15. **Herz Blind – Wartender ist wieder unter 50:** Fällt ein Wartender in der Herz-Blind-Runde wieder unter
+    50, behält er in der App trotzdem seine Chance. Stimmt das?
 
 ## 17. Beispielrunden zum Nachrechnen
 

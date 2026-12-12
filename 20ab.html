@@ -1883,6 +1883,8 @@ function App() {
   // Ansager kann (wie bei Eichel) nicht raus gehen - daher als eigener "forced"-Grund.
   // Gilt nicht bei Herz Blind, da es dort keinen Ansager gibt.
   function getForcedReason(player, idx, trump, ansagerOverride = ansagerId, overrideScores = currentScores, overrideRaus = consecutiveRaus) {
+    // Herz Blind: niemand darf raus, auch nicht der Geber zu fünft (Entscheidung Aron, 12.12.2026)
+    if (trump.id === "herzblind") return "🃏❤️ Herz Blind: alle mit";
     if (trump.id === "eichel") return "🌰 Eichel-Runde Pflicht";
     if (trump.id !== "herzblind" && ansagerOverride === player.id) return "📣 Ansager Pflicht";
     if (overrideScores[idx] <= 6) return "⚠️ Punkte ≤ 6 Pflicht";
@@ -2950,10 +2952,10 @@ function App() {
                         ))}
                       </div>
                       {ansagerId && (
-                        <div style={{ display: "flex", alignItems: "center", gap: "10px", background: "rgba(0,0,0,0.3)", padding: "10px", borderRadius: "8px" }}>
+                        <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "10px", background: "rgba(0,0,0,0.3)", padding: "10px", borderRadius: "8px" }}>
                           <span style={{ fontSize: "13px" }}>Angesagte Stiche:</span>
                           <div style={{ display: "flex", gap: "4px" }}>
-                            {[1,2,3,4,5,6].map(n => (
+                            {[0,1,2,3,4,5,6].map(n => (
                               <button key={n} onClick={() => setBidTricks(n)} style={{
                                 width: "32px", height: "32px", borderRadius: "6px", border: "none", fontWeight: "bold", cursor: "pointer",
                                 background: bidTricks === n ? "#c9a83e" : "rgba(255,255,255,0.1)",
@@ -4035,8 +4037,8 @@ function App() {
 
             <h3 style={{ color: "#c9a83e", fontSize: "14px", marginBottom: "6px" }}>Ablauf einer Runde</h3>
             <p style={{ fontSize: "13px", color: "#ccc", marginBottom: "16px" }}>
-              1. Trumpf auswählen (oder Herz Blind - Sonderregel, ×4 Multiplikator, kein Ansager).<br/>
-              2. Ansager bestimmen und Anzahl angesagter Stiche (1-6) festlegen.<br/>
+              1. Trumpf auswählen (oder Herz Blind - Sonderregel, ×4 Multiplikator, kein Ansager, alle müssen mit).<br/>
+              2. Ansager bestimmen und Anzahl angesagter Stiche (0-6) festlegen.<br/>
               3. Jeder Spieler entscheidet: mitgehen oder raus gehen.<br/>
               4. Stiche eintragen - müssen sich exakt auf 6 summieren.
             </p>
@@ -4052,7 +4054,7 @@ function App() {
             <h3 style={{ color: "#c9a83e", fontSize: "14px", marginBottom: "6px" }}>Pflicht-Mitgehen</h3>
             <p style={{ fontSize: "13px", color: "#ccc", marginBottom: "16px" }}>
               In folgenden Fällen muss ein Spieler mitgehen (kann nicht raus gehen):
-              bei einer Eichel-Runde (alle müssen mit), als Ansager, bei einem Punktestand von 6 oder weniger,
+              bei einer Eichel-Runde (alle müssen mit), bei Herz Blind (alle müssen mit, zu fünft auch der Geber), als Ansager, bei einem Punktestand von 6 oder weniger,
               oder wenn er schon zweimal in Folge raus gegangen ist (spätestens beim 3. Mal muss er mit).
             </p>
 
@@ -4077,7 +4079,8 @@ function App() {
 
             <h3 style={{ color: "#c9a83e", fontSize: "14px", marginBottom: "6px" }}>Hausregeln (Kartentausch)</h3>
             <p style={{ fontSize: "13px", color: "#ccc", marginBottom: "16px" }}>
-              Nach Trumpf-Bestimmung darf einmalig getauscht werden. Wie viele Karten maximal,
+              Nach der Trumpf-Bestimmung entscheidet sich zuerst jeder, ob er mitgeht oder raus geht – danach
+              steht das fest. Erst dann darf jeder, der mitgeht, einmalig tauschen. Wie viele Karten maximal,
               hängt von der Spielerzahl ab: zu zweit bis zu 6, zu dritt bis zu 5, ab vier
               Spielern bis zu 4 Karten. Bei einem Punktestand von 3 oder weniger ist kein
               Tausch mehr erlaubt.
@@ -4096,10 +4099,11 @@ function App() {
             <h3 style={{ color: "#c9a83e", fontSize: "14px", marginBottom: "6px", marginTop: "16px" }}>🃏❤️ Kartenlos-Modus (Beta): Herz Blind</h3>
             <p style={{ fontSize: "13px", color: "#ccc" }}>
               Wer mit einer Runde die 50 Punkte von unten durchschreitet (vorher unter 50, danach 50 oder mehr),
-              darf vor dem Reizen der nächsten Runde Herz Blind ansagen. Sagen mehrere Spieler gleichzeitig die
-              50 an, darf zuerst, wer die höchste Punktzahl hat; bei Gleichstand entscheidet das Los, wer als
-              Erstes fragen darf - lehnt der/die Erste ab, rückt reihum der/die Nächste aus der Gleichstands-
-              Gruppe nach, noch in derselben Runde. Sagt niemand zu, läuft das normale Reizen wie gewohnt.
+              darf vor dem Reizen der nächsten Runde Herz Blind ansagen. Überschreiten mehrere Spieler gleichzeitig die
+              50, werden sie der Reihe nach gefragt: höchste Punktzahl zuerst, bei Gleichstand entscheidet das Los.
+              Lehnt jemand ab, wird noch in derselben Runde der Nächste gefragt. Nimmt jemand an, bekommen die,
+              die noch nicht gefragt wurden, in der nächsten Runde ihre Chance (gleiche Reihenfolge) - wer schon
+              abgelehnt hat, nicht mehr. Sagt niemand zu, läuft das normale Reizen wie gewohnt.
               <br/><br/>
               Bei Zusage sieht niemand mehr seine Karten - es wird komplett blind ausgespielt, man sieht eine
               Karte erst, sobald sie abgelegt wird. Herz ist automatisch Trumpf und zählt 4-fach. Farbzwang und
@@ -4312,7 +4316,9 @@ function App() {
           const active = KL.activePlayerIds(c);
           const myHand = me ? KL.hand(c, me) : [];
           const myTurnPlay = !!t && !t.resolved && t.order[t.turnIdx] === me;
-          const canSwap = !!trumpObj && !isBlind && !t && !!me && mit.includes(me) && !c.swapped[me];
+          // Nach der Trumpfwahl entscheidet sich erst jeder für Mit/Raus, danach wird getauscht.
+          const decided = KL.mitDecisionDone(c);
+          const canSwap = !!trumpObj && !isBlind && !t && decided && !!me && mit.includes(me) && !c.swapped[me];
           const maxSwap = KL.maxSwap(ids.length);
           const myScore = me ? st.scores[me] : null;
           const smallBtn = { minHeight: "48px", minWidth: "72px", padding: "10px 16px", borderRadius: "10px", border: "none", fontWeight: "bold", color: "#fff", fontSize: "15px" };
@@ -4321,11 +4327,11 @@ function App() {
           const toggleSwap = card => setCardSwapSelection(sel =>
             sel.includes(card.id) ? sel.filter(id => id !== card.id) : (sel.length < maxSwap ? [...sel, card.id] : sel));
 
-          // Mit/Raus-Anzeige am Sitzplatz (unentschieden = "…", zählt aber als mit)
+          // Mit/Raus-Anzeige am Sitzplatz ("…" = hat sich noch nicht entschieden)
           const mitTag = pid => {
             if (!trumpObj || isBlind || t || pid === out) return null; // im Stich sind eh alle Übrigen mit
             const forced = KL.forcedFor(c, pid, st);
-            const choice = forced ? "mit" : (c.wentMit[pid] || (c.swapped[pid] ? "mit" : null));
+            const choice = forced ? "mit" : (c.wentMit[pid] || null);
             if (!choice) return <span className="kl-tag">…</span>;
             return choice === "mit"
               ? <span className="kl-tag" style={{ color: "#9be0b4" }}>{forced ? "mit 🔒" : "mit"}</span>
@@ -4385,7 +4391,7 @@ function App() {
           const phaseLabel = c.herzBlindOffer ? "Herz Blind?"
             : (!r.finished && !c.trumpId) ? "Reizen"
             : !c.trumpId ? "Trumpf wählen"
-            : !t ? (isBlind ? "Herz Blind" : "Mit / Tauschen")
+            : !t ? (isBlind ? "Herz Blind" : !decided ? "Mit oder raus?" : "Tauschen")
             : `Stich ${t.trickNum} von 6`;
 
           // Meine Hand als Fächer: Abstand und Drehung passen sich der Kartenzahl an
@@ -4557,17 +4563,20 @@ function App() {
                   {/* MIT / RAUS + TAUSCHEN (nur meine eigene Entscheidung, die der anderen steht am Tisch) */}
                   {trumpObj && !isBlind && !t && (() => {
                     const forced = me && me !== out ? KL.forcedFor(c, me, st) : null;
-                    const status = me && mit.includes(me) ? "mit" : "raus";
+                    const status = !me ? null : forced ? "mit" : (c.wentMit[me] || null); // null = noch offen
                     const rausBlock = me ? KL.rausBlockedReason(c, me) : null;
+                    const statusText = status === "mit" ? "Mit" : status === "raus" ? "Raus" : "noch offen";
+                    const statusColor = status === "mit" ? "#9be0b4" : status === "raus" ? "#f0959a" : "#f2c94c";
                     return (
                       <div className="glass kl-box">
                         {me && me !== out && (
                           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px" }}>
                             <span style={{ fontSize: "14px" }}>
-                              Du gehst: <b style={{ color: status === "mit" ? "#9be0b4" : "#f0959a" }}>{status === "mit" ? "Mit" : "Raus"}</b>
+                              Du gehst: <b style={{ color: statusColor }}>{statusText}</b>
                               {forced && <span style={{ display: "block", fontSize: "11px", color: "#c9a084" }}>{KL.FORCED_LABEL[forced]}</span>}
+                              {!forced && decided && <span style={{ display: "block", fontSize: "11px", color: "#888" }}>Alle haben entschieden – steht fest.</span>}
                             </span>
-                            {!forced && (
+                            {!forced && !decided && (
                               <div style={{ display: "flex", gap: "6px" }}>
                                 <button onClick={() => setCardWentMit("mit")} style={{ ...smallBtn, background: status === "mit" ? "#4e8b5c" : "rgba(0,0,0,0.3)" }}>Mit</button>
                                 <button onClick={() => setCardWentMit("raus")} disabled={status !== "raus" && !!rausBlock}
@@ -4576,7 +4585,7 @@ function App() {
                             )}
                           </div>
                         )}
-                        {me && !forced && status !== "raus" && rausBlock && (
+                        {me && !forced && !decided && status !== "raus" && rausBlock && (
                           <div style={{ fontSize: "11px", color: "#c9a084", marginTop: "4px" }}>Raus geht gerade nicht: {rausBlock}</div>
                         )}
                         {canSwap && (
@@ -4597,7 +4606,9 @@ function App() {
                           </div>
                         )}
                         <p style={{ fontSize: "11px", color: "#888", marginTop: "10px" }}>
-                          Noch offen: {active.length ? active.map(nameOf).join(", ") : "–"}. Der erste Stich beginnt, sobald alle Mitspieler getauscht haben.
+                          {!decided
+                            ? <>Noch nicht entschieden: {active.length ? active.map(nameOf).join(", ") : "–"}. Getauscht wird, sobald sich alle entschieden haben.</>
+                            : <>Noch nicht getauscht: {active.length ? active.map(nameOf).join(", ") : "–"}. Der erste Stich beginnt, sobald alle Mitspieler getauscht haben.</>}
                         </p>
                       </div>
                     );
@@ -4781,7 +4792,7 @@ function RoundInlineEditor({ gamePlayers, roundData, onSave, onCancel }) {
   // calculateScoresFromRounds für DIESE und alle FOLGENDEN Runden neu durchgerechnet.
   const [trump, setTrump] = useState(roundData.trump);
   const [ansagerId, setAnsagerId] = useState(roundData.ansagerId || null);
-  const [bidTricks, setBidTricks] = useState(roundData.bidTricks || 1);
+  const [bidTricks, setBidTricks] = useState(roundData.bidTricks ?? 1); // 0 ist eine gültige Ansage
 
   const isHerzBlind = trump?.id === "herzblind";
   // Wer in dieser Runde aussetzt, hängt am Trumpf: bei Herz Blind setzt niemand aus, sonst
@@ -4795,7 +4806,8 @@ function RoundInlineEditor({ gamePlayers, roundData, onSave, onCancel }) {
   const editablePlayers = gamePlayers.filter(p => p.id !== sittingOutId);
   // Fehlender Status = "mit" (z.B. ein Spieler, der durch den Wechsel auf Herz Blind gerade
   // erst dazugekommen ist und deshalb noch gar keinen Eintrag hat).
-  const statusOf = (id) => status[id] || "mit";
+  // Bei Herz Blind sind immer alle mit (auch der Geber zu fünft).
+  const statusOf = (id) => isHerzBlind ? "mit" : (status[id] || "mit");
   const total = editablePlayers.reduce((sum, p) => sum + (statusOf(p.id) === "mit" ? (tricks[p.id] || 0) : 0), 0);
   const sittingOutName = sittingOutId ? gamePlayers.find(p => p.id === sittingOutId)?.name : null;
 
@@ -4844,7 +4856,7 @@ function RoundInlineEditor({ gamePlayers, roundData, onSave, onCancel }) {
             <>
               <span style={{ fontSize: "12px", color: "#c9a83e" }}>Ansage:</span>
               <select value={bidTricks} onChange={e => setBidTricks(parseInt(e.target.value))} style={inputStyle}>
-                {[1, 2, 3, 4, 5, 6].map(n => <option key={n} value={n}>{n}</option>)}
+                {[0, 1, 2, 3, 4, 5, 6].map(n => <option key={n} value={n}>{n}</option>)}
               </select>
             </>
           )}
@@ -4862,11 +4874,11 @@ function RoundInlineEditor({ gamePlayers, roundData, onSave, onCancel }) {
         <div key={p.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px", borderBottom: "1px solid rgba(255,255,255,0.05)", paddingBottom: "5px" }}>
           <span style={{ fontSize: "14px" }}>{isAnsager && "📣 "}{p.name}</span>
           <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
-            <select value={statusOf(p.id)} disabled={isAnsager} onChange={e => {
+            <select value={statusOf(p.id)} disabled={isAnsager || isHerzBlind} onChange={e => {
               const s = e.target.value;
               setStatus({ ...status, [p.id]: s });
               if (s === "raus") setTricks({ ...tricks, [p.id]: 0 });
-            }} style={{ ...inputStyle, opacity: isAnsager ? 0.5 : 1 }}>
+            }} style={{ ...inputStyle, opacity: (isAnsager || isHerzBlind) ? 0.5 : 1 }}>
               <option value="mit">Mit</option>
               <option value="raus">Raus</option>
             </select>

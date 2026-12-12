@@ -260,18 +260,86 @@ test("Herz Blind Gleichstand: Ablehnung fragt den Nächsten, danach normales Rei
   assert.ok(tx(n2, { type: "pass", playerId: "B" }, ctx()));
 });
 
+test("Herz Blind Reihenfolge: höchste Punktzahl zuerst, Gleichstand ausgelost", () => {
+  // 5 Spieler, E ist Geber und setzt aus. Vorher A/B/C je 44, D 20. Letzte Runde Herz (×2):
+  // A Ansager 2, macht 1 -> +16 = 60; B und C 0 Stiche -> +12 = 56; D 5 Stiche -> 10.
+  const P5 = ["A", "B", "C", "D", "E"];
+  const pre = [
+    { trump: T.herz, ansagerId: "A", bidTricks: 6, playerStatus: { A: "mit", B: "mit", C: "mit", D: "mit", E: "mit" }, playerTricks: { E: 6 } },
+    { trump: T.blatt, ansagerId: "B", bidTricks: 6, playerStatus: { A: "raus", B: "mit", C: "mit", D: "mit", E: "raus" }, playerTricks: { D: 6 } },
+    { trump: T.blatt, ansagerId: "D", bidTricks: 1, playerStatus: { A: "raus", B: "raus", C: "mit", D: "mit", E: "raus" }, playerTricks: { D: 6 } },
+  ];
+  assert.deepEqual(KL.scoreRounds(P5, pre).scores, { A: 44, B: 44, C: 44, D: 20, E: 8 });
+  const seen = new Set();
+  for (let seed = 1; seed <= 12; seed++) {
+    const cs = {
+      phase: "playing", playerIds: P5, joined: { A: 1, B: 1, C: 1, D: 1, E: 1 }, dealerIdx: 4, roundNo: 4,
+      cardGameRounds: pre, hands: {}, talon: [], trumpId: "herz", ansagerId: "A", bidTricks: 2,
+      wentMit: { A: "mit", B: "mit", C: "mit", D: "mit" }, swapped: { A: true, B: true, C: true, D: true },
+      reizen: { order: ["A", "B", "C", "D"], finished: true, winnerId: "A", currentBid: 2 },
+      trick: { order: ["A", "B", "C", "D"], trickNum: 6, resolved: true, winnerId: "D", tricksWon: { A: 1, D: 4 }, cardsPlayed: { A: card("herz", "A") }, playOrder: ["A"] },
+    };
+    const next = tx(cs, { type: "advance", trickNum: 6, roundNo: 4 }, ctx(seed));
+    assert.deepEqual(KL.scoreRounds(P5, next.cardGameRounds).scores, { A: 60, B: 56, C: 56, D: 10, E: 8 });
+    const cand = next.herzBlindOffer.candidates;
+    assert.equal(cand[0], "A", "höchste Punktzahl zuerst");
+    assert.deepEqual(cand.slice(1).sort(), ["B", "C"]);
+    seen.add(cand.join(""));
+  }
+  assert.equal(seen.size, 2, "Gleichstand B/C wird ausgelost");
+});
+test("Herz Blind: Wer noch nicht gefragt wurde, ist nächste Runde zuerst dran; wer abgelehnt hat, nicht", () => {
+  let cs = KL.newGameState({ playerIds: P4, joined: { A: 1, B: 1, C: 1, D: 1 }, dealerIdx: 0 }, rngFrom(9));
+  cs = { ...cs, herzBlindOffer: { candidates: ["A", "B", "C"], askIdx: 0 } };
+  const n1 = tx(cs, { type: "herzBlind", playerId: "A", accept: false }, ctx());
+  const hb = tx(n1, { type: "herzBlind", playerId: "B", accept: true }, ctx(3));
+  assert.deepEqual(hb.hbPending, ["C"], "nur C wartet, A hat abgelehnt");
+  // Runde-3-Beispiel mit wartendem B: B kommt vor dem neuen Überschreiter D.
+  const r3 = {
+    phase: "playing", playerIds: P4, joined: { A: 1, B: 1, C: 1, D: 1 }, dealerIdx: 2, roundNo: 3,
+    cardGameRounds: [R1, R2], hands: {}, talon: [], trumpId: "blatt", ansagerId: "A", bidTricks: 1,
+    wentMit: { B: "raus" }, swapped: { A: true, C: true, D: true }, hbPending: ["B"],
+    reizen: { order: ["D", "A", "B", "C"], finished: true, winnerId: "A", currentBid: 1 },
+    trick: { order: ["C", "D", "A"], trickNum: 6, resolved: true, winnerId: "C", tricksWon: { A: 1, C: 4 }, cardsPlayed: { C: card("blatt", "A") }, playOrder: ["C"] },
+  };
+  const next = tx(r3, { type: "advance", trickNum: 6, roundNo: 3 }, ctx(5));
+  assert.deepEqual(next.herzBlindOffer.candidates, ["B", "D"]);
+  assert.ok(!next.hbPending, "Warteliste ist verbraucht");
+  const n2 = tx(next, { type: "herzBlind", playerId: "B", accept: false }, ctx());
+  assert.equal(n2.herzBlindOffer.candidates[n2.herzBlindOffer.askIdx], "D", "lehnt B ab, wird D gefragt");
+});
+
 // ═══════════ Mit/Raus, Tauschen, Rennsituationen ═══════════
 function afterTrump(trumpId, ansagerId, seed) {
   const cs = KL.newGameState({ playerIds: P4, joined: { A: 1, B: 1, C: 1, D: 1 }, dealerIdx: 0 }, rngFrom(seed || 11));
   return { ...cs, reizen: { ...cs.reizen, finished: true, winnerId: ansagerId, currentBid: 2 }, trumpId, ansagerId, bidTricks: 2 };
 }
-test("'Raus' als letzter Unentschlossener startet den ersten Stich (früher Hänger)", () => {
+// Alle Unentschlossenen entscheiden sich (Standard: mit)
+function decideAll(cs, raus) {
+  for (const pid of KL.undecidedIds(KL.norm(fb(cs)))) cs = tx(cs, { type: "wentMit", playerId: pid, status: (raus || []).includes(pid) ? "raus" : "mit" }, ctx());
+  return cs;
+}
+test("Erst entscheiden alle Mit/Raus, dann wird getauscht; danach kein Wechsel mehr", () => {
   let cs = afterTrump("blatt", "B");
-  for (const id of ["A", "B", "C"]) cs = tx(cs, { type: "swap", playerId: id, cardIds: [] }, ctx());
-  assert.ok(!cs.trick, "D ist noch offen");
+  assert.deepEqual(KL.undecidedIds(KL.norm(fb(cs))), ["A", "C", "D"], "Ansager B muss nicht gefragt werden");
+  assert.deepEqual(KL.activePlayerIds(KL.norm(fb(cs))), ["A", "C", "D"]);
+  assert.equal(tx(cs, { type: "swap", playerId: "B", cardIds: [] }, ctx()), undefined, "Tauschen erst nach allen Entscheidungen");
+  cs = tx(cs, { type: "wentMit", playerId: "A", status: "raus" }, ctx());
+  cs = tx(cs, { type: "wentMit", playerId: "A", status: "mit" }, ctx());
+  assert.equal(cs.wentMit.A, "mit", "umentscheiden, solange nicht alle entschieden haben");
+  cs = tx(cs, { type: "wentMit", playerId: "C", status: "mit" }, ctx());
   cs = tx(cs, { type: "wentMit", playerId: "D", status: "raus" }, ctx());
+  assert.ok(!cs.trick);
+  assert.equal(tx(cs, { type: "wentMit", playerId: "A", status: "raus" }, ctx()), undefined, "nach allen Entscheidungen fest");
+  assert.equal(tx(cs, { type: "swap", playerId: "D", cardIds: [] }, ctx()), undefined, "Raus-Spieler tauscht nicht");
+  for (const id of ["A", "B", "C"]) cs = tx(cs, { type: "swap", playerId: id, cardIds: [] }, ctx());
   assert.ok(cs.trick, "Stich hat begonnen");
   assert.deepEqual(cs.trick.order, ["B", "C", "A"]);
+});
+test("Eichel: niemand muss sich entscheiden, es geht direkt ans Tauschen", () => {
+  const cs = afterTrump("eichel", "B");
+  assert.deepEqual(KL.undecidedIds(KL.norm(fb(cs))), []);
+  assert.ok(tx(cs, { type: "swap", playerId: "A", cardIds: [] }, ctx()));
 });
 test("Mindestens 2 müssen mit: letzter Raus wird abgelehnt", () => {
   let cs = afterTrump("blatt", "B");
@@ -285,7 +353,7 @@ test("Eichel: niemand darf raus", () => {
   assert.equal(tx(cs, { type: "wentMit", playerId: "A", status: "raus" }, ctx()), undefined);
 });
 test("Tauschen: Limit, fremde Karten, Doppelte und ≤3 Punkte werden abgelehnt", () => {
-  const cs = afterTrump("blatt", "B");
+  const cs = decideAll(afterTrump("blatt", "B"));
   const h = cs.hands.A.map(c => c.id);
   assert.equal(tx(cs, { type: "swap", playerId: "A", cardIds: h.slice(0, 5) }, ctx()), undefined, "max 4 bei 4 Spielern");
   assert.equal(tx(cs, { type: "swap", playerId: "A", cardIds: [cs.hands.B[0].id] }, ctx()), undefined, "fremde Karte");
@@ -293,13 +361,14 @@ test("Tauschen: Limit, fremde Karten, Doppelte und ≤3 Punkte werden abgelehnt"
   const ok = tx(cs, { type: "swap", playerId: "A", cardIds: h.slice(0, 4) }, ctx());
   assert.equal(ok.hands.A.length, 6); assert.equal(ok.talon.length, 12);
   assert.equal(tx(ok, { type: "swap", playerId: "A", cardIds: [] }, ctx()), undefined, "nur einmal");
-  const low = { ...cs, cardGameRounds: [{ trump: T.blatt, ansagerId: "A", bidTricks: 0, playerStatus: { A: "mit", B: "mit" }, playerTricks: { A: 6, B: 0 } }, { trump: T.blatt, ansagerId: "A", bidTricks: 0, playerStatus: { A: "mit", B: "mit" }, playerTricks: { A: 6, B: 0 } }, { trump: T.blatt, ansagerId: "A", bidTricks: 0, playerStatus: { A: "mit", B: "mit" }, playerTricks: { A: 5, B: 1 } }] };
+  const low = { ...afterTrump("blatt", "B"), cardGameRounds: [{ trump: T.blatt, ansagerId: "A", bidTricks: 0, playerStatus: { A: "mit", B: "mit" }, playerTricks: { A: 6, B: 0 } }, { trump: T.blatt, ansagerId: "A", bidTricks: 0, playerStatus: { A: "mit", B: "mit" }, playerTricks: { A: 6, B: 0 } }, { trump: T.blatt, ansagerId: "A", bidTricks: 0, playerStatus: { A: "mit", B: "mit" }, playerTricks: { A: 5, B: 1 } }] };
   assert.equal(KL.standings(KL.norm(low)).scores.A, 3);
+  Object.assign(low, decideAll(low));
   assert.equal(tx(low, { type: "swap", playerId: "A", cardIds: [h[0]] }, ctx()), undefined, "≤3 Punkte: kein Tausch");
   assert.ok(tx(low, { type: "swap", playerId: "A", cardIds: [] }, ctx()), "'Kein Tausch' geht");
 });
 test("Gleichzeitiges Tauschen zweier Spieler geht nicht verloren (Transaktion auf Server-Stand)", () => {
-  const base = afterTrump("blatt", "B");
+  const base = decideAll(afterTrump("blatt", "B"));
   const s1 = tx(base, { type: "swap", playerId: "A", cardIds: [base.hands.A[0].id] }, ctx());
   const s2 = tx(s1, { type: "swap", playerId: "C", cardIds: [base.hands.C[0].id] }, ctx());
   assert.ok(s2.swapped.A && s2.swapped.C);
@@ -315,7 +384,7 @@ test("Gleichzeitiger Beitritt geht nicht verloren; ausgeteilt wird, wenn alle da
   assert.equal(cs.phase, "playing"); assert.equal(cs.dealerIdx, 1); assert.equal(cs.scored, false);
 });
 test("'Nächster Stich' greift nur einmal, auch wenn alle Geräte ihn auslösen", () => {
-  let cs = afterTrump("blatt", "B");
+  let cs = decideAll(afterTrump("blatt", "B"));
   for (const id of P4) cs = tx(cs, { type: "swap", playerId: id, cardIds: [] }, ctx());
   for (let i = 0; i < 4; i++) {
     const n = KL.norm(fb(cs));
@@ -399,10 +468,13 @@ function randomStep(cs, rng) {
     return (rng() < 0.25 && c.reizen.currentBid < 4) ? { type: "bid", playerId: pid, amount: c.reizen.currentBid + 1 } : { type: "pass", playerId: pid };
   }
   if (!c.trumpId) return { type: "trump", playerId: c.reizen.winnerId, suitId: pick(KL.SUIT_IDS) };
+  if (!c.trick && !KL.mitDecisionDone(c)) {
+    const pid = pick(KL.undecidedIds(c));
+    return { type: "wentMit", playerId: pid, status: (rng() < 0.3 && !KL.rausBlockedReason(c, pid)) ? "raus" : "mit" };
+  }
   if (!c.trick) {
     const open = KL.mitIds(c).filter(p => !c.swapped[p]);
     const pid = pick(open);
-    if (rng() < 0.3 && !KL.rausBlockedReason(c, pid)) return { type: "wentMit", playerId: pid, status: "raus" };
     const lim = KL.standings(c).scores[pid] <= 3 ? 0 : Math.min(KL.maxSwap(c.playerIds.length), c.talon.length);
     const n = Math.floor(rng() * (lim + 1));
     return { type: "swap", playerId: pid, cardIds: KL.shuffle(c.hands[pid], rng).slice(0, n).map(x => x.id) };

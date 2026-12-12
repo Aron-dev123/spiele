@@ -205,6 +205,7 @@
       const cand = arr(c.herzBlindOffer.candidates);
       c.herzBlindOffer = cand.length ? { candidates: cand, askIdx: c.herzBlindOffer.askIdx || 0 } : null;
     } else c.herzBlindOffer = null;
+    c.hbPending = arr(c.hbPending);
     return c;
   }
 
@@ -227,6 +228,17 @@
     return c.playerIds.filter(pid => pid !== out && (forcedFor(c, pid, st) || (wm[pid] || "mit") === "mit"));
   }
 
+  // Wer muss sich noch für Mit/Raus entscheiden? (Abschnitt 5: nach der Trumpfwahl entscheidet
+  // sich jeder, erst DANACH wird getauscht.) Pflicht-Spieler und der Aussetzer sind automatisch raus
+  // aus dieser Frage.
+  function undecidedIds(c) {
+    if (!c.trumpId || c.trumpId === "herzblind") return [];
+    const out = sittingOut(c);
+    const st = standings(c);
+    return c.playerIds.filter(pid => pid !== out && !forcedFor(c, pid, st) && !c.wentMit[pid]);
+  }
+  function mitDecisionDone(c) { return !!c.trumpId && undecidedIds(c).length === 0; }
+
   // Darf dieser Spieler gerade "Raus" wählen? Liefert null oder einen Grund (Text).
   function rausBlockedReason(c, pid) {
     const f = forcedFor(c, pid);
@@ -243,6 +255,7 @@
     if (c.reizen && !c.reizen.finished && !c.trumpId) return [c.reizen.order[c.reizen.turnIdx]];
     if (c.reizen && c.reizen.finished && !c.trumpId) return [c.reizen.winnerId];
     if (c.trick) return c.trick.resolved ? [] : [c.trick.order[c.trick.turnIdx]];
+    if (c.trumpId && !mitDecisionDone(c)) return undecidedIds(c);
     if (c.trumpId) return mitIds(c).filter(pid => !c.swapped[pid]);
     return [];
   }
@@ -313,9 +326,9 @@
     return { order, turnIdx: 0, ledSuit: null, cardsPlayed: {}, playOrder: [], tricksWon: tricksWon || {}, trickNum, resolved: false, winnerId: null };
   }
 
-  // Sind alle "mit"-Spieler mit dem Tauschen durch, beginnt der erste Stich.
+  // Haben sich alle entschieden und alle "mit"-Spieler getauscht, beginnt der erste Stich.
   function maybeStartTricks(c) {
-    if (!c.trumpId || c.trick) return c;
+    if (!c.trumpId || c.trick || !mitDecisionDone(c)) return c;
     const mit = mitIds(c);
     if (!mit.every(pid => c.swapped[pid])) return c;
     return { ...c, trick: newTrick(c, c.ansagerId, trickOrder(c.playerIds, c.ansagerId, mit), 1) };
@@ -385,12 +398,13 @@
     }
 
     // Herz-Blind-Berechtigung: wer hat mit DIESER Runde die 50 von unten überschritten?
+    // Reihenfolge: höchste Punktzahl zuerst, bei Gleichstand ausgelost (Entscheidung Aron, 12.12.2026).
+    // Vorne stehen die, die in der Vorrunde noch nicht gefragt wurden, weil jemand angenommen hatte.
     const crossers = c.playerIds.filter(pid => st.scores[pid] < HERZ_BLIND_LIMIT && after[pid] >= HERZ_BLIND_LIMIT);
-    let offer = null;
-    if (crossers.length) {
-      const top = Math.max(...crossers.map(pid => after[pid]));
-      offer = { candidates: shuffle(crossers.filter(pid => after[pid] === top), ctx.rng), askIdx: 0 };
-    }
+    const pending = c.hbPending.filter(pid => c.playerIds.includes(pid));
+    const fresh = shuffle(crossers.filter(pid => !pending.includes(pid)), ctx.rng).sort((a, b) => after[b] - after[a]);
+    const candidates = [...pending, ...fresh];
+    const offer = candidates.length ? { candidates, askIdx: 0 } : null;
     return deal(base, (c.dealerIdx + 1) % c.playerIds.length, ctx.rng, offer);
   }
 
@@ -420,8 +434,10 @@
       const deck = shuffle(buildDeck(), ctx.rng);
       const hands = {}, wentMit = {}, swapped = {};
       c.playerIds.forEach(pid => { hands[pid] = deck.splice(0, HAND_SIZE); wentMit[pid] = "mit"; swapped[pid] = true; });
+      // Wer noch nicht gefragt wurde, bekommt in der nächsten Runde die Chance (gleiche Reihenfolge).
+      // Wer schon abgelehnt hat, nicht mehr.
       const next = {
-        ...c, hands, talon: deck, herzBlindOffer: null,
+        ...c, hands, talon: deck, herzBlindOffer: null, hbPending: offer.candidates.slice(offer.askIdx + 1),
         trumpId: "herzblind", ansagerId: null, bidTricks: null, hbCallerId: a.playerId,
         wentMit, swapped,
       };
@@ -475,7 +491,9 @@
       if (!c.playerIds.includes(a.playerId) || a.playerId === sittingOut(c)) return;
       if (forcedFor(c, a.playerId)) return;
       if (a.status === "raus" && rausBlockedReason(c, a.playerId)) return;
-      // "Raus" als letzter Unentschlossener kann den ersten Stich auslösen.
+      // Umentscheiden geht nur, solange noch nicht alle entschieden haben; danach wird getauscht.
+      if (mitDecisionDone(c)) return;
+      // Die letzte Entscheidung kann den ersten Stich auslösen (wenn niemand mehr tauschen muss).
       return maybeStartTricks({ ...c, wentMit: { ...c.wentMit, [a.playerId]: a.status } });
     },
 
@@ -483,6 +501,7 @@
     swap(c, a) {
       if (c.phase !== "playing" || !c.trumpId || c.trumpId === "herzblind" || c.trick) return;
       const pid = a.playerId;
+      if (!mitDecisionDone(c)) return; // erst entscheiden alle, dann wird getauscht
       if (c.swapped[pid] || !mitIds(c).includes(pid)) return;
       const ids = arr(a.cardIds);
       const h = hand(c, pid);
@@ -623,7 +642,7 @@
     SUIT_IDS, RANKS, RANK_VALUE, MULTIPLIER, START_POINTS, HAND_SIZE, TRICKS_PER_ROUND, FORCED_LABEL,
     arr, obj, clean, norm, buildDeck, shuffle, maxSwap, sittingOutFor, trickOrder, isLegalPlay,
     trickWinner, forcedReason, scoreRounds, moneyFor,
-    standings, sittingOut, hand, forcedFor, mitIds, rausBlockedReason, activePlayerIds, seatLayout,
+    standings, sittingOut, hand, forcedFor, mitIds, undecidedIds, mitDecisionDone, rausBlockedReason, activePlayerIds, seatLayout,
     newGameState, apply, addGameToRegistry,
   };
 
