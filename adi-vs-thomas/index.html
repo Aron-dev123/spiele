@@ -90,6 +90,7 @@ const CONFIG = {
   // ── Thomas ────────────────────────────────────────────────────────────────
   thomas: {
     tempo: [135, 170, 195],
+    aufholen: { abstand: 380, tempo: 1.4 }, // so viel schneller läuft er, wenn Adi weit weg ist
     jab:   { schaden: 6,  ankuendigung: [0.46, 0.38, 0.33], treffer: 0.10, erholen: [0.55, 0.36, 0.30], reichweite: 186 },
     haken: { schaden: 12, ankuendigung: [0.74, 0.62, 0.55], treffer: 0.12, erholen: [0.80, 0.55, 0.45], reichweite: 190 },
     pause: [1.45, 1.0, 0.8],         // Pause zwischen Angriffen
@@ -307,7 +308,8 @@ const SPRUECHE = {
 // ═══════════════ Hilfsfunktionen ═══════════════
 const B = 1280, H = 720;            // Logikauflösung 16:9
 const BODEN = 566;                  // Fußlinie der Boxer
-const RING_L = 262, RING_R = 1018;  // Seile links und rechts
+const RING_L = 140, RING_R = 1140;  // Seile links und rechts
+const START_ADI = 440, START_THOMAS = 840;
 const TINTE = "#1c1322";            // Umrissfarbe
 const TAU = Math.PI * 2;
 
@@ -710,7 +712,7 @@ function kopfThomas(c, o) {
 // Tablets keine schwarzen Balken entstehen.
 const RAND_X = 330, RAND_Y = 200;
 const BAUM_X = 893, BAUM_Y = 492;
-const RING = { hinten: 505, vorn: 634, hl: 285, hr: 995, vl: 200, vr: 1080, seileH: [54, 103, 150], seileV: [70, 131, 190] };
+const RING = { hinten: 505, vorn: 634, hl: 165, hr: 1115, vl: 75, vr: 1205, seileH: [54, 103, 150], seileV: [70, 131, 190] };
 const LICHTER = ["#ff4d4d", "#ffd23f", "#4dd36a", "#4aa8ff", "#ff7ad9"];
 
 let raumBild = null, raumBaumBild = null, ringBild = null, seilBilder = [], raumSkala = 0;
@@ -720,7 +722,7 @@ function raumVorbereiten(skala) {
   raumBild = flaeche(-RAND_X, -RAND_Y, B + 2 * RAND_X, H + 2 * RAND_Y, zeichneRaum);
   raumBaumBild = flaeche(-140, -400, 280, 420, zeichneBaum);
   ringBild = flaeche(-RAND_X, 470, B + 2 * RAND_X, H + RAND_Y - 470, zeichneRingboden);
-  seilBilder = [0, 1].map(phase => flaeche(150, 290, 980, 390, g => zeichneSeile(g, phase)));
+  seilBilder = [0, 1].map(phase => flaeche(30, 290, 1220, 390, g => zeichneSeile(g, phase)));
 }
 const setzeFlaeche = (c, f) => c.drawImage(f.c, f.x, f.y, f.w, f.h);
 
@@ -802,7 +804,7 @@ function zeichneRingboden(g) {
   // Ringboden
   vieleck(g, [[R.hl - 34, R.hinten - 6], [R.hr + 34, R.hinten - 6], [R.vr + 44, R.vorn], [R.vl - 44, R.vorn]]); malen(g, "#a52a35", TINTE, 5);
   vieleck(g, [[R.hl - 8, R.hinten], [R.hr + 8, R.hinten], [R.vr + 8, R.vorn - 8], [R.vl - 8, R.vorn - 8]]); const v = g.createLinearGradient(0, R.hinten, 0, R.vorn); v.addColorStop(0, "#cfc6bd"); v.addColorStop(1, "#f3ecdf"); g.fillStyle = v; g.fill(); g.strokeStyle = "rgba(60,20,40,.4)"; g.lineWidth = 3; g.stroke();
-  g.save(); g.clip(); g.translate(640, 570); g.scale(1, .26); g.strokeStyle = "rgba(165,42,53,.32)"; g.lineWidth = 12; kreis(g, 0, 0, 170); g.stroke(); g.fillStyle = "rgba(165,42,53,.22)"; for (let i = 0; i < 6; i++) { g.save(); g.rotate(i * TAU / 6); g.fillRect(-6, -150, 12, 150); for (const s of [-1, 1]) { g.save(); g.translate(0, -100); g.rotate(s * .8); g.fillRect(-5, -46, 10, 46); g.restore(); } g.restore(); } g.restore();
+  g.save(); g.clip(); g.translate(640, 570); g.scale(1, .26); g.strokeStyle = "rgba(165,42,53,.32)"; g.lineWidth = 12; kreis(g, 0, 0, 205); g.stroke(); g.scale(1.2, 1.2); g.fillStyle = "rgba(165,42,53,.22)"; for (let i = 0; i < 6; i++) { g.save(); g.rotate(i * TAU / 6); g.fillRect(-6, -150, 12, 150); for (const s of [-1, 1]) { g.save(); g.translate(0, -100); g.rotate(s * .8); g.fillRect(-5, -46, 10, 46); g.restore(); } g.restore(); } g.restore();
   // Ringschürze
   g.beginPath(); g.rect(R.vl - 46, R.vorn, R.vr - R.vl + 92, 400); const w = g.createLinearGradient(0, R.vorn, 0, R.vorn + 120); w.addColorStop(0, "#7d1d30"); w.addColorStop(1, "#46101f"); malen(g, w, TINTE, 5);
   g.fillStyle = "#e8b43c"; g.fillRect(R.vl - 44, R.vorn + 2, R.vr - R.vl + 88, 7); g.strokeStyle = "rgba(20,0,10,.3)"; g.lineWidth = 3; for (let x = R.vl; x < R.vr; x += 62) { g.beginPath(); g.moveTo(x, R.vorn + 12); g.lineTo(x, R.vorn + 400); g.stroke(); }
@@ -1062,7 +1064,7 @@ function eingabeEinrichten() {
   addEventListener("keydown", e => {
     if (e.ctrlKey || e.metaKey || e.altKey) return; Ton.start();
     if (e.code === "Escape" || e.code === "KeyP") { if (!e.repeat) Spiel.pausieren(); return; }
-    const n = TASTEN[e.code]; document.body.classList.add("tastatur");
+    const n = TASTEN[e.code]; geraet(true);
     if (n && Spiel.zustand === "kampf" && !Spiel.pause && !Spiel.karteOffen) { e.preventDefault(); if (!e.repeat) Eingabe.druecke(n); }
     if (!e.repeat) Spiel.irgendwas(e.code);
   });
@@ -1081,7 +1083,7 @@ function eingabeEinrichten() {
   };
   const imSpiel = () => Spiel.zustand === "kampf" && !Spiel.pause && !Spiel.karteOffen;
   const bedienbar = (e) => e.target.closest && e.target.closest("button, a, #test");
-  addEventListener("touchstart", e => { document.body.classList.remove("tastatur"); Ton.start(); if (bedienbar(e)) return; if (e.cancelable) e.preventDefault(); if (imSpiel()) zuordnen(e); for (let i = 0; i < e.changedTouches.length; i++) Spiel.irgendwas("finger"); }, { passive: false });
+  addEventListener("touchstart", e => { geraet(false); Ton.start(); if (bedienbar(e)) return; if (e.cancelable) e.preventDefault(); if (imSpiel()) zuordnen(e); for (let i = 0; i < e.changedTouches.length; i++) Spiel.irgendwas("finger"); }, { passive: false });
   addEventListener("touchmove", e => { if (e.target.closest && e.target.closest("#test")) return; if (e.cancelable) e.preventDefault(); if (imSpiel()) zuordnen(e); }, { passive: false });
   for (const n of ["touchend", "touchcancel"]) addEventListener(n, e => { Ton.start(); if (imSpiel()) zuordnen(e); else { gedrueckt = new Set(); Eingabe.leeren(); } }, { passive: false });
   for (const n of ["gesturestart", "gesturechange", "contextmenu", "dblclick", "selectstart", "dragstart"]) document.addEventListener(n, e => e.preventDefault(), { passive: false });
@@ -1153,7 +1155,7 @@ const Blasen = {
     const g = groesse || 29, s = federnd(klemme(b.t / .2, 0, 1)) * klemme((b.d - b.t) / .12, 0, 1);
     c.save(); c.font = "700 " + g + "px " + SCHRIFT_TEXT; c.textAlign = "center"; c.textBaseline = "middle";
     const w = b.text.split(" "), zeilen = [""]; for (const q of w) { const z = zeilen[zeilen.length - 1], n = z ? z + " " + q : q; if (z && c.measureText(n).width > g * 12.5) zeilen.push(q); else zeilen[zeilen.length - 1] = n; }
-    const br = Math.max(...zeilen.map(z => c.measureText(z).width)) + 40, h = zeilen.length * g * 1.08 + 26, x = klemme(o[0], 40 + br / 2, B - 40 - br / 2), y = Math.max(o[1] - h / 2 - 34, (Spiel.zustand !== "kampf" ? 16 : K && K.hinweis ? 126 : 100) + h / 2);
+    const br = Math.max(...zeilen.map(z => c.measureText(z).width)) + 40, h = zeilen.length * g * 1.08 + 26, x = klemme(o[0], 40 + br / 2, (Spiel.zustand === "kampf" ? V.blaseRechts : B - 40) - br / 2), y = Math.max(o[1] - h / 2 - 34, (Spiel.zustand !== "kampf" ? 16 : K && K.hinweis ? 126 : 100) + h / 2);
     c.translate(o[0], o[1]); c.scale(s, s); c.translate(-o[0], -o[1]);
     const sp = klemme(o[0], x - br / 2 + 34, x + br / 2 - 34); c.beginPath(); c.moveTo(sp - 14, y + h / 2 - 3); c.lineTo(misch(sp, o[0], .8), y + h / 2 + 25); c.lineTo(sp + 14, y + h / 2 - 3); malen(c, "#fff", TINTE, 9);
     rundRechteck(c, x - br / 2, y - h / 2, br, h, 24); malen(c, "#fff", TINTE, 5); c.beginPath(); c.moveTo(sp - 14, y + h / 2 - 4); c.lineTo(misch(sp, o[0], .8), y + h / 2 + 25); c.lineTo(sp + 14, y + h / 2 - 4); c.fillStyle = "#fff"; c.fill();
@@ -1177,9 +1179,9 @@ function starteRunde(n) {
   Fx.leeren(); Blasen.leeren(); Eingabe.leeren();
   Object.assign(K, { phase: "ansage", pt: 0, zeit: E.dauer, uhr: 0, zeitlupe: 0, zaehl: null, ergebnis: null, dinge: [], gefahr: null, gefahrT: zufall(...CONFIG.gefahren.abstand) * .8, baumWar: false, baumZeit: zufall(...CONFIG.gefahren.baum.abSekunde), transWar: false, hinweis: null, gongT: 0,
     omaT: zufall(...CONFIG.familie.plaetzchen.abstand), pulliWar: false, wurf: { oma: 0, angelika: 0 }, pulliWarte: 0, kam: { x: 0, y: 0, z: 1 }, abstandAnfang: alt });
-  const a = K.adi = neuerBoxer("adi", 460, 1, E.energieAdi);
+  const a = K.adi = neuerBoxer("adi", START_ADI, 1, E.energieAdi);
   Object.assign(a, { ausdauer: CONFIG.adi.ausdauer.max, ausPause: 0, aermel: 0, pulli: false, duckt: false, blockt: false, faeh: null, cd: { tanz: 0, zigarette: 0, cuba: 0 }, meld: 0, tanzPhase: 0 });
-  const h = K.th = neuerBoxer("thomas", 820, -1, E.energieThomas[n - 1]);
+  const h = K.th = neuerBoxer("thomas", START_THOMAS, -1, E.energieThomas[n - 1]);
   Object.assign(h, { wut: 0, wutT: 0, nebel: 0, blind: 0, denk: 1.2, spezT: CONFIG.thomas.spezialPause[n - 1] * K.st.pause * .75, beutel: [], kombo: [], muetze: [0, 0], mv: [0, 0], bauchW: 0, bauchV: 0, standhaft: 0, reagiert: -1, rueck: 0, ziel: null, wagen: null, sp: {} });
   Ton.musik("kampf" + n);
 }
@@ -1405,7 +1407,7 @@ function thomasSchritt(dt) {
       const keks = h.blind <= 0 && K.dinge.find(d => d.art === "keks" && d.y <= 0 && h.energie < h.max * .97 && Math.abs(d.x - h.x) < Math.abs(d.x - a.x) + 110);
       if (h.rueck > 0) { h.rueck -= dt; ziel = -dir * tempo * .9; }
       else if (keks && h.denk > -.5) ziel = Math.sign(keks.x - h.x) * tempo * 1.1;
-      else if (h.blind <= 0) { if (ab > 182) ziel = dir * tempo; else if (ab < 152) ziel = -dir * tempo * .35; }
+      else if (h.blind <= 0) { if (ab > 182) ziel = dir * tempo * (ab > C.aufholen.abstand ? C.aufholen.tempo : 1); else if (ab < 152) ziel = -dir * tempo * .35; }
       if (h.denk <= 0 && (ab < 206 || h.blind > 0)) {
         const w = Math.random(); h.kombo = [];
         if (Math.random() < C.finteChance[R] && h.blind <= 0) { setze(h, "finte", .5 * C.haken.ankuendigung[R] * an + .16); return; }
@@ -1428,7 +1430,7 @@ function thomasSchritt(dt) {
   else if (["benommen", "rutscht", "gelaehmt"].includes(z)) { if (T >= h.dauer) { setze(h, "steht"); h.denk = .6 * pa; } }
 
   // ── Bierbauchklatscher ──
-  else if (z === "bauchKlopfen") { h.blick = dir; const i = Math.floor(T / .24); if (i !== Math.floor((T - dt) / .24)) { Ton.effekt("klopfen"); h.bauchV += 2.4; } if (T >= h.dauer) setze(h, "bauchLauf", .9); }
+  else if (z === "bauchKlopfen") { h.blick = dir; const i = Math.floor(T / .24); if (i !== Math.floor((T - dt) / .24)) { Ton.effekt("klopfen"); h.bauchV += 2.4; } if (T >= h.dauer) setze(h, "bauchLauf", 1.3); }
   else if (z === "bauchLauf") { h.blick = dir; ziel = dir * 430; if (ab < 250 || T >= h.dauer) { h.sp = { von: h.x, nach: klemme(a.x, X_MIN + 20, X_MAX - 20) }; setze(h, "bauchFlug", SP.bierbauch.flug); Ton.effekt("sprung"); Fx.staub(h.x, BODEN, 8); } }
   else if (z === "bauchFlug") { const t = T / h.dauer; h.x = misch(h.sp.von, h.sp.nach, t); h.y = 4 * 150 * t * (1 - t); if (t >= 1) { h.y = 0; h.x = h.sp.nach; setze(h, "bauchLiegen", SP.bierbauch.liegen); Ton.effekt("klatsch"); const trifft = Math.abs(a.x - h.x) < SP.bierbauch.trefferzone && a.y < 80; if (!trifft) Fx.wort("KLATSCH!", h.x, BODEN - 210, { g: 84 }); Fx.staub(h.x, BODEN, 18); Fx.ruettle(20); h.bauchV += 5; if (trifft) trefferAdi(SP.bierbauch.schaden, { schwer: true, halbblockbar: true, stoss: 560, wort: "KLATSCH!" }); else if (kampf) { K.stat.ausgewichen++; Fx.info("Ausgewichen!", a.x, BODEN - a.y - 320, "#8dff8a"); mimik(h, "benommen", 1.4); } } }
   else if (z === "bauchLiegen") { if (T >= h.dauer) { setze(h, "steht"); h.denk = .7 * pa; } }
@@ -1446,11 +1448,11 @@ function thomasSchritt(dt) {
 
   // ── Transporter ──
   else if (z === "transWeg") { const t = T / h.dauer; h.x = misch(h.sp.von, h.sp.nach, t); h.y = 4 * 190 * t * (1 - t); if (t >= 1) { h.y = 0; setze(h, "transWarn", SP.transporter.warnung * an); Ton.effekt("hupeGross"); Blasen.sprich("thomas", "thomasFahrzeug", 2); K.hinweis = { text: "Aufs Dach springen, kurz bevor er da ist!", t: 2.6, d: 2.6 }; } }
-  else if (z === "transWarn") { if (T >= h.dauer * .6 && T - dt < h.dauer * .6) Ton.effekt("hupeGross"); if (T >= h.dauer) { setze(h, "transFahrt"); h.wagen = { x: h.sp.seite > 0 ? 1290 : -10, dir: -h.sp.seite, traf: false, surf: false, rad: 0 }; Ton.effekt("motor"); } }
+  else if (z === "transWarn") { if (T >= h.dauer * .6 && T - dt < h.dauer * .6) Ton.effekt("hupeGross"); if (T >= h.dauer) { setze(h, "transFahrt"); h.wagen = { x: h.sp.seite > 0 ? RING_R + 272 : RING_L - 272, dir: -h.sp.seite, traf: false, surf: false, rad: 0 }; Ton.effekt("motor"); } }
   else if (z === "transFahrt") { const w = h.wagen; w.x += w.dir * SP.transporter.tempo * dt; w.rad += dt * 18; Fx.ruettle(4); if (Math.random() < .6) Fx.staub(w.x - w.dir * WAGEN_L, BODEN, 1);
     const naht = (a.x - w.x) * w.dir; w.jetzt = naht < SP.transporter.tempo * .5 && naht > 40;
     if (!w.traf && wagenUeber(a.x) && a.y < 208 - 48) { w.traf = true; trefferAdi(SP.transporter.schaden, { schwer: true, unblockbar: true, stoss: 900, dauer: .8, wort: "KAWUMM!" }); }
-    if (w.dir > 0 ? w.x - WAGEN_L > 1330 : w.x + WAGEN_L < -50) { const s = w.dir; h.wagen = null; h.sp = { von: s > 0 ? RING_R + 230 : RING_L - 230, nach: s > 0 ? X_MAX - 20 : X_MIN + 20, traf: w.traf }; h.x = h.sp.von; h.blick = -s; setze(h, "transZurueck", .75); if (!w.traf && kampf) { K.stat.ausgewichen++; } } }
+    if (w.dir > 0 ? w.x - WAGEN_L > RING_R + 312 : w.x + WAGEN_L < RING_L - 312) { const s = w.dir; h.wagen = null; h.sp = { von: s > 0 ? RING_R + 230 : RING_L - 230, nach: s > 0 ? X_MAX - 20 : X_MIN + 20, traf: w.traf }; h.x = h.sp.von; h.blick = -s; setze(h, "transZurueck", .75); if (!w.traf && kampf) { K.stat.ausgewichen++; } } }
   else if (z === "transZurueck") { const t = T / h.dauer; h.x = misch(h.sp.von, h.sp.nach, t); h.y = 4 * 190 * t * (1 - t); if (t >= 1) { h.y = 0; h.x = h.sp.nach; if (h.sp.traf) { setze(h, "steht"); h.denk = 1.6; } else { setze(h, "benommen", SP.transporter.benommen); mimik(h, "benommen", 2); } } }
 
   // Bewegung
@@ -1466,7 +1468,7 @@ function spezialStart(welcher) {
   h.letzterSp = welcher; h.spezT = CONFIG.thomas.spezialPause[R - 1] * K.st.pause * zufall(.85, 1.2) * (h.wutT > 0 ? .7 : 1); h.kombo = []; h.rueck = 0; const seite = a.x >= h.x ? -1 : 1;
   if (welcher === "bierbauch") { setze(h, "bauchKlopfen", SP.bierbauch.klopfen * an); Ton.effekt("klopfen"); Blasen.sprich("thomas", "thomasBierbauch", 1); zeigeHinweis("bierbauch", "Zurückweichen!", 1.7); }
   if (welcher === "weizen") { setze(h, "weizenTrinken", SP.weizen.trinken * an); Ton.effekt("schluck"); zeigeHinweis("weizen", "Ducken!", 1.7); }
-  if (welcher === "bobbycar") { h.sp = { von: h.x, nach: seite < 0 ? X_MIN : X_MAX, seite }; setze(h, "bobbyHin", .6); }
+  if (welcher === "bobbycar") { h.sp = { von: h.x, nach: seite < 0 ? X_MIN : X_MAX, seite }; setze(h, "bobbyHin", klemme(Math.abs(h.sp.nach - h.x) / 900, .6, .9)); }
   if (welcher === "transporter") { K.transWar = true; h.sp = { von: h.x, nach: seite < 0 ? RING_L - 250 : RING_R + 250, seite }; setze(h, "transWeg", .8); h.wutT = Math.max(0, h.wutT); }
 }
 // ═══════════════ Weihnachtsdeko als Gefahr, Plätzchen, Pulli, Wurfglas ═══════════════
@@ -1532,8 +1534,8 @@ function dingeSchritt(dt) {
     if (weg) K.dinge.splice(i, 1);
   }
 }
-function omaWirft() { K.omaT = zufall(...CONFIG.familie.plaetzchen.abstand); K.wurf.oma = 1; const x1 = zufall(X_MIN + 20, X_MAX - 20); K.dinge.push({ art: "keks", sorte: (Math.random() * 3) | 0, x0: 1098, y0: 210, x1, x: 1098, y: 210, w: 0, t: 0, flug: 1, fd: 1 }); Blasen.sprich("oma", "omaHelmi"); }
-function angelikaWirft() { K.pulliWar = true; K.wurf.angelika = 1; const x1 = zufall(X_MIN + 40, X_MAX - 40); K.dinge.push({ art: "pulli", x0: 1190, y0: 200, x1, x: 1190, y: 200, w: 0, t: 0, flug: 1.1, fd: 1.1 }); Blasen.sprich("angelika", "angelika", 1); }
+function omaWirft() { K.omaT = zufall(...CONFIG.familie.plaetzchen.abstand); K.wurf.oma = 1; const x1 = zufall(X_MIN + 20, X_MAX - 20); K.dinge.push({ art: "keks", sorte: (Math.random() * 3) | 0, x0: famOrt.oma[0], y0: 210, x1, x: famOrt.oma[0], y: 210, w: 0, t: 0, flug: 1, fd: 1 }); Blasen.sprich("oma", "omaHelmi"); }
+function angelikaWirft() { K.pulliWar = true; K.wurf.angelika = 1; const x1 = zufall(X_MIN + 40, X_MAX - 40); K.dinge.push({ art: "pulli", x0: famOrt.angelika[0] - 10, y0: 200, x1, x: famOrt.angelika[0] - 10, y: 200, w: 0, t: 0, flug: 1.1, fd: 1.1 }); Blasen.sprich("angelika", "angelika", 1); }
 // ═══════════════ Bewegung: Zielposen pro Zustand, weich überblendet ═══════════════
 function laufPose(p, ph, st) { p.nfx += Math.sin(ph) * 25 * st; p.nfy = Math.max(0, Math.cos(ph)) * 15 * st; p.ffx += Math.sin(ph + Math.PI) * 25 * st; p.ffy = Math.max(0, Math.cos(ph + Math.PI)) * 15 * st; p.hy += Math.abs(Math.cos(ph)) * 5 * st; }
 function tanzPose(b, beat) {   // Rave: im Wechsel Arme hoch, Knie federn, Schritte
@@ -1652,19 +1654,21 @@ function thomasMalen(c) {
   if (h.nebel > 0) { c.globalAlpha = .42; for (let i = 0; i < 5; i++) { kreis(c, h.x + Math.cos(K.uhr * 1.6 + i * 1.3) * 44, BODEN - 250 + Math.sin(K.uhr * 2 + i) * 22, 30); malen(c, "#d5d0dc"); } c.globalAlpha = 1; }
   if (h.nebel > 0 || h.blind > 0) ring(c, h.x + 74, BODEN - 330, 20, h.blind > 0 ? h.blind / CONFIG.faehigkeiten.cuba.blind : h.nebel / CONFIG.faehigkeiten.zigarette.nebel, h.blind > 0 ? "#d98a4a" : "#d5d0dc");
 }
-const famOrt = { opa: [205, 372], oma: [1098, 374], angelika: [1200, 366] };
+const famOrt = { opa: [252, 322], oma: [1046, 320], angelika: [1164, 322] };
 function familieMalen(c, t, o) {
   o = o || {}; const w = K && Spiel.zustand === "kampf" ? K : null, red = (n) => Blasen.redet(n), f = w && w.adi.faeh && w.adi.faeh.phase === "tanz", g = { wippen: f || o.wippen, beat: f ? w.adi.tanzPhase : t * 2, froh: f || o.froh };
-  const Z = w && w.zaehl; zeichneOpa(c, 205, 440, t, Object.assign({ gong: w ? w.gongT : o.gong || 0, arm: Z ? Math.max(0, 1 - (Z.pop || 1) * 4) : w ? (w.gongT > .8 ? (1 - w.gongT) * 5 : 0) : o.arm || 0, zaehlt: !!Z, offen: red("opa"), nick: Z ? .08 * Math.sin(t * 8) : 0 }, g));
-  zeichneOma(c, 1098, 442, t, Object.assign({ arm: w ? Math.sin(w.wurf.oma * Math.PI) : 0, offen: red("oma") }, g));
-  zeichneAngelika(c, 1200, 440, t, Object.assign({ arm: w ? Math.sin(w.wurf.angelika * Math.PI) : 0, offen: red("angelika"), hatPulli: w && !w.pulliWar }, g));
+  const Z = w && w.zaehl; zeichneOpa(c, famOrt.opa[0], 390, t, Object.assign({ gong: w ? w.gongT : o.gong || 0, arm: Z ? Math.max(0, 1 - (Z.pop || 1) * 4) : w ? (w.gongT > .8 ? (1 - w.gongT) * 5 : 0) : o.arm || 0, zaehlt: !!Z, offen: red("opa"), nick: Z ? .08 * Math.sin(t * 8) : 0 }, g));
+  zeichneOma(c, famOrt.oma[0], 388, t, Object.assign({ arm: w ? Math.sin(w.wurf.oma * Math.PI) : 0, offen: red("oma") }, g));
+  zeichneAngelika(c, famOrt.angelika[0], 396, t, Object.assign({ arm: w ? Math.sin(w.wurf.angelika * Math.PI) : 0, offen: red("angelika"), hatPulli: w && !w.pulliWar }, g));
 }
 
+// Grundstellung der Kamera: am Handy so verschoben, dass keine Taste über den Boxern liegt
+function kameraGrund(c, V) { c.translate(V.kx, V.ky); c.scale(V.kz, V.kz); }
 function kampfMalen(c, V) {
   const a = K.adi, h = K.th, t = K.uhr, f = a.faeh, tanzt = f && f.phase === "tanz", g = K.gefahr, baumWeg = g && g.art === "baum" && g.phase !== "warnung";
   // Kamera: fährt beim hohen Sprung mit und beim K.o. heran
-  const k = K.kam, zy = klemme(V.oben + 84 - BODEN + a.y + 300, 0, Math.max(0, V.oben + RAND_Y)), zz = K.phase === "ko" ? 1.16 : 1; k.y += (zy - k.y) * .12; k.z += (zz - k.z) * .09;
-  c.save(); if (k.z > 1.002) { const fx = K.fokus ? klemme(K.fokus.x, 480, 800) : 640; c.translate(fx, 470); c.scale(k.z, k.z); c.translate(-fx, -470); }
+  const k = K.kam, zy = klemme((V.oben + 84 - V.ky) / V.kz - BODEN + a.y + 300, 0, Math.max(0, (V.oben - V.ky) / V.kz + RAND_Y)), zz = K.phase === "ko" ? 1.16 : 1; k.y += (zy - k.y) * .12; k.z += (zz - k.z) * .09;
+  c.save(); kameraGrund(c, V); if (k.z > 1.002) { const fx = K.fokus ? klemme(K.fokus.x, 480, 800) : 640; c.translate(fx, 470); c.scale(k.z, k.z); c.translate(-fx, -470); }
   c.translate(Fx.wackeln ? zufall(-1, 1) * Fx.wackeln * .6 : 0, k.y + (Fx.wackeln ? zufall(-1, 1) * Fx.wackeln * .6 : 0));
   setzeFlaeche(c, raumBild); raumDynamik(c, t, baumWeg); familieMalen(c, t);
   if (tanzt) { c.fillStyle = "rgba(24,6,52,.62)"; c.fillRect(-RAND_X, -RAND_Y - 200, B + 2 * RAND_X, H + 2 * RAND_Y + 200); }
@@ -1689,7 +1693,8 @@ function kampfMalen(c, V) {
   if (tanzt) laser(c, a.tanzPhase);
   c.restore();
   // Sprechblasen und Anzeigen ohne Kamerawackeln
-  Blasen.malen(c, wer => wer === "adi" ? [a.x + a.blick * 14, BODEN - a.y - (a.duckt ? 190 : 300) + k.y] : wer === "thomas" ? (thomasDa() || !h.zustand.startsWith("transW") && h.zustand !== "transFahrt" ? [(h.zustand === "bobbyFahrt" ? h.sp.nach : h.x) + h.blick * 14, BODEN - h.y - (h.zustand.startsWith("bobbyH") || h.zustand === "bobbyFahrt" ? 250 : 322) + k.y] : [h.wagen ? klemme(h.wagen.x - h.wagen.dir * 100, 80, 1200) : h.sp.seite > 0 ? 1230 : 50, BODEN - 235 + k.y]) : famOrt[wer]);
+  const mund = wer => wer === "adi" ? [a.x + a.blick * 14, BODEN - a.y - (a.duckt ? 190 : 300) + k.y] : wer === "thomas" ? (thomasDa() || !h.zustand.startsWith("transW") && h.zustand !== "transFahrt" ? [(h.zustand === "bobbyFahrt" ? h.sp.nach : h.x) + h.blick * 14, BODEN - h.y - (h.zustand.startsWith("bobbyH") || h.zustand === "bobbyFahrt" ? 250 : 322) + k.y] : [h.wagen ? klemme(h.wagen.x - h.wagen.dir * 100, 10, 1270) : h.sp.seite > 0 ? 1270 : 10, BODEN - 235 + k.y]) : famOrt[wer];
+  Blasen.malen(c, wer => { const o = mund(wer); return o && [o[0] * V.kz + V.kx, o[1] * V.kz + V.ky]; });
   anzeigen(c, V, t);
 }
 function warnschild(c, x, y, t) { const s = 1 + Math.sin(t * 18) * .1; c.save(); c.translate(x, y); c.scale(s, s); vieleck(c, [[0, -32], [34, 26], [-34, 26]]); malen(c, "#ffd23f", TINTE, 6); comicText(c, "!", 0, 6, 42, TINTE); c.restore(); }
@@ -1756,14 +1761,14 @@ function introSchritt(S, dt) {
 function introMalen(c, S, V) {
   const t = S.t; if (t >= 2.6 && t < 5.5) { nahTattoos(c, t < 4.2 ? 0 : 1, t < 4.2 ? t - 2.6 : t - 4.2, t); return; }
   if (t >= 5.5 && t < 7.8) { nahThomas(c, t - 5.5, t); Fx.malen(c, false); Blasen.malen(c, w => w === "thomasGross" ? [1010, 330] : null, 46); return; }
-  const w = Fx.wackeln * .6; c.save(); c.translate(zufall(-1, 1) * w, zufall(-1, 1) * w);
+  const w = Fx.wackeln * .6; c.save(); if (t >= 7.8) kameraGrund(c, V); c.translate(zufall(-1, 1) * w, zufall(-1, 1) * w);
   setzeFlaeche(c, raumBild); raumDynamik(c, t, false); familieMalen(c, t, { gong: S.gong || 0, arm: t > 9 && t < 9.5 ? 1 - Math.abs(t - 9.35) * 4 : 0, froh: t > 8 }); setzeFlaeche(c, ringBild); setzeFlaeche(c, seilBilder[Math.floor(t * 1.7) % 2]);
   if (t < 2.6) {
     const k = weich((t - 1) / 1), p = idlePose("adi", t, { nhx: misch(42, 62, k), nhy: misch(40, -34, k), fhx: misch(70, 18, k), fhy: misch(50, 22, k), kopf: -.06 });
     figurBei(c, "adi", 470, 690, 1.3, { p, aermel: t < 1.2 ? 0 : t < 1.7 ? 1 : 2, mimik: t > 1.7 ? "siegreich" : "normal" }); figurBei(c, "thomas", 850, 690, 1.3, { p: idlePose("thomas", t, { nhx: 34, nhy: 60, fhx: 60, fhy: 56 }), mimik: "normal", muetze: [Math.sin(t * 3) * 4, 0], spiegel: true });
   } else {
     const a = weich((t - 7.9) / .85), b = weich((t - 8.1) / .85), hoch = (q) => 4 * 190 * q * (1 - q), P = (q) => q > 0 && q < 1 ? { nfx: -24, nfy: 34, ffx: 26, ffy: 48, nhy: -60, fhy: -70 } : {};
-    figurBei(c, "adi", misch(470, 460, a), misch(690, BODEN, a), misch(1.3, FIGUR, a), { p: idlePose("adi", t, P(a)), hoch: hoch(a), aermel: a >= 1 ? 0 : 2, mimik: "wuetend" }); figurBei(c, "thomas", misch(850, 820, b), misch(690, BODEN, b), misch(1.3, FIGUR, b), { p: idlePose("thomas", t, P(b)), hoch: hoch(b), mimik: "wuetend", rot: 1 - spanne(t, 9, 10.2) * .6, muetze: [Math.sin(t * 6) * 8, -hoch(b) * .15], spiegel: true });
+    figurBei(c, "adi", misch(470, START_ADI, a), misch(690, BODEN, a), misch(1.3, FIGUR, a), { p: idlePose("adi", t, P(a)), hoch: hoch(a), aermel: a >= 1 ? 0 : 2, mimik: "wuetend" }); figurBei(c, "thomas", misch(850, START_THOMAS, b), misch(690, BODEN, b), misch(1.3, FIGUR, b), { p: idlePose("thomas", t, P(b)), hoch: hoch(b), mimik: "wuetend", rot: 1 - spanne(t, 9, 10.2) * .6, muetze: [Math.sin(t * 6) * 8, -hoch(b) * .15], spiegel: true });
     if (t > 9.35) { const q = federnd((t - 9.35) / .35); c.save(); c.translate(640, 270); c.scale(q, q); c.rotate(-.05); comicText(c, "GONG!", 0, 0, 170, "#ffd23f", TINTE, 32); c.restore(); }
   }
   Fx.malen(c, false); Blasen.malen(c, w2 => w2 === "adi" ? [500, 268] : null, 40); c.restore();
@@ -1896,13 +1901,21 @@ const Spiel = {
 };
 
 const bild = document.getElementById("bild"), stift = bild.getContext("2d", { alpha: false });
-const V = { s: 1, x: 0, y: 0, dpr: 1, links: 0, oben: 0, breite: B, hoehe: H, hudRechts: 1200, guete: 1 };
+const V = { s: 1, x: 0, y: 0, dpr: 1, links: 0, oben: 0, breite: B, hoehe: H, hudRechts: 1200, guete: 1, kx: 0, ky: 0, kz: 1, blaseRechts: 1240 };
+function geraet(tastatur) { if (document.body.classList.contains("tastatur") !== tastatur) { document.body.classList.toggle("tastatur", tastatur); anpassen(); } }
+// Kamera so legen, dass Adi und Thomas auch in den Ringecken neben den Handytasten stehen
+function kameraFrei() {
+  Object.assign(V, { kx: 0, ky: 0, kz: 1, blaseRechts: B - 40 }); if (document.body.classList.contains("tastatur")) return;
+  const t = document.getElementById("tasten"), war = t.classList.contains("an"), fuss = BODEN + 8, L = X_MIN - 62, R = X_MAX + 62; let l = V.links, r = V.links + V.breite, u = 9999; t.classList.add("an");
+  for (const e of t.querySelectorAll("[data-taste]")) { const q = e.getBoundingClientRect(), a = (q.left - V.x) / V.s, b = (q.right - V.x) / V.s, o = (q.top - V.y) / V.s; if (["t-links", "t-rechts", "t-jab", "t-haken"].includes(e.id)) u = Math.min(u, o); else if (o < fuss) { if (b < 640) l = Math.max(l, b); else r = Math.min(r, a); } }
+  V.blaseRechts = Math.min(B - 40, (document.getElementById("f-cuba").getBoundingClientRect().left - V.x) / V.s - 14); t.classList.toggle("an", war); V.kz = Math.min(1, (r - l) / (R - L)); V.kx = klemme(640 * (1 - V.kz), l - V.kz * L, r - V.kz * R); V.ky = Math.min(BODEN * (1 - V.kz), u - V.kz * fuss);
+}
 function anpassen() {
   const w = innerWidth, h = innerHeight, hoch = h > w * 1.05 && (navigator.maxTouchPoints > 0 || matchMedia("(pointer: coarse)").matches); document.body.classList.toggle("hochkant", hoch); if (hoch && Spiel.zustand === "kampf" && !Spiel.pause && !Spiel.karteOffen) Spiel.pausieren(true);
   const s = Math.min(w / B, h / H), dpr = Math.min(window.devicePixelRatio || 1, 3, Math.sqrt(9e6 / (w * h))) * V.guete; Object.assign(V, { s, x: (w - B * s) / 2, y: (h - H * s) / 2, dpr }); V.links = -V.x / s; V.oben = -V.y / s; V.breite = w / s; V.hoehe = h / s;
   const bw = Math.round(w * dpr), bh = Math.round(h * dpr); if (bild.width !== bw || bild.height !== bh) { bild.width = bw; bild.height = bh; }
   document.getElementById("buehne").style.transform = "translate(" + V.x + "px," + V.y + "px) scale(" + s + ")"; if (!hoch) raumVorbereiten(Math.min(s * dpr, 2.5));
-  const r = document.getElementById("pauseTaste"), war = r.classList.contains("an"); r.classList.add("an"); const q = r.getBoundingClientRect(); r.classList.toggle("an", war); V.hudRechts = (q.left - 12 - V.x) / s;
+  const r = document.getElementById("pauseTaste"), war = r.classList.contains("an"); r.classList.add("an"); const q = r.getBoundingClientRect(); r.classList.toggle("an", war); V.hudRechts = (q.left - 12 - V.x) / s; kameraFrei();
 }
 function zeichnen() {
   const c = stift, k = V.s * V.dpr; c.setTransform(k, 0, 0, k, V.x * V.dpr, V.y * V.dpr); c.globalAlpha = 1;

@@ -144,13 +144,17 @@ const ANGRIFFE = {
 };
 for (const [n, A] of Object.entries(ANGRIFFE)) for (const stufe of ["leicht", "mittel", "schwer"]) test("Angriff " + n + " (" + stufe + "): trifft ohne, verfehlt mit Gegenmittel", async (p) => {
   const e = await p.evaluate(([n, mit, stufe, ende, start]) => {
-    const lauf = (fn, seite) => { ruhig(3, stufe); window.gesprungen = false; K.adi.x = seite < 0 ? 1280 - start : start; K.th.x = K.adi.x + seite * 260; const f = eval("(" + fn + ")"); spezialStart(n); let ang = 0, sah = false; const z0 = K.th.zustand; for (let i = 0; i < 60 * 9; i++) { f(); TEST_API.schritte(1); if (K.th.zustand === z0) ang++; if (K.th.zustand === ende) sah = true; if (K.th.zustand === "steht" && !K.dinge.length && i > 30) break; } return { schaden: +(100 - K.adi.energie).toFixed(1), ang: ang / 60, sah }; };
+    const lauf = (fn, seite) => { ruhig(3, stufe); window.gesprungen = false; K.adi.x = seite < 0 ? 1280 - start : start; K.th.x = K.adi.x + seite * 260; const f = eval("(" + fn + ")"); spezialStart(n); let ang = 0, sah = false; const z0 = K.th.zustand; for (let i = 0; i < 60 * 9; i++) { f(); K.th.denk = 9; TEST_API.schritte(1); if (K.th.zustand === z0) ang++; if (K.th.zustand === ende) sah = true; if (K.th.zustand === "steht" && !K.dinge.length && i > 30) break; } return { schaden: +(100 - K.adi.energie).toFixed(1), ang: ang / 60, sah }; };
     return [lauf("()=>{}", 1), lauf(mit, 1), lauf(mit, -1)];
   }, [n, A.mit.toString(), stufe, A.ende || "", A.start]);
   assert.ok(e[0].schaden > 5, "ohne Gegenmittel getroffen"); assert.equal(e[1].schaden, 0, "mit Gegenmittel von links"); assert.equal(e[2].schaden, 0, "mit Gegenmittel von rechts"); if (A.ende) assert.ok(e[1].sah, "danach offen oder benommen");
 });
 test("Bierbauchklatscher lässt sich auch aus der Ecke vermeiden", async (p) => {
-  const e = await p.evaluate(() => { ruhig(1, "schwer"); K.adi.x = 312; K.th.x = 600; spezialStart("bierbauch"); for (let i = 0; i < 300 && K.th.zustand !== "bauchLiegen"; i++) { if (K.th.zustand === "bauchFlug") halte("rechts"); TEST_API.schritte(1); } return [K.th.zustand, K.adi.energie]; }); assert.deepEqual(e, ["bauchLiegen", 100]);
+  const e = await p.evaluate(() => { ruhig(1, "schwer"); K.adi.x = X_MIN + 2; K.th.x = X_MIN + 290; spezialStart("bierbauch"); for (let i = 0; i < 300 && K.th.zustand !== "bauchLiegen"; i++) { if (K.th.zustand === "bauchFlug") halte("rechts"); TEST_API.schritte(1); } return [K.th.zustand, K.adi.energie]; }); assert.deepEqual(e, ["bauchLiegen", 100]);
+});
+test("Ganze Ringbreite: Bierbauch, Glas und Bobbycar reichen von Ecke zu Ecke, Thomas läuft hinterher", async (p) => {
+  const e = await p.evaluate(() => { const r = {}; for (const n of ["bierbauch", "weizen", "bobbycar"]) for (const s of [-1, 1]) { ruhig(3); K.adi.x = s < 0 ? X_MIN : X_MAX; K.th.x = s < 0 ? X_MAX : X_MIN; spezialStart(n); bis(() => K.adi.energie < 100, 7); r[n + s] = K.adi.energie < 100; } ruhig(1); K.adi.x = X_MIN; K.th.x = X_MAX; const x = K.th.x; S(1); r.weit = x - K.th.x > 160; ruhig(1); K.adi.x = X_MIN; K.th.x = X_MIN + 350; S(.6); r.nah = K.th.x > X_MIN + 260; return r; });
+  for (const k in e) assert.ok(e[k], k);
 });
 test("Transporter: Sprungfenster über eine halbe Sekunde breit, Adi landet auf dem Dach und fährt mit", async (p) => {
   const e = await p.evaluate(() => [160, 250, 350, 450, 550].map(d => { ruhig(3); K.adi.x = 640; K.th.x = 900; spezialStart("transporter"); bis(() => K.th.wagen && Math.abs(K.th.wagen.x - K.adi.x) < d, 6); Eingabe.druecke("springen"); const surf = bis(() => K.th.wagen && K.th.wagen.surf, 1.5); bis(() => K.th.zustand === "benommen", 5); return [surf, K.adi.energie]; }));
@@ -169,7 +173,7 @@ test("Deko-Gefahren warnen etwa eine Sekunde, treffen auch Thomas und sind verme
   const e = await p.evaluate(() => {
     const r = {}; const lauf = (art, vor, tick) => { ruhig(3); gefahrStart(art); vor(); const w = K.gefahr.d; for (let i = 0; i < 60 * 9 && K.gefahr; i++) { if (tick) tick(); K.th.denk = 1e9; TEST_API.schritte(1); } return [+(100 - K.adi.energie).toFixed(1), +(140 - K.th.energie).toFixed(1), w]; };
     r.kugelnAdi = lauf("kugeln", () => { K.gefahr.seite = -1; K.adi.x = 500; K.th.x = 800; }); r.kugelnSprung = lauf("kugeln", () => { K.gefahr.seite = -1; K.adi.x = 500; K.th.x = 800; }, () => { if (K.gefahr.kugeln.some(k => !k.weg && k.x < K.adi.x && K.adi.x - k.x < 95) && K.adi.y === 0) { Eingabe.leeren(); Eingabe.druecke("springen"); } });
-    r.funkenBeide = lauf("funken", () => { K.gefahr.seite = 1; K.adi.x = 785; K.th.x = 965; }); r.funkenAdi = lauf("funken", () => { K.gefahr.seite = -1; K.adi.x = 312; K.th.x = 800; });
+    r.funkenBeide = lauf("funken", () => { K.gefahr.seite = 1; K.adi.x = RING_R - 233; K.th.x = RING_R - 53; }); r.funkenAdi = lauf("funken", () => { K.gefahr.seite = -1; K.adi.x = RING_L + 50; K.th.x = 800; });
     r.baumAdi = lauf("baum", () => { K.gefahr.x = 500; K.adi.x = 500; K.th.x = 900; }); r.baumWeg = lauf("baum", () => { K.gefahr.x = 500; K.adi.x = 500; K.th.x = 900; }, () => halte("links")); r.baumThomas = lauf("baum", () => { K.gefahr.x = 700; K.adi.x = 500; K.th.x = 700; }); return r;
   });
   assert.ok(e.kugelnAdi[0] >= 5 && e.kugelnAdi[1] >= 5, "Kugeln " + e.kugelnAdi); assert.equal(e.kugelnSprung[0], 0, "drübergesprungen"); assert.deepEqual(e.funkenBeide.slice(0, 2), [0, 7]); assert.equal(e.funkenAdi[0], 7); assert.equal(e.baumAdi[0], 15); assert.equal(e.baumWeg[0], 0); assert.equal(e.baumThomas[1], 15); assert.equal(e.baumThomas[0], 0);
@@ -202,7 +206,7 @@ for (const [n, w, h, rand] of [["iPhone", 844, 390, 47], ["iPhone in Safari", 84
   // sichere Ränder (Kamerainsel, Home-Balken) nachstellen, weil der Testbrowser keine hat
   if (rand) await p.addStyleTag({ content: ":root { --sl: " + rand + "px !important; --sr: " + rand + "px !important; --su: 21px !important; }" });
   await p.evaluate(() => { document.body.classList.remove("tastatur"); ruhig(1); anpassen(); });
-  const r = await p.evaluate(() => { const l = [...document.querySelectorAll("#tasten [data-taste], #pauseTaste")].map(e => { const q = e.getBoundingClientRect(); return { n: e.id, x: q.left, y: q.top, r: q.right, u: q.bottom }; }); const px = (x) => V.x + x * V.s, py = (y) => V.y + y * V.s; return { l, boxer: { x: px(X_MIN - 62), r: px(X_MAX + 62), u: py(BODEN + 8), y: py(230) } }; });
+  const r = await p.evaluate(() => { const l = [...document.querySelectorAll("#tasten [data-taste], #pauseTaste")].map(e => { const q = e.getBoundingClientRect(); return { n: e.id, x: q.left, y: q.top, r: q.right, u: q.bottom }; }); const px = (x) => V.x + (x * V.kz + V.kx) * V.s, py = (y) => V.y + (y * V.kz + V.ky) * V.s; return { l, boxer: { x: px(X_MIN - 62), r: px(X_MAX + 62), u: py(BODEN + 8), y: py(230) } }; });
   for (const a of r.l) { assert.ok(a.r - a.x >= 43, a.n + " ist " + (a.r - a.x) + " px breit"); assert.ok(a.x >= rand && a.y >= 0 && a.r <= w - rand && a.u <= h - (rand ? 21 : 0), a.n + " im sicheren Bereich"); const b = r.boxer; assert.ok(a.r <= b.x + 1 || a.x >= b.r - 1 || a.y >= b.u - 1 || a.u <= b.y + 1, a.n + " verdeckt Boxer " + JSON.stringify([a, b])); for (const c of r.l) if (c !== a) assert.ok(a.r <= c.x || c.r <= a.x || a.u <= c.y || c.u <= a.y, a.n + " überlappt " + c.n); }
 }, { touch: true, w, h });
 test("Hochformat zeigt den Drehhinweis und pausiert den Kampf", async (p) => {
