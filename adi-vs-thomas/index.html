@@ -20,7 +20,7 @@
      CONFIG    – alle Zahlen: Schaden, Dauer, Abklingzeit, Schwierigkeit
      SPRUECHE  – alle Sprechblasen
    Zeiten in Sekunden, Strecken in Bildpunkten (das Bild ist 1280 × 720 groß).
-   Listen mit drei Werten wie [100, 120, 140] gelten für Runde 1, 2 und 3.
+   Listen mit zwei Werten wie [100, 130] gelten für Runde 1 und Runde 2.
 
    Testmodus: index.html?debug=1
    ════════════════════════════════════════════════════════════════════════════ */
@@ -30,11 +30,11 @@ const CONFIG = {
   runde: {
     dauer: 90,                       // höchstens so lange dauert eine Runde
     energieAdi: 100,
-    energieThomas: [100, 120, 140],
+    energieThomas: [100, 130],
     aufstehEnergie: 25,              // so viel Energie hat, wer wieder aufsteht
     zaehlTempo: 0.85,                // Sekunden pro Zahl, wenn Opa Herbert zählt
     zaehlTempoKo: 0.32,              // … wenn ohnehin niemand mehr aufsteht
-    thomasStehtAufBei: 8,            // Runde 3: bei dieser Zahl steht Thomas auf
+    thomasStehtAufBei: 8,            // letzte Runde: bei dieser Zahl steht Thomas auf
     tippVerfall: 1.4,                // so viele Tipps gehen pro Sekunde wieder verloren
   },
 
@@ -90,16 +90,16 @@ const CONFIG = {
 
   // ── Thomas ────────────────────────────────────────────────────────────────
   thomas: {
-    tempo: [135, 170, 195],
+    tempo: [140, 195],
     aufholen: { abstand: 380, tempo: 1.4 }, // so viel schneller läuft er, wenn Adi weit weg ist
-    jab:   { schaden: 6,  ankuendigung: [0.46, 0.38, 0.33], treffer: 0.10, erholen: [0.55, 0.36, 0.30], reichweite: 186 },
-    haken: { schaden: 12, ankuendigung: [0.74, 0.62, 0.55], treffer: 0.12, erholen: [0.80, 0.55, 0.45], reichweite: 190 },
-    pause: [1.45, 1.0, 0.8],         // Pause zwischen Angriffen
-    blockChance: [0.08, 0.34, 0.40], // Chance, einen sichtbaren Schlag zu blocken
+    jab:   { schaden: 6,  ankuendigung: [0.46, 0.33], treffer: 0.10, erholen: [0.55, 0.30], reichweite: 186 },
+    haken: { schaden: 12, ankuendigung: [0.74, 0.55], treffer: 0.12, erholen: [0.80, 0.45], reichweite: 190 },
+    pause: [1.4, 0.8],              // Pause zwischen Angriffen
+    blockChance: [0.10, 0.40],       // Chance, einen sichtbaren Schlag zu blocken
     reaktionszeit: 0.21,             // vorher reagiert er nie auf Adis Bewegung
     blockSchutz: 0.8,
-    komboChance: [0, 0.5, 0.45],
-    finteChance: [0, 0, 0.28],
+    komboChance: [0, 0.45],
+    finteChance: [0, 0.28],
     taumeln: 0.34,                   // so lange wirft ihn ein Haken aus dem Tritt …
     standfest: 1.9,                  // … danach ist er so lange nicht zu erschüttern
     offenFaktor: 1.25,               // Mehrschaden, solange er offen oder benommen ist
@@ -112,12 +112,12 @@ const CONFIG = {
       tattooHaken: 17,               // Leiste steigt, wenn er die Tattoos sieht
       tattooTanzProSekunde: 11,
     },
-    spezialPause: [11, 9, 7.5],      // Abstand zwischen Spezialangriffen
+    spezialPause: [10.5, 7.5],       // Abstand zwischen Spezialangriffen
     spezial: {
       bierbauch: { abRunde: 1, schaden: 18, klopfen: 1.0,  flug: 0.62, trefferzone: 100, liegen: 1.5 },
-      weizen:    { abRunde: 2, schaden: 14, trinken: 0.8,  ausholen: 0.5, tempo: 640 },
-      bobbycar:  { abRunde: 3, schaden: 18, hupen: 1.1,    tempo: 620, benommen: 2.3 },
-      transporter: { abRunde: 3, schaden: 28, warnung: 1.7, tempo: 700, unterEnergie: 0.4, sprungkraft: 1080, benommen: 2.0 },
+      weizen:    { abRunde: 1, schaden: 14, trinken: 0.8,  ausholen: 0.5, tempo: 640 },
+      bobbycar:  { abRunde: 2, schaden: 18, hupen: 1.1,    tempo: 620, benommen: 2.3 },
+      transporter: { abRunde: 2, schaden: 28, warnung: 1.7, tempo: 700, unterEnergie: 0.4, sprungkraft: 1080, benommen: 2.0 },
     },
   },
 
@@ -133,11 +133,12 @@ const CONFIG = {
 
   // ── Weihnachtsdeko als Gefahr (ab Runde 2) ────────────────────────────────
   gefahren: {
+    abRunde: 2,
     abstand: [12, 18],
     warnung: 1.0,
     kugeln: { anzahl: 3, tempo: 280, luecke: 260, schaden: 5,  ausgerutscht: 1.0 },
     funken: { dauer: 1.5, zone: 78, schaden: 7,  gelaehmt: 0.7 },
-    baum:   { schaden: 15, zone: 105, ausgerutscht: 1.1, liegen: 1.7, abSekunde: [22, 50] },
+    baum:   { schaden: 15, zone: 105, ausgerutscht: 1.1, liegen: 1.7, abSekunde: [18, 42] },
   },
 
   // ── Sonstiges ─────────────────────────────────────────────────────────────
@@ -312,6 +313,7 @@ const B = 1280, H = 720;            // Logikauflösung 16:9
 const BODEN = 566;                  // Fußlinie der Boxer
 const RING_L = 140, RING_R = 1140;  // Seile links und rechts
 const START_ADI = 440, START_THOMAS = 840;
+const LETZTE_RUNDE = CONFIG.runde.energieThomas.length;
 const TINTE = "#1c1322";            // Umrissfarbe
 const TAU = Math.PI * 2;
 
@@ -1046,7 +1048,7 @@ const STUECKE = {
     const m = stilleTabelle.m[s]; if (m) { glocke(T, m[0] + 5, t, Math.min(3.4, m[1] * e + .9), .3); if (i >= L) glocke(T, m[0] - 7, t, m[1] * e + .5, .1); }
     if (takt < 24) { const a = AKKORD[STILLE_AKKORDE[takt]]; if (s % 6 === 0) for (const n of a) T.klang(mf(n + 5), t, e * 3 + .4, { art: "triangle", laut: .09, an: .3, bus: T.musikBus }); const z = [0, 1, 2, 1, 2, 1][s % 6]; T.klang(mf(a[z] + 17), t, .7, { laut: .06, bus: T.musikBus }); }
   } },
-  kampf1: kampfstueck(126, 1), kampf2: kampfstueck(138, 2), kampf3: kampfstueck(152, 3),
+  kampf1: kampfstueck(130, 2), kampf2: kampfstueck(150, 3),
   techno: { dauer: 60 / CONFIG.faehigkeiten.tanz.bpm / 4, spiele(T, i, t) {
     const s = i % 16, b = T.musikBus; if (s % 4 === 0) kick(T, t, 1.3); if (s % 4 === 2) hat(T, t, .3, .09); else hat(T, t, .09); if (s === 4 || s === 12) klatscher(T, t, .5);
     if (s % 4) T.klang(mf(TECHNO_BASS[s]), t, .11, { art: "sawtooth", laut: .5, filter: 300 + 60 * s, guete: 6, bus: b });
@@ -1347,7 +1349,7 @@ function zuBoden(b) {
   K.phase = "ko"; K.pt = 0; K.zeitlupe = CONFIG.zeitlupe.dauer; K.fokus = b; Ton.effekt("crash"); Fx.ruettle(18); Eingabe.leeren(); K.hinweis = null;
 }
 function zaehlenStart() {
-  const b = K.fokus, adi = b === K.adi, auf = !b.aufgestanden && (adi || K.runde === 3); K.phase = "zaehlen"; K.pt = 0;
+  const b = K.fokus, adi = b === K.adi, auf = !b.aufgestanden && (adi || K.runde === LETZTE_RUNDE); K.phase = "zaehlen"; K.pt = 0;
   K.zaehl = { b, adi, zahl: 0, t: .35, auf, tempo: auf ? CONFIG.runde.zaehlTempo : CONFIG.runde.zaehlTempoKo, tipps: 0, noetig: K.st.tippsZumAufstehen };
   if (adi && auf) Blasen.sprich("opa", "opaHerbert", 2);
 }
@@ -1417,7 +1419,7 @@ function thomasSchritt(dt) {
     if (kampf) {
       h.denk -= dt; if (h.nebel <= 0 && h.blind <= 0) h.spezT -= dt;
       const ruhig = !K.gefahr;
-      if (R === 2 && !K.transWar && h.energie < h.max * SP.transporter.unterEnergie && h.nebel <= 0 && h.blind <= 0 && ruhig && a.y === 0) { spezialStart("transporter"); return; }
+      if (K.runde >= SP.transporter.abRunde && !K.transWar && h.energie < h.max * SP.transporter.unterEnergie && h.nebel <= 0 && h.blind <= 0 && ruhig && a.y === 0) { spezialStart("transporter"); return; }
       if (h.spezT <= 0 && ruhig && a.zustand === "steht" && h.denk < .6) { spezialStart(); return; }
       // sichtbarer Schlag von Adi: erst nach der Reaktionszeit darf er blocken
       if ((a.zustand === "jab" || a.zustand === "haken") && a.zt >= C.reaktionszeit && h.reagiert !== a.aktionNr && ab < 235 && h.nebel <= 0 && h.blind <= 0) { h.reagiert = a.aktionNr; if (Math.random() < C.blockChance[R]) { setze(h, "block", zufall(.45, .8)); h.denk = Math.max(h.denk, .3); return; } }
@@ -1428,7 +1430,7 @@ function thomasSchritt(dt) {
       if (h.denk <= 0 && (ab < 206 || h.blind > 0)) {
         const w = Math.random(); h.kombo = [];
         if (Math.random() < C.finteChance[R] && h.blind <= 0) { setze(h, "finte", .5 * C.haken.ankuendigung[R] * an + .16); return; }
-        const erster = w < [.62, .55, .5][R] ? "jab" : "haken"; if (Math.random() < C.komboChance[R]) h.kombo = R === 1 ? [wahl(["jab", "haken"])] : wahl([["haken"], ["jab"], ["jab", "haken"]]).slice();
+        const erster = w < [.62, .52][R] ? "jab" : "haken"; if (Math.random() < C.komboChance[R]) h.kombo = wahl([["haken"], ["jab"], ["jab"], ["jab", "haken"]]).slice();
         schlagStart(erster, 1); return;
       }
     }
@@ -1441,7 +1443,7 @@ function thomasSchritt(dt) {
     if (ab < 156 && a.y < 90 && h.stoss * dir > 0) h.stoss = 0;   // nicht in Adi hineinrutschen
     if (T >= h.dauer) { if (!h.hatGetroffen && kampf && ab < 270) { K.stat.ausgewichen++; } setze(h, z + "Aus", h.kombo.length ? .1 : s.erholen[R] * (h.wutT > 0 ? .8 : 1)); }
   }
-  else if (z === "jabAus" || z === "hakenAus") { if (T >= h.dauer) { const n = kampf && h.kombo.shift(); if (n && (h.blind > 0 || ab < 250)) schlagStart(n, .72); else { setze(h, "steht"); h.denk = C.pause[R] * pa * zufall(.75, 1.25); if (Math.random() < [.45, .3, .3][R]) h.rueck = zufall(.25, .6); } } }
+  else if (z === "jabAus" || z === "hakenAus") { if (T >= h.dauer) { const n = kampf && h.kombo.shift(); if (n && (h.blind > 0 || ab < 250)) schlagStart(n, .72); else { setze(h, "steht"); h.denk = C.pause[R] * pa * zufall(.75, 1.25); if (Math.random() < [.45, .3][R]) h.rueck = zufall(.25, .6); } } }
   else if (z === "finte") { if (T >= h.dauer) { if (Math.random() < .6) schlagStart("jab", 1); else { setze(h, "steht"); h.denk = zufall(.3, .7) * pa; h.rueck = .3; } } }
   else if (z === "getroffen") { if (T >= h.dauer) setze(h, "steht"); }
   else if (["benommen", "rutscht", "gelaehmt"].includes(z)) { if (T >= h.dauer) { setze(h, "steht"); h.denk = .6 * pa; } }
@@ -1502,8 +1504,8 @@ function gefahrStart(art) {
 function gefahrenSchritt(dt) {
   const a = K.adi, h = K.th, G = CONFIG.gefahren, kampf = K.phase === "kampf"; let g = K.gefahr;
   if (!g) {
-    if (!kampf || K.runde < 2) return; const wagen = ["bobbyHin", "bobbyHupe", "bobbyFahrt"].includes(h.zustand) || !thomasDa() || h.zustand.startsWith("bauch"); K.gefahrT -= dt; if (wagen) return;
-    const verstrichen = CONFIG.runde.dauer - K.zeit; if (K.runde === 3 && !K.baumWar && verstrichen > K.baumZeit) { gefahrStart("baum"); return; }
+    if (!kampf || K.runde < CONFIG.gefahren.abRunde) return; const wagen = ["bobbyHin", "bobbyHupe", "bobbyFahrt"].includes(h.zustand) || !thomasDa() || h.zustand.startsWith("bauch"); K.gefahrT -= dt; if (wagen) return;
+    const verstrichen = CONFIG.runde.dauer - K.zeit; if (!K.baumWar && verstrichen > K.baumZeit) { gefahrStart("baum"); return; }
     if (K.gefahrT <= 0) gefahrStart(K.letzteGefahr === "kugeln" ? "funken" : K.letzteGefahr === "funken" ? "kugeln" : wahl(["kugeln", "funken"])); return;
   }
   g.t += dt; const ende = () => { K.letzteGefahr = g.art === "baum" ? K.letzteGefahr : g.art; K.gefahr = null; K.gefahrT = zufall(...G.abstand); };
@@ -1904,13 +1906,13 @@ const Spiel = {
   kampfBeginnen(runde) { this.zustand = "kampf"; this.pause = this.karteOffen = false; starteRunde(runde || 1); this.zeige(null); },
   nochmal() { if (this.zustand === "sieg") this.starten(); else { neuerKampf(this.stufe); this.kampfBeginnen(1); } },   // Revanche: ohne Intro ab Runde 1
   rundeFertig() {
-    if (K.ergebnis.sieger === "thomas") return this.enden("niederlage"); if (K.runde >= 3) return this.enden("sieg");
-    const n = K.runde + 1, L = { 2: ["<b>Weizenbierglas:</b> Thomas trinkt, dann fliegt das Glas. Ducken!", "<b>Christbaumkugeln</b> rollen durch den Ring. Drüberspringen!", "<b>Lichterkette:</b> Sprüht das Seil Funken, bleib weg."], 3: ["<b>Bobbycar:</b> Hupt es, dann drüberspringen!", "<b>Transporter:</b> Im richtigen Moment aufs Dach springen!", "<b>Christbaum:</b> Raus aus dem Schatten, wenn er kippt."] }[n];
-    document.getElementById("karteTitel").textContent = "Runde " + n; document.getElementById("karteText").textContent = n === 2 ? "Thomas wird warm: Er blockt öfter und schlägt Kombinationen." : "Letzte Runde! Thomas täuscht an und steht einmal wieder auf."; document.getElementById("karteListe").innerHTML = L.map(x => "<li>" + x + "</li>").join(""); this.karteOffen = true; this.zeige("karte");
+    if (K.ergebnis.sieger === "thomas") return this.enden("niederlage"); if (K.runde >= LETZTE_RUNDE) return this.enden("sieg");
+    const n = K.runde + 1, L = ["<b>Bobbycar:</b> Hupt es, dann drüberspringen!", "<b>Transporter:</b> Aufs Dach springen, kurz bevor er da ist!", "<b>Weihnachtsdeko:</b> Über Kugeln springen, weg vom Funkenseil, raus aus dem Baumschatten."];
+    document.getElementById("karteTitel").textContent = "Runde " + n; document.getElementById("karteText").textContent = "Das Finale! Thomas schlägt Kombinationen, täuscht an und steht einmal wieder auf."; document.getElementById("karteListe").innerHTML = L.map(x => "<li>" + x + "</li>").join(""); this.karteOffen = true; this.zeige("karte");
   },
   karteWeiter() { if (!this.karteOffen) return; this.karteOffen = false; starteRunde(K.runde + 1); this.zeige(null); },
   enden(wie) {
-    this.zustand = wie; this.szene = { t: 0, gezeigt: false }; Fx.leeren(); Blasen.leeren(); Eingabe.leeren(); Ton.musik(""); this.zeige(null); const s = K.stat, z = Math.round(s.zeit), r = [["Stufe", K.st.name], ["Runde", K.runde + " von 3"], ["Treffer", s.treffer], ["Volltreffer", s.voll], ["Kassiert", s.kassiert], ["Ausgewichen", s.ausgewichen], ["Plätzchen", s.plaetzchen], ["Wutausbrüche", s.wut], ["Kampfzeit", Math.floor(z / 60) + ":" + String(z % 60).padStart(2, "0")]];
+    this.zustand = wie; this.szene = { t: 0, gezeigt: false }; Fx.leeren(); Blasen.leeren(); Eingabe.leeren(); Ton.musik(""); this.zeige(null); const s = K.stat, z = Math.round(s.zeit), r = [["Stufe", K.st.name], ["Runde", K.runde + " von " + LETZTE_RUNDE], ["Treffer", s.treffer], ["Volltreffer", s.voll], ["Kassiert", s.kassiert], ["Ausgewichen", s.ausgewichen], ["Plätzchen", s.plaetzchen], ["Wutausbrüche", s.wut], ["Kampfzeit", Math.floor(z / 60) + ":" + String(z % 60).padStart(2, "0")]];
     document.getElementById("statistik").innerHTML = "<h3>Statistik</h3>" + r.map(q => "<div><span>" + q[0] + "</span><span>" + q[1] + "</span></div>").join(""); document.getElementById("k-nochmal").textContent = wie === "sieg" ? "Nochmal spielen" : "Revanche";
   },
   ueberspringen() { if (this.zustand === "intro") this.kampfBeginnen(1); else if (this.zustand === "niederlage" && this.szene.t < 6.4) { this.szene.t = 6.39; Blasen.leeren(); Fx.leeren(); } else if (this.zustand === "sieg" && this.szene.t < 5.4) this.szene.t = 5.39; },
@@ -1997,7 +1999,7 @@ function testmodus() {
   };
   const zeile = (titel, l) => { const h = document.createElement("h4"); h.textContent = titel; d.appendChild(h); for (const [n, fn] of l) { const b = document.createElement("button"); b.textContent = n; b.onclick = () => { Ton.start(); fn(); b.blur(); }; d.appendChild(b); } };
   zeile("Testmodus", [["ein-/ausklappen", () => { const zu = d.dataset.zu !== "1"; d.dataset.zu = zu ? "1" : "0"; [...d.children].slice(2).forEach(e => (e.style.display = zu ? "none" : "")); }]]);
-  zeile("Runde", [1, 2, 3].map(n => [String(n), () => T.runde(n)]));
+  zeile("Runde", [1, 2].map(n => [String(n), () => T.runde(n)]));
   for (const w of ["adi", "thomas"]) { const l = document.createElement("label"); l.textContent = "Energie " + (w === "adi" ? "Adi " : "Thomas "); const r = document.createElement("input"); r.type = "range"; r.min = 1; r.max = w === "adi" ? 100 : 140; r.value = r.max; r.oninput = imKampf(() => T.energie(w, +r.value)); l.appendChild(r); d.appendChild(l); }
   zeile("K.o.", [["Adi", imKampf(() => T.energie("adi", 0))], ["Thomas", imKampf(() => T.energie("thomas", 0))], ["Zeit 5 s", imKampf(() => { K.zeit = 5; })]]);
   zeile("Spezialangriffe", [["Bierbauch", "bierbauch"], ["Weizenglas", "weizen"], ["Bobbycar", "bobbycar"], ["Transporter", "transporter"]].map(q => [q[0], imKampf(() => T.spezial(q[1]))]));

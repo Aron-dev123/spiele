@@ -31,43 +31,43 @@ test("Kompletter Durchlauf bis zum Sieg über die Bedienoberfläche", async (p) 
   assert.equal(await p.evaluate(() => Spiel.zustand), "intro");
   const dauer = await p.evaluate(() => { let n = 0; while (Spiel.zustand === "intro" && n < 1200) { TEST_API.schritte(1); n++; } return n / 60; });
   assert.ok(dauer > 9 && dauer < 12, "Intro dauert etwa 10 s, war " + dauer);
-  for (const r of [1, 2, 3]) {
+  for (const r of [1, 2]) {
     const st = await p.evaluate(() => ({ r: K.runde, a: K.adi.energie, t: K.th.energie, phase: K.phase, cd: Object.values(K.adi.cd) }));
-    assert.deepEqual(st, { r, a: 100, t: [100, 120, 140][r - 1], phase: "ansage", cd: [0, 0, 0] });
+    assert.deepEqual(st, { r, a: 100, t: [100, 130][r - 1], phase: "ansage", cd: [0, 0, 0] });
     await p.evaluate(() => { S(2.1); still(); K.th.energie = 2; abstand(165); });
     await p.keyboard.down("k"); await p.evaluate(() => S(.5)); await p.keyboard.up("k");
     assert.equal(await p.evaluate(() => K.th.zustand), "amBoden", "Haken schlägt Thomas nieder");
-    if (r === 3) {
+    if (r === 2) {
       await p.evaluate(() => bis(() => K.phase === "kampf", 12));
-      assert.equal(await p.evaluate(() => K.th.energie), 25, "Thomas steht in Runde 3 mit 25 Energie auf");
+      assert.equal(await p.evaluate(() => K.th.energie), 25, "Thomas steht in Runde 2 mit 25 Energie auf");
       await p.evaluate(() => { still(); TEST_API.energie("thomas", 0); });
     }
     await p.evaluate(() => bis(() => K.phase === "fertig", 20));
-    if (r < 3) { assert.ok(await p.isVisible("#karte")); assert.equal(await p.textContent("#karteTitel"), "Runde " + (r + 1)); await p.click("#k-weiter"); }
+    if (r < 2) { assert.ok(await p.isVisible("#karte")); assert.equal(await p.textContent("#karteTitel"), "Runde " + (r + 1)); await p.click("#k-weiter"); }
   }
   assert.equal(await p.evaluate(() => Spiel.zustand), "sieg");
   await p.evaluate(() => S(8));
   assert.ok(await p.isVisible("#ende")); assert.equal(await p.textContent("#k-nochmal"), "Nochmal spielen"); assert.match(await p.textContent("#statistik"), /Volltreffer/);
   await p.click("#k-nochmal"); assert.deepEqual(await p.evaluate(() => [Spiel.zustand, K.runde, K.stat.treffer]), ["intro", 1, 0]);
 });
-for (const r of [1, 2, 3]) test("Niederlage in Runde " + r + " führt zu ENTERBT, Revanche startet Runde 1 ohne Intro", async (p) => {
+for (const r of [1, 2]) test("Niederlage in Runde " + r + " führt zu ENTERBT, Revanche startet Runde 1 ohne Intro", async (p) => {
   await p.evaluate((r) => { ruhig(r); TEST_API.energie("adi", 0); bis(() => Spiel.zustand !== "kampf", 25); }, r);
   assert.equal(await p.evaluate(() => Spiel.zustand), "niederlage");
-  await p.evaluate(() => S(8)); assert.equal(await p.textContent("#k-nochmal"), "Revanche"); assert.match(await p.textContent("#statistik"), new RegExp("Runde" + r + " von 3"));
+  await p.evaluate(() => S(8)); assert.equal(await p.textContent("#k-nochmal"), "Revanche"); assert.match(await p.textContent("#statistik"), new RegExp("Runde" + r + " von 2"));
   await p.click("#k-nochmal"); assert.deepEqual(await p.evaluate(() => [Spiel.zustand, K.runde, K.adi.energie, K.th.energie, K.stat.treffer]), ["kampf", 1, 100, 100, 0]);
 });
-test("Adi steht nur einmal pro Runde auf, Thomas in Runde 1 und 2 gar nicht", async (p) => {
+test("Adi steht nur einmal pro Runde auf, Thomas nur im Finale", async (p) => {
   const e = await p.evaluate(() => {
     const r = {}; ruhig(1); TEST_API.energie("adi", 0); bis(() => K.phase === "zaehlen", 5); for (let i = 0; i < 40 && K.phase === "zaehlen"; i++) { Spiel.irgendwas("finger"); S(1 / 8); } bis(() => K.phase === "kampf", 3); r.nach = K.adi.energie; r.phase = K.phase;
     still(); TEST_API.energie("adi", 0); bis(() => K.phase === "zaehlen", 5); for (let i = 0; i < 100 && K.phase === "zaehlen"; i++) { Spiel.irgendwas("finger"); S(1 / 8); } r.zweites = K.ergebnis && K.ergebnis.sieger;
     ruhig(1); TEST_API.energie("adi", 0); bis(() => K.phase === "zaehlen", 5); for (let i = 0; i < 200 && K.phase === "zaehlen"; i++) { if (i % 8 === 0) Spiel.irgendwas("finger"); S(1 / 8); } r.langsam = K.ergebnis.sieger;
-    for (const n of [1, 2]) { ruhig(n); TEST_API.energie("thomas", 0); bis(() => K.phase === "ende", 15); r["thomas" + n] = K.ergebnis.sieger; }
-    ruhig(3); TEST_API.energie("thomas", 0); bis(() => K.phase === "kampf", 15); still(); TEST_API.energie("thomas", 0); bis(() => K.phase === "ende", 15); r.thomas3 = K.ergebnis.sieger; return r;
+    ruhig(1); TEST_API.energie("thomas", 0); bis(() => K.phase === "ende", 15); r.thomas1 = K.ergebnis.sieger;
+    ruhig(2); TEST_API.energie("thomas", 0); bis(() => K.phase === "kampf", 15); r.stand = K.th.energie; still(); TEST_API.energie("thomas", 0); bis(() => K.phase === "ende", 15); r.thomas2 = K.ergebnis.sieger; return r;
   });
-  assert.deepEqual(e, { nach: 25, phase: "kampf", zweites: "thomas", langsam: "thomas", thomas1: "adi", thomas2: "adi", thomas3: "adi" });
+  assert.deepEqual(e, { nach: 25, phase: "kampf", zweites: "thomas", langsam: "thomas", thomas1: "adi", stand: 25, thomas2: "adi" });
 });
 test("Zeitablauf: höherer Prozentwert gewinnt, Gleichstand geht an Thomas", async (p) => {
-  const e = await p.evaluate(() => [[60, 70], [50, 70], [58, 70], [100, 120]].map(([a, t]) => { ruhig(2); K.th.wut = 0; K.adi.energie = a; K.th.energie = t; K.zeit = .05; S(.2); return K.ergebnis.sieger; }));
+  const e = await p.evaluate(() => [[60, 70], [50, 70], [50, 65], [100, 130]].map(([a, t]) => { ruhig(2); K.th.wut = 0; K.adi.energie = a; K.th.energie = t; K.zeit = .05; S(.2); return K.ergebnis.sieger; }));
   assert.deepEqual(e, ["adi", "thomas", "thomas", "thomas"]);
 });
 
@@ -117,7 +117,7 @@ test("Cuba Libre: Block schützt das Glas, die Taste sagt, was dran ist, getrunk
 test("Lebensbalken stehen über beiden Köpfen, zeigen die Energie und verschwinden am Boden", async (p) => {
   const e = await p.evaluate(() => {
     const alt = comicText, seh = () => { const l = []; comicText = (...a) => { l.push(a); alt(...a); }; for (let i = 0; i < 40; i++) { l.length = 0; TEST_API.zeichnen(); } comicText = alt; const f = (b, w) => l.filter(a => a[1] === String(w) && Math.abs(a[2] - b.x) < 12).map(a => Math.round(BODEN - a[3])); return [f(K.adi, Math.ceil(K.adi.energie)), f(K.th, Math.ceil(K.th.energie))]; };
-    const r = {}; ruhig(3); K.adi.x = 400; K.th.x = 900; K.adi.energie = 71.2; K.th.energie = 133; r.steht = seh(); K.adi.y = 100; r.springt = seh(); K.adi.y = 0; TEST_API.energie("thomas", 0); S(.1); r.boden = seh(); return r;
+    const r = {}; ruhig(2); K.adi.x = 400; K.th.x = 900; K.adi.energie = 71.2; K.th.energie = 113; r.steht = seh(); K.adi.y = 100; r.springt = seh(); K.adi.y = 0; TEST_API.energie("thomas", 0); S(.1); r.boden = seh(); return r;
   });
   assert.equal(e.steht[0].length, 1); assert.equal(e.steht[1].length, 1); assert.ok(e.steht[0][0] > 330 && e.steht[1][0] > 345, JSON.stringify(e)); assert.equal(e.springt[0][0], e.steht[0][0] + 100); assert.equal(e.boden[1].length, 0);
 });
@@ -128,7 +128,7 @@ for (const n of ["tanz", "zigarette", "cuba"]) test("Sonderfall " + n + ": Runde
     for (const d of n === "tanz" ? [1, 7] : n === "zigarette" ? [.3, 2, 6] : [1, 2.5]) {
       los(1, d); K.zeit = .01; S(.3); pruefe("zeit"); los(1, d); TEST_API.energie("thomas", 0); bis(() => K.phase === "ende", 12); pruefe("koThomas"); bis(() => K.phase === "fertig", 5); Spiel.karteWeiter(); r.push(Object.values(K.adi.cd).join("") + K.runde);
       los(1, d); TEST_API.energie("adi", 0); S(.2); pruefe("koAdi"); bis(() => Spiel.zustand === "niederlage", 20); r.push(Spiel.zustand);
-      los(3, d); TEST_API.energie("thomas", 0); bis(() => K.phase === "kampf", 12); S(.2); r.push("weiter:" + K.phase); S(12);
+      los(2, d); TEST_API.energie("thomas", 0); bis(() => K.phase === "kampf", 12); S(.2); r.push("weiter:" + K.phase); S(12);
     }
     if (n === "cuba") { ruhig(1); abstand(165); faehigkeitTaste("cuba"); S(2.2); faehigkeitTaste("cuba"); S(.5); K.th.energie = 1; Eingabe.druecke("haken"); bis(() => K.phase === "ende", 12); pruefe("koMitHaken"); }
     return r;
@@ -146,7 +146,7 @@ test("Haken mit sichtbaren Tattoos hebt die Wut deutlich, volle Leiste gibt 6 s 
   assert.ok(e.plus > 15); assert.equal(e.normal, 10); assert.equal(e.wuetend, 12.5); assert.equal(e.t, 6); assert.equal(e.danach, 0);
 });
 test("Thomas blockt nie, bevor man den Schlag sehen konnte", async (p) => {
-  const min = await p.evaluate(() => { let m = 9, geblockt = 0; CONFIG.thomas.blockChance = [1, 1, 1]; for (let i = 0; i < 60; i++) { ruhig(3); K.th.denk = 5; abstand(180); Eingabe.druecke("haken"); for (let k = 0; k < 30; k++) { TEST_API.schritte(1); if (K.th.zustand === "block") { geblockt++; m = Math.min(m, K.adi.zt); break; } } } return [m, geblockt]; });
+  const min = await p.evaluate(() => { let m = 9, geblockt = 0; CONFIG.thomas.blockChance = [1, 1, 1]; for (let i = 0; i < 60; i++) { ruhig(2); K.th.denk = 5; abstand(180); Eingabe.druecke("haken"); for (let k = 0; k < 30; k++) { TEST_API.schritte(1); if (K.th.zustand === "block") { geblockt++; m = Math.min(m, K.adi.zt); break; } } } return [m, geblockt]; });
   assert.equal(min[1], 60); assert.ok(min[0] >= .2, "frühester Block nach " + min[0]);
 });
 
@@ -159,7 +159,7 @@ const ANGRIFFE = {
 };
 for (const [n, A] of Object.entries(ANGRIFFE)) for (const stufe of ["leicht", "mittel", "schwer"]) test("Angriff " + n + " (" + stufe + "): trifft ohne, verfehlt mit Gegenmittel", async (p) => {
   const e = await p.evaluate(([n, mit, stufe, ende, start]) => {
-    const lauf = (fn, seite) => { ruhig(3, stufe); window.gesprungen = false; K.adi.x = seite < 0 ? 1280 - start : start; K.th.x = K.adi.x + seite * 260; const f = eval("(" + fn + ")"); spezialStart(n); let ang = 0, sah = false; const z0 = K.th.zustand; for (let i = 0; i < 60 * 9; i++) { f(); K.th.denk = 9; TEST_API.schritte(1); if (K.th.zustand === z0) ang++; if (K.th.zustand === ende) sah = true; if (K.th.zustand === "steht" && !K.dinge.length && i > 30) break; } return { schaden: +(100 - K.adi.energie).toFixed(1), ang: ang / 60, sah }; };
+    const lauf = (fn, seite) => { ruhig(2, stufe); window.gesprungen = false; K.adi.x = seite < 0 ? 1280 - start : start; K.th.x = K.adi.x + seite * 260; const f = eval("(" + fn + ")"); spezialStart(n); let ang = 0, sah = false; const z0 = K.th.zustand; for (let i = 0; i < 60 * 9; i++) { f(); K.th.denk = 9; TEST_API.schritte(1); if (K.th.zustand === z0) ang++; if (K.th.zustand === ende) sah = true; if (K.th.zustand === "steht" && !K.dinge.length && i > 30) break; } return { schaden: +(100 - K.adi.energie).toFixed(1), ang: ang / 60, sah }; };
     return [lauf("()=>{}", 1), lauf(mit, 1), lauf(mit, -1)];
   }, [n, A.mit.toString(), stufe, A.ende || "", A.start]);
   assert.ok(e[0].schaden > 5, "ohne Gegenmittel getroffen"); assert.equal(e[1].schaden, 0, "mit Gegenmittel von links"); assert.equal(e[2].schaden, 0, "mit Gegenmittel von rechts"); if (A.ende) assert.ok(e[1].sah, "danach offen oder benommen");
@@ -168,25 +168,25 @@ test("Bierbauchklatscher lässt sich auch aus der Ecke vermeiden", async (p) => 
   const e = await p.evaluate(() => { ruhig(1, "schwer"); K.adi.x = X_MIN + 2; K.th.x = X_MIN + 290; spezialStart("bierbauch"); for (let i = 0; i < 300 && K.th.zustand !== "bauchLiegen"; i++) { if (K.th.zustand === "bauchFlug") halte("rechts"); TEST_API.schritte(1); } return [K.th.zustand, K.adi.energie]; }); assert.deepEqual(e, ["bauchLiegen", 100]);
 });
 test("Ganze Ringbreite: Bierbauch, Glas und Bobbycar reichen von Ecke zu Ecke, Thomas läuft hinterher", async (p) => {
-  const e = await p.evaluate(() => { const r = {}; for (const n of ["bierbauch", "weizen", "bobbycar"]) for (const s of [-1, 1]) { ruhig(3); K.adi.x = s < 0 ? X_MIN : X_MAX; K.th.x = s < 0 ? X_MAX : X_MIN; spezialStart(n); bis(() => K.adi.energie < 100, 7); r[n + s] = K.adi.energie < 100; } ruhig(1); K.adi.x = X_MIN; K.th.x = X_MAX; const x = K.th.x; S(1); r.weit = x - K.th.x > 160; ruhig(1); K.adi.x = X_MIN; K.th.x = X_MIN + 350; S(.6); r.nah = K.th.x > X_MIN + 260; return r; });
+  const e = await p.evaluate(() => { const r = {}; for (const n of ["bierbauch", "weizen", "bobbycar"]) for (const s of [-1, 1]) { ruhig(2); K.adi.x = s < 0 ? X_MIN : X_MAX; K.th.x = s < 0 ? X_MAX : X_MIN; spezialStart(n); bis(() => K.adi.energie < 100, 7); r[n + s] = K.adi.energie < 100; } ruhig(1); K.adi.x = X_MIN; K.th.x = X_MAX; const x = K.th.x; S(1); r.weit = x - K.th.x > 160; ruhig(1); K.adi.x = X_MIN; K.th.x = X_MIN + 350; S(.6); r.nah = K.th.x > X_MIN + 260; return r; });
   for (const k in e) assert.ok(e[k], k);
 });
 test("Transporter: Sprungfenster über eine halbe Sekunde breit, Adi landet auf dem Dach und fährt mit", async (p) => {
-  const e = await p.evaluate(() => [160, 250, 350, 450, 550].map(d => { ruhig(3); K.adi.x = 640; K.th.x = 900; spezialStart("transporter"); bis(() => K.th.wagen && Math.abs(K.th.wagen.x - K.adi.x) < d, 6); Eingabe.druecke("springen"); const surf = bis(() => K.th.wagen && K.th.wagen.surf, 1.5); bis(() => K.th.zustand === "benommen", 5); return [surf, K.adi.energie]; }));
+  const e = await p.evaluate(() => [160, 250, 350, 450, 550].map(d => { ruhig(2); K.adi.x = 640; K.th.x = 900; spezialStart("transporter"); bis(() => K.th.wagen && Math.abs(K.th.wagen.x - K.adi.x) < d, 6); Eingabe.druecke("springen"); const surf = bis(() => K.th.wagen && K.th.wagen.surf, 1.5); bis(() => K.th.zustand === "benommen", 5); return [surf, K.adi.energie]; }));
   assert.deepEqual(e, Array(5).fill([true, 100]));
 });
-test("Transporter kommt in Runde 3 genau einmal, wenn Thomas unter 40 % fällt", async (p) => {
-  const e = await p.evaluate(() => { const r = {}; ruhig(3); K.transWar = false; abstand(300); K.th.energie = 57; S(.3); r.vorher = K.transWar; K.th.energie = 55; S(.3); r.war = K.transWar; r.z = K.th.zustand; bis(() => K.th.zustand === "steht", 12); let z = 0; for (let i = 0; i < 600; i++) { TEST_API.schritte(1); if (K.th.zustand === "transWeg") z++; } r.nochmal = z; ruhig(2); K.transWar = false; K.th.energie = 20; S(.5); r.runde2 = K.transWar; return r; });
-  assert.deepEqual(e, { vorher: false, war: true, z: "transWeg", nochmal: 0, runde2: false });
+test("Transporter kommt im Finale genau einmal, wenn Thomas unter 40 % fällt", async (p) => {
+  const e = await p.evaluate(() => { const r = {}; ruhig(2); K.transWar = false; abstand(300); K.th.energie = K.th.max * .41; S(.3); r.vorher = K.transWar; K.th.energie = K.th.max * .39; S(.3); r.war = K.transWar; r.z = K.th.zustand; bis(() => K.th.zustand === "steht", 12); let z = 0; for (let i = 0; i < 600; i++) { TEST_API.schritte(1); if (K.th.zustand === "transWeg") z++; } r.nochmal = z; ruhig(1); K.transWar = false; K.th.energie = 20; S(.5); r.runde1 = K.transWar; return r; });
+  assert.deepEqual(e, { vorher: false, war: true, z: "transWeg", nochmal: 0, runde1: false });
 });
 test("Spezialangriffe erscheinen erst ab ihrer Runde", async (p) => {
-  const e = await p.evaluate(() => [1, 2, 3].map(r => { const s = new Set(); for (let i = 0; i < 40; i++) { ruhig(r); spezialStart(); s.add(K.th.letzterSp); } return [...s].sort().join(); })); assert.deepEqual(e, ["bierbauch", "bierbauch,weizen", "bierbauch,bobbycar,weizen"]);
+  const e = await p.evaluate(() => [1, 2].map(r => { const s = new Set(); for (let i = 0; i < 40; i++) { ruhig(r); spezialStart(); s.add(K.th.letzterSp); } return [...s].sort().join(); })); assert.deepEqual(e, ["bierbauch,weizen", "bierbauch,bobbycar,weizen"]);
 });
 
 // ── Deko und Familie ──────────────────────────────────────────────────────
 test("Deko-Gefahren warnen etwa eine Sekunde, treffen auch Thomas und sind vermeidbar", async (p) => {
   const e = await p.evaluate(() => {
-    const r = {}; const lauf = (art, vor, tick) => { ruhig(3); gefahrStart(art); vor(); const w = K.gefahr.d; for (let i = 0; i < 60 * 9 && K.gefahr; i++) { if (tick) tick(); K.th.denk = 1e9; TEST_API.schritte(1); } return [+(100 - K.adi.energie).toFixed(1), +(140 - K.th.energie).toFixed(1), w]; };
+    const r = {}; const lauf = (art, vor, tick) => { ruhig(2); gefahrStart(art); vor(); const w = K.gefahr.d; for (let i = 0; i < 60 * 9 && K.gefahr; i++) { if (tick) tick(); K.th.denk = 1e9; TEST_API.schritte(1); } return [+(100 - K.adi.energie).toFixed(1), +(K.th.max - K.th.energie).toFixed(1), w]; };
     r.kugelnAdi = lauf("kugeln", () => { K.gefahr.seite = -1; K.adi.x = 500; K.th.x = 800; }); r.kugelnSprung = lauf("kugeln", () => { K.gefahr.seite = -1; K.adi.x = 500; K.th.x = 800; }, () => { if (K.gefahr.kugeln.some(k => !k.weg && k.x < K.adi.x && K.adi.x - k.x < 95) && K.adi.y === 0) { Eingabe.leeren(); Eingabe.druecke("springen"); } });
     r.funkenBeide = lauf("funken", () => { K.gefahr.seite = 1; K.adi.x = RING_R - 233; K.th.x = RING_R - 53; }); r.funkenAdi = lauf("funken", () => { K.gefahr.seite = -1; K.adi.x = RING_L + 50; K.th.x = 800; });
     r.baumAdi = lauf("baum", () => { K.gefahr.x = 500; K.adi.x = 500; K.th.x = 900; }); r.baumWeg = lauf("baum", () => { K.gefahr.x = 500; K.adi.x = 500; K.th.x = 900; }, () => halte("links")); r.baumThomas = lauf("baum", () => { K.gefahr.x = 700; K.adi.x = 500; K.th.x = 700; }); return r;
@@ -194,9 +194,9 @@ test("Deko-Gefahren warnen etwa eine Sekunde, treffen auch Thomas und sind verme
   assert.ok(e.kugelnAdi[0] >= 5 && e.kugelnAdi[1] >= 5, "Kugeln " + e.kugelnAdi); assert.equal(e.kugelnSprung[0], 0, "drübergesprungen"); assert.deepEqual(e.funkenBeide.slice(0, 2), [0, 7]); assert.equal(e.funkenAdi[0], 7); assert.equal(e.baumAdi[0], 15); assert.equal(e.baumWeg[0], 0); assert.equal(e.baumThomas[1], 15); assert.equal(e.baumThomas[0], 0);
   for (const k in e) assert.ok(e[k][2] >= .9 && e[k][2] <= 1.4);
 });
-test("Gefahren erst ab Runde 2, immer nur eine, Christbaum nur in Runde 3 und einmal", async (p) => {
-  const e = await p.evaluate(() => [1, 2, 3].map(r => { const s = {}; for (let j = 0; j < 3; j++) { ruhig(r); K.gefahrT = 3; K.baumWar = false; let war = null; for (let i = 0; i < 60 * 80; i++) { K.adi.energie = 100; K.th.energie = K.th.max; TEST_API.schritte(1); if (K.gefahr && K.gefahr !== war) s[K.gefahr.art] = (s[K.gefahr.art] || 0) + 1; war = K.gefahr; } } return s; }));
-  assert.deepEqual(e[0], {}); assert.ok(e[1].kugeln && e[1].funken && !e[1].baum); assert.equal(e[2].baum, 3);
+test("Gefahren erst ab Runde 2, immer nur eine, Christbaum nur einmal", async (p) => {
+  const e = await p.evaluate(() => [1, 2].map(r => { const s = {}; for (let j = 0; j < 3; j++) { ruhig(r); K.gefahrT = 3; K.baumWar = false; let war = null; for (let i = 0; i < 60 * 80; i++) { K.adi.energie = 100; K.th.energie = K.th.max; TEST_API.schritte(1); if (K.gefahr && K.gefahr !== war) s[K.gefahr.art] = (s[K.gefahr.art] || 0) + 1; war = K.gefahr; } } return s; }));
+  assert.deepEqual(e[0], {}); assert.ok(e[1].kugeln && e[1].funken); assert.equal(e[1].baum, 3);
 });
 test("Plätzchen: wer zuerst da ist, bekommt Energie; Thomas läuft hin. Pulli kommt einmal pro Runde", async (p) => {
   const e = await p.evaluate(() => { const r = {}; ruhig(1); K.adi.energie = 50; K.dinge.push({ art: "keks", sorte: 0, x: K.adi.x, y: 0, t: 0, w: 0, flug: 0 }); S(.05); r.adi = K.adi.energie; ruhig(1); K.adi.x = 340; K.th.x = 700; K.th.energie = 50; K.th.denk = 1; K.dinge.push({ art: "keks", sorte: 0, x: 900, y: 0, t: 0, w: 0, flug: 0 }); bis(() => K.th.energie > 50, 4); r.thomas = K.th.energie; ruhig(2); K.pulliWar = false; let n = 0, w = 0; for (let i = 0; i < 60 * 85; i++) { TEST_API.schritte(1); const d = K.dinge.filter(d => d.art === "pulli").length; if (d > w) n++; w = d; } r.pullis = n; return r; });
@@ -232,7 +232,7 @@ test("Ton startet nach dem ersten Tippen und lässt sich abschalten", async (p) 
   await p.evaluate(() => { for (const n in EFFEKTE) Ton.effekt(n); for (const n in STUECKE) Ton.musik(n); }); await p.waitForTimeout(400);
 });
 test("Läuft in Echtzeit: Intro, Kampf und beide Enden zeichnen ohne Fehler", async (p) => {
-  await p.evaluate(() => { TEST_API.lauf.an = true; TEST_API.lauf.tempo = 4; }); await p.click("#k-start"); await p.waitForFunction(() => Spiel.zustand === "kampf", null, { timeout: 15000 }); await p.waitForTimeout(1500); for (const s of ["bierbauch", "weizen", "bobbycar", "transporter"]) { await p.evaluate(s => { TEST_API.runde(3); TEST_API.spezial(s); }, s); await p.waitForTimeout(1500); } await p.evaluate(() => Spiel.enden("niederlage")); await p.waitForTimeout(2600); await p.evaluate(() => Spiel.enden("sieg")); await p.waitForTimeout(2600);
+  await p.evaluate(() => { TEST_API.lauf.an = true; TEST_API.lauf.tempo = 4; }); await p.click("#k-start"); await p.waitForFunction(() => Spiel.zustand === "kampf", null, { timeout: 15000 }); await p.waitForTimeout(1500); for (const s of ["bierbauch", "weizen", "bobbycar", "transporter"]) { await p.evaluate(s => { TEST_API.runde(2); TEST_API.spezial(s); }, s); await p.waitForTimeout(1500); } await p.evaluate(() => Spiel.enden("niederlage")); await p.waitForTimeout(2600); await p.evaluate(() => Spiel.enden("sieg")); await p.waitForTimeout(2600);
 });
 test("Testmodus nur mit ?debug=1", async (p) => { assert.ok(await p.$("#test")); await p.goto(SEITE); await p.waitForSelector("#menue.an"); assert.equal(await p.$("#test"), null); assert.equal(await p.evaluate(() => typeof window.TEST_API), "undefined"); });
 
