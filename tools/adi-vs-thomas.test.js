@@ -109,7 +109,7 @@ test("Es ist immer nur eine Fähigkeit aktiv, jede mit sichtbarer Abklingzeit am
 test("Cuba Libre: Block schützt das Glas, die Taste sagt, was dran ist, getrunkene Schlucke bleiben", async (p) => {
   const e = await p.evaluate(() => {
     const r = {}, taste = () => { TEST_API.zeichnen(); return document.querySelector("#f-cuba em").textContent; }; ruhig(1); abstand(165); K.adi.energie = 50; faehigkeitTaste("cuba"); S(.5); K.adi.blockt = true; trefferAdi(5, { schwer: true }); r.block = K.adi.faeh && K.adi.faeh.phase;
-    bis(() => K.adi.faeh.phase === "voll", 3); r.voll = taste(); halte("block"); K.adi.energie = 50; K.th.zustand = "bauchKlopfen"; K.th.dauer = 9; faehigkeitTaste("cuba"); bis(() => K.th.blind > 0, 1); r.unterbrochen = K.th.zustand; r.halb = taste(); halte(); S(.8); abstand(165); Eingabe.druecke("haken"); bis(() => K.adi.zustand === "trinkt", 2); Eingabe.leeren();
+    bis(() => K.adi.faeh.phase === "voll", 3); r.voll = taste(); halte("block"); K.adi.energie = 50; K.th.zustand = "bauchKlopfen"; K.th.dauer = 9; faehigkeitTaste("cuba"); bis(() => K.th.blind > 0, 1); r.unterbrochen = K.th.zustand; r.halb = taste(); halte(); S(.8); abstand(165); K.th.torkel = 0; K.th.blindDreh = 9; Eingabe.druecke("haken"); bis(() => K.adi.zustand === "trinkt", 2); Eingabe.leeren();
     r.taumelt = K.th.zustand; S(.75); K.adi.unverw = 0; const vor = K.adi.energie; trefferAdi(5); r.vor = Math.round(vor); r.nach = Math.round(K.adi.energie); S(.1); r.weg = !K.adi.faeh; return r;
   });
   assert.deepEqual(e, { block: "mixen", voll: "Los!", unterbrochen: "getroffen", halb: "Haken!", taumelt: "getroffen", vor: 58, nach: 53, weg: true });
@@ -203,11 +203,82 @@ test("Plätzchen: wer zuerst da ist, bekommt Energie; Thomas läuft hin. Pulli k
   assert.deepEqual(e, { adi: 56, thomas: 56, pullis: 1 });
 });
 
+// ── Ultis ─────────────────────────────────────────────────────────────────
+test("Adis Ulti: trifft hart, lässt sich ausweichen, geht einmal pro Runde", async (p) => {
+  const e = await p.evaluate(() => {
+    const r = {}, wurf = (vor, chance) => { ruhig(1); abstand(400); CONFIG.ulti.adi.ausweichen.mittel = chance; vor(); ultiTaste(); r.steht = !!K.ultiBild; const z = K.zeit; S(.5); r.haelt = K.zeit === z; let duckt = false; bis(() => { duckt = duckt || K.th.zustand === "weicht"; return !K.dinge.some(d => d.art === "packung") && !K.adi.ulti; }, 6); return [Math.round(100 - K.th.energie), K.th.zustand, duckt]; };
+    r.frei = wurf(() => {}, 1); r.pech = wurf(() => {}, 0); r.blind = wurf(() => { K.th.blind = 9; }, 1); r.nebel = wurf(() => { K.th.nebel = 9; }, 1); r.schlag = wurf(() => { setze(K.th, "hakenAn", 9); }, 1); r.block = wurf(() => { setze(K.th, "block", 9); }, 0); r.bobby = wurf(() => { setze(K.th, "bobbyHupe", 9); K.th.sp = {}; }, 1);
+    abstand(300); setze(K.th, "steht"); S(1); ultiTaste(); r.nochmal = K.adi.zustand; TEST_API.energie("thomas", 0); bis(() => K.phase === "fertig", 15); Spiel.karteWeiter(); r.runde2 = [K.runde, K.adi.ulti, K.th.ulti]; return r;
+  });
+  const treffer = [28, "benommen", false]; assert.deepEqual(e, { steht: true, haelt: true, frei: [0, "steht", true], pech: treffer, blind: treffer, nebel: treffer, schlag: treffer, block: treffer, bobby: treffer, nochmal: "steht", runde2: [2, true, true] });
+});
+test("Adis Ulti: beim Ausholen unverwundbar, nicht beim Mixen, mit Glas und Zigarette möglich, K.o. möglich", async (p) => {
+  const e = await p.evaluate(() => {
+    const r = {}; CONFIG.ulti.adi.ausweichen.mittel = 0; ruhig(1); abstand(300); ultiTaste(); bis(() => !K.ultiBild, 2); S(.2); trefferAdi(20, { schwer: true }); r.schutz = K.adi.energie; bis(() => !K.adi.ulti, 2); r.geworfen = !K.adi.ulti;
+    ruhig(1); faehigkeitTaste("cuba"); S(.5); ultiTaste(); r.mixen = [K.adi.zustand, K.adi.ulti, K.adi.faeh.phase]; bis(() => K.adi.faeh.phase === "voll", 3); ultiTaste(); r.glas = K.adi.zustand; TEST_API.zeichnen(); bis(() => K.adi.zustand === "steht", 4); r.nochDa = K.adi.faeh.phase;
+    ruhig(1); faehigkeitTaste("zigarette"); S(1); ultiTaste(); r.kippe = K.adi.zustand; TEST_API.zeichnen();
+    ruhig(1); abstand(300); K.th.energie = 20; ultiTaste(); bis(() => K.phase === "ende", 15); r.ko = K.ergebnis.sieger; return r;
+  });
+  assert.deepEqual(e, { schutz: 100, geworfen: true, mixen: ["steht", true, "mixen"], glas: "ultiWurf", nochDa: "voll", kippe: "ultiWurf", ko: "adi" });
+});
+test("Thomas’ Freistoß: springen hilft auf jeder Stufe, stehen und ducken nicht, blocken nur halb", async (p) => {
+  const e = await p.evaluate(() => {
+    const r = {}; const lauf = (stufe, x, tick) => { ruhig(1, stufe); K.adi.x = x; K.th.x = x > 640 ? x - 200 : x + 200; ultiThomas(); let t = 0, ball = false; for (let i = 0; i < 60 * 9; i++) { halte(); const b = K.dinge.find(d => d.art === "ball"); if (b) ball = true; if (b && (b.jetzt || t)) t += 1 / 60; if (tick) tick(t); K.th.denk = 1e9; TEST_API.schritte(1); if (K.th.zustand !== "steht") r["dann" + stufe] = K.th.zustand; if (ball && !b) break; } halte(); return Math.round(100 - K.adi.energie); };
+    r.steht = lauf("mittel", 640); r.jubel = r.dannmittel; r.duckt = lauf("mittel", 640, () => halte("ducken")); r.block = lauf("mittel", 640, () => halte("block")); r.trikot = K.th.trikot;
+    for (const s of ["leicht", "mittel", "schwer"]) for (const [n, x] of [["mitte", 640], ["nah", 700], ["links", X_MIN], ["rechts", X_MAX]]) { let war = false; r[s + n] = lauf(s, x, (t) => { if (t > (s === "leicht" ? .1 : .3) && !war) { war = true; Eingabe.puffer.springen = Eingabe.zeit + .1; } }); }
+    r.offen = r.dannmittel; delete r.dannleicht; delete r.dannmittel; delete r.dannschwer; return r;
+  });
+  assert.deepEqual(e, { steht: 28, jubel: "ultiJubel", duckt: 28, block: 14, trikot: true, leichtmitte: 0, leichtnah: 0, mittelnah: 0, schwernah: 0, leichtlinks: 0, leichtrechts: 0, mittelmitte: 0, mittellinks: 0, mittelrechts: 0, schwermitte: 0, schwerlinks: 0, schwerrechts: 0, offen: "benommen" });
+});
+test("Thomas’ Freistoß: Cuba Libre und Packung unterbrechen ihn, benebelt schießt er drüber", async (p) => {
+  const e = await p.evaluate(() => {
+    const r = {}, bisAnlauf = () => { ruhig(1); abstand(300); ultiThomas(); bis(() => K.th.zustand === "ultiAnlauf", 6); }; bisAnlauf(); r.ball = K.dinge.filter(d => d.art === "ball").length; drinkTrifft(); r.cuba = K.th.zustand; bis(() => !K.dinge.length, 4); r.ballWeg = K.dinge.length; r.heil1 = K.adi.energie;
+    bisAnlauf(); const d = { art: "packung", h: 230 }; packungTrifft(d, 1); r.packung = K.th.zustand; bis(() => !K.dinge.length, 4); r.heil2 = K.adi.energie;
+    bisAnlauf(); K.th.nebel = 9; bis(() => K.dinge.some(d => d.phase === "fliegt"), 4); bis(() => !K.dinge.length, 4); r.nebel = K.adi.energie; return r;
+  });
+  assert.deepEqual(e, { ball: 1, cuba: "getroffen", ballWeg: 0, heil1: 100, packung: "benommen", heil2: 100, nebel: 100 });
+});
+test("Thomas’ Freistoß kommt von selbst, genau einmal pro Runde, nie zusammen mit Deko-Gefahr, Trikot nur in dieser Runde", async (p) => {
+  const e = await p.evaluate(() => [1, 2].map(n => { ruhig(n); const vorher = K.th.trikot; K.th.denk = .1; K.transWar = true; K.gefahrT = 4; const max = K.th.max; let mal = 0, zusammen = 0, war = false, frueh = false; for (let i = 0; i < 60 * 85; i++) { K.adi.energie = 100; K.th.energie = max * (K.uhr < 12 ? .9 : .6); K.adi.unverw = 1; TEST_API.schritte(1); const da = ultiLaeuft(); if (da && !war) { mal++; if (K.uhr < 12) frueh = true; } war = da; if (da && K.gefahr) zusammen++; } return [vorher, mal, zusammen, frueh, K.th.trikot]; }));
+  assert.deepEqual(e, [[false, 1, 0, false, true], [false, 1, 0, false, true]]);
+});
+test("Testament bei Adis Niederlage: kein Weizenlager mehr", async (p) => {
+  const e = await p.evaluate(() => { neuerKampf("mittel"); Spiel.enden("niederlage"); S(2.5); const alt = stift.fillText, l = []; stift.fillText = function (t, ...a) { l.push(t); return alt.call(this, t, ...a); }; TEST_API.zeichnen(); stift.fillText = alt; return l; });
+  assert.ok(e.includes("Das Haus") && e.includes("TM Tours")); assert.ok(!e.some(t => /lager/i.test(t)), e.join());
+});
+test("Ultis und Rundenende: Zeitablauf und K.o. mittendrin räumen Ball und Packung auf", async (p) => {
+  const e = await p.evaluate(() => {
+    const r = []; for (const wer of ["adi", "thomas"]) for (const d of [.3, 1.2, 2, 2.9, 3.5]) for (const was of ["zeit", "koThomas", "koAdi"]) {
+      ruhig(1); abstand(400); TEST_API.ulti(wer); K.th.denk = 1e9; for (let i = 0; i < d * 60; i++) TEST_API.schritte(1); if (K.phase !== "kampf") { r.push(wer + d + was + " " + K.phase); continue; }
+      if (was === "zeit") K.zeit = .01; else TEST_API.energie(was === "koAdi" ? "adi" : "thomas", 0); for (let i = 0; i < 60 * 14 && K && !Spiel.karteOffen && Spiel.zustand === "kampf"; i++) { TEST_API.schritte(1); if (i % 40 === 0) TEST_API.zeichnen(); }
+      if (Spiel.karteOffen) { Spiel.karteWeiter(); if (K.th.trikot || K.th.y || K.ultiBild || !K.adi.ulti || K.dinge.length) r.push("Rest nach " + wer + d + was); } else if (Spiel.zustand !== "niederlage") r.push("hängt " + wer + d + was + Spiel.zustand);
+    } return r; });
+  assert.deepEqual(e, []);
+});
+test("Sonnenbrille sitzt nur während der Dancemoves auf der Nase", async (p) => {
+  const e = await p.evaluate(() => { const alt = kopfAdi, r = []; const auf = () => { let w; kopfAdi = (c, o) => { w = o.brilleAuf; alt(c, o); }; TEST_API.zeichnen(); kopfAdi = alt; return w; }; ruhig(1); r.push(auf()); faehigkeitTaste("tanz"); S(1); r.push(auf()); S(5.5); r.push(K.adi.faeh.phase, auf()); return r; });
+  assert.deepEqual(e, [0, 1, "puste", 0]);
+});
+
+// ── Vollbild ──────────────────────────────────────────────────────────────
+test("Vollbild: Start blendet die Browserleiste aus, Verlassen pausiert, Abschalten wird gemerkt", async (p) => {
+  const voll = () => p.evaluate(() => !!document.fullscreenElement); assert.equal(await p.textContent("#k-voll"), "Vollbild"); await p.click("#k-start"); await p.waitForFunction(() => document.fullscreenElement); await p.evaluate(() => { Spiel.kampfBeginnen(1); K.phase = "kampf"; }); await p.evaluate(() => document.exitFullscreen()); await p.waitForSelector("#pause.an"); await p.click("#k-fortsetzen"); await p.waitForFunction(() => document.fullscreenElement);
+  await p.keyboard.press("p"); await p.waitForSelector("#pause.an"); assert.ok(await voll(), "P pausiert ohne das Vollbild zu verlassen"); assert.equal(await p.textContent("#k-vollPause"), "Fenster"); await p.click("#k-vollPause"); await p.waitForFunction(() => !document.fullscreenElement); await p.click("#k-fortsetzen"); await p.waitForTimeout(200); assert.equal(await voll(), false, "bleibt aus"); assert.equal(await p.evaluate(() => localStorage.getItem("advt-vollbild")), "0");
+});
+test("Vollbild am iPhone: Anleitung für den Home-Bildschirm, Start geht trotzdem, als App kein Knopf", async (p) => {
+  await p.evaluate(() => { for (const n of ["requestFullscreen", "webkitRequestFullscreen"]) Object.defineProperty(Element.prototype, n, { value: undefined, configurable: true }); }); await p.tap("#k-voll"); assert.ok(await p.isVisible("#vollhilfe")); await p.tap("#k-vollZu"); assert.ok(await p.isVisible("#menue"));
+  await p.tap("#k-start"); assert.equal(await p.evaluate(() => Spiel.zustand), "intro"); await p.evaluate(() => { Spiel.insMenue(); Object.defineProperty(navigator, "standalone", { value: true, configurable: true }); Vollbild.zeigen(); }); assert.equal(await p.isVisible("#k-voll"), false);
+}, { touch: true, w: 844, h: 390 });
+test("Handy: Ulti geht durch Tippen, aber nicht durch Hinüberrutschen vom Springen", async (p, ctx) => {
+  await p.evaluate(() => { document.body.classList.remove("tastatur"); ruhig(1); }); const m = async (id) => { const b = await p.locator(id).boundingBox(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; }, cdp = await ctx.newCDPSession(p), sende = (type, pts) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: pts }), U = await m("#f-ulti"), J = await m("#t-springen"), z = () => p.evaluate(() => K.adi.zustand);
+  await sende("touchStart", [J]); await sende("touchMove", [U]); assert.equal(await z(), "steht"); await sende("touchEnd", []); await sende("touchStart", [U]); assert.equal(await z(), "ultiWurf"); await sende("touchEnd", []);
+}, { touch: true, w: 844, h: 390 });
+
 // ── Bedienung ─────────────────────────────────────────────────────────────
 test("Tastatur: alle Tasten wirken, Esc pausiert", async (p) => {
   await p.evaluate(() => ruhig(1));
   for (const [t, n] of [["a", "links"], ["ArrowLeft", "links"], ["d", "rechts"], ["ArrowRight", "rechts"], ["s", "ducken"], ["ArrowDown", "ducken"], ["l", "block"], ["w", "springen"], ["ArrowUp", "springen"], ["j", "jab"], ["k", "haken"]]) { await p.keyboard.down(t); assert.ok(await p.evaluate(n => Eingabe.gehalten[n], n), t); await p.keyboard.up(t); assert.ok(!(await p.evaluate(n => Eingabe.gehalten[n], n)), t + " losgelassen"); }
-  for (const [t, n] of [["1", "tanz"], ["2", "zigarette"], ["3", "cuba"]]) { await p.evaluate(() => ruhig(1)); await p.keyboard.press(t); assert.equal(await p.evaluate(() => K.adi.faeh && K.adi.faeh.art), n); }
+  for (const [t, n] of [["1", "tanz"], ["2", "zigarette"], ["3", "cuba"], ["4", "ulti"], ["u", "ulti"]]) { await p.evaluate(() => ruhig(1)); await p.keyboard.press(t); assert.equal(await p.evaluate(() => (K.adi.faeh ? K.adi.faeh.art : K.adi.zustand === "ultiWurf" ? "ulti" : null)), n); }
   await p.keyboard.press("Escape"); assert.ok(await p.isVisible("#pause")); const z = await p.evaluate(() => { const z = K.zeit; S(1); return K.zeit === z; }); assert.ok(z, "Uhr steht"); await p.keyboard.press("Escape"); assert.ok(!(await p.isVisible("#pause")));
 });
 test("Handy: drei Finger gleichzeitig, Rutschen von links nach rechts, nichts scrollt", async (p, ctx) => {

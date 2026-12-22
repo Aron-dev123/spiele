@@ -1,0 +1,25 @@
+{
+  "id": "adi-vs-thomas",
+  "name": "Adi vs. Thomas",
+  "short_name": "Adi vs. Thomas",
+  "description": "Weihnachtsboxen im Wohnzimmer",
+  "lang": "de",
+  "start_url": "index.html",
+  "scope": "../",
+  "display": "fullscreen",
+  "display_override": [
+    "fullscreen",
+    "standalone"
+  ],
+  "orientation": "landscape",
+  "background_color": "#2a1220",
+  "theme_color": "#2a1220",
+  "icons": [
+    {
+      "src": "icon.png",
+      "sizes": "360x360",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
