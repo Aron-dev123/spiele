@@ -917,13 +917,53 @@ function famAugen(c, froh, brille) {
   if (brille) { c.beginPath(); c.moveTo(-2, -5); c.lineTo(2, -5); c.stroke(); }
 }
 function famMund(c, offen, y) { c.strokeStyle = TINTE; c.lineWidth = 2.8; c.beginPath(); if (offen) { c.ellipse(0, y, 7, 6 + offen * 3, 0, 0, TAU); malen(c, "#7a1f2e", TINTE, 2.6); } else { c.moveTo(-9, y - 2); c.quadraticCurveTo(0, y + 6, 9, y - 2); c.stroke(); } }
-function famArm(c, x0, y0, x1, y1, farbe, dir) { const [ex, ey] = gelenk(x0, y0, x1, y1, 32, 32, dir); for (const [w, f] of [[25, TINTE], [18, farbe]]) { c.strokeStyle = f; c.lineWidth = w; c.beginPath(); c.moveTo(x0, y0); c.lineTo(ex, ey); c.lineTo(x1, y1); c.stroke(); } kreis(c, x1, y1, 10); malen(c, HAUT_FAM, TINTE, 3.4); }
-function famKoerper(c, farbe, breit, hose) {
+function famArm(c, x0, y0, x1, y1, farbe, dir, muster) { const [ex, ey] = gelenk(x0, y0, x1, y1, 32, 32, dir); for (const [w, f] of [[25, TINTE], [18, farbe]]) { c.strokeStyle = f; c.lineWidth = w; c.beginPath(); c.moveTo(x0, y0); c.lineTo(ex, ey); c.lineTo(x1, y1); c.stroke(); } if (muster) muster(ex, ey); kreis(c, x1, y1, 10); malen(c, HAUT_FAM, TINTE, 3.4); }
+function famKoerper(c, farbe, breit, hose, muster) {
   // Beine und Schuhe, darüber Rock oder Strickjacke
   for (const q of [-1, 1]) { rundRechteck(c, q * 15 - 10, 80, 20, 68, 5); malen(c, hose || "#5a3a4a", TINTE, 4); oval(c, q * 17, 150, 17, 9); malen(c, "#4a2c26", TINTE, 4); }
-  const u = hose ? 96 : 122, w = hose ? breit : breit + 5; c.beginPath(); c.moveTo(-w, u); c.bezierCurveTo(-breit - 4, 40, -breit + 2, -8, -14, -14); c.lineTo(14, -14); c.bezierCurveTo(breit - 2, -8, breit + 4, 40, w, u); c.closePath(); malen(c, farbe, TINTE, 4);
+  const u = hose ? 96 : 122, w = hose ? breit : breit + 5, form = () => { c.beginPath(); c.moveTo(-w, u); c.bezierCurveTo(-breit - 4, 40, -breit + 2, -8, -14, -14); c.lineTo(14, -14); c.bezierCurveTo(breit - 2, -8, breit + 4, 40, w, u); c.closePath(); };
+  form(); if (muster) { malen(c, farbe); c.save(); c.clip(); muster(); c.restore(); form(); malen(c, null, TINTE, 4); } else malen(c, farbe, TINTE, 4);
 }
 
+const JACKE_OPA = "#474a63", BLUSE_OMA = "#fbeeea";
+// Punktreihen der Bluse: Koralle, Dunkelblau, Grau
+function blusenPunkte(c, orte, start) { ["#f08a7c", "#2b3158", "#c9b8b2"].forEach((f, n) => { c.fillStyle = f; c.beginPath(); orte.forEach(([x, y], i) => { if ((Math.floor(i / 9) + start + (i % 9 === 4 ? 1 : 0)) % 3 === n) { c.moveTo(x + 4.3, y); c.arc(x, y, 4.3, 0, TAU); } }); c.fill(); }); }
+// Opa Herbert: hohe Stirn, kurzer grauer Haarkranz, große Ohren, kräftige Nase
+function kopfOpa(c, o) {
+  for (const s of [-1, 1]) { c.beginPath(); c.moveTo(s * 24, -13); c.bezierCurveTo(s * 41, -23, s * 42, 2, s * 33, 10); c.quadraticCurveTo(s * 28, 14, s * 24, 8); c.closePath(); malen(c, "#eab08d", TINTE, 3); c.strokeStyle = "rgba(120,60,50,.6)"; c.lineWidth = 2; c.beginPath(); c.moveTo(s * 29, -8); c.quadraticCurveTo(s * 36, -8, s * 32, 4); c.stroke(); }
+  const kopf = () => { c.beginPath(); c.moveTo(-28, -8); c.bezierCurveTo(-33, -38, -19, -52, 0, -52); c.bezierCurveTo(19, -52, 33, -38, 28, -8); c.bezierCurveTo(28, 10, 24, 25, 14, 32); c.bezierCurveTo(7, 37, -7, 37, -14, 32); c.bezierCurveTo(-24, 25, -28, 10, -28, -8); c.closePath(); };
+  kopf(); malen(c, HAUT_FAM); c.save(); c.clip();
+  // kurz geschorener Haarkranz: an den Seiten dicht, oben nur noch ein Flaum
+  c.fillStyle = "#e6e2ea"; c.beginPath(); c.rect(-40, -60, 80, 62); c.moveTo(-22, 2); c.lineTo(-24, -6); c.lineTo(-20, -14); c.bezierCurveTo(-25, -36, -12, -46.5, 1, -46.5); c.bezierCurveTo(14, -46.5, 25, -36, 20, -14); c.lineTo(24, -6); c.lineTo(22, 2); c.closePath(); c.fill("evenodd");
+  c.strokeStyle = "rgba(120,112,140,.75)"; c.lineWidth = 1.5; c.beginPath(); for (const s of [-1, 1]) for (let i = 0; i < 9; i++) { const y = -36 + i * 4.2, x = s * (25.5 - (i < 3 ? (3 - i) * 1.6 : 0)); c.moveTo(x, y); c.lineTo(x - s * 2.4, y + 3.4); } c.stroke();
+  c.restore(); kopf(); malen(c, null, TINTE, 4);
+  c.fillStyle = "rgba(255,255,255,.42)"; oval(c, -7, -37, 8, 4, -.35); c.fill();
+  // Stirnfalten, Tränensäcke, Lachfalten
+  c.strokeStyle = "rgba(140,70,50,.5)"; c.lineWidth = 1.8; c.beginPath(); c.moveTo(-12, -27.5); c.quadraticCurveTo(0, -31, 12, -27.5); c.moveTo(-9, -22); c.quadraticCurveTo(0, -25, 9, -22); for (const s of [-1, 1]) { c.moveTo(s * 7, 2.5); c.quadraticCurveTo(s * 12, 5.5, s * 17, 2); c.moveTo(s * 9, 10); c.quadraticCurveTo(s * 16, 15, s * 14.5, 24); } c.moveTo(-5, 30); c.quadraticCurveTo(0, 28, 5, 30); c.stroke();
+  c.strokeStyle = TINTE; c.lineWidth = 5; c.lineCap = "round"; const braue = () => { c.beginPath(); for (const s of [-1, 1]) { c.moveTo(s * 6, -12.5); c.quadraticCurveTo(s * 12, -17, s * 18, -12); } c.stroke(); }; braue(); c.strokeStyle = "#e6e2ea"; c.lineWidth = 2.6; braue();
+  famAugen(c, o.froh, false);
+  c.beginPath(); c.moveTo(-3, -4); c.bezierCurveTo(-3, 2, -8.5, 5, -8, 9.5); c.bezierCurveTo(-7, 13.5, -3, 12, 0, 13.4); c.bezierCurveTo(3, 12, 7, 13.5, 8, 9.5); c.bezierCurveTo(8.5, 5, 3, 2, 3, -4); c.fillStyle = "#ebab88"; c.fill(); c.strokeStyle = TINTE; c.lineWidth = 2.4; c.stroke(); c.strokeStyle = "rgba(255,255,255,.55)"; c.lineWidth = 2.4; c.beginPath(); c.moveTo(-.5, 2); c.lineTo(-1.5, 7); c.stroke();
+  famMund(c, o.offen, 21.5);
+}
+// Oma Helmi: silbrig-violette Welle, helle Halbrandbrille, Lippenstift
+function kopfOma(c, o) {
+  const haar = "#d3cae0", hell = "#f0ecf6", dunkel = "rgba(110,90,140,.6)";
+  // Haare hinten: viel Volumen, zum Nacken hin gewellt
+  c.beginPath(); c.moveTo(27, 24); c.bezierCurveTo(37, 24, 41, 15, 36, 8); c.bezierCurveTo(44, 2, 44, -9, 38, -14); c.bezierCurveTo(42, -30, 30, -45, 14, -46); c.bezierCurveTo(4, -56, -18, -55, -25, -45); c.bezierCurveTo(-40, -44, -48, -28, -42, -18); c.bezierCurveTo(-51, -12, -51, 1, -43, 6); c.bezierCurveTo(-47, 16, -39, 26, -28, 23); c.closePath(); malen(c, haar, TINTE, 4);
+  c.beginPath(); c.moveTo(-28, -4); c.bezierCurveTo(-31, 14, -25, 32, 0, 33); c.bezierCurveTo(25, 32, 31, 14, 28, -4); c.bezierCurveTo(27, -26, 14, -32, 0, -32); c.bezierCurveTo(-14, -32, -27, -26, -28, -4); c.closePath(); malen(c, HAUT_FAM, TINTE, 3);
+  c.fillStyle = "rgba(235,100,90,.32)"; kreis(c, -19, 12, 6.5); c.fill(); kreis(c, 19, 12, 6.5); c.fill(); c.strokeStyle = "rgba(140,70,50,.45)"; c.lineWidth = 1.8; c.beginPath(); c.moveTo(-12, 27.5); c.quadraticCurveTo(0, 32, 12, 27.5); c.moveTo(-9, 10); c.quadraticCurveTo(-14, 13, -13.5, 18); c.moveTo(9, 10); c.quadraticCurveTo(14, 13, 13.5, 18); c.stroke();
+  // Tolle von rechts oben nach links geföhnt; Umriss nur an der Stirn
+  const stirn = () => { c.moveTo(33, 4); c.bezierCurveTo(29, -8, 27, -18, 17, -22); c.bezierCurveTo(6, -17, -14, -18, -23, -9); c.bezierCurveTo(-28, -4, -30, 1, -31, 6); };
+  c.beginPath(); stirn(); c.bezierCurveTo(-42, -4, -40, -30, -24, -40); c.bezierCurveTo(-10, -50, 14, -48, 26, -38); c.bezierCurveTo(37, -28, 38, -10, 33, 4); c.closePath(); c.fillStyle = haar; c.fill(); c.beginPath(); stirn(); c.strokeStyle = TINTE; c.lineWidth = 3; c.stroke();
+  c.strokeStyle = hell; c.lineWidth = 4; c.beginPath(); c.moveTo(18, -31); c.bezierCurveTo(4, -37, -18, -33, -29, -17); c.moveTo(20, -41); c.bezierCurveTo(4, -48, -16, -44, -27, -33); c.moveTo(-44, -6); c.quadraticCurveTo(-43, 0, -38, 3); c.stroke();
+  c.strokeStyle = dunkel; c.lineWidth = 2; c.beginPath(); c.moveTo(18, -26.5); c.bezierCurveTo(4, -31, -14, -27, -25, -14); c.moveTo(21, -36); c.bezierCurveTo(6, -43, -18, -39, -32, -23); c.moveTo(23, -26); c.bezierCurveTo(30, -20, 33, -12, 34, -5); c.moveTo(-41, -16); c.quadraticCurveTo(-36, -14, -35, -8); c.moveTo(-42, 7); c.quadraticCurveTo(-36, 8, -34, 14); c.moveTo(36, 8); c.quadraticCurveTo(32, 10, 31, 15); c.stroke();
+  famAugen(c, o.froh, false); c.beginPath(); c.moveTo(-1.5, 3); c.quadraticCurveTo(-6, 10, 0, 10.5); c.quadraticCurveTo(5, 10.5, 4, 7); c.strokeStyle = "rgba(120,60,50,.8)"; c.lineWidth = 2.4; c.stroke();
+  // Brille: oben kräftiger heller Rand, unten nur das Glas
+  for (const s of [-1, 1]) { c.beginPath(); c.moveTo(s * 3.5, -10); c.quadraticCurveTo(s * 13, -14.5, s * 22.5, -9.5); c.quadraticCurveTo(s * 23, 5, s * 13, 5.5); c.quadraticCurveTo(s * 4, 5.5, s * 3.5, -10); c.fillStyle = "rgba(200,245,238,.18)"; c.fill(); c.strokeStyle = "rgba(60,40,70,.5)"; c.lineWidth = 1.6; c.stroke(); c.strokeStyle = "rgba(255,255,255,.75)"; c.lineWidth = 2; c.beginPath(); c.moveTo(s * 13 + 5, -8.5); c.lineTo(s * 13 + 2, -3); c.stroke(); }
+  const rand = () => { c.beginPath(); c.moveTo(-28, -6.5); c.lineTo(-22.5, -9.5); c.quadraticCurveTo(-13, -14.5, -3.5, -10); c.quadraticCurveTo(0, -7.5, 3.5, -10); c.quadraticCurveTo(13, -14.5, 22.5, -9.5); c.lineTo(28, -6.5); c.stroke(); }; c.lineJoin = c.lineCap = "round"; c.strokeStyle = TINTE; c.lineWidth = 6.4; rand(); c.strokeStyle = "#faf6f0"; c.lineWidth = 3.4; rand();
+  if (o.offen) { oval(c, 0, 20, 8.5, 5.5 + o.offen * 3); malen(c, "#d9546e", TINTE, 2.4); oval(c, 0, 20.5, 5, 2.8 + o.offen * 2.4); malen(c, "#7a1f2e"); }
+  else { c.beginPath(); c.moveTo(-11, 16); c.quadraticCurveTo(-5, 17, -2.5, 16.4); c.quadraticCurveTo(0, 18, 2.5, 16.4); c.quadraticCurveTo(5, 17, 11, 16); c.quadraticCurveTo(0, 28.5, -11, 16); c.closePath(); malen(c, "#d9546e", TINTE, 2.2); c.strokeStyle = "rgba(90,20,40,.8)"; c.lineWidth = 1.6; c.beginPath(); c.moveTo(-9.5, 16.8); c.quadraticCurveTo(0, 22, 9.5, 16.8); c.stroke(); }
+}
 function zeichneOpa(c, x, y, t, o) {
   const wipp = o.wippen ? Math.abs(Math.sin(o.beat * Math.PI)) * 9 : Math.sin(t * 2) * 1.6;
   // Gong
@@ -932,27 +972,31 @@ function zeichneOpa(c, x, y, t, o) {
   if (o.gong > 0) { c.strokeStyle = "rgba(255,226,120," + o.gong + ")"; c.lineWidth = 4; for (const r of [1, 1.4, 1.8]) { kreis(c, 0, -58, 29 + (1 - o.gong) * 46 * r); c.stroke(); } }
   c.restore(); }
   c.save(); c.translate(x, y - wipp);
-  famKoerper(c, "#3f7a55", 38, "#6b5648"); c.fillStyle = "#f7f3ea"; c.beginPath(); c.moveTo(-10, -14); c.lineTo(10, -14); c.lineTo(5, 90); c.lineTo(-5, 90); c.fill(); for (const q of [14, 36, 58]) { kreis(c, 9, q, 3); malen(c, "#e8b43c", TINTE, 1.6); }
-  c.save(); c.translate(0, -52); c.rotate(o.nick || 0);
-  oval(c, 0, 0, 30, 34); malen(c, HAUT_FAM, TINTE, 4); for (const s of [-1, 1]) { oval(c, s * 30, 2, 6, 9); malen(c, "#e8ab86", TINTE, 3); c.beginPath(); c.ellipse(s * 27, -10, 8, 13, s * .3, 0, TAU); malen(c, "#f4f2f0", TINTE, 3); }
-  famAugen(c, o.froh, true); kreis(c, 0, 5, 6.5); malen(c, "#e59a7a", TINTE, 2.4); famMund(c, o.offen, 21); c.beginPath(); c.moveTo(0, 10); c.bezierCurveTo(-12, 7, -20, 12, -23, 21); c.bezierCurveTo(-12, 22, -5, 19, 0, 16); c.bezierCurveTo(5, 19, 12, 22, 23, 21); c.bezierCurveTo(20, 12, 12, 7, 0, 10); malen(c, "#f4f2f0", TINTE, 2.6);
-  c.restore();
-  c.beginPath(); c.moveTo(0, -15); c.lineTo(-13, -22); c.lineTo(-13, -7); c.closePath(); c.moveTo(0, -15); c.lineTo(13, -22); c.lineTo(13, -7); c.closePath(); malen(c, "#d8262f", TINTE, 2.6);
+  // Dunkle Jacke, offen über dem weißen Polohemd
+  famKoerper(c, JACKE_OPA, 39, "#6b5648", () => {
+    c.beginPath(); c.moveTo(-15, -18); c.lineTo(15, -18); c.lineTo(11, 100); c.lineTo(-13, 100); c.closePath(); malen(c, "#fbf9f4", TINTE, 3); c.strokeStyle = "rgba(60,50,80,.35)"; c.lineWidth = 2; c.beginPath(); c.moveTo(0, 0); c.lineTo(0, 34); c.stroke(); for (const q of [12, 26]) { kreis(c, 0, q, 2.2); malen(c, "#fff", "rgba(60,50,80,.7)", 1.4); }
+    c.strokeStyle = "rgba(255,255,255,.18)"; c.lineWidth = 3; c.beginPath(); c.moveTo(-24, -4); c.quadraticCurveTo(-31, 20, -30, 60); c.stroke();
+  });
+  c.save(); c.translate(0, -50); c.scale(1.12, 1.12); c.rotate(o.nick || 0); kopfOpa(c, o); c.restore();
+  // Hemdkragen über dem Halsansatz
+  c.beginPath(); c.moveTo(0, 0); c.lineTo(-9, -15); c.lineTo(-21, -11); c.lineTo(-13, 9); c.closePath(); c.moveTo(0, 0); c.lineTo(9, -15); c.lineTo(21, -11); c.lineTo(13, 9); c.closePath(); malen(c, "#fbf9f4", TINTE, 3);
   // Arm mit Schlägel oder zählender Finger
-  const a = o.arm || 0; if (o.zaehlt) { famArm(c, 26, 4, 44, -46 - a * 12, "#3f7a55", 1); c.strokeStyle = TINTE; c.lineWidth = 8; c.beginPath(); c.moveTo(44, -54 - a * 12); c.lineTo(45, -70 - a * 12); c.stroke(); c.strokeStyle = HAUT_FAM; c.lineWidth = 4.4; c.stroke(); famArm(c, -26, 4, -34, 44, "#3f7a55", -1); }
-  else if (o.ohneGong) { famArm(c, -26, 4, -34, 46, "#3f7a55", -1); famArm(c, 26, 4, 34, 46, "#3f7a55", 1); }
-  else { const hx = -52 - a * 12, hy = 14 - a * 40; c.strokeStyle = TINTE; c.lineWidth = 8; c.beginPath(); c.moveTo(hx, hy); c.lineTo(hx - 6 - a * 12, hy - 36); c.stroke(); c.strokeStyle = "#a8714a"; c.lineWidth = 4; c.stroke(); kreis(c, hx - 7 - a * 13, hy - 40, 10); malen(c, "#d8262f", TINTE, 3); famArm(c, -26, 4, hx, hy, "#3f7a55", -1); famArm(c, 26, 4, 34, 46, "#3f7a55", 1); }
+  const a = o.arm || 0; if (o.zaehlt) { famArm(c, 26, 4, 44, -46 - a * 12, JACKE_OPA, 1); c.strokeStyle = TINTE; c.lineWidth = 8; c.beginPath(); c.moveTo(44, -54 - a * 12); c.lineTo(45, -70 - a * 12); c.stroke(); c.strokeStyle = HAUT_FAM; c.lineWidth = 4.4; c.stroke(); famArm(c, -26, 4, -34, 44, JACKE_OPA, -1); }
+  else if (o.ohneGong) { famArm(c, -26, 4, -34, 46, JACKE_OPA, -1); famArm(c, 26, 4, 34, 46, JACKE_OPA, 1); }
+  else { const hx = -52 - a * 12, hy = 14 - a * 40; c.strokeStyle = TINTE; c.lineWidth = 8; c.beginPath(); c.moveTo(hx, hy); c.lineTo(hx - 6 - a * 12, hy - 36); c.stroke(); c.strokeStyle = "#a8714a"; c.lineWidth = 4; c.stroke(); kreis(c, hx - 7 - a * 13, hy - 40, 10); malen(c, "#d8262f", TINTE, 3); famArm(c, -26, 4, hx, hy, JACKE_OPA, -1); famArm(c, 26, 4, 34, 46, JACKE_OPA, 1); }
   c.restore();
 }
 function zeichneOma(c, x, y, t, o) {
   const wipp = o.wippen ? Math.abs(Math.sin((o.beat + .15) * Math.PI)) * 9 : Math.sin(t * 1.8 + 1) * 1.6, a = o.arm || 0;
   c.save(); c.translate(x, y - wipp);
-  famArm(c, 26, 8, 46, 22, "#8a5aa8", 1);
-  famKoerper(c, "#8a5aa8", 40); c.beginPath(); c.moveTo(-22, 6); c.lineTo(22, 6); c.lineTo(30, 92); c.lineTo(-30, 92); c.closePath(); malen(c, "#fbf4e6", TINTE, 3); c.fillStyle = "#d8262f"; c.beginPath(); c.moveTo(0, 42); c.bezierCurveTo(-18, 26, -8, 14, 0, 24); c.bezierCurveTo(8, 14, 18, 26, 0, 42); c.fill();
-  c.save(); c.translate(0, -48); kreis(c, 0, -38, 14); malen(c, "#e4e2ea", TINTE, 4); oval(c, 0, -4, 33, 34); malen(c, "#e4e2ea", TINTE, 4); oval(c, 0, 4, 27, 29); malen(c, HAUT_FAM, TINTE, 3); c.beginPath(); c.moveTo(-28, -4); c.bezierCurveTo(-24, -34, 24, -34, 28, -4); c.bezierCurveTo(12, -20, -10, -18, -28, -4); malen(c, "#e4e2ea", TINTE, 3); c.fillStyle = "rgba(235,100,90,.35)"; kreis(c, -17, 9, 6); c.fill(); kreis(c, 17, 9, 6); c.fill(); famAugen(c, o.froh, true); famMund(c, o.offen, 17); c.restore();
+  famArm(c, 28, 8, 48, 22, BLUSE_OMA, 1);
+  famKoerper(c, BLUSE_OMA, 43, null, () => { const p = []; for (let i = 0; i < 11; i++) for (let k = 0; k < 9; k++) p.push([-54 + k * 13 + (i % 2) * 5, -16 + i * 13 + k * 3.4]); blusenPunkte(c, p, 0); });
+  // Ausschnitt und Goldkette
+  c.beginPath(); c.moveTo(-19, -14); c.quadraticCurveTo(0, 16, 19, -14); c.closePath(); malen(c, HAUT_FAM, TINTE, 3); c.lineWidth = 5; c.strokeStyle = TINTE; c.beginPath(); c.moveTo(-15, -14); c.quadraticCurveTo(0, 11, 15, -14); c.stroke(); c.lineWidth = 2.8; c.strokeStyle = "#f0bf3f"; c.stroke();
+  c.save(); c.translate(0, -46); c.scale(1.1, 1.1); kopfOma(c, o); c.restore();
   // Plätzchenteller
   c.save(); c.translate(48, 14); oval(c, 0, 0, 30, 8); malen(c, "#fbf7ef", TINTE, 3); for (const [px, py, k] of [[-14, -6, 0], [2, -8, 1], [15, -6, 2]]) zeichnePlaetzchen(c, px, py, .55, k); c.restore();
-  famArm(c, -26, 8, misch(-38, -58, a), misch(40, -48, a), "#8a5aa8", -1); if (a > .3 && a < .95) zeichnePlaetzchen(c, misch(-38, -58, a), misch(40, -48, a) - 12, .8, 1);
+  { const hx = misch(-40, -58, a), hy = misch(40, -48, a); famArm(c, -28, 8, hx, hy, BLUSE_OMA, -1, (ex, ey) => [0, 1, 2].forEach(n => blusenPunkte(c, [[[-28, 8, .12], [-28, 8, .78]], [[-28, 8, .45], [hx, hy, .62]], [[hx, hy, .18]]][n].map(([x, y, q]) => [misch(x, ex, x === -28 ? q : 1 - q) + (n - 1) * 2.4, misch(y, ey, x === -28 ? q : 1 - q) + (n - 1) * 2]), n))); } if (a > .3 && a < .95) zeichnePlaetzchen(c, misch(-38, -58, a), misch(40, -48, a) - 12, .8, 1);
   c.restore();
 }
 function zeichneAngelika(c, x, y, t, o) {
@@ -1860,7 +1904,7 @@ function thomasMalen(c) {
   if (h.nebel > 0) { c.globalAlpha = .42; for (let i = 0; i < 5; i++) { kreis(c, h.x + Math.cos(K.uhr * 1.6 + i * 1.3) * 44, BODEN - 250 + Math.sin(K.uhr * 2 + i) * 22, 30); malen(c, "#d5d0dc"); } c.globalAlpha = 1; }
   if (h.nebel > 0) ring(c, h.x - h.blick * 94, BODEN - h.y - 362, 19, h.nebel / CONFIG.faehigkeiten.zigarette.nebel, "#d5d0dc");
 }
-const famOrt = { opa: [252, 322], oma: [1046, 320], angelika: [1164, 322] };
+const famOrt = { opa: [252, 298], oma: [1046, 300], angelika: [1164, 322] };
 function familieMalen(c, t, o) {
   o = o || {}; const w = K && Spiel.zustand === "kampf" ? K : null, red = (n) => Blasen.redet(n), f = w && w.adi.faeh && w.adi.faeh.phase === "tanz", g = { wippen: f || o.wippen, beat: f ? w.adi.tanzPhase : t * 2, froh: f || o.froh };
   const Z = w && w.zaehl; zeichneOpa(c, famOrt.opa[0], 390, t, Object.assign({ gong: w ? w.gongT : o.gong || 0, arm: Z ? Math.max(0, 1 - (Z.pop || 1) * 4) : w ? (w.gongT > .8 ? (1 - w.gongT) * 5 : 0) : o.arm || 0, zaehlt: !!Z, offen: red("opa"), nick: Z ? .08 * Math.sin(t * 8) : 0 }, g));
@@ -2046,7 +2090,7 @@ function schneeSzene(c, t, V) {
   // Hauswand mit warmem Fenster
   c.fillStyle = "#a8654a"; c.fillRect(470, -RAND_Y, 1200, 800); c.strokeStyle = "rgba(60,18,24,.4)"; c.lineWidth = 3; for (let r = 0; r < 24; r++) for (let q = 0; q < 17; q++) c.strokeRect(470 + q * 74 - (r % 2 ? 37 : 0), -170 + r * 34, 74, 34); c.fillStyle = "#f2f7ff"; c.beginPath(); c.moveTo(440, -200); c.lineTo(1700, -200); c.lineTo(1700, 34); for (let x = 1700; x > 440; x -= 60) c.quadraticCurveTo(x - 30, 34 + ((x / 60) % 2 ? 40 : 22), x - 60, 34); c.closePath(); malen(c, "#f2f7ff", TINTE, 6);
   c.fillStyle = "#1c1322"; c.fillRect(464, 30, 8, 600); const X = 590, Y = 150, W = 560, Hh = 330; rundRechteck(c, X - 20, Y - 20, W + 40, Hh + 40, 8); malen(c, "#f3e4cc", TINTE, 7); c.save(); c.beginPath(); c.rect(X, Y, W, Hh); c.clip(); g = c.createRadialGradient(870, 300, 40, 870, 300, 380); g.addColorStop(0, "#ffe0a0"); g.addColorStop(1, "#e08a4a"); c.fillStyle = g; c.fillRect(X, Y, W, Hh);
-  c.save(); c.translate(1080, Y + Hh + 10); c.scale(.74, .74); setzeFlaeche(c, raumBaumBild); baumLichter(c, t); c.restore(); c.save(); c.translate(0, 74); zeichneOma(c, 676, 420, t, { froh: true, wippen: true, beat: t * 1.4 }); zeichneOpaKlein(c, 948, 420, t); c.restore(); figurBei(c, "thomas", 812, 600, 1.12, { p: idlePose("thomas", t, { nhx: 14, nhy: -66 - Math.abs(Math.sin(t * 5)) * 16, fhx: 56, fhy: -72 - Math.abs(Math.cos(t * 5)) * 16, ndir: -1, kopf: Math.sin(t * 5) * .1 }), mimik: "siegreich", muetze: [Math.sin(t * 5) * 10, 0], spiegel: true }); c.restore();
+  c.save(); c.translate(1080, Y + Hh + 10); c.scale(.74, .74); setzeFlaeche(c, raumBaumBild); baumLichter(c, t); c.restore(); c.save(); c.translate(0, 74); zeichneOma(c, 730, 420, t, { froh: true, wippen: true, beat: t * 1.4 }); zeichneOpaKlein(c, 648, 420, t); c.restore(); figurBei(c, "thomas", 852, 600, 1.12, { p: idlePose("thomas", t, { nhx: 14, nhy: -66 - Math.abs(Math.sin(t * 5)) * 16, fhx: 56, fhy: -72 - Math.abs(Math.cos(t * 5)) * 16, ndir: -1, kopf: Math.sin(t * 5) * .1 }), mimik: "siegreich", muetze: [Math.sin(t * 5) * 10, 0], spiegel: true }); c.restore();
   c.strokeStyle = "#f3e4cc"; c.lineWidth = 14; c.beginPath(); c.moveTo(X + W / 2, Y); c.lineTo(X + W / 2, Y + Hh); c.stroke(); c.strokeStyle = TINTE; c.lineWidth = 5; c.strokeRect(X, Y, W, Hh); rundRechteck(c, X - 40, Y + Hh + 14, W + 80, 22, 6); malen(c, "#f2f7ff", TINTE, 6);
   c.save(); c.globalCompositeOperation = "lighter"; g = c.createLinearGradient(0, 500, 0, 730); g.addColorStop(0, "rgba(255,200,110,.38)"); g.addColorStop(1, "rgba(255,200,110,0)"); c.fillStyle = g; vieleck(c, [[X, 516], [X + W, 516], [X + W + 60, 740], [X - 180, 740]]); c.fill(); c.restore();
   c.beginPath(); c.moveTo(-RAND_X, 590); c.bezierCurveTo(100, 552, 300, 602, 560, 586); c.bezierCurveTo(900, 570, 1200, 600, 1600, 580); c.lineTo(1600, 1000); c.lineTo(-RAND_X, 1000); c.closePath(); malen(c, "#eaf2ff", TINTE, 6);
