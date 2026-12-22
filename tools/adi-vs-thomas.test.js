@@ -96,15 +96,30 @@ test("Cuba Libre: mixen, schütten, blind, Rest trinken, Abklingzeit", async (p)
     const r = {}; ruhig(1); abstand(165); K.adi.energie = 60; aermelReisst(1); faehigkeitTaste("cuba"); Eingabe.druecke("jab"); S(.1); r.beimMixen = K.adi.zustand; Eingabe.leeren(); bis(() => K.adi.faeh.phase === "voll", 3); r.mix = +(K.uhr).toFixed(1); Eingabe.druecke("jab"); S(.1); r.mitGlas = K.adi.zustand; Eingabe.leeren(); S(.5);
     faehigkeitTaste("cuba"); bis(() => K.th.blind > 0, 1); r.blind = K.th.blind; const w = K.th.wut; S(1); thomasSiehtTattoos(); r.wutGleich = K.th.wut <= w; r.phase = K.adi.faeh.phase; r.cd0 = K.adi.cd.cuba; bis(() => K.th.blind <= 0, 3); abstand(165); setze(K.th, "steht"); const en = K.adi.energie; Eingabe.druecke("haken"); bis(() => K.adi.zustand === "trinkt", 2); r.trinkt = K.adi.dauer; Eingabe.leeren(); Eingabe.druecke("jab"); S(.3); r.beimTrinken = K.adi.zustand; bis(() => !K.adi.faeh, 2); r.plus = K.adi.energie - en; r.cd = K.adi.cd.cuba; return r;
   });
-  assert.equal(e.beimMixen, "steht"); assert.ok(e.mix >= 1.9 && e.mix <= 2.1); assert.equal(e.mitGlas, "jab"); assert.ok(e.blind > 2.4 && e.blind <= 2.5); assert.ok(e.wutGleich); assert.equal(e.phase, "halb"); assert.equal(e.cd0, 0); assert.equal(e.trinkt, 1.5); assert.equal(e.beimTrinken, "trinkt"); assert.equal(e.plus, 8); assert.ok(e.cd > 24.9);
+  assert.equal(e.beimMixen, "steht"); assert.ok(e.mix >= 1.4 && e.mix <= 1.6); assert.equal(e.mitGlas, "jab"); assert.ok(e.blind > 2.4 && e.blind <= 2.5); assert.ok(e.wutGleich); assert.equal(e.phase, "halb"); assert.equal(e.cd0, 0); assert.equal(e.trinkt, 1); assert.equal(e.beimTrinken, "trinkt"); assert.ok(Math.abs(e.plus - 12) < .01); assert.ok(e.cd > 24.9);
 });
 test("Cuba Libre: schwerer Treffer beim Mixen lässt das Glas fallen, nach 12 s ist der Drink schal", async (p) => {
-  const e = await p.evaluate(() => { const r = {}; ruhig(1); faehigkeitTaste("cuba"); S(1); trefferAdi(5); r.leicht = !!K.adi.faeh; K.adi.unverw = 0; trefferAdi(5, { schwer: true }); r.schwer = !!K.adi.faeh; r.cd = K.adi.cd.cuba; ruhig(1); faehigkeitTaste("cuba"); S(2.1); const t = K.uhr; bis(() => !K.adi.faeh, 14); r.schal = K.uhr - t; r.cd2 = K.adi.cd.cuba; return r; });
+  const e = await p.evaluate(() => { const r = {}; ruhig(1); faehigkeitTaste("cuba"); S(1); trefferAdi(5); r.leicht = !!K.adi.faeh; K.adi.unverw = 0; trefferAdi(5, { schwer: true }); r.schwer = !!K.adi.faeh; r.cd = K.adi.cd.cuba; ruhig(1); faehigkeitTaste("cuba"); S(1.55); const t = K.uhr; bis(() => !K.adi.faeh, 14); r.schal = K.uhr - t; r.cd2 = K.adi.cd.cuba; return r; });
   assert.equal(e.leicht, true); assert.equal(e.schwer, false); assert.equal(e.cd, 25); assert.ok(Math.abs(e.schal - 12) < .3, "schal nach " + e.schal); assert.ok(e.cd2 > 24.9);
 });
 test("Es ist immer nur eine Fähigkeit aktiv, jede mit sichtbarer Abklingzeit am Knopf", async (p) => {
   const e = await p.evaluate(() => { const r = {}; ruhig(1); TEST_API.zeichnen(); const kl = (n) => document.getElementById("f-" + n).className; r.start = ["tanz", "zigarette", "cuba"].every(n => kl(n).includes("bereit")); faehigkeitTaste("tanz"); faehigkeitTaste("cuba"); r.art = K.adi.faeh.art; S(1); TEST_API.zeichnen(); r.aktiv = kl("tanz").includes("aktiv"); bis(() => K.adi.faeh.phase === "puste", 7); TEST_API.zeichnen(); r.nachteil = kl("tanz").includes("nachteil"); bis(() => !K.adi.faeh, 4); S(3); TEST_API.zeichnen(); r.zahl = document.querySelector("#f-tanz em").textContent; r.w = +document.getElementById("f-tanz").style.getPropertyValue("--w"); return r; });
   assert.deepEqual([e.start, e.art, e.aktiv, e.nachteil], [true, "tanz", true, true]); assert.match(e.zahl, /^1[78]$/); assert.ok(Math.abs(e.w - .85) < .02);
+});
+test("Cuba Libre: Block schützt das Glas, die Taste sagt, was dran ist, getrunkene Schlucke bleiben", async (p) => {
+  const e = await p.evaluate(() => {
+    const r = {}, taste = () => { TEST_API.zeichnen(); return document.querySelector("#f-cuba em").textContent; }; ruhig(1); abstand(165); K.adi.energie = 50; faehigkeitTaste("cuba"); S(.5); K.adi.blockt = true; trefferAdi(5, { schwer: true }); r.block = K.adi.faeh && K.adi.faeh.phase;
+    bis(() => K.adi.faeh.phase === "voll", 3); r.voll = taste(); halte("block"); K.adi.energie = 50; K.th.zustand = "bauchKlopfen"; K.th.dauer = 9; faehigkeitTaste("cuba"); bis(() => K.th.blind > 0, 1); r.unterbrochen = K.th.zustand; r.halb = taste(); halte(); S(.8); abstand(165); Eingabe.druecke("haken"); bis(() => K.adi.zustand === "trinkt", 2); Eingabe.leeren();
+    r.taumelt = K.th.zustand; S(.75); K.adi.unverw = 0; const vor = K.adi.energie; trefferAdi(5); r.vor = Math.round(vor); r.nach = Math.round(K.adi.energie); S(.1); r.weg = !K.adi.faeh; return r;
+  });
+  assert.deepEqual(e, { block: "mixen", voll: "Los!", unterbrochen: "getroffen", halb: "Haken!", taumelt: "getroffen", vor: 58, nach: 53, weg: true });
+});
+test("Lebensbalken stehen über beiden Köpfen, zeigen die Energie und verschwinden am Boden", async (p) => {
+  const e = await p.evaluate(() => {
+    const alt = comicText, seh = () => { const l = []; comicText = (...a) => { l.push(a); alt(...a); }; for (let i = 0; i < 40; i++) { l.length = 0; TEST_API.zeichnen(); } comicText = alt; const f = (b, w) => l.filter(a => a[1] === String(w) && Math.abs(a[2] - b.x) < 12).map(a => Math.round(BODEN - a[3])); return [f(K.adi, Math.ceil(K.adi.energie)), f(K.th, Math.ceil(K.th.energie))]; };
+    const r = {}; ruhig(3); K.adi.x = 400; K.th.x = 900; K.adi.energie = 71.2; K.th.energie = 133; r.steht = seh(); K.adi.y = 100; r.springt = seh(); K.adi.y = 0; TEST_API.energie("thomas", 0); S(.1); r.boden = seh(); return r;
+  });
+  assert.equal(e.steht[0].length, 1); assert.equal(e.steht[1].length, 1); assert.ok(e.steht[0][0] > 330 && e.steht[1][0] > 345, JSON.stringify(e)); assert.equal(e.springt[0][0], e.steht[0][0] + 100); assert.equal(e.boden[1].length, 0);
 });
 for (const n of ["tanz", "zigarette", "cuba"]) test("Sonderfall " + n + ": Rundenende und K.o. mitten in der Fähigkeit", async (p) => {
   const e = await p.evaluate((n) => {
@@ -206,7 +221,7 @@ for (const [n, w, h, rand] of [["iPhone", 844, 390, 47], ["iPhone in Safari", 84
   // sichere Ränder (Kamerainsel, Home-Balken) nachstellen, weil der Testbrowser keine hat
   if (rand) await p.addStyleTag({ content: ":root { --sl: " + rand + "px !important; --sr: " + rand + "px !important; --su: 21px !important; }" });
   await p.evaluate(() => { document.body.classList.remove("tastatur"); ruhig(1); anpassen(); });
-  const r = await p.evaluate(() => { const l = [...document.querySelectorAll("#tasten [data-taste], #pauseTaste")].map(e => { const q = e.getBoundingClientRect(); return { n: e.id, x: q.left, y: q.top, r: q.right, u: q.bottom }; }); const px = (x) => V.x + (x * V.kz + V.kx) * V.s, py = (y) => V.y + (y * V.kz + V.ky) * V.s; return { l, boxer: { x: px(X_MIN - 62), r: px(X_MAX + 62), u: py(BODEN + 8), y: py(230) } }; });
+  const r = await p.evaluate(() => { const l = [...document.querySelectorAll("#tasten [data-taste], #pauseTaste")].map(e => { const q = e.getBoundingClientRect(); return { n: e.id, x: q.left, y: q.top, r: q.right, u: q.bottom }; }); const px = (x) => V.x + (x * V.kz + V.kx) * V.s, py = (y) => V.y + (y * V.kz + V.ky) * V.s; return { l, boxer: { x: px(X_MIN - 74), r: px(X_MAX + 66), u: py(BODEN + 8), y: py(230) } }; });
   for (const a of r.l) { assert.ok(a.r - a.x >= 43, a.n + " ist " + (a.r - a.x) + " px breit"); assert.ok(a.x >= rand && a.y >= 0 && a.r <= w - rand && a.u <= h - (rand ? 21 : 0), a.n + " im sicheren Bereich"); const b = r.boxer; assert.ok(a.r <= b.x + 1 || a.x >= b.r - 1 || a.y >= b.u - 1 || a.u <= b.y + 1, a.n + " verdeckt Boxer " + JSON.stringify([a, b])); for (const c of r.l) if (c !== a) assert.ok(a.r <= c.x || c.r <= a.x || a.u <= c.y || c.u <= a.y, a.n + " überlappt " + c.n); }
 }, { touch: true, w, h });
 test("Hochformat zeigt den Drehhinweis und pausiert den Kampf", async (p) => {

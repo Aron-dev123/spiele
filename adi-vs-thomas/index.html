@@ -79,11 +79,12 @@ const CONFIG = {
     },
     cuba: {                          // Taste 3: Cuba Libre
       abklingzeit: 25,
-      mixen: 2,
+      mixen: 1.5,                    // blocken und laufen geht dabei, schlagen nicht
       glasHaltbar: 12,
       blind: 2.5,                    // so lange sieht Thomas nichts
-      trinken: 1.5,
-      energie: 8,
+      taumeln: 0.9,                  // so lange taumelt er nach dem Volltreffer, damit Adi trinken kann
+      trinken: 1.0,
+      energie: 12,                   // kommt in drei Schlucken; was getrunken ist, bleibt
     },
   },
 
@@ -238,7 +239,8 @@ const SPRUECHE = {
   .faehig i { position: absolute; inset: 0; border-radius: 50%; pointer-events: none; background: conic-gradient(rgba(12,6,18,.80) calc(var(--w, 0) * 1turn), transparent 0); }
   .faehig em { position: absolute; font: 400 calc(var(--t) * .42)/1 Bangers, Impact, sans-serif; color: #fff; text-shadow: 0 0 5px #000, 0 2px 0 #000; pointer-events: none; }
   .faehig u { position: absolute; left: 50%; bottom: 1px; transform: translateX(-50%); font: 700 13px/1.1 "Comic Neue", sans-serif; text-decoration: none; background: #fff; color: var(--tinte); border-radius: 6px; padding: 0 6px; display: none; }
-  .faehig.bereit { border-color: var(--gold); box-shadow: 0 0 12px rgba(255,207,74,.75); } .faehig.aktiv { border-color: #7dff8a; box-shadow: 0 0 0 4px rgba(125,255,138,.45); background: #1f6a40; } .faehig.nachteil { border-color: #ff7b6b; box-shadow: 0 0 0 4px rgba(255,90,70,.45); background: #7a2430; } .faehig.nein { animation: nein .25s; }
+  .faehig.bereit { border-color: var(--gold); box-shadow: 0 0 12px rgba(255,207,74,.75); } .faehig.aktiv { border-color: #7dff8a; box-shadow: 0 0 0 4px rgba(125,255,138,.45); background: #1f6a40; } .faehig.nachteil { border-color: #ff7b6b; box-shadow: 0 0 0 4px rgba(255,90,70,.45); background: #7a2430; } .faehig.wort em { font-size: calc(var(--t) * .3); } .faehig.jetzt { background: #2f9a48; animation: jetzt .5s ease-in-out infinite alternate; } .faehig.nein { animation: nein .25s; }
+  @keyframes jetzt { to { transform: scale(1.13); box-shadow: 0 0 0 7px rgba(125,255,138,.55); } }
   @keyframes nein { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
   #f-tanz { bottom: calc(14px + var(--t) + var(--su)); } #f-zigarette { bottom: calc(20px + var(--t) * 1.96 + var(--su)); } #f-cuba { bottom: calc(26px + var(--t) * 2.92 + var(--su)); }
   body.tastatur .taste { display: none; } body.tastatur #f-tanz, body.tastatur #f-zigarette, body.tastatur #f-cuba { bottom: 14px; } body.tastatur #f-zigarette { right: calc(20px + var(--t)); } body.tastatur #f-tanz { right: calc(31px + var(--t) * 2); } body.tastatur .faehig u { display: block; } body.tastatur { --t: clamp(56px, 11vh, 84px); }
@@ -275,7 +277,7 @@ const SPRUECHE = {
           <li><b>Thomas holt weit aus?</b> Haken: ducken oder blocken. Jab: blocken oder zurückgehen.</li>
           <li><b>Dancemoves:</b> 60 % schneller, danach kurz außer Puste.</li>
           <li><b>Zigarette:</b> Thomas ist benebelt. Adi hat nur eine Hand frei, und danach wird Thomas wütend.</li>
-          <li><b>Cuba Libre:</b> erst mixen, dann noch einmal drücken und schütten. Den Rest trinkt Adi nach einem Volltreffer.</li>
+          <li><b>Cuba Libre:</b> erst mixen (Blocken geht dabei), dann noch einmal drücken: ab ins Gesicht! Nach dem nächsten Haken trinkt Adi den Rest.</li>
           <li><b>Tattoos:</b> Sieht Thomas sie, steigt seine Wut.</li>
         </ul>
       </div>
@@ -317,6 +319,7 @@ const klemme = (v, a, b) => (v < a ? a : v > b ? b : v);
 const misch = (a, b, t) => a + (b - a) * t;
 const zufall = (a, b) => a + Math.random() * (b - a);
 const wahl = (liste) => liste[(Math.random() * liste.length) | 0];
+const limette = (c, x, y, r) => { kreis(c, x, y, r); malen(c, "#9be15d", TINTE, r * .3); c.strokeStyle = "#fff"; c.lineWidth = r * .19; c.beginPath(); for (let i = 0; i < 3; i++) { const w = i * Math.PI / 3; c.moveTo(x - Math.cos(w) * r * .74, y - Math.sin(w) * r * .74); c.lineTo(x + Math.cos(w) * r * .74, y + Math.sin(w) * r * .74); } c.stroke(); };
 const weich = (t) => { t = klemme(t, 0, 1); return t * t * (3 - 2 * t); };
 const rausAus = (t) => { t = klemme(t, 0, 1); return 1 - (1 - t) * (1 - t) * (1 - t); };
 const reinIn = (t) => { t = klemme(t, 0, 1); return t * t * t; };
@@ -663,6 +666,10 @@ function kopfAdi(c, o) {
   c.restore();
 }
 
+// Cola im Gesicht: Klecks um die Augen, Tropfnasen und eine Limettenscheibe
+function nassesGesicht(c, q) {
+  c.save(); c.globalAlpha = q; c.beginPath(); c.moveTo(-22, -26); c.bezierCurveTo(-8, -40, 34, -40, 52, -24); c.bezierCurveTo(58, -10, 50, 2, 50, 10); c.quadraticCurveTo(50, 30, 45, 30); c.quadraticCurveTo(40, 30, 40, 12); c.quadraticCurveTo(34, 4, 28, 12); c.quadraticCurveTo(28, 42, 21, 42); c.quadraticCurveTo(14, 42, 14, 14); c.quadraticCurveTo(8, 4, 2, 10); c.quadraticCurveTo(2, 28, -4, 28); c.quadraticCurveTo(-10, 28, -10, 8); c.quadraticCurveTo(-26, 0, -22, -26); c.closePath(); malen(c, "rgba(122,52,23,.86)", TINTE, 3); c.fillStyle = "rgba(255,255,255,.5)"; oval(c, 0, -24, 8, 3.4, -.3); c.fill(); limette(c, 34, -36, 14); c.restore();
+}
 function kopfThomas(c, o) {
   const A = CONFIG.thomasAussehen, m = o.mimik || "normal", rot = o.rot || 0;
   const haut = farbmix(A.haut, "#e0332b", rot * .85), haar = A.haare;
@@ -687,6 +694,7 @@ function kopfThomas(c, o) {
   // Knollennase
   c.beginPath(); c.moveTo(20, -8); c.bezierCurveTo(28, -2, 44, 2, 48, 12); c.bezierCurveTo(50, 23, 38, 26, 31, 24); c.bezierCurveTo(22, 27, 12, 22, 15, 13); c.bezierCurveTo(16, 9, 19, 9, 20, 8); c.fillStyle = farbmix(haut, "#d9402f", .34); c.fill(); c.strokeStyle = TINTE; c.lineWidth = 3; c.stroke();
   c.strokeStyle = "rgba(255,255,255,.6)"; c.lineWidth = 3.4; c.beginPath(); c.moveTo(35, 5); c.quadraticCurveTo(41, 7, 43, 11); c.stroke();
+  if (o.nass > 0) nassesGesicht(c, o.nass);
   // Mund
   c.strokeStyle = TINTE; c.lineWidth = 3;
   if (m === "wuetend") { c.beginPath(); c.moveTo(4, 40); c.quadraticCurveTo(22, 26, 42, 38); c.lineTo(40, 43); c.quadraticCurveTo(22, 36, 6, 46); c.closePath(); malen(c, "#fff", TINTE, 3); c.lineWidth = 1.6; for (const x of [13, 21, 29, 36]) { c.beginPath(); c.moveTo(x, 32); c.lineTo(x, 43); c.stroke(); } }
@@ -1109,14 +1117,14 @@ const Fx = {
   staub(x, y, n) { for (let i = 0; i < n; i++) this.neu({ art: "staub", x: x + zufall(-26, 26), y, vx: zufall(-130, 130), vy: zufall(-70, -10), d: zufall(.35, .7), r: zufall(8, 20) }); },
   dampf(x, y, dir) { this.neu({ art: "dampf", x, y, vx: dir * zufall(120, 210), vy: zufall(-90, -30), d: zufall(.35, .6), r: zufall(6, 11) }); },
   rauch(x, y, vx, vy, d, r) { this.neu({ art: "rauch", x, y, vx, vy, d, r }); },
-  tropfen(x, y, vx, vy, farbe) { this.neu({ art: "tropfen", x, y, vx, vy, d: 1, r: zufall(3, 7), farbe }); },
+  tropfen(x, y, vx, vy, farbe, r) { this.neu({ art: "tropfen", x, y, vx, vy, d: 1, r: r || zufall(3, 7), farbe }); },
   scherben(x, y, n, farbe) { for (let i = 0; i < n; i++) this.neu({ art: "scherbe", x, y, vx: zufall(-260, 260), vy: zufall(-340, -60), d: zufall(.5, .9), r: zufall(5, 11), farbe: farbe || "#cfeeff", s: zufall(-14, 14) }); },
   funke(x, y) { this.neu({ art: "funke", x, y, vx: zufall(-180, 180), vy: zufall(-240, 60), d: zufall(.15, .4) }); },
   konfetti(n) { for (let i = 0; i < n; i++) this.neu({ art: "konfetti", x: zufall(-80, 1360), y: zufall(-260, -20), vx: zufall(-30, 30), vy: zufall(120, 260), d: zufall(3, 5), r: zufall(6, 11), farbe: wahl(LICHTER), s: zufall(-8, 8) }); },
   ruettle(n) { this.wackeln = Math.max(this.wackeln, n); },
   schritt(dt) {
     this.wackeln = Math.max(0, this.wackeln - dt * 38); this.blitz = Math.max(0, this.blitz - dt * 4);
-    for (let i = this.liste.length - 1; i >= 0; i--) { const p = this.liste[i]; p.t += dt; if (p.t >= p.d) { this.liste.splice(i, 1); continue; } if (p.vx !== undefined) { p.x += p.vx * dt; p.y += p.vy * dt; if (p.art === "tropfen" || p.art === "scherbe" || p.art === "stern") p.vy += 900 * dt; if (p.art === "rauch" || p.art === "dampf" || p.art === "staub") { p.vx *= .96; p.vy *= .97; } } }
+    for (let i = this.liste.length - 1; i >= 0; i--) { const p = this.liste[i]; p.t += dt; if (p.t >= p.d) { this.liste.splice(i, 1); continue; } if (p.vx !== undefined) { p.x += p.vx * dt; p.y += p.vy * dt; if (p.art === "tropfen" || p.art === "scherbe" || p.art === "stern" || p.art === "zutat") p.vy += 900 * dt; if (p.art === "rauch" || p.art === "dampf" || p.art === "staub") { p.vx *= .96; p.vy *= .97; } } }
   },
   malen(c, nurHinten) {
     for (const p of this.liste) {
@@ -1127,6 +1135,7 @@ const Fx = {
       else if (p.art === "dampf") { c.globalAlpha = 1 - q; kreis(c, p.x, p.y, p.r * (.7 + q * 1.4)); malen(c, "#fff", "rgba(28,19,34,.35)", 2); }
       else if (p.art === "rauch") { c.globalAlpha = (1 - q) * .62; kreis(c, p.x, p.y, p.r * (.6 + q * 1.3)); malen(c, "#d5d0dc"); }
       else if (p.art === "tropfen") { oval(c, p.x, p.y, p.r, p.r * 1.3); malen(c, p.farbe, TINTE, 2); }
+      else if (p.art === "zutat") { c.save(); c.translate(p.x, p.y); c.rotate(p.t * p.s); if (p.sorte === "limette") limette(c, 0, 0, 15); else { rundRechteck(c, -11, -11, 22, 22, 5); malen(c, "#e6f6ff", TINTE, 3.4); c.fillStyle = "#fff"; c.fillRect(-6, -6, 7, 6); } c.restore(); }
       else if (p.art === "scherbe") { c.save(); c.translate(p.x, p.y); c.rotate(p.t * p.s); vieleck(c, [[-p.r, p.r * .5], [0, -p.r], [p.r, p.r * .7]]); malen(c, p.farbe, TINTE, 2); c.restore(); }
       else if (p.art === "funke") { c.strokeStyle = q < .5 ? "#fff" : "#ffd23f"; c.lineWidth = 3; c.beginPath(); c.moveTo(p.x, p.y); c.lineTo(p.x - p.vx * .05, p.y - p.vy * .05); c.stroke(); }
       else if (p.art === "konfetti") { c.globalAlpha = klemme(4 - q * 4, 0, 1); c.save(); c.translate(p.x + Math.sin(p.t * 3 + p.s) * 14, p.y); c.rotate(p.t * p.s); c.scale(1, Math.cos(p.t * 5 + p.s)); c.fillStyle = p.farbe; c.fillRect(-p.r, -p.r * .5, p.r * 2, p.r); c.restore(); }
@@ -1155,7 +1164,7 @@ const Blasen = {
     const g = groesse || 29, s = federnd(klemme(b.t / .2, 0, 1)) * klemme((b.d - b.t) / .12, 0, 1);
     c.save(); c.font = "700 " + g + "px " + SCHRIFT_TEXT; c.textAlign = "center"; c.textBaseline = "middle";
     const w = b.text.split(" "), zeilen = [""]; for (const q of w) { const z = zeilen[zeilen.length - 1], n = z ? z + " " + q : q; if (z && c.measureText(n).width > g * 12.5) zeilen.push(q); else zeilen[zeilen.length - 1] = n; }
-    const br = Math.max(...zeilen.map(z => c.measureText(z).width)) + 40, h = zeilen.length * g * 1.08 + 26, x = klemme(o[0], 40 + br / 2, (Spiel.zustand === "kampf" ? V.blaseRechts : B - 40) - br / 2), y = Math.max(o[1] - h / 2 - 34, (Spiel.zustand !== "kampf" ? 16 : K && K.hinweis ? 126 : 100) + h / 2);
+    const br = Math.max(...zeilen.map(z => c.measureText(z).width)) + 40, h = zeilen.length * g * 1.08 + 26, x = klemme(o[0], 40 + br / 2, (Spiel.zustand === "kampf" ? V.blaseRechts : B - 40) - br / 2), y = Math.max(o[1] - h / 2 - 34, (Spiel.zustand !== "kampf" ? 16 : K && K.hinweis ? V.oben + 134 : V.oben + 82) + h / 2);
     c.translate(o[0], o[1]); c.scale(s, s); c.translate(-o[0], -o[1]);
     const sp = klemme(o[0], x - br / 2 + 34, x + br / 2 - 34); c.beginPath(); c.moveTo(sp - 14, y + h / 2 - 3); c.lineTo(misch(sp, o[0], .8), y + h / 2 + 25); c.lineTo(sp + 14, y + h / 2 - 3); malen(c, "#fff", TINTE, 9);
     rundRechteck(c, x - br / 2, y - h / 2, br, h, 24); malen(c, "#fff", TINTE, 5); c.beginPath(); c.moveTo(sp - 14, y + h / 2 - 4); c.lineTo(misch(sp, o[0], .8), y + h / 2 + 25); c.lineTo(sp + 14, y + h / 2 - 4); c.fillStyle = "#fff"; c.fill();
@@ -1201,7 +1210,7 @@ function faehigkeitTaste(n) {
   const nein = (text) => { const e = document.getElementById("f-" + n); e.classList.remove("nein"); void e.offsetWidth; e.classList.add("nein"); Ton.effekt("nein"); if (text) meldung(text); };
   if (!stehtFrei(a)) return nein();
   if (n === "cuba" && f && f.art === "cuba") {
-    if (f.phase === "voll") { if (!thomasDa() || K.th.zustand === "bobbyFahrt") return nein("Thomas ist nicht da!"); setze(a, "schuettet", .42); Blasen.sprich("adi", "adiCuba", 2); return; }
+    if (f.phase === "voll") { if (!thomasDa() || K.th.zustand === "bobbyFahrt") return nein("Thomas ist nicht da!"); setze(a, "schuettet", .42); K.hinweis = null; Blasen.sprich("adi", "adiCuba", 2); return; }
     return nein(f.phase === "halb" ? "Der Rest ist für Adi!" : null);
   }
   if (f) return nein("Es geht nur eins auf einmal!");
@@ -1212,7 +1221,7 @@ function faehigkeitTaste(n) {
   if (n === "zigarette") { Blasen.sprich("adi", "adiZigarette", 2); Ton.effekt("feuerzeug"); setze(a, "pustet", .85); a.unverw = .85; }
   if (n === "cuba") Ton.effekt("mixen");
 }
-function meldung(text) { const a = K.adi; if (a.meld > 0) return; a.meld = .9; Fx.info(text, a.x, BODEN - a.y - 320, "#ffe27a"); }
+function meldung(text) { const a = K.adi; if (a.meld > 0) return; a.meld = .9; Fx.info(text, a.x, BODEN - a.y - 378, "#ffe27a"); }
 function faehigkeitEnde(mitAbklingzeit) {
   const a = K.adi, f = a.faeh; if (!f) return; a.faeh = null; if (mitAbklingzeit) a.cd[f.art] = CONFIG.faehigkeiten[f.art].abklingzeit;
   if (f.art === "tanz" && Ton.stueckName === "techno") Ton.musik("kampf" + K.runde);
@@ -1229,13 +1238,21 @@ function faehigkeitSchritt(dt) {
     if (f.t >= C.zigarette.rauchdauer) { faehigkeitEnde(true); }
   } else if (f.phase === "mixen") {
     if (Math.floor(f.t / .3) !== Math.floor((f.t - dt) / .3)) Ton.effekt("mixen");
-    if (f.t >= C.cuba.mixen) { f.phase = "voll"; f.t = 0; Ton.effekt("glasFertig"); Fx.info("Noch mal drücken!", a.x, BODEN - 330, "#9be15d"); }
+    // Eis, Eis, Limette fallen von oben ins Glas
+    ["eis", "eis", "limette"].forEach((s, i) => { const z = C.cuba.mixen * (.12 + i * .24); if (f.t >= z && f.t - dt < z) Fx.neu({ art: "zutat", sorte: s, x: a.x + a.blick * 66, y: BODEN - a.y - 372, vx: a.vx, vy: 330, d: .3, s: zufall(-8, 8) }); });
+    if (f.t >= C.cuba.mixen) { f.phase = "voll"; f.t = 0; Ton.effekt("glasFertig"); zeigeHinweis("cubaVoll", document.body.classList.contains("tastatur") ? "Noch mal die 3: ab ins Gesicht!" : "Noch mal tippen: ab ins Gesicht!", 2); if (!K.hinweis) Fx.info("Drink fertig!", a.x, BODEN - a.y - 388, "#9be15d"); }
   } else if (f.phase === "voll" || f.phase === "halb") {
     if (f.t >= C.cuba.glasHaltbar && a.zustand !== "schuettet" && !f.durst) { Blasen.sprich("adi", "adiDrinkSchal", 1); const m = adiOrt(a, 60, 190); for (let i = 0; i < 6; i++) Fx.tropfen(m[0], m[1], zufall(-60, 60), zufall(-60, 0), "#7a3417"); faehigkeitEnde(true); }
   } else if (f.phase === "trinken" && a.zustand !== "trinkt") faehigkeitEnde(true);   // beim Trinken getroffen: Rest verschüttet
 }
 function nebelTrifft() { const h = K.th; if (!thomasDa()) return; h.nebel = CONFIG.faehigkeiten.zigarette.nebel; h.wutT = 0; Blasen.sprich("thomas", "thomasBenebelt", 1); }
-function drinkTrifft() { const h = K.th; if (!thomasDa()) return; h.blind = CONFIG.faehigkeiten.cuba.blind; h.blindDreh = 0; Ton.effekt("platsch"); Fx.wort("PLATSCH!", h.x, BODEN - 300, { sf: "#7a3417", farbe: "#fff" }); const o = [h.x, BODEN - 235]; for (let i = 0; i < 16; i++) Fx.tropfen(o[0], o[1], zufall(-220, 220), zufall(-300, 40), i % 4 ? "#7a3417" : "#cfeeff"); if (["jabAn", "hakenAn", "finte", "block", "weizenTrinken"].includes(h.zustand)) setze(h, "getroffen", .4); Blasen.sprich("thomas", "thomasBlind", 1); }
+// Der Drink fliegt als Schwall von Adis Glas in Thomas' Gesicht und ist nach 0,2 s dort
+function cubaSchwall() {
+  const a = K.adi, h = K.th, m = adiOrt(a, 104, 232), x = h.x - a.blick * 18, y = BODEN - h.y - 238;
+  for (let i = 0; i < 34; i++) { const d = .2 + zufall(-.05, .05), sx = m[0] + zufall(-10, 10), sy = m[1] + zufall(-14, 14); Fx.neu({ art: "tropfen", x: sx, y: sy, vx: (x - sx) / d, vy: (y + zufall(-22, 22) - sy) / d - 450 * d, d: d + .02, r: zufall(6, 13), farbe: i % 7 ? "#7a3417" : "#a8552a" }); }
+  ["eis", "eis", "limette"].forEach(s => Fx.neu({ art: "zutat", sorte: s, x: m[0], y: m[1], vx: (x - m[0]) / .2, vy: zufall(-160, -40), d: .21, s: zufall(-20, 20) }));
+}
+function drinkTrifft() { const h = K.th; if (!thomasDa()) return; h.blind = CONFIG.faehigkeiten.cuba.blind; h.blindDreh = 0; Ton.effekt("platsch"); const s = K.adi.x < h.x ? 1 : -1, y = BODEN - h.y; Fx.wort("PLATSCH!", klemme(h.x + s * 170, 170, 1110), y - 432, { g: 54, sf: "#7a3417", farbe: "#fff" }); for (let i = 0; i < 26; i++) Fx.tropfen(h.x - s * 20, y - 240, zufall(-300, 300), zufall(-380, 60), i % 4 ? "#7a3417" : "#cfeeff", zufall(4, 10)); Fx.ruettle(7); h.stoss = s * 190; h.mv[1] -= 420; mimik(h, "entsetzt", .4); if (["steht", "jabAn", "hakenAn", "finte", "block", "weizenTrinken", "weizenAusholen", "bauchKlopfen"].includes(h.zustand)) { setze(h, "getroffen", .4); h.kombo = []; } }
 const adiOrt = (a, x, h) => [a.x + a.blick * x * FIGUR, BODEN - a.y - h * FIGUR];
 
 // ── Adi ───────────────────────────────────────────────────────────────────
@@ -1274,21 +1291,21 @@ function adiSchritt(dt) {
     if (!a.hatGetroffen && a.zt >= s.ausholen && a.zt <= s.ausholen + s.treffer && kampf) { const d = (h.x - a.x) * a.blick, r = s.reichweite + (h.zustand === "bauchLiegen" || h.zustand === "rutscht" ? 34 : 0); if (d > -24 && d < r && a.y < 130 && !thomasUnerreichbar()) { a.hatGetroffen = true; trefferThomas(s.schaden * K.st.adiSchaden, a.zustand); } }
     if (a.zt >= a.dauer) setze(a, "steht");
   } else if (a.zustand === "pustet") { if (a.zt >= .5 && a.zt - dt < .5) { Ton.effekt("rauch"); const m = adiOrt(a, 44, 238); for (let i = 0; i < 22; i++) { const d = Math.max(90, Math.abs(h.x - a.x)); Fx.rauch(m[0], m[1] + zufall(-8, 8), a.blick * zufall(d * 1.1, d * 1.9), zufall(-34, 26), zufall(.9, 1.5), zufall(16, 34)); } } if (a.zt >= a.dauer) { setze(a, "steht"); if (kampf) nebelTrifft(); } }
-  else if (a.zustand === "schuettet") { if (a.zt >= .2 && a.zt - dt < .2) { const m = adiOrt(a, 96, 205); for (let i = 0; i < 9; i++) Fx.tropfen(m[0], m[1], a.blick * Math.max(140, Math.abs(h.x - a.x) * 3) * zufall(.8, 1.2), zufall(-190, -60), i % 3 ? "#7a3417" : "#cfeeff"); } if (a.zt >= a.dauer) { setze(a, "steht"); if (a.faeh && kampf) { a.faeh.phase = "halb"; drinkTrifft(); } } }
-  else if (a.zustand === "trinkt") { if (a.zt >= a.dauer) { setze(a, "steht"); if (a.faeh && kampf) { heile(a, CONFIG.faehigkeiten.cuba.energie); faehigkeitEnde(true); } } }
+  else if (a.zustand === "schuettet") { if (a.zt >= .16 && a.zt - dt < .16) { Ton.effekt("schwung"); cubaSchwall(); } if (a.zt >= .36 && a.zt - dt < .36 && a.faeh && kampf) { a.faeh.phase = "halb"; drinkTrifft(); } if (a.zt >= a.dauer) setze(a, "steht"); }
+  else if (a.zustand === "trinkt") { const s = (z) => Math.min(3, Math.floor(z / a.dauer * 3 + 1e-6)); if (a.faeh && kampf && s(a.zt) > s(a.zt - dt)) heile(a, CONFIG.faehigkeiten.cuba.energie / 3, (s(a.zt) - 2) * 46); if (a.zt >= a.dauer) { setze(a, "steht"); if (a.faeh && kampf) faehigkeitEnde(true); } }
   else if (["getroffen", "rutscht", "gelaehmt"].includes(a.zustand) && a.zt >= a.dauer) { const war = a.zustand; setze(a, "steht"); if (war !== "getroffen") a.unverw = Math.max(a.unverw, .5); }
 }
-function heile(b, n) { const v = b.energie; b.energie = Math.min(b.max, b.energie + n); Fx.info("+" + Math.round(b.energie - v), b.x, BODEN - b.y - 310, "#8dff8a"); }
+function heile(b, n, dx) { const v = b.energie; b.energie = Math.min(b.max, b.energie + n); if (b.energie > v) Fx.info("+" + Math.ceil(b.energie - v), b.x + (dx || 0), BODEN - b.y - 368, "#8dff8a"); }
 
 // Schaden an Adi. o: {schwer, halbblockbar, unblockbar, zustand, dauer, umwelt, stoss}
 function trefferAdi(schaden, o) {
   const a = K.adi, h = K.th, C = CONFIG.adi, f = a.faeh; o = o || {}; if (K.phase !== "kampf" || (a.unverw > 0 && !o.umwelt) || a.zustand === "amBoden") return false;
   let s = schaden * (o.umwelt ? 1 : K.st.schaden * (h.wutT > 0 ? CONFIG.thomas.wut.schaden : 1)), geblockt = false;
-  if (a.blockt && !o.unblockbar) { geblockt = true; let q = f && f.art === "zigarette" ? C.block.halberSchutz : C.block.schutz; if (o.halbblockbar) q *= .6; s *= 1 - q; a.ausdauer -= C.block.ausdauerProTreffer * (o.schwer ? 1.6 : 1); a.ausPause = .3; if (a.ausdauer <= 0) { a.ausdauer = 0; geblockt = false; Fx.info("Deckung offen!", a.x, BODEN - 330, "#ff9d8a"); } }
+  if (a.blockt && !o.unblockbar) { geblockt = true; let q = f && f.art === "zigarette" ? C.block.halberSchutz : C.block.schutz; if (o.halbblockbar) q *= .6; s *= 1 - q; a.ausdauer -= C.block.ausdauerProTreffer * (o.schwer ? 1.6 : 1); a.ausPause = .3; if (a.ausdauer <= 0) { a.ausdauer = 0; geblockt = false; Fx.info("Deckung offen!", a.x, BODEN - 388, "#ff9d8a"); } }
   const von = a.x < h.x ? -1 : 1, ort = [a.x - von * 26, BODEN - a.y - (a.duckt ? 120 : 218)];
   if (geblockt) { Ton.effekt("block"); Fx.wort(wahl(["TOCK!", "BLOCK!"]), ort[0], ort[1] - 50, { g: 40, farbe: "#fff", sf: "#4a78c2", d: .5 }); Fx.ruettle(3); a.stoss = von * 170; a.x += von * 3; }
   else {
-    const vor = a.energie / a.max; K.stat.kassiert++; Ton.effekt(o.schwer ? "haken" : "autsch"); Fx.wort(o.wort || (o.schwer ? wahl(["WUMMS!", "BÄMM!", "KAWUMM!"]) : wahl(["AUTSCH!", "PATSCH!", "ZACK!"])), ort[0], ort[1] - (a.duckt ? 90 : 150), { g: o.schwer ? 60 : 44, d: o.schwer ? .7 : .5 }); Fx.sterne(ort[0], ort[1], o.schwer ? 9 : 5); Fx.ruettle(o.schwer ? 13 : 7);
+    const vor = a.energie / a.max; K.stat.kassiert++; Ton.effekt(o.schwer ? "haken" : "autsch"); Fx.wort(o.wort || (o.schwer ? wahl(["WUMMS!", "BÄMM!", "KAWUMM!"]) : wahl(["AUTSCH!", "PATSCH!", "ZACK!"])), ort[0], ort[1] - (a.duckt ? 130 : 208), { g: o.schwer ? 60 : 44, d: o.schwer ? .7 : .5 }); Fx.sterne(ort[0], ort[1], o.schwer ? 9 : 5); Fx.ruettle(o.schwer ? 13 : 7);
     a.stoss = von * (o.stoss || (o.schwer ? 420 : 240)); setze(a, o.zustand || "getroffen", o.dauer || (o.schwer ? C.benommen.schwer : C.benommen.jab)); a.unverw = a.dauer + C.unverwundbarNachTreffer; mimik(a, "getroffen", .7); a.blitz = .12; a.duckt = a.blockt = false;
     if (o.schwer && f && f.phase === "mixen") { Ton.effekt("klirr"); const m = [a.x + a.blick * 50, BODEN - 40]; Fx.scherben(m[0], m[1], 10); for (let i = 0; i < 8; i++) Fx.tropfen(m[0], m[1] - 60, zufall(-160, 160), zufall(-160, 0), "#7a3417"); faehigkeitEnde(true); Blasen.sprich("adi", "adiGlasFaelltRunter", 2); }
     else if (a.zustand !== "getroffen" && f && f.phase === "mixen") faehigkeitEnde(true);
@@ -1308,20 +1325,20 @@ function trefferThomas(schaden, art, o) {
   if (geblockt) { h.energie = Math.max(1, h.energie - schaden * (1 - C.blockSchutz)); Ton.effekt("block"); Fx.wort("BLOCK!", ort[0], ort[1] - 40, { g: 40, farbe: "#fff", sf: "#4a78c2", d: .5 }); h.stoss = von * 130; a.stoss = -von * 90; return; }
   let s = schaden * (offen && art !== "umwelt" ? C.offenFaktor : 1); h.energie = Math.max(0, h.energie - s); h.blitz = .1; K.stat.treffer++;
   h.mv[0] -= von * h.blick * -900 * (art === "jab" ? .5 : 1); h.mv[1] -= art === "jab" ? 260 : 620; h.bauchV += art === "jab" ? 1.2 : 2.6;
-  if (art === "haken") { K.stat.voll++; Ton.effekt("haken"); Fx.wort(wahl(["BÄMM!", "WUMMS!", "KRACH!", "ZOSCH!"]), ort[0], ort[1] - 158, { g: 60, d: .6 }); Fx.sterne(ort[0], ort[1], 10); Fx.ruettle(11); K.zeitlupe = Math.max(K.zeitlupe, .05); mimik(h, "getroffen", .7); h.stoss = von * 330; if (Math.random() < .3) Blasen.sprich("adi", "adiVolltreffer"); }
-  else if (art === "jab") { Ton.effekt("jab"); Fx.wort(wahl(["ZACK!", "PATSCH!", "TOCK!"]), ort[0], ort[1] - 128, { g: 40, d: .42 }); Fx.sterne(ort[0], ort[1], 4, 280); Fx.ruettle(4); mimik(h, "getroffen", .3); h.stoss = von * 120; }
+  if (art === "haken") { K.stat.voll++; Ton.effekt("haken"); Fx.wort(wahl(["BÄMM!", "WUMMS!", "KRACH!", "ZOSCH!"]), ort[0], ort[1] - 212, { g: 60, d: .6 }); Fx.sterne(ort[0], ort[1], 10); Fx.ruettle(11); K.zeitlupe = Math.max(K.zeitlupe, .05); mimik(h, "getroffen", .7); h.stoss = von * 330; if (Math.random() < .3) Blasen.sprich("adi", "adiVolltreffer"); }
+  else if (art === "jab") { Ton.effekt("jab"); Fx.wort(wahl(["ZACK!", "PATSCH!", "TOCK!"]), ort[0], ort[1] - 186, { g: 40, d: .42 }); Fx.sterne(ort[0], ort[1], 4, 280); Fx.ruettle(4); mimik(h, "getroffen", .3); h.stoss = von * 120; }
   if (art !== "umwelt") wutPlus(art === "haken" ? C.wut.proHaken : C.wut.proJab);
   // Ein Haken bringt ihn kurz aus dem Tritt, danach steht er einen Moment fest
   if (art === "haken" && !offen && h.standhaft <= 0 && ["steht", "jabAn", "hakenAn", "finte", "jabAus", "hakenAus", "getroffen"].includes(h.zustand)) { setze(h, "getroffen", C.taumeln); h.kombo = []; h.standhaft = C.standfest; h.denk = Math.max(h.denk, .25); }
   if (h.energie <= 0) { zuBoden(h); return; }
-  const f = a.faeh; if (art === "haken" && f && f.phase === "halb") f.durst = true;
+  const f = a.faeh; if (art === "haken" && f && f.phase === "halb") { f.durst = true; if (["steht", "getroffen"].includes(h.zustand)) { setze(h, "getroffen", CONFIG.faehigkeiten.cuba.taumeln); h.kombo = []; h.standhaft = C.standfest; } }
 }
 
 // ── Wut und Tattoos ───────────────────────────────────────────────────────
 function thomasSiehtNichts() { const h = K.th; return h.nebel > 0 || h.blind > 0 || !thomasDa(); }
 function wutPlus(n, still) { const h = K.th; if (h.wutT > 0 || thomasSiehtNichts() || K.phase !== "kampf") return; h.wut = Math.min(100, h.wut + n); if (h.wut >= 100) wutStart(); else if (still && Math.random() < .012) { Blasen.sprich("thomas", "thomasSiehtTattoos"); } }
-function wutStart() { const h = K.th; h.wut = 100; h.wutT = CONFIG.thomas.wut.dauer; K.stat.wut++; Ton.effekt("wut"); Fx.wort("WUT!", h.x, BODEN - 380, { g: 64, sf: "#8d1430" }); Fx.ruettle(6); h.denk = Math.min(h.denk, .5); }
-function thomasSiehtTattoos() { const h = K.th; if (thomasSiehtNichts() || h.wutT > 0) return; Fx.info("Tattoo gesehen!", h.x, BODEN - 345, "#ff9d8a"); wutPlus(CONFIG.thomas.wut.tattooHaken); Blasen.sprich("thomas", "thomasSiehtTattoos"); }
+function wutStart() { const h = K.th; h.wut = 100; h.wutT = CONFIG.thomas.wut.dauer; K.stat.wut++; Ton.effekt("wut"); Fx.wort("WUT!", h.x, BODEN - 440, { g: 64, sf: "#8d1430" }); Fx.ruettle(6); h.denk = Math.min(h.denk, .5); }
+function thomasSiehtTattoos() { const h = K.th; if (thomasSiehtNichts() || h.wutT > 0) return; Fx.info("Tattoo gesehen!", h.x, BODEN - 403, "#ff9d8a"); wutPlus(CONFIG.thomas.wut.tattooHaken); Blasen.sprich("thomas", "thomasSiehtTattoos"); }
 
 // ── Niederschlag, Anzählen, Rundenende ────────────────────────────────────
 function zuBoden(b) {
@@ -1367,7 +1384,7 @@ function kampfSchritt(dt) {
     if (K.zeit <= 0) { K.zeit = 0; const pa = a.energie / a.max, ph = h.energie / h.max; Fx.wort("ZEIT!", 640, 300, { g: 110, d: 1.6 }); rundenEnde(pa > ph + 1e-9 ? "adi" : "thomas", "zeit"); }
   }
   adiSchritt(dt); thomasSchritt(dt); gefahrenSchritt(dt); dingeSchritt(dt);
-  const f = a.faeh; if (f && f.durst && stehtFrei(a) && K.phase === "kampf") { f.durst = false; f.phase = "trinken"; setze(a, "trinkt", CONFIG.faehigkeiten.cuba.trinken); Ton.effekt("schluck"); Blasen.sprich("adi", "adiTrinktAus", 1); }
+  const f = a.faeh; if (f && f.durst && stehtFrei(a) && K.phase === "kampf") { f.durst = false; f.phase = "trinken"; K.hinweis = null; setze(a, "trinkt", CONFIG.faehigkeiten.cuba.trinken); Ton.effekt("schluck"); Blasen.sprich("adi", "adiTrinktAus", 1); }
   // Körper schieben sich auseinander
   if (thomasDa() && a.y < 90 && !["bauchFlug", "bauchLauf", "bobbyFahrt", "bobbyHin"].includes(h.zustand) && a.zustand !== "amBoden" && h.zustand !== "amBoden") { const d = h.x - a.x, m = 148; if (Math.abs(d) < m) { const s = (d >= 0 ? 1 : -1) * (m - Math.abs(d)) * Math.min(1, dt * 14); a.x = klemme(a.x - s / 2, X_MIN, X_MAX); h.x = klemme(h.x + s / 2, X_MIN, X_MAX); if (a.x <= X_MIN || a.x >= X_MAX) h.x = klemme(h.x + s / 2, X_MIN, X_MAX); if (h.x <= X_MIN || h.x >= X_MAX) a.x = klemme(a.x - s / 2, X_MIN, X_MAX); } }
   if (K.hinweis && (K.hinweis.t -= dt) <= 0) K.hinweis = null;
@@ -1386,7 +1403,7 @@ function thomasSchritt(dt) {
   h.mv[0] -= h.vx * h.blick * dt * 2.2; h.bauchV += (-190 * h.bauchW - 7 * h.bauchV) * dt; h.bauchW = klemme(h.bauchW + h.bauchV * dt, -.14, .14);
   if (kampf) {
     if (h.nebel > 0) { h.nebel -= dt; if (Math.random() < dt * 14) Fx.rauch(h.x + zufall(-60, 60), BODEN - 230 + zufall(-50, 40), zufall(-20, 20), -20, .9, zufall(12, 24)); if (h.nebel <= 0) { h.nebel = 0; wutStart(); Blasen.sprich("thomas", "thomasNachZigarette", 2); } }
-    if (h.blind > 0 && (h.blind -= dt) <= 0) h.blind = 0;
+    if (h.blind > 0) { const v = h.blind, m = CONFIG.faehigkeiten.cuba.blind * .7; h.blind = Math.max(0, v - dt); if (v > m && h.blind <= m) { Blasen.sprich("thomas", "thomasBlind", 1); if (a.faeh && a.faeh.phase === "halb") zeigeHinweis("cubaHalb", "Jetzt Haken! Dann trinkt Adi den Rest.", 2); } if (Math.random() < dt * 9) Fx.tropfen(h.x + zufall(-30, 30), BODEN - 205, zufall(-30, 30), 0, "#7a3417"); }
     if (h.wutT > 0) { h.wutT -= dt; h.wut = 100 * Math.max(0, h.wutT) / C.wut.dauer; if (Math.random() < dt * 16 && thomasDa() && h.y < 5 && h.zustand !== "bauchLiegen") for (const s of [-1, 1]) Fx.dampf(h.x + s * 44, BODEN - 262, s); if (h.wutT <= 0) { h.wutT = 0; h.wut = 0; } }
     else wutPlus(C.wut.proSekunde * dt);
   }
@@ -1432,7 +1449,7 @@ function thomasSchritt(dt) {
   // ── Bierbauchklatscher ──
   else if (z === "bauchKlopfen") { h.blick = dir; const i = Math.floor(T / .24); if (i !== Math.floor((T - dt) / .24)) { Ton.effekt("klopfen"); h.bauchV += 2.4; } if (T >= h.dauer) setze(h, "bauchLauf", 1.3); }
   else if (z === "bauchLauf") { h.blick = dir; ziel = dir * 430; if (ab < 250 || T >= h.dauer) { h.sp = { von: h.x, nach: klemme(a.x, X_MIN + 20, X_MAX - 20) }; setze(h, "bauchFlug", SP.bierbauch.flug); Ton.effekt("sprung"); Fx.staub(h.x, BODEN, 8); } }
-  else if (z === "bauchFlug") { const t = T / h.dauer; h.x = misch(h.sp.von, h.sp.nach, t); h.y = 4 * 150 * t * (1 - t); if (t >= 1) { h.y = 0; h.x = h.sp.nach; setze(h, "bauchLiegen", SP.bierbauch.liegen); Ton.effekt("klatsch"); const trifft = Math.abs(a.x - h.x) < SP.bierbauch.trefferzone && a.y < 80; if (!trifft) Fx.wort("KLATSCH!", h.x, BODEN - 210, { g: 84 }); Fx.staub(h.x, BODEN, 18); Fx.ruettle(20); h.bauchV += 5; if (trifft) trefferAdi(SP.bierbauch.schaden, { schwer: true, halbblockbar: true, stoss: 560, wort: "KLATSCH!" }); else if (kampf) { K.stat.ausgewichen++; Fx.info("Ausgewichen!", a.x, BODEN - a.y - 320, "#8dff8a"); mimik(h, "benommen", 1.4); } } }
+  else if (z === "bauchFlug") { const t = T / h.dauer; h.x = misch(h.sp.von, h.sp.nach, t); h.y = 4 * 150 * t * (1 - t); if (t >= 1) { h.y = 0; h.x = h.sp.nach; setze(h, "bauchLiegen", SP.bierbauch.liegen); Ton.effekt("klatsch"); const trifft = Math.abs(a.x - h.x) < SP.bierbauch.trefferzone && a.y < 80; if (!trifft) Fx.wort("KLATSCH!", h.x, BODEN - 210, { g: 84 }); Fx.staub(h.x, BODEN, 18); Fx.ruettle(20); h.bauchV += 5; if (trifft) trefferAdi(SP.bierbauch.schaden, { schwer: true, halbblockbar: true, stoss: 560, wort: "KLATSCH!" }); else if (kampf) { K.stat.ausgewichen++; Fx.info("Ausgewichen!", a.x, BODEN - a.y - 378, "#8dff8a"); mimik(h, "benommen", 1.4); } } }
   else if (z === "bauchLiegen") { if (T >= h.dauer) { setze(h, "steht"); h.denk = .7 * pa; } }
 
   // ── Weizenbierglaswurf ──
@@ -1444,7 +1461,7 @@ function thomasSchritt(dt) {
   else if (z === "bobbyHin") { const t = T / h.dauer; h.x = misch(h.sp.von, h.sp.nach, weich(t)); h.y = 4 * 90 * t * (1 - t); if (t >= 1) { h.y = 0; h.x = h.sp.nach; h.blick = -h.sp.seite; setze(h, "bobbyHupe", SP.bobbycar.hupen * an); Ton.effekt("hupeKlein"); Blasen.sprich("thomas", "thomasFahrzeug", 2); zeigeHinweis("bobbycar", "Drüberspringen!", 1.6); } }
   else if (z === "bobbyHupe") { if (T >= h.dauer * .62 && T - dt < h.dauer * .62) Ton.effekt("hupeKlein"); if (T >= h.dauer) { setze(h, "bobbyFahrt"); h.sp.traf = false; Ton.effekt("rollen"); } }
   else if (z === "bobbyFahrt") { h.x += h.blick * SP.bobbycar.tempo * dt; if (Math.random() < .5) Fx.staub(h.x - h.blick * 60, BODEN, 1); if (!h.sp.traf && Math.abs(a.x - h.x) < 80 && a.y < 92) { h.sp.traf = true; trefferAdi(SP.bobbycar.schaden, { schwer: true, halbblockbar: true, stoss: 620, wort: "MÖÖP!" }); }
-    if (h.blick > 0 ? h.x >= X_MAX : h.x <= X_MIN) { h.x = klemme(h.x, X_MIN, X_MAX); setze(h, "benommen", SP.bobbycar.benommen); Ton.effekt("crash"); Fx.wort("RUMMS!", h.x, BODEN - 260, { g: 74 }); Fx.sterne(h.x, BODEN - 200, 10); Fx.ruettle(14); mimik(h, "benommen", SP.bobbycar.benommen); h.stoss = -h.blick * 160; h.mv[1] -= 700; K.dinge.push({ art: "bobbywrack", x: h.x, blick: h.blick, t: 0 }); if (!h.sp.traf && kampf) { K.stat.ausgewichen++; Fx.info("Ausgewichen!", a.x, BODEN - a.y - 320, "#8dff8a"); } } }
+    if (h.blick > 0 ? h.x >= X_MAX : h.x <= X_MIN) { h.x = klemme(h.x, X_MIN, X_MAX); setze(h, "benommen", SP.bobbycar.benommen); Ton.effekt("crash"); Fx.wort("RUMMS!", h.x, BODEN - 260, { g: 74 }); Fx.sterne(h.x, BODEN - 200, 10); Fx.ruettle(14); mimik(h, "benommen", SP.bobbycar.benommen); h.stoss = -h.blick * 160; h.mv[1] -= 700; K.dinge.push({ art: "bobbywrack", x: h.x, blick: h.blick, t: 0 }); if (!h.sp.traf && kampf) { K.stat.ausgewichen++; Fx.info("Ausgewichen!", a.x, BODEN - a.y - 378, "#8dff8a"); } } }
 
   // ── Transporter ──
   else if (z === "transWeg") { const t = T / h.dauer; h.x = misch(h.sp.von, h.sp.nach, t); h.y = 4 * 190 * t * (1 - t); if (t >= 1) { h.y = 0; setze(h, "transWarn", SP.transporter.warnung * an); Ton.effekt("hupeGross"); Blasen.sprich("thomas", "thomasFahrzeug", 2); K.hinweis = { text: "Aufs Dach springen, kurz bevor er da ist!", t: 2.6, d: 2.6 }; } }
@@ -1522,13 +1539,13 @@ function dingeSchritt(dt) {
     const d = K.dinge[i]; d.t += dt; let weg = false;
     if (d.art === "keks" || d.art === "pulli") {
       if (d.flug > 0) { d.flug -= dt; const t = 1 - Math.max(0, d.flug) / d.fd; d.x = misch(d.x0, d.x1, t); d.y = misch(d.y0, 0, t) + 4 * 120 * t * (1 - t); d.w += dt * 6; if (d.flug <= 0) { d.y = 0; d.t = 0; Ton.effekt("landen"); } }
-      else { if (kampf && a.y < 60 && Math.abs(a.x - d.x) < 46 && a.zustand !== "amBoden") { weg = true; if (d.art === "keks") { heile(a, F.plaetzchen.energie); K.stat.plaetzchen++; Ton.effekt("plaetzchen"); } else { a.pulli = true; a.aermel = 0; Ton.effekt("pulli"); Fx.info("Tattoos verdeckt!", a.x, BODEN - 335, "#8dff8a"); } }
+      else { if (kampf && a.y < 60 && Math.abs(a.x - d.x) < 46 && a.zustand !== "amBoden") { weg = true; if (d.art === "keks") { heile(a, F.plaetzchen.energie); K.stat.plaetzchen++; Ton.effekt("plaetzchen"); } else { a.pulli = true; a.aermel = 0; Ton.effekt("pulli"); Fx.info("Tattoos verdeckt!", a.x, BODEN - 393, "#8dff8a"); } }
         else if (kampf && d.art === "keks" && thomasDa() && h.y < 20 && h.zustand !== "amBoden" && h.zustand !== "bobbyFahrt" && Math.abs(h.x - d.x) < 48) { weg = true; heile(h, F.plaetzchen.energie); Ton.effekt("plaetzchen"); }
         if (d.t > (d.art === "keks" ? F.plaetzchen : F.pulli).liegenbleiben) weg = true; }
     } else if (d.art === "weizen") {
       d.x += d.vx * dt; d.vh -= (d.vh !== 0 ? 500 : 0) * dt; d.h += d.vh * dt; d.w += dt * 13 * Math.sign(d.vx); const oben = a.y + (a.duckt ? 158 : 285);
       if (!d.traf && Math.abs(d.x - a.x) < 40 && oben > d.h && a.y < d.h && a.zustand !== "amBoden" && kampf) { if (a.unverw <= 0) { weg = true; trefferAdi(CONFIG.thomas.spezial.weizen.schaden, { schwer: true, halbblockbar: true, wort: "KLIRR!" }); Ton.effekt("klirr"); Fx.scherben(d.x, BODEN - d.h, 12); for (let n = 0; n < 12; n++) Fx.tropfen(d.x, BODEN - d.h, zufall(-200, 200), zufall(-260, 40), n % 3 ? "#f0a52e" : "#fff"); } }
-      else if (!d.traf && !d.vorbei && (d.x - a.x) * d.vx > 0 && Math.abs(d.x - a.x) > 40) { d.vorbei = true; if (kampf && Math.abs(d.x - a.x) < 90) { K.stat.ausgewichen++; if (d.h > 180 && d.h < 230) Fx.info("Ausgewichen!", a.x, BODEN - 330, "#8dff8a"); } }
+      else if (!d.traf && !d.vorbei && (d.x - a.x) * d.vx > 0 && Math.abs(d.x - a.x) > 40) { d.vorbei = true; if (kampf && Math.abs(d.x - a.x) < 90) { K.stat.ausgewichen++; if (d.h > 180 && d.h < 230) Fx.info("Ausgewichen!", a.x, BODEN - 388, "#8dff8a"); } }
       if (!weg && (d.x < RING_L - 130 || d.x > RING_R + 130)) { weg = true; Ton.effekt("klirr"); Fx.scherben(d.x, BODEN - d.h, 10); }
     } else if (d.art === "bobbywrack") weg = d.t > 2.4;
     if (weg) K.dinge.splice(i, 1);
@@ -1551,15 +1568,15 @@ function posiere(b, dt) {
     if (tanzt && (z === "steht")) { p = Object.assign(p, tanzPose(b, b.tanzPhase)); k = 30; }
     if (puste && z === "steht") { p = Object.assign(p, { hy: 106 + Math.sin(t * 9) * 4, lean: .46, kopf: .12, nhx: 38, nhy: 62, fhx: 58, fhy: 62 }); }
     if (raucht && z === "steht") { const zug = (f.t % 2.4) < .7; p.nhx = zug ? 46 : 40; p.nhy = zug ? -30 : 26; }
-    if (glas && z === "steht") { p.nhx = 44; p.nhy = 4; }
-    if (mixt && z === "steht") { p.nhx = 46; p.nhy = -2 + Math.sin(t * 34) * 11; p.fhx = 66; p.fhy = 14 - Math.sin(t * 34) * 5; k = 40; }
+    if (glas && z === "steht") { p.nhx = 50; p.nhy = -12; }
+    if (mixt && z === "steht") { p.nhx = 58 + Math.sin(t * 17) * 5; p.nhy = -34 + Math.sin(t * 34) * 13; p.fhx = 46; p.fhy = 30; p.lean = -.05; p.kopf = -.1; k = 40; }
     if (b.y > 0 && z === "steht") { Object.assign(p, { nfx: -24, nfy: b.vy > 0 ? 14 : 34, ffx: 26, ffy: b.vy > 0 ? 40 : 48, hy: 128, lean: .12 }); if (!tanzt) { p.nhy -= 14; p.fhy -= 20; } k = 20; }
     if (b.duckt) { Object.assign(p, { hy: 66, lean: .42, kopf: -.25, ky: 6, nhx: 44, nhy: -4, fhx: 66, fhy: -12, nfx: -36, ffx: 36, nfy: 0, ffy: 0 }); k = 32; }
     if (b.blockt) { Object.assign(p, { lean: -.06, kopf: .16, fhx: 58, fhy: -46, hy: 122 }); if (!raucht) { p.nhx = 42; p.nhy = -44; } k = 34; }
     if (z === "jab") { const s = CONFIG.adi.jab; k = 46; if (T < s.ausholen) Object.assign(p, { fhx: 46, fhy: 4 }); else if (T < s.ausholen + s.treffer + .03) Object.assign(p, { fhx: 134, fhy: -24, lean: .2, hx: 14, ffx: 44 }); }
     if (z === "haken") { const s = CONFIG.adi.haken; k = 30; if (T < s.ausholen) { const w = weich(T / s.ausholen); Object.assign(p, { nhx: -58 * w + 30 * (1 - w), nhy: 24 * w, lean: -.24 * w, hx: -12 * w, hy: 122 }); } else if (T < s.ausholen + s.treffer + .06) { k = 52; Object.assign(p, { nhx: 112, nhy: -36, lean: .42, hx: 24, fhx: 34, fhy: 14, ffx: 50, nfx: -40 }); } else Object.assign(p, { nhx: 78, nhy: 18, lean: .25, hx: 12 }); }
     if (z === "pustet") { k = 14; Object.assign(p, T < .5 ? { nhx: 50, nhy: -30, lean: -.14, kopf: -.12 } : { nhx: 40, nhy: 22, lean: .24, kopf: .06 }); }
-    if (z === "schuettet") { k = 30; Object.assign(p, T < .18 ? { nhx: -20, nhy: 10, lean: -.16 } : { nhx: 108, nhy: -34, lean: .24 }); }
+    if (z === "schuettet") { k = 30; Object.assign(p, T < .15 ? { nhx: -34, nhy: -40, lean: -.24 } : { nhx: 114, nhy: -50, lean: .3 }); }
     if (z === "trinkt") { k = 14; Object.assign(p, { nhx: 50, nhy: -40 + Math.sin(t * 13) * 2, lean: -.2, kopf: -.42 }); }
   } else {
     if (b.nebel > 0 || b.blind > 0) { p.lean += Math.sin(t * 5) * .12; p.kopf = Math.sin(t * 3.4) * .22; if (b.blind > 0 && z === "steht") Object.assign(p, { nhx: 40 + Math.sin(t * 12) * 12, nhy: -52, fhx: 62, fhy: -52 + Math.cos(t * 12) * 10 }); }
@@ -1633,26 +1650,26 @@ function adiMalen(c) {
   const a = K.adi, f = a.faeh, o = { p: a.p, mimik: mimikVon(a), aermel: a.aermel, pulli: a.pulli, spiegel: a.blick < 0, brilleAuf: f && f.phase === "tanz" };
   const raucht = f && f.art === "zigarette", glas = f && f.art === "cuba" && a.zustand !== "amBoden";
   if (raucht) { o.kippeImMund = a.zustand === "pustet" && a.zt < .5; if (!o.kippeImMund) o.nahExtra = (x, y, w, nach) => { if (!nach) return; c.save(); c.translate(x, y); c.rotate(w); c.translate(16, 44); c.rotate(-.5); c.fillStyle = "#e9a25a"; c.strokeStyle = TINTE; c.lineWidth = 2.4; c.fillRect(-4, -6, 8, 9); c.strokeRect(-4, -6, 8, 9); const r = 20 * (1 - f.t / CONFIG.faehigkeiten.zigarette.rauchdauer) + 3; c.fillStyle = "#fff"; c.fillRect(-4, 3, 8, r); c.strokeRect(-4, 3, 8, r); c.fillStyle = Math.sin(K.uhr * 9) > 0 ? "#ff6a2a" : "#ffb52e"; c.fillRect(-4, 3 + r, 8, 5); c.restore(); }; }
-  if (glas) { const voll = f.phase === "mixen" ? klemme(f.t / 2, .15, 1) : f.phase === "voll" ? 1 : f.phase === "halb" ? .5 : .5 * (1 - a.zt / 1.5), kipp = a.zustand === "trinkt" ? .9 : a.zustand === "schuettet" && a.zt > .18 ? 1.3 : 0, malGlas = (x, y, w, nach) => { if (!nach) return; c.save(); c.translate(x, y); c.rotate(w); c.translate(2, 34); c.rotate(-w - (a.p.dreh || 0)); c.translate(0, 8); zeichneCubaGlas(c, voll, kipp * (a.zustand === "trinkt" ? -1 : 1)); c.restore(); }; if (a.zustand === "haken") o.fernExtra = malGlas; else o.nahExtra = malGlas; }
+  if (glas) { const voll = f.phase === "mixen" ? klemme(f.t / CONFIG.faehigkeiten.cuba.mixen, .1, 1) : f.phase === "voll" ? 1 : f.phase === "halb" ? .5 : .5 * (1 - klemme(a.zt / (a.dauer || 1), 0, 1)), kipp = a.zustand === "trinkt" ? .9 : a.zustand === "schuettet" && a.zt > .14 ? 1.3 : 0, malGlas = (x, y, w, nach) => { if (!nach) return; c.save(); c.translate(x, y); c.rotate(w); c.translate(2, 34); c.rotate(-w - (a.p.dreh || 0)); c.translate(0, 8); c.scale(1.45, 1.45); zeichneCubaGlas(c, voll, kipp * (a.zustand === "trinkt" ? -1 : 1)); c.restore(); }; if (a.zustand === "haken") o.fernExtra = malGlas; else o.nahExtra = malGlas; }
   schattenOval(c, a.x, BODEN + 4, 52 * (1 - Math.min(.5, a.y / 500)), .32);
   c.save(); c.translate(a.x - Math.sin(a.p.dreh) * a.blick * 125 * FIGUR, BODEN - a.y); c.scale(a.blick * FIGUR, FIGUR); if (a.unverw > 0 && a.zustand === "steht" && Math.floor(K.uhr * 18) % 2) c.globalAlpha = .62;
   zeichneFigur(c, "adi", o); c.restore();
   if (["benommen", "amBoden", "rutscht"].includes(a.zustand)) kopfSterne(c, a);
-  if (f && f.phase === "mixen") { ring(c, a.x, BODEN - 335, 20, f.t / CONFIG.faehigkeiten.cuba.mixen, "#9be15d"); }
+  if (f && f.phase === "mixen") { ring(c, a.x - a.blick * 94, BODEN - a.y - 346, 19, f.t / CONFIG.faehigkeiten.cuba.mixen, "#9be15d"); }
 }
 function ring(c, x, y, r, t, farbe) { kreis(c, x, y, r); malen(c, "rgba(28,19,34,.7)", TINTE, 3); c.strokeStyle = farbe; c.lineWidth = 8; c.beginPath(); c.arc(x, y, r - 6, -Math.PI / 2, -Math.PI / 2 + TAU * klemme(t, 0, 1)); c.stroke(); }
 function kopfSterne(c, b) { const liegt = Math.abs(b.p.dreh) > .8, x = b.x + (liegt ? Math.sin(b.p.dreh) * b.blick * 150 : b.blick * 12), y = BODEN - (liegt ? 74 : 318); for (let i = 0; i < 4; i++) { const w = K.uhr * 4 + i * TAU / 4; stern(c, x + Math.cos(w) * 52, y + Math.sin(w) * 15, 13, 6, 5, w); malen(c, "#ffd23f", TINTE, 3); } }
 function thomasMalen(c) {
   const h = K.th, z = h.zustand; if (z === "transWarn" || z === "transFahrt") return;
-  const o = { p: h.p, mimik: mimikVon(h), rot: h.wutT > 0 ? 1 : h.wut / 100 * .4, muetze: h.muetze, spiegel: h.blick < 0 }, sitzt = z === "bobbyHupe" || z === "bobbyFahrt";
+  const o = { p: h.p, mimik: mimikVon(h), rot: h.wutT > 0 ? 1 : h.wut / 100 * .4, muetze: h.muetze, spiegel: h.blick < 0, nass: klemme(h.blind * 2.5, 0, 1) }, sitzt = z === "bobbyHupe" || z === "bobbyFahrt";
   if (["weizenTrinken", "weizenAusholen"].includes(z)) o.nahExtra = (x, y, w, nach) => { if (!nach) return; c.save(); c.translate(x, y); c.rotate(w); c.translate(2, 34); c.rotate(-w); c.translate(0, 16); zeichneWeizen(c, z === "weizenTrinken" ? 1 - .35 * klemme(h.zt / h.dauer, 0, 1) : .65, z === "weizenTrinken" ? -.75 : .25); c.restore(); };
   if (thomasDa() || z === "transWeg" || z === "transZurueck") schattenOval(c, h.x, BODEN + 4, 62 * (1 - Math.min(.5, h.y / 500)), .32);
   c.save(); c.translate(h.x - Math.sin(h.p.dreh) * h.blick * 125 * FIGUR, BODEN - h.y - (sitzt ? 18 : 0)); if (sitzt && z === "bobbyFahrt") c.translate(0, Math.sin(K.uhr * 50) * 2); c.scale(h.blick * FIGUR, FIGUR); zeichneFigur(c, "thomas", o); c.restore();
   if (sitzt) { c.save(); c.translate(h.x, BODEN - (z === "bobbyFahrt" ? Math.abs(Math.sin(K.uhr * 50)) * 2 : 0)); c.scale(h.blick, 1); zeichneBobbycar(c, K.uhr, z === "bobbyFahrt"); schild(c, -14, -31, 84, h.blick < 0); c.restore(); }
   if (["benommen", "amBoden", "rutscht"].includes(z)) kopfSterne(c, h);
-  if (["jabAn", "hakenAn", "finte", "bauchKlopfen", "weizenTrinken", "weizenAusholen", "bobbyHupe"].includes(z) && h.zt < 5) { const gross = z !== "jabAn", s = 1 + Math.sin(K.uhr * 22) * .12; c.save(); c.translate(h.x + h.blick * 20, BODEN - 362 + (sitzt ? 70 : 0)); c.scale(s, s); stern(c, 0, 0, gross ? 34 : 24, gross ? 22 : 16, 9, .2); malen(c, gross ? "#ff4d3d" : "#ffd23f", TINTE, 4); comicText(c, "!", 0, 2, gross ? 44 : 32, "#fff", TINTE, 8); c.restore(); }
+  if (["jabAn", "hakenAn", "finte", "bauchKlopfen", "weizenTrinken", "weizenAusholen", "bobbyHupe"].includes(z) && h.zt < 5) { const gross = z !== "jabAn", s = 1 + Math.sin(K.uhr * 22) * .12; c.save(); c.translate(h.x + h.blick * 20, BODEN - 412 + (sitzt ? 70 : 0)); c.scale(s, s); stern(c, 0, 0, gross ? 34 : 24, gross ? 22 : 16, 9, .2); malen(c, gross ? "#ff4d3d" : "#ffd23f", TINTE, 4); comicText(c, "!", 0, 2, gross ? 44 : 32, "#fff", TINTE, 8); c.restore(); }
   if (h.nebel > 0) { c.globalAlpha = .42; for (let i = 0; i < 5; i++) { kreis(c, h.x + Math.cos(K.uhr * 1.6 + i * 1.3) * 44, BODEN - 250 + Math.sin(K.uhr * 2 + i) * 22, 30); malen(c, "#d5d0dc"); } c.globalAlpha = 1; }
-  if (h.nebel > 0 || h.blind > 0) ring(c, h.x + 74, BODEN - 330, 20, h.blind > 0 ? h.blind / CONFIG.faehigkeiten.cuba.blind : h.nebel / CONFIG.faehigkeiten.zigarette.nebel, h.blind > 0 ? "#d98a4a" : "#d5d0dc");
+  if (h.nebel > 0 || h.blind > 0) ring(c, h.x - h.blick * 94, BODEN - h.y - 362, 19, h.blind > 0 ? h.blind / CONFIG.faehigkeiten.cuba.blind : h.nebel / CONFIG.faehigkeiten.zigarette.nebel, h.blind > 0 ? "#d98a4a" : "#d5d0dc");
 }
 const famOrt = { opa: [252, 322], oma: [1046, 320], angelika: [1164, 322] };
 function familieMalen(c, t, o) {
@@ -1686,14 +1703,15 @@ function kampfMalen(c, V) {
   if (g && g.art === "kugeln") for (const q of g.kugeln) if (!q.weg && q.x > RING_L - 16 && q.x < RING_R + 16) { schattenOval(c, q.x, BODEN + 6, 18, .3); c.save(); c.translate(q.x, BODEN - 14); c.rotate(q.w); kreis(c, 0, 0, 18); malen(c, q.f, TINTE, 4); c.strokeStyle = "rgba(255,255,255,.8)"; c.lineWidth = 3.4; c.beginPath(); c.moveTo(-17, 2); c.quadraticCurveTo(0, 9, 17, 2); c.stroke(); rundRechteck(c, -5, -25, 10, 9, 2); malen(c, "#e8b43c", TINTE, 2.4); c.restore(); }
   Fx.malen(c, true);
   if (h.wagen) { c.save(); c.translate(h.wagen.x, BODEN + 10 + Math.sin(t * 60) * 1.5); c.scale(h.wagen.dir, 1); zeichneTransporter(c, h.wagen, t); c.restore(); }
-  const adiVorn = a.zustand === "jab" || a.zustand === "haken" || h.wagen; if (adiVorn) { thomasMalen(c); adiMalen(c); } else { adiMalen(c); thomasMalen(c); if (a.duckt && !h.wagen) { /* geduckt bleibt Adi sichtbar */ } }
+  const adiVorn = a.zustand === "jab" || a.zustand === "haken" || h.wagen || (f && f.art === "cuba" && h.zustand !== "jab" && h.zustand !== "haken"); if (adiVorn) { thomasMalen(c); adiMalen(c); } else { adiMalen(c); thomasMalen(c); if (a.duckt && !h.wagen) { /* geduckt bleibt Adi sichtbar */ } }
   for (const d of K.dinge) if (d.art === "weizen") { c.save(); c.translate(d.x, BODEN - d.h); c.rotate(d.w); c.translate(0, 32); zeichneWeizen(c, .6, 0); c.restore(); if (Math.random() < .5) Fx.tropfen(d.x, BODEN - d.h, zufall(-60, 60), zufall(-80, 0), "#f0a52e"); }
   if (baumWeg) baumFaellt(c, g, t);
   Fx.malen(c, false);
+  lebensbalken(c, a); lebensbalken(c, h);
   if (tanzt) laser(c, a.tanzPhase);
   c.restore();
   // Sprechblasen und Anzeigen ohne Kamerawackeln
-  const mund = wer => wer === "adi" ? [a.x + a.blick * 14, BODEN - a.y - (a.duckt ? 190 : 300) + k.y] : wer === "thomas" ? (thomasDa() || !h.zustand.startsWith("transW") && h.zustand !== "transFahrt" ? [(h.zustand === "bobbyFahrt" ? h.sp.nach : h.x) + h.blick * 14, BODEN - h.y - (h.zustand.startsWith("bobbyH") || h.zustand === "bobbyFahrt" ? 250 : 322) + k.y] : [h.wagen ? klemme(h.wagen.x - h.wagen.dir * 100, 10, 1270) : h.sp.seite > 0 ? 1270 : 10, BODEN - 235 + k.y]) : famOrt[wer];
+  const mund = wer => wer === "adi" ? [a.x + a.blick * 14, BODEN - a.y - (a.duckt ? 262 : 368) + k.y] : wer === "thomas" ? (thomasDa() || !h.zustand.startsWith("transW") && h.zustand !== "transFahrt" ? [(h.zustand === "bobbyFahrt" ? h.sp.nach : h.x) + h.blick * 14, BODEN - h.y - (h.zustand.startsWith("bobbyH") || h.zustand === "bobbyFahrt" ? 314 : 384) + k.y] : [h.wagen ? klemme(h.wagen.x - h.wagen.dir * 100, 10, 1270) : h.sp.seite > 0 ? 1270 : 10, BODEN - 235 + k.y]) : famOrt[wer];
   Blasen.malen(c, wer => { const o = mund(wer); return o && [o[0] * V.kz + V.kx, o[1] * V.kz + V.ky]; });
   anzeigen(c, V, t);
 }
@@ -1716,6 +1734,16 @@ function balken(c, x, y, w, h, t, geist, farben, rechts, marken) {
   rundRechteck(c, x - 5, y - 5, w + 10, h + 10, 12); malen(c, TINTE); rundRechteck(c, x, y, w, h, 8); malen(c, "#4a3a50"); c.save(); c.clip(); const voll = (q, f) => { c.fillStyle = f; const b = w * klemme(q, 0, 1); c.fillRect(rechts ? x + w - b : x, y, b, h); };
   if (geist !== null) voll(geist, "#fff"); const v = c.createLinearGradient(0, y, 0, y + h); v.addColorStop(0, farben[0]); v.addColorStop(1, farben[1]); voll(t, v); c.fillStyle = "rgba(255,255,255,.28)"; c.fillRect(x, y + 2, w, h * .28); if (marken) { c.fillStyle = "rgba(28,19,34,.65)"; for (const m of marken) c.fillRect(x + w * m - 1.5, y, 3, h); } c.restore();
 }
+// Lebensbalken über dem Kopf: Herz, Füllstand und Zahl
+function herz(c, x, y, r) { c.beginPath(); c.moveTo(x, y + r); c.bezierCurveTo(x - r * 1.7, y - r * .1, x - r * .9, y - r * 1.3, x, y - r * .35); c.bezierCurveTo(x + r * .9, y - r * 1.3, x + r * 1.7, y - r * .1, x, y + r); c.closePath(); }
+function lebensbalken(c, b) {
+  const z = b.zustand, adi = b === K.adi; if (z === "amBoden" || (!adi && !thomasDa())) return;
+  const ziel = adi ? (b.duckt ? 240 : 346) : z === "bauchLiegen" ? 178 : z === "bobbyHupe" || z === "bobbyFahrt" ? 292 : 362; b.balkenHoch = b.balkenHoch === undefined ? ziel : b.balkenHoch + (ziel - b.balkenHoch) * .22;
+  const x = b.x, y = BODEN - b.y - b.balkenHoch, q = b.energie / b.max, knapp = q <= .34;
+  balken(c, x - 52, y - 9, 116, 18, q, b.anzeige / b.max, knapp ? ["#ff8a6a", "#d8262f"] : adi ? ["#ffd65a", "#f08a24"] : ["#8fe07a", "#2f9a48"], false);
+  herz(c, x - 60, y, 14 * (knapp ? 1 + Math.abs(Math.sin(K.uhr * 7)) * .22 : 1)); malen(c, "#ff4d5e", TINTE, 5);
+  comicText(c, String(Math.ceil(b.energie)), x + 8, y + 1, 23, "#fff", TINTE, 6);
+}
 function anzeigen(c, V, t) {
   const a = K.adi, h = K.th, rechts = Math.min(1246, V.hudRechts), links = B - rechts, br = 640 - 88 - links, y = V.oben + 12; c.save(); c.translate(0, y);
   comicText(c, "ADI", links, 18, 34, "#fff", TINTE, 8, "left"); balken(c, links + 58, 4, br - 58, 28, a.energie / a.max, a.anzeige / a.max, a.energie / a.max > .34 ? ["#ffd65a", "#f08a24"] : ["#ff8a6a", "#d8262f"], false, CONFIG.adi.aermelRisse);
@@ -1729,7 +1757,7 @@ function anzeigen(c, V, t) {
   if (K.phase === "zaehlen" && K.zaehl.zahl > 0) { const Z = K.zaehl, q = 1 + Math.max(0, .25 - Z.pop) * 2.2; c.save(); c.translate(640, 232); c.scale(q, q); comicText(c, String(Z.zahl), 0, 0, 200, "#ffd23f", TINTE, 34); c.restore(); }
   if (K.phase === "zaehlen" && K.zaehl.adi && K.zaehl.auf) { const Z = K.zaehl, q = 1 + Math.sin(t * 16) * .06; c.save(); c.translate(640, 372); c.scale(q, q); comicText(c, "TIPPEN! AUFSTEHEN!", 0, 0, 66, "#fff", "#d8262f", 18); c.restore(); balken(c, 440, 424, 400, 34, Z.tipps / Z.noetig, null, ["#c9ff8a", "#2f9a48"], false); }
   if (K.phase === "ende" && T > .25) { const E = K.ergebnis, q = federnd((T - .25) / .4), s = E.sieger === "adi"; c.save(); c.translate(640, 262); c.scale(q, q); c.rotate(-.04); comicText(c, s ? "RUNDE FÜR ADI!" : "RUNDE FÜR THOMAS!", 0, 0, 112, s ? "#ffd23f" : "#ff9d8a", TINTE, 26); comicText(c, E.grund === "zeit" ? "Nach Energie" : "K.o.!", 0, 92, 58, "#fff", TINTE, 14); c.restore(); }
-  if (K.hinweis) { const H0 = K.hinweis, q = federnd(klemme((H0.d - H0.t) / .25, 0, 1)) * klemme(H0.t / .12, 0, 1); c.save(); c.translate(640, Math.max(V.oben + 124, 88)); c.scale(q, q); c.font = "40px " + SCHRIFT_TITEL; const w = c.measureText(H0.text).width + 56; rundRechteck(c, -w / 2, -29, w, 58, 18); malen(c, "#ffd23f", TINTE, 6); comicText(c, H0.text, 0, 3, 40, TINTE); c.restore(); }
+  if (K.hinweis) { const H0 = K.hinweis, q = federnd(klemme((H0.d - H0.t) / .25, 0, 1)) * klemme(H0.t / .12, 0, 1); c.save(); c.translate(640, V.oben + 105); c.scale(q, q); c.font = "35px " + SCHRIFT_TITEL; const w = c.measureText(H0.text).width + 50; rundRechteck(c, -w / 2, -25, w, 50, 16); malen(c, "#ffd23f", TINTE, 6); comicText(c, H0.text, 0, 3, 35, TINTE); c.restore(); }
   if (h.wagen && h.wagen.jetzt && a.y === 0) comicText(c, "SPRING!", 640, 236, 104 + Math.sin(t * 40) * 8, "#fff", "#d8262f", 24);
 }
 // ═══════════════ Menübild, Intro und die beiden Enden ═══════════════
@@ -1906,7 +1934,7 @@ function geraet(tastatur) { if (document.body.classList.contains("tastatur") !==
 // Kamera so legen, dass Adi und Thomas auch in den Ringecken neben den Handytasten stehen
 function kameraFrei() {
   Object.assign(V, { kx: 0, ky: 0, kz: 1, blaseRechts: B - 40 }); if (document.body.classList.contains("tastatur")) return;
-  const t = document.getElementById("tasten"), war = t.classList.contains("an"), fuss = BODEN + 8, L = X_MIN - 62, R = X_MAX + 62; let l = V.links, r = V.links + V.breite, u = 9999; t.classList.add("an");
+  const t = document.getElementById("tasten"), war = t.classList.contains("an"), fuss = BODEN + 8, L = X_MIN - 78, R = X_MAX + 70; let l = V.links, r = V.links + V.breite, u = 9999; t.classList.add("an");
   for (const e of t.querySelectorAll("[data-taste]")) { const q = e.getBoundingClientRect(), a = (q.left - V.x) / V.s, b = (q.right - V.x) / V.s, o = (q.top - V.y) / V.s; if (["t-links", "t-rechts", "t-jab", "t-haken"].includes(e.id)) u = Math.min(u, o); else if (o < fuss) { if (b < 640) l = Math.max(l, b); else r = Math.min(r, a); } }
   V.blaseRechts = Math.min(B - 40, (document.getElementById("f-cuba").getBoundingClientRect().left - V.x) / V.s - 14); t.classList.toggle("an", war); V.kz = Math.min(1, (r - l) / (R - L)); V.kx = klemme(640 * (1 - V.kz), l - V.kz * L, r - V.kz * R); V.ky = Math.min(BODEN * (1 - V.kz), u - V.kz * fuss);
 }
@@ -1929,9 +1957,9 @@ function tastenAuffrischen() {
   const a = K.adi, C = CONFIG.faehigkeiten;
   for (const n of ["tanz", "zigarette", "cuba"]) {
     const e = document.getElementById("f-" + n), f = a.faeh && a.faeh.art === n ? a.faeh : null; let w = 0, text = "", kl = "";
-    if (f) { const nach = f.phase === "puste" || (n === "zigarette" && K.th.nebel <= 0 && f.t > 1); kl = nach ? "nachteil" : "aktiv"; const d = { tanz: C.tanz.dauer, puste: C.tanz.ausserPuste, rauchen: C.zigarette.rauchdauer, mixen: C.cuba.mixen, voll: C.cuba.glasHaltbar, halb: C.cuba.glasHaltbar, trinken: C.cuba.trinken }[f.phase], r = f.phase === "trinken" ? 1 - a.zt / d : 1 - f.t / d; w = 1 - klemme(r, 0, 1); text = f.phase === "voll" || f.phase === "halb" ? "" : String(Math.max(1, Math.ceil(r * d))); }
+    if (f) { const nach = f.phase === "puste" || (n === "zigarette" && K.th.nebel <= 0 && f.t > 1); kl = nach ? "nachteil" : "aktiv"; const d = { tanz: C.tanz.dauer, puste: C.tanz.ausserPuste, rauchen: C.zigarette.rauchdauer, mixen: C.cuba.mixen, voll: C.cuba.glasHaltbar, halb: C.cuba.glasHaltbar, trinken: C.cuba.trinken }[f.phase], r = f.phase === "trinken" ? 1 - a.zt / d : 1 - f.t / d; w = 1 - klemme(r, 0, 1); text = f.phase === "voll" ? "Los!" : f.phase === "halb" ? "Haken!" : String(Math.max(1, Math.ceil(r * d))); }
     else if (a.cd[n] > 0) { w = a.cd[n] / C[n].abklingzeit; text = String(Math.ceil(a.cd[n])); } else kl = a.faeh ? "" : "bereit";
-    const s = kl + "|" + w.toFixed(2) + "|" + text; if (tastenStand[n] !== s) { tastenStand[n] = s; e.classList.toggle("bereit", kl === "bereit"); e.classList.toggle("aktiv", kl === "aktiv"); e.classList.toggle("nachteil", kl === "nachteil"); e.style.setProperty("--w", w.toFixed(3)); e.querySelector("em").textContent = text; }
+    const s = kl + "|" + w.toFixed(2) + "|" + text; if (tastenStand[n] !== s) { tastenStand[n] = s; e.classList.toggle("bereit", kl === "bereit"); e.classList.toggle("aktiv", kl === "aktiv"); e.classList.toggle("nachteil", kl === "nachteil"); e.classList.toggle("wort", text.length > 2); e.classList.toggle("jetzt", text === "Los!"); e.style.setProperty("--w", w.toFixed(3)); e.querySelector("em").textContent = text; }
   }
 }
 let letzteZeit = 0, rest = 0; const Bildrate = { mittel: DT, bilder: 0, vorher: 0, fest: false }; const Lauf = { an: true, tempo: 1 };
