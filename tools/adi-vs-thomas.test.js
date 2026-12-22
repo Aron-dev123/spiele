@@ -163,7 +163,7 @@ const ANGRIFFE = {
   bobbycar: { ohne: () => {}, mit: () => { if (K.th.zustand === "bobbyFahrt" && Math.abs(K.th.x - K.adi.x) < 215 && !window.gesprungen) { window.gesprungen = true; Eingabe.druecke("springen"); } }, ende: "benommen", start: 560 },
   transporter: { ohne: () => {}, mit: () => { const w = K.th.wagen; if (w && !window.gesprungen && Math.abs(w.x - K.adi.x) < 330) { window.gesprungen = true; Eingabe.druecke("springen"); } }, ende: "benommen", start: 640 },
 };
-for (const [n, A] of Object.entries(ANGRIFFE)) for (const stufe of ["leicht", "mittel", "schwer"]) test("Angriff " + n + " (" + stufe + "): trifft ohne, verfehlt mit Gegenmittel", async (p) => {
+for (const [n, A] of Object.entries(ANGRIFFE)) for (const stufe of ["leicht", "mittel", "schwer", "irre"]) test("Angriff " + n + " (" + stufe + "): trifft ohne, verfehlt mit Gegenmittel", async (p) => {
   const e = await p.evaluate(([n, mit, stufe, ende, start]) => {
     const lauf = (fn, seite) => { ruhig(2, stufe); window.gesprungen = false; K.adi.x = seite < 0 ? 1280 - start : start; K.th.x = K.adi.x + seite * 260; const f = eval("(" + fn + ")"); spezialStart(n); let ang = 0, sah = false; const z0 = K.th.zustand; for (let i = 0; i < 60 * 9; i++) { f(); K.th.denk = 9; TEST_API.schritte(1); if (K.th.zustand === z0) ang++; if (K.th.zustand === ende) sah = true; if (K.th.zustand === "steht" && !K.dinge.length && i > 30) break; } return { schaden: +(100 - K.adi.energie).toFixed(1), ang: ang / 60, sah }; };
     return [lauf("()=>{}", 1), lauf(mit, 1), lauf(mit, -1)];
@@ -209,6 +209,16 @@ test("Plätzchen: wer zuerst da ist, bekommt Energie; Thomas läuft hin. Pulli k
   assert.deepEqual(e, { adi: 56, thomas: 56, pullis: 1 });
 });
 
+test("Vierte Stufe „Rauchen am Esstisch“: im Menü wählbar, wird gemerkt, Thomas meckert und haut härter zu", async (p) => {
+  const e = await p.evaluate(() => {
+    const r = {}; Spiel.insMenue(); const k = [...document.querySelectorAll("#stufen button")]; r.namen = k.map(b => b.querySelector("b").textContent); k[3].click(); r.gewaehlt = [Spiel.stufe, k[3].getAttribute("aria-pressed"), localStorage.getItem("advt-stufe")];
+    r.passt = k.every(b => { const q = document.createRange(); q.selectNodeContents(b.querySelector("b")); const t = q.getBoundingClientRect(), z = b.querySelector("small").getBoundingClientRect(); return z.left - t.right > 6 && z.right < b.getBoundingClientRect().right; }) && document.querySelector("#menue .mitte").offsetTop + document.querySelector("#menue .mitte").offsetHeight <= 712;
+    neuerKampf(Spiel.stufe); Spiel.kampfBeginnen(1); const alt = Blasen.sprich, l = []; Blasen.sprich = function (wer, was, ...a) { l.push(was); return alt.call(this, wer, was, ...a); }; S(2.2); Blasen.sprich = alt; r.spruch = l.includes("thomasEsstisch");
+    const schaden = (s) => { ruhig(1, s); trefferAdi(10); return Math.round(100 - K.adi.energie); }; r.schaden = ["leicht", "mittel", "schwer", "irre"].map(schaden); r.alleDa = Object.keys(CONFIG.schwierigkeit).every(s => CONFIG.ulti.adi.ausweichen[s] > 0); return r;
+  });
+  assert.deepEqual(e, { namen: ["Stille Nacht", "Bescherung", "Enterbungsgefahr", "Rauchen am Esstisch"], gewaehlt: ["irre", "true", "irre"], passt: true, spruch: true, schaden: [7, 10, 13, 20], alleDa: true });
+});
+
 // ── Ultis ─────────────────────────────────────────────────────────────────
 test("Adis Ulti: trifft hart, lässt sich ausweichen, geht einmal pro Runde", async (p) => {
   const e = await p.evaluate(() => {
@@ -231,10 +241,10 @@ test("Thomas’ Freistoß: springen hilft auf jeder Stufe, stehen und ducken nic
   const e = await p.evaluate(() => {
     const r = {}; const lauf = (stufe, x, tick) => { ruhig(1, stufe); K.adi.x = x; K.th.x = x > 640 ? x - 200 : x + 200; ultiThomas(); let t = 0, ball = false; for (let i = 0; i < 60 * 9; i++) { halte(); const b = K.dinge.find(d => d.art === "ball"); if (b) ball = true; if (b && (b.jetzt || t)) t += 1 / 60; if (tick) tick(t); K.th.denk = 1e9; TEST_API.schritte(1); if (K.th.zustand !== "steht") r["dann" + stufe] = K.th.zustand; if (ball && !b) break; } halte(); return Math.round(100 - K.adi.energie); };
     r.steht = lauf("mittel", 640); r.jubel = r.dannmittel; r.duckt = lauf("mittel", 640, () => halte("ducken")); r.block = lauf("mittel", 640, () => halte("block")); r.trikot = K.th.trikot;
-    for (const s of ["leicht", "mittel", "schwer"]) for (const [n, x] of [["mitte", 640], ["nah", 700], ["links", X_MIN], ["rechts", X_MAX]]) { let war = false; r[s + n] = lauf(s, x, (t) => { if (t > (s === "leicht" ? .1 : .3) && !war) { war = true; Eingabe.puffer.springen = Eingabe.zeit + .1; } }); }
-    r.offen = r.dannmittel; delete r.dannleicht; delete r.dannmittel; delete r.dannschwer; return r;
+    for (const s of ["leicht", "mittel", "schwer", "irre"]) for (const [n, x] of [["mitte", 640], ["nah", 700], ["links", X_MIN], ["rechts", X_MAX]]) { let war = false; r[s + n] = lauf(s, x, (t) => { if (t > (s === "leicht" ? .1 : .3) && !war) { war = true; Eingabe.puffer.springen = Eingabe.zeit + .1; } }); }
+    r.offen = r.dannmittel; delete r.dannleicht; delete r.dannmittel; delete r.dannschwer; delete r.dannirre; return r;
   });
-  assert.deepEqual(e, { steht: 28, jubel: "ultiJubel", duckt: 28, block: 14, trikot: true, leichtmitte: 0, leichtnah: 0, mittelnah: 0, schwernah: 0, leichtlinks: 0, leichtrechts: 0, mittelmitte: 0, mittellinks: 0, mittelrechts: 0, schwermitte: 0, schwerlinks: 0, schwerrechts: 0, offen: "benommen" });
+  assert.deepEqual(e, { steht: 28, jubel: "ultiJubel", duckt: 28, block: 14, trikot: true, leichtmitte: 0, leichtnah: 0, mittelnah: 0, schwernah: 0, leichtlinks: 0, leichtrechts: 0, mittelmitte: 0, mittellinks: 0, mittelrechts: 0, schwermitte: 0, schwerlinks: 0, schwerrechts: 0, irremitte: 0, irrenah: 0, irrelinks: 0, irrerechts: 0, offen: "benommen" });
 });
 test("Thomas’ Freistoß: starker Treffer und Packung unterbrechen ihn, benebelt schießt er drüber", async (p) => {
   const e = await p.evaluate(() => {

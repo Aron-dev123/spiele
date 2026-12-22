@@ -44,6 +44,7 @@ const CONFIG = {
     leicht: { name: "Stille Nacht",     zusatz: "leicht", schaden: 0.7, ankuendigung: 1.3,  pause: 1.4, tippsZumAufstehen: 12, adiSchaden: 1.2 },
     mittel: { name: "Bescherung",       zusatz: "mittel", schaden: 1.0, ankuendigung: 1.0,  pause: 1.0, tippsZumAufstehen: 20, adiSchaden: 1.0 },
     schwer: { name: "Enterbungsgefahr", zusatz: "schwer", schaden: 1.3, ankuendigung: 0.75, pause: 0.7, tippsZumAufstehen: 28, adiSchaden: 1.0 },
+    irre:   { name: "Rauchen am Esstisch", zusatz: "fast unmöglich", schaden: 2.0, ankuendigung: 0.5,  pause: 0.35, tippsZumAufstehen: 40, adiSchaden: 0.8, spruch: "thomasEsstisch" },
   },
   startSchwierigkeit: "mittel",
 
@@ -97,7 +98,7 @@ const CONFIG = {
       ausholen: 0.5,                 // dabei kann Thomas ihn nicht treffen
       tempo: 860,
       taumeln: 1.2,
-      ausweichen: { leicht: 0.35, mittel: 0.5, schwer: 0.65 },  // Chance, dass Thomas sich wegduckt, falls er gerade frei ist
+      ausweichen: { leicht: 0.35, mittel: 0.5, schwer: 0.65, irre: 0.85 },  // Chance, dass Thomas sich wegduckt, falls er gerade frei ist
     },
     thomas: {                        // Freistoß im Vereinstrikot
       name: "FREISTOSS!",
@@ -204,6 +205,7 @@ const SPRUECHE = {
   adiGlasFaelltRunter: ["Nei, mei Cuba!"],
   adiSchluck: ["Prost, Babba!"],
   thomasBenebelt: ["Ich seh jo nix meh!"],
+  thomasEsstisch: ["Am Esstisch wird net g’raucht!"],   // Rundenbeginn auf der vierten Stufe
   thomasStehtAuf: ["So schnell geht des net!"],
 };
 </script>
@@ -228,14 +230,14 @@ const SPRUECHE = {
   .knopf.gold { background: var(--gold); }
   .tafel { position: absolute; background: var(--creme); border: 7px solid var(--tinte); border-radius: 28px; box-shadow: 0 12px 0 rgba(28,19,34,.75); }
 
-  #menue h1 { position: absolute; left: 0; right: 0; top: 26px; text-align: center; font-size: 138px; line-height: 1; color: var(--gold); -webkit-text-stroke: 16px var(--tinte); paint-order: stroke fill; transform: rotate(-2deg); text-shadow: 0 12px 0 rgba(28,19,34,.65); }
-  #menue h1 span { color: #fff; font-size: 92px; padding: 0 10px; }
-  #menue .mitte { position: absolute; left: 340px; width: 600px; top: 190px; display: flex; flex-direction: column; gap: 18px; }
-  .stufen { display: grid; gap: 11px; }
-  .stufe { display: flex; align-items: center; justify-content: space-between; min-height: 78px; padding: 0 26px; font-family: Bangers, Impact, sans-serif; font-weight: 400; font-size: 38px; letter-spacing: .04em; background: rgba(255,246,227,.92); border: 6px solid var(--tinte); border-radius: 20px; }
-  .stufe small { font-family: "Comic Neue", sans-serif; font-weight: 700; font-size: 27px; letter-spacing: 0; }
+  #menue h1 { position: absolute; left: 0; right: 0; top: 16px; text-align: center; font-size: 122px; line-height: 1; color: var(--gold); -webkit-text-stroke: 16px var(--tinte); paint-order: stroke fill; transform: rotate(-2deg); text-shadow: 0 12px 0 rgba(28,19,34,.65); }
+  #menue h1 span { color: #fff; font-size: 82px; padding: 0 10px; }
+  #menue .mitte { position: absolute; left: 330px; width: 620px; top: 160px; display: flex; flex-direction: column; gap: 18px; }
+  .stufen { display: grid; gap: 10px; }
+  .stufe { display: flex; align-items: center; justify-content: space-between; min-height: 70px; padding: 0 24px; font-family: Bangers, Impact, sans-serif; font-weight: 400; font-size: 38px; letter-spacing: .04em; background: rgba(255,246,227,.92); border: 6px solid var(--tinte); border-radius: 20px; }
+  .stufe small { font-family: "Comic Neue", sans-serif; font-weight: 700; font-size: 25px; letter-spacing: 0; margin-left: 16px; white-space: nowrap; }
   .stufe[aria-pressed="true"] { background: var(--gold); box-shadow: 0 0 0 5px #fff; }
-  .stufe[aria-pressed="true"]::before { content: "★"; margin-right: 14px; } .stufe b { flex: 1; text-align: left; font-weight: 400; }
+  .stufe[aria-pressed="true"]::before { content: "★"; margin-right: 11px; } .stufe b { flex: 1; text-align: left; font-weight: 400; white-space: nowrap; }
   .reihe { display: flex; gap: 18px; } .reihe .knopf { flex: 1; padding: 0 12px; }  #menue .reihe .knopf { min-height: 82px; }
   #zurueckLink { position: absolute; left: 24px; top: 24px; pointer-events: auto; font-size: 27px; min-height: 76px; display: flex; align-items: center; padding: 0 22px; color: var(--creme); background: rgba(28,19,34,.72); border-radius: 18px; text-decoration: none; }
 
@@ -255,7 +257,7 @@ const SPRUECHE = {
   #karte ul { list-style: none; text-align: left; font-size: 29px; line-height: 1.24; margin: 16px 0 24px; display: grid; gap: 10px; } #karte li b { color: var(--rot); }
   #pause { background: rgba(20,8,20,.62); } #pause .tafel { left: 390px; width: 500px; top: 92px; padding: 28px 40px 38px; display: grid; gap: 22px; text-align: center; } #pause h2 { font-size: 80px; line-height: 1; color: var(--rot); }
   #ende .knoepfe { position: absolute; left: 0; right: 0; bottom: 26px; display: flex; justify-content: flex-end; padding-right: 26px; gap: 26px; }
-  #statistik { position: absolute; right: 26px; top: 26px; width: 340px; padding: 16px 24px 20px; font-size: 25px; } #statistik h3 { font-family: Bangers, Impact, sans-serif; font-weight: 400; font-size: 36px; color: var(--rot); } #statistik div { display: flex; justify-content: space-between; padding: 3px 0; }
+  #statistik { position: absolute; right: 26px; top: 26px; width: 340px; padding: 16px 24px 20px; font-size: 25px; } #statistik h3 { font-family: Bangers, Impact, sans-serif; font-weight: 400; font-size: 36px; color: var(--rot); } #statistik div { display: flex; justify-content: space-between; gap: 14px; padding: 3px 0; line-height: 1.12; text-align: right; }
 
   /* Tasten am Handy */
   #tasten { position: absolute; inset: 0; pointer-events: none; display: none; } #tasten.an { display: block; }
@@ -999,12 +1001,13 @@ function zeichneOma(c, x, y, t, o) {
   { const hx = misch(-40, -58, a), hy = misch(40, -48, a); famArm(c, -28, 8, hx, hy, BLUSE_OMA, -1, (ex, ey) => [0, 1, 2].forEach(n => blusenPunkte(c, [[[-28, 8, .12], [-28, 8, .78]], [[-28, 8, .45], [hx, hy, .62]], [[hx, hy, .18]]][n].map(([x, y, q]) => [misch(x, ex, x === -28 ? q : 1 - q) + (n - 1) * 2.4, misch(y, ey, x === -28 ? q : 1 - q) + (n - 1) * 2]), n))); } if (a > .3 && a < .95) zeichnePlaetzchen(c, misch(-38, -58, a), misch(40, -48, a) - 12, .8, 1);
   c.restore();
 }
+const HAAR_ANGELIKA = "#2d2738";
 function zeichneAngelika(c, x, y, t, o) {
   const wipp = o.wippen ? Math.abs(Math.sin((o.beat + .3) * Math.PI)) * 10 : Math.sin(t * 2.2 + 2) * 1.6, a = o.arm || 0;
   c.save(); c.translate(x, y - wipp);
-  c.beginPath(); c.moveTo(-32, -12); c.bezierCurveTo(-46, -50, -36, -104, 0, -104); c.bezierCurveTo(36, -104, 46, -50, 32, -12); c.closePath(); malen(c, "#8a4f2c", TINTE, 4);
+  c.beginPath(); c.moveTo(-32, -12); c.bezierCurveTo(-46, -50, -36, -104, 0, -104); c.bezierCurveTo(36, -104, 46, -50, 32, -12); c.closePath(); malen(c, HAAR_ANGELIKA, TINTE, 4);
   famKoerper(c, "#c9414b", 36); c.strokeStyle = "#f7ead2"; c.lineWidth = 5; c.beginPath(); c.arc(0, -18, 17, .3, Math.PI - .3); c.stroke();
-  c.save(); c.translate(0, -56); oval(c, 0, 2, 27, 31); malen(c, HAUT_FAM, TINTE, 4); c.beginPath(); c.moveTo(-29, 8); c.bezierCurveTo(-34, -40, 34, -42, 29, 8); c.bezierCurveTo(24, -8, 14, -18, 2, -20); c.bezierCurveTo(-10, -12, -22, -8, -29, 8); malen(c, "#8a4f2c", TINTE, 3); c.fillStyle = "rgba(235,100,90,.35)"; kreis(c, -16, 9, 6); c.fill(); kreis(c, 16, 9, 6); c.fill(); famAugen(c, o.froh, false); famMund(c, o.offen, 16); c.fillStyle = "#ffd23f"; kreis(c, -28, 14, 3.6); c.fill(); kreis(c, 28, 14, 3.6); c.fill(); c.restore();
+  c.save(); c.translate(0, -56); oval(c, 0, 2, 27, 31); malen(c, HAUT_FAM, TINTE, 4); c.beginPath(); c.moveTo(-29, 8); c.bezierCurveTo(-34, -40, 34, -42, 29, 8); c.bezierCurveTo(24, -8, 14, -18, 2, -20); c.bezierCurveTo(-10, -12, -22, -8, -29, 8); malen(c, HAAR_ANGELIKA, TINTE, 3); c.fillStyle = "rgba(235,100,90,.35)"; kreis(c, -16, 9, 6); c.fill(); kreis(c, 16, 9, 6); c.fill(); c.strokeStyle = "rgba(165,155,205,.55)"; c.lineWidth = 3; c.beginPath(); c.moveTo(-20, -23); c.quadraticCurveTo(-8, -38, 10, -36); c.moveTo(-31, 14); c.quadraticCurveTo(-34, 24, -33, 36); c.moveTo(31, 14); c.quadraticCurveTo(34, 24, 33, 36); c.stroke(); famAugen(c, o.froh, false); famMund(c, o.offen, 16); c.fillStyle = "#ffd23f"; kreis(c, -28, 14, 3.6); c.fill(); kreis(c, 28, 14, 3.6); c.fill(); c.restore();
   const hx = misch(-36, -54, a), hy = misch(36, -52, a); if (o.hatPulli) { c.save(); c.translate(hx, hy + 6); c.scale(.62, .62); zeichnePulliItem(c, 0); c.restore(); }
   famArm(c, -24, 6, hx, hy, "#c9414b", -1); famArm(c, 24, 6, 34, 40, "#c9414b", 1);
   c.restore();
@@ -1494,7 +1497,7 @@ function kampfSchritt(dt) {
   K.pt += dt; K.uhr += dt; Fx.schritt(dt); Blasen.schritt(dt); if (K.gongT > 0) K.gongT = Math.max(0, K.gongT - dt * .8);
   for (const n in K.wurf) if (K.wurf[n] > 0) K.wurf[n] = Math.max(0, K.wurf[n] - dt * 1.6);
   const a = K.adi, h = K.th;
-  if (K.phase === "ansage") { if (K.pt >= 1.5 && K.pt - dt < 1.5) { Ton.effekt("gong"); K.gongT = 1; } if (K.pt >= 2) { K.phase = "kampf"; K.pt = 0; } }
+  if (K.phase === "ansage") { if (K.pt >= 1.5 && K.pt - dt < 1.5) { Ton.effekt("gong"); K.gongT = 1; } if (K.pt >= 2) { K.phase = "kampf"; K.pt = 0; if (K.st.spruch) Blasen.sprich("thomas", K.st.spruch, 2); } }
   else if (K.phase === "ko") { if (K.pt > .95) zaehlenStart(); }
   else if (K.phase === "zaehlen") zaehlenSchritt(dt);
   else if (K.phase === "aufstehen") { if (K.pt >= .95) { const b = K.fokus; setze(b, "steht"); b.unverw = 1.2; b.mimikT = .6; K.phase = "kampf"; K.pt = 0; const o = b === a ? h : a; if (Math.abs(a.x - h.x) < 200 && thomasDa()) { const m = (a.x + h.x) / 2; o.stoss = (o.x < b.x || (o.x === b.x && o === a) ? -1 : 1) * 420; void m; } h.denk = 1; if (b === h) { h.standhaft = 1.5; if (h.nebelRest) { h.nebelRest = false; wutStart(); Blasen.sprich("thomas", "thomasNachZigarette", 2); } } Eingabe.leeren(); } }
