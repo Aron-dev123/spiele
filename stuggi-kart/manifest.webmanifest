@@ -1,0 +1,15 @@
+{
+  "id": "stuggi-kart",
+  "name": "Stuggi Kart",
+  "short_name": "Stuggi Kart",
+  "description": "Kartrennen durch Wernau, Fellbach und Gärtringen",
+  "lang": "de",
+  "start_url": "index.html",
+  "scope": "../",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "landscape",
+  "background_color": "#0b4ea2",
+  "theme_color": "#0b4ea2",
+  "icons": [{ "src": "icon.png", "sizes": "360x360", "type": "image/png", "purpose": "any" }]
+}

@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<title>Stuggi Kart</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="description" content="Kartrennen durch Wernau, Fellbach und Gärtringen">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Stuggi Kart">
+<meta name="theme-color" content="#0b4ea2">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" type="image/png" href="icon.png">
+<style>
+@font-face { font-family: "Barlow Condensed"; font-weight: 600; font-display: swap; src: url(lib/barlow-condensed-latin-600-normal.woff2) format("woff2"); }
+@font-face { font-family: "Barlow Condensed"; font-weight: 700; font-display: swap; src: url(lib/barlow-condensed-latin-700-normal.woff2) format("woff2"); }
+@font-face { font-family: "Barlow Condensed"; font-weight: 800; font-display: swap; src: url(lib/barlow-condensed-latin-800-normal.woff2) format("woff2"); }
+
+/* Die Oberfläche ist aus Straßenschildern gebaut:
+   gelb = Ortsschild (Orte, Auswahl), blau = Autobahn (weiter), weiß = Nebensache */
+:root { --gelb: #ffcc00; --blau: #0b4ea2; --blau-d: #083a7a; --schwarz: #15141a; --weiss: #fff; --rot: #d71f1f; --l: max(16px, env(safe-area-inset-left)); --r: max(16px, env(safe-area-inset-right)); --o: max(12px, env(safe-area-inset-top)); --u: max(14px, env(safe-area-inset-bottom)); }
+* { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; overflow: hidden; background: var(--blau-d); color: var(--weiss); font: 600 18px/1.25 "Barlow Condensed", "Arial Narrow", Arial, sans-serif; overscroll-behavior: none; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; touch-action: manipulation; }
+button:focus-visible { outline: 3px solid var(--weiss); outline-offset: 3px; }
+#bild { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+.schirm { position: fixed; inset: 0; padding: var(--o) var(--r) var(--u) var(--l); display: none; }
+.schirm.da { display: grid; animation: auf .32s cubic-bezier(.2, .9, .3, 1); }
+@keyframes auf { from { opacity: 0; transform: translateY(14px); } }
+
+.blau, .weiss-s { white-space: nowrap; min-height: 48px; padding: 9px 22px; border-radius: 12px; font-weight: 700; font-size: 22px; line-height: 1.1; transition: transform .1s, filter .15s; }
+.blau { background: var(--blau); border: 3px solid #fff; box-shadow: 0 0 0 4px var(--blau), 0 7px 0 4px var(--blau-d); }
+.weiss-s { background: #fff; color: var(--schwarz); border: 3px solid var(--schwarz); }
+.blau:active, .weiss-s:active { transform: translateY(3px); }
+@media (hover: hover) { .blau:hover { filter: brightness(1.15); } .weiss-s:hover { background: #f0eee6; } }
+.blau.pfeil::after { content: ""; display: inline-block; width: .55em; height: .55em; margin-left: .5em; border: solid #fff; border-width: .16em .16em 0 0; transform: rotate(45deg) translate(-.06em, .06em); }
+h2 { font-weight: 800; font-size: clamp(26px, 6.4vmin, 44px); line-height: 1; text-wrap: balance; }
+
+/* ── Titel ── */
+#titel { grid-template: 1fr auto / 1fr auto; align-items: end; gap: 18px; }
+.logo { justify-self: start; align-self: end; background: var(--gelb); color: var(--schwarz); border: clamp(4px, 1vmin, 8px) solid var(--schwarz); border-radius: clamp(14px, 3vmin, 26px); box-shadow: 0 0 0 clamp(3px, .7vmin, 6px) var(--gelb), 0 18px 40px rgba(0, 0, 0, .4); padding: .1em .32em .16em; font-size: clamp(60px, 21vmin, 190px); font-weight: 800; line-height: .84; text-align: center; margin: 8px; }
+.logo span { display: block; } .logo small { display: block; font-size: .2em; font-weight: 600; line-height: 1.2; padding-top: .35em; }
+.knoepfe { display: flex; flex-direction: column; gap: 15px; align-self: end; padding: 0 6px 10px 0; }
+#t-start { font-size: 30px; padding: 14px 30px; }
+.ecke { position: absolute; top: var(--o); right: var(--r); display: flex; gap: 10px; }
+.rundk { width: 48px; height: 48px; border-radius: 50%; background: rgba(21, 20, 26, .72); display: grid; place-items: center; }
+.rundk svg { width: 25px; height: 25px; } .rundk.aus svg { opacity: .4; }
+
+/* ── Fahrerwahl ── */
+#fahrer { grid-template: auto 1fr auto / minmax(0, 1.12fr) minmax(0, 1fr); gap: 10px 22px; }
+#fahrer .kopfz, #strecke .kopfz { grid-column: 1 / -1; display: flex; align-items: center; gap: 14px; }
+.zurueck { width: 48px; height: 48px; border-radius: 50%; background: #fff; display: grid; place-items: center; flex: none; } .zurueck svg { width: 24px; height: 24px; }
+#gitter { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(6px, 1.6vmin, 14px); align-content: center; grid-row: 2 / 4; }
+.kachel { position: relative; background: rgba(255, 255, 255, .1); border-radius: 16px; padding: 8px 0 6px; white-space: nowrap; display: grid; justify-items: center; gap: 3px; font-weight: 700; font-size: clamp(15px, 3.4vmin, 22px); line-height: 1.05; border: 3px solid transparent; transition: background .15s, transform .15s; }
+.kachel canvas { width: min(100%, 62vmin / var(--z, 2) - 28px, 128px); aspect-ratio: 1; border-radius: 50%; border: clamp(3px, .8vmin, 6px) solid var(--f); background: var(--f); }
+.kachel[aria-pressed=true] { background: var(--gelb); color: var(--schwarz); border-color: var(--schwarz); transform: scale(1.04); }
+#f-info { grid-column: 2; grid-row: 2; align-self: end; text-align: center; pointer-events: none; }
+#f-name { font-weight: 800; font-size: clamp(34px, 11vmin, 76px); line-height: .95; }
+#f-skill { display: inline-flex; align-items: center; gap: 9px; margin-top: 5px; font-size: 17px; } #f-balken { display: inline-flex; gap: 3px; } #f-balken i { width: 9px; height: 15px; border-radius: 2px; background: rgba(255, 255, 255, .25); } #f-balken i.an { background: var(--gelb); }
+#fahrer > .blau { grid-column: 2; grid-row: 3; justify-self: center; margin-bottom: 8px; font-size: 25px; }
+
+/* ── Strecke ── */
+#strecke { grid-template: auto 1fr auto / minmax(0, 1fr); gap: 12px; }
+#orte { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(12px, 2.6vmin, 26px); align-self: center; padding: 6px; max-width: 1120px; width: 100%; justify-self: center; }
+.ort { background: var(--gelb); color: var(--schwarz); border: clamp(3px, .8vmin, 6px) solid var(--schwarz); border-radius: clamp(12px, 2.8vmin, 22px); padding: clamp(6px, 1.8vmin, 18px) 10px; display: grid; justify-items: center; align-content: center; gap: 2px; opacity: .74; transition: transform .16s, opacity .16s, box-shadow .16s; }
+.ort b { font-weight: 800; font-size: clamp(28px, 8.4vmin, 62px); line-height: .95; } .ort span { font-size: clamp(15px, 2.9vmin, 21px); line-height: 1.12; } .ort svg { width: 100%; height: clamp(68px, 21vmin, 190px); margin: 2px 0; } .ort em { font-style: normal; font-weight: 700; font-size: clamp(15px, 2.7vmin, 20px); font-variant-numeric: tabular-nums; }
+.ort[aria-pressed=true] { opacity: 1; box-shadow: 0 0 0 5px var(--gelb), 0 0 0 9px #fff; transform: translateY(-3px); }
+.leiste { display: flex; flex-wrap: wrap; gap: 12px 26px; align-items: center; justify-content: center; }
+.wahl { display: flex; align-items: center; gap: 10px; } .wahl > div { display: flex; background: rgba(21, 20, 26, .72); border-radius: 12px; padding: 4px; }
+.wahl button { min-width: 46px; min-height: 44px; padding: 4px 12px; border-radius: 9px; font-weight: 700; font-size: 20px; } .wahl button[aria-pressed=true] { background: #fff; color: var(--schwarz); }
+#s-start { font-size: 25px; margin: 4px 6px 8px; }
+.dunkel::before { content: ""; position: fixed; inset: 0; background: rgba(6, 26, 58, .66); z-index: -1; }
+
+/* ── Laden, Pause, Hilfe ── */
+#lade { place-items: center; background: var(--blau); z-index: 9; } #lade .logo { justify-self: center; align-self: center; font-size: clamp(54px, 17vmin, 140px); }
+#pause, #hilfe { background: rgba(6, 26, 58, .82); z-index: 8; } #pause { place-content: center; justify-items: stretch; gap: 15px; text-align: center; } #pause .blau { margin: 4px; }
+#hilfe { grid-template: auto 1fr / 1fr; gap: 12px; overflow: auto; touch-action: pan-y; } #hilfe .kopfz { display: flex; gap: 14px; align-items: center; }
+#h-inhalt { display: grid; grid-template-columns: minmax(230px, .8fr) minmax(0, 1.5fr); gap: 18px 34px; align-content: start; max-width: 1080px; } #h-inhalt p { margin-bottom: 9px; font-size: 19px; } #h-inhalt b { font-weight: 800; }
+#h-gadgets { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 9px 18px; align-content: start; } #h-gadgets div { display: grid; grid-template-columns: 58px 1fr; column-gap: 10px; align-items: center; } #h-gadgets img { width: 58px; height: 58px; grid-row: 1 / 3; } #h-gadgets b { align-self: end; line-height: 1; font-size: 21px; } #h-gadgets span { align-self: start; font-size: 17px; line-height: 1.12; }
+
+/* ── Im Rennen ── */
+#hud { position: fixed; inset: 0; pointer-events: none; display: none; font-variant-numeric: tabular-nums; } #hud.da { display: block; }
+.ruhig > :not(#h-schild, #h-gross, #h-pause, #h-meldung) { display: none !important; }
+.umr { text-shadow: 0 0 5px rgba(0, 0, 0, .55), 0 2px 0 rgba(0, 0, 0, .75); }
+#h-links { position: absolute; left: var(--l); top: var(--o); display: grid; gap: 7px; justify-items: start; }
+#h-platz { font-weight: 800; font-size: clamp(60px, 19vmin, 132px); line-height: .74; padding-top: .05em; } #h-platz small { font-size: .42em; } #h-platz.hopp { animation: hopp .35s; } @keyframes hopp { 40% { transform: scale(1.3); } }
+#h-runde { background: var(--blau); border: 2px solid #fff; border-radius: 8px; padding: 2px 10px 3px; font-weight: 700; font-size: clamp(17px, 4.2vmin, 25px); } #h-zeit { font-weight: 700; font-size: clamp(17px, 4vmin, 24px); }
+#h-karte { position: absolute; right: var(--r); top: calc(var(--o) + 54px); width: clamp(104px, 30vmin, 230px); height: clamp(86px, 25vmin, 190px); }
+#h-pause { position: absolute; right: var(--r); top: var(--o); pointer-events: auto; }
+#h-leiter { position: absolute; top: calc(var(--o) + 2px); left: 50%; width: calc(var(--n) * var(--k)); height: var(--k); transform: translateX(-50%); --k: clamp(29px, 8vmin, 50px); }
+#h-leiter canvas { position: absolute; left: 0; top: 0; width: calc(var(--k) - 4px); height: calc(var(--k) - 4px); border-radius: 50%; border: 2.5px solid var(--f); transition: transform .35s cubic-bezier(.3, 1.3, .5, 1); } #h-leiter canvas.ich { border-color: #fff; box-shadow: 0 0 0 2.5px var(--schwarz); z-index: 2; }
+#h-gadget { position: absolute; left: 50%; top: calc(var(--o) + clamp(38px, 10.6vmin, 66px)); transform: translateX(-50%); width: clamp(62px, 17vmin, 112px); height: clamp(62px, 17vmin, 112px); border-radius: 18px; border: 3px solid #fff; background: rgba(21, 20, 26, .5); display: grid; place-items: center; }
+#h-gadget img { width: 88%; height: 88%; object-fit: contain; } #h-gadget b { position: absolute; right: 5px; bottom: -2px; font-size: clamp(20px, 5vmin, 32px); font-weight: 800; } #h-gadget.wuerfel { border-color: var(--gelb); } #h-gadget.neu { animation: hopp .3s; }
+.beruehr #h-gadget { display: none; }
+#h-meldung { position: absolute; left: 50%; top: 40%; transform: translate(-50%, -50%); font-weight: 800; font-size: clamp(24px, 7vmin, 50px); line-height: 1; text-align: center; opacity: 0; transition: opacity .18s; width: min(90vw, 900px); text-wrap: balance; } #h-meldung.da { opacity: 1; }
+#h-gross { position: absolute; left: 50%; top: 44%; transform: translate(-50%, -50%); font-weight: 800; font-size: clamp(110px, 40vmin, 330px); line-height: .8; color: var(--gelb); opacity: 0; } #h-gross.da { animation: gross .92s both; } @keyframes gross { 0% { opacity: 0; transform: translate(-50%, -50%) scale(2); } 22%, 70% { opacity: 1; transform: translate(-50%, -50%) scale(1); } 100% { opacity: 0; transform: translate(-50%, -50%) scale(.8); } }
+#h-warnung { position: absolute; left: 50%; bottom: 25%; transform: translateX(-50%); background: var(--rot); border: 3px solid #fff; border-radius: 12px; padding: 5px 18px; font-weight: 800; font-size: clamp(20px, 5.4vmin, 34px); display: none; white-space: nowrap; } #h-warnung.da { display: block; animation: blink .36s infinite alternate; } @keyframes blink { to { filter: brightness(1.5); } }
+#h-schild { position: absolute; left: var(--l); bottom: calc(var(--u) + 14px); background: var(--gelb); color: var(--schwarz); border: 5px solid var(--schwarz); border-radius: 18px; box-shadow: 0 0 0 4px var(--gelb); padding: 6px 22px 9px; text-align: center; margin: 5px; display: none; } #h-schild.da { display: block; animation: auf .4s; } #h-schild b { display: block; font-weight: 800; font-size: clamp(38px, 12vmin, 86px); line-height: .9; } #h-schild span { font-size: clamp(16px, 3.6vmin, 24px); }
+#tempo { position: fixed; inset: -20%; pointer-events: none; opacity: 0; transition: opacity .2s; background: repeating-conic-gradient(from 3deg, rgba(255, 255, 255, .5) 0 .5deg, transparent .5deg 5deg, rgba(255, 255, 255, .32) 5deg 5.4deg, transparent 5.4deg 13deg); -webkit-mask: radial-gradient(closest-side, transparent 52%, #000 86%); mask: radial-gradient(closest-side, transparent 52%, #000 86%); animation: linien .24s steps(3) infinite; } #tempo.da { opacity: .6; } @keyframes linien { to { transform: rotate(11deg); } }
+#spritzer { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; opacity: 0; } #spritzer.da { animation: rutsch 5s both; } @keyframes rutsch { 0% { opacity: 0; transform: scale(1.5); } 4% { opacity: 1; transform: scale(1); } 60% { opacity: 1; transform: translateY(2%); } 100% { opacity: 0; transform: translateY(34%); } }
+
+/* ── Touch ── */
+#touch { display: none; position: absolute; inset: 0; } .beruehr #touch { display: block; }
+#lenk { position: absolute; left: 0; bottom: 0; width: min(46vw, 400px); height: min(62vh, 330px); pointer-events: auto; touch-action: none; }
+#lenk .pad { position: absolute; left: var(--l); bottom: calc(var(--u) + 4px); width: min(37vw, 270px); height: clamp(88px, 26vmin, 126px); display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+#lenk .pad i { background: rgba(255, 255, 255, .2); border: 3px solid rgba(255, 255, 255, .75); display: grid; place-items: center; transition: background .08s; } #lenk .pad i:first-child { border-radius: 60px 14px 14px 60px; } #lenk .pad i:last-child { border-radius: 14px 60px 60px 14px; } #lenk .pad i.an { background: rgba(255, 204, 0, .72); } #lenk svg { width: 38%; max-width: 46px; }
+.tk { position: absolute; pointer-events: auto; touch-action: none; border-radius: 50%; border: 3px solid rgba(255, 255, 255, .85); background: rgba(11, 78, 162, .62); display: grid; place-items: center; font-weight: 800; font-size: 21px; } .tk.an { background: rgba(255, 204, 0, .85); color: var(--schwarz); }
+#k-drift { width: clamp(92px, 27vmin, 132px); height: clamp(92px, 27vmin, 132px); right: var(--r); bottom: calc(var(--u) + 2px); }
+#k-gadget { width: clamp(80px, 23vmin, 112px); height: clamp(80px, 23vmin, 112px); right: calc(var(--r) + clamp(92px, 27vmin, 132px) + 12px); bottom: calc(var(--u) + 14px); background: rgba(21, 20, 26, .6); } #k-gadget img { width: 84%; height: 84%; pointer-events: none; } #k-gadget b { position: absolute; right: 9px; bottom: 1px; font-size: 26px; } #k-gadget.voll { border-color: var(--gelb); box-shadow: 0 0 0 4px rgba(255, 204, 0, .4); }
+#k-bremse { width: clamp(56px, 15vmin, 76px); height: clamp(56px, 15vmin, 76px); right: var(--r); bottom: calc(var(--u) + clamp(92px, 27vmin, 132px) + 14px); font-size: clamp(13px, 3.8vmin, 18px); background: rgba(215, 31, 31, .6); }
+
+/* ── Endstand ── */
+#ende { grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr) minmax(300px, 46vw); gap: 6px 16px; } #ende h2 { grid-column: 2; }
+#tabelle { grid-column: 2; align-self: start; list-style: none; padding: 0; display: grid; gap: clamp(2px, .7vmin, 6px); overflow: auto; max-height: 100%; touch-action: pan-y; }
+#tabelle li { display: grid; grid-template-columns: 1.2em clamp(22px, 6vmin, 42px) 1fr auto; gap: 10px; align-items: center; background: rgba(21, 20, 26, .7); border-radius: 9px; padding: clamp(1px, .5vmin, 5px) 14px clamp(1px, .5vmin, 5px) 10px; font-size: clamp(16px, 4.2vmin, 25px); line-height: 1.1; font-weight: 700; font-variant-numeric: tabular-nums; } #tabelle li.ich { background: var(--gelb); color: var(--schwarz); } #tabelle canvas { width: 100%; aspect-ratio: 1; border-radius: 50%; } #tabelle span { font-weight: 600; font-size: .88em; }
+#e-knoepfe { grid-column: 1 / -1; justify-content: flex-end; display: flex; flex-wrap: wrap; gap: 14px; align-items: center; padding: 6px 4px 8px; } #e-rekord { grid-column: 1; grid-row: 1; align-self: start; font-weight: 700; font-size: 20px; }
+#drehen { display: none; }
+
+/* ── Hochkant ── */
+@media (orientation: portrait) {
+  #titel { grid-template: 1fr auto / minmax(0, 1fr); justify-items: center; } .logo { justify-self: center; align-self: start; margin-top: 74px; font-size: min(27vw, 190px); } .knoepfe { padding: 0 0 18px; width: min(100%, 340px); }
+  #fahrer { grid-template: auto minmax(0, 1fr) auto auto / 1fr; } #gitter { grid-row: 3; grid-column: 1; } #f-info { grid-row: 2; grid-column: 1; } #fahrer > .blau { grid-column: 1; grid-row: 4; margin: 6px 0 8px; } .kachel canvas { width: min(100%, 17vmin); }
+  #orte { grid-template-columns: 1fr; gap: 16px; max-width: 460px; } .ort { grid-template: auto auto auto / 1fr 1.1fr; justify-items: start; column-gap: 14px; text-align: left; } .ort svg { grid-column: 2; grid-row: 1 / 4; height: clamp(74px, 12vh, 130px); } .ort b { font-size: clamp(30px, 9.6vw, 50px); }
+  .leiste { flex-direction: column; } #h-inhalt { grid-template-columns: 1fr; } #h-gadgets { grid-template-columns: 1fr; }
+  #h-leiter { top: auto; bottom: calc(100% - var(--o) - 50px); top: calc(var(--o) + 128px); --k: 30px; left: var(--l); transform: none; } #lenk { width: 52vw; } #lenk .pad { width: 44vw; height: 92px; }
+  #k-gadget { right: var(--r); bottom: calc(var(--u) + clamp(92px, 27vmin, 132px) + 16px); } #k-bremse { right: calc(var(--r) + clamp(92px, 27vmin, 132px) + 10px); bottom: calc(var(--u) + 10px); } #h-gadget { top: calc(var(--o) + 176px); }
+  #ende { grid-template: auto minmax(0, 1fr) auto auto / 1fr; } #ende h2, #tabelle, #e-knoepfe { grid-column: 1; } #tabelle { grid-row: 3; } #e-knoepfe { grid-row: 4; justify-content: center; } #e-rekord { grid-row: 2; }
+  .beruehr #drehen.da { display: block; position: absolute; left: 50%; bottom: 40%; transform: translateX(-50%); background: rgba(21, 20, 26, .78); border-radius: 12px; padding: 8px 16px; white-space: nowrap; }
+}
+@media (max-height: 430px) and (orientation: landscape) { h2 { font-size: 28px; } #pause { grid-template-columns: auto auto; } #pause h2, #p-weiter { grid-column: 1 / -1; } .blau { min-height: 44px; } #strecke { gap: 6px; } .wahl button { min-height: 40px; min-width: 40px; padding: 2px 10px; } .leiste { gap: 6px 16px; flex-wrap: nowrap; } #s-start { font-size: 22px; padding: 7px 16px; } .zurueck { width: 42px; height: 42px; } #e-knoepfe .blau, #e-knoepfe .weiss-s { font-size: 18px; padding: 5px 11px; min-height: 42px; } #e-knoepfe { gap: 11px; flex-wrap: nowrap; } }
+@media (max-width: 760px) and (orientation: landscape) { #strecke .wahl > span { display: none; } .leiste { gap: 6px 10px; } .wahl button { padding: 2px 8px; font-size: 18px; } #s-start { font-size: 20px; padding: 6px 14px; } }
+@media (max-height: 620px) and (orientation: portrait) { #strecke { gap: 6px; } #orte { gap: 13px; } .ort { padding: 3px 10px; } .ort svg { height: 60px; } .leiste { gap: 7px; } .wahl button { min-height: 40px; } #s-start { font-size: 22px; padding: 7px 18px; } }
+@media (prefers-reduced-motion: reduce) { .schirm.da, #h-schild.da { animation: none; } #tempo { display: none; } }
+</style>
+</head>
+<body>
+<canvas id="bild"></canvas>
+<div id="tempo"></div>
+<canvas id="spritzer"></canvas>
+
+<div id="hud">
+  <div id="h-links"><div id="h-platz" class="umr"></div><div id="h-runde"></div><div id="h-zeit" class="umr"></div></div>
+  <div id="h-leiter"></div>
+  <div id="h-gadget"></div>
+  <canvas id="h-karte"></canvas>
+  <div id="h-meldung" class="umr" role="status"></div>
+  <div id="h-gross" class="umr"></div>
+  <div id="h-warnung"></div>
+  <div id="touch">
+    <div id="lenk"><div class="pad"><i><svg viewBox="0 0 24 24" fill="#fff"><path d="M16 3 5 12l11 9z"/></svg></i><i><svg viewBox="0 0 24 24" fill="#fff"><path d="m8 3 11 9-11 9z"/></svg></i></div></div>
+    <button class="tk" id="k-gadget" aria-label="Gadget einsetzen"></button>
+    <button class="tk" id="k-drift">Drift</button>
+    <button class="tk" id="k-bremse">Bremse</button>
+  </div>
+  <div id="drehen">Quer gehalten siehst du mehr</div>
+  <div id="h-schild"><b></b><span></span></div>
+  <button id="h-pause" class="rundk" aria-label="Pause"><svg viewBox="0 0 24 24" fill="#fff"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button>
+</div>
+
+<section class="schirm" id="titel">
+  <h1 class="logo"><span>Stuggi</span><span>Kart</span><small>Freundeskreis Stuttgart</small></h1>
+  <div class="knoepfe"><button class="blau pfeil" id="t-start">Losfahren</button><button class="weiss-s" id="t-hilfe">Steuerung und Gadgets</button></div>
+  <div class="ecke"><button class="rundk" id="t-musik" aria-label="Musik an oder aus"><svg viewBox="0 0 24 24" fill="#fff"><path d="M9 3v11.3A3.5 3.5 0 1 0 11 17.5V8h7V3z"/></svg></button><button class="rundk" id="t-ton" aria-label="Ton an oder aus"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M3 9.5v5h4l5 4v-13l-5 4z" fill="#fff"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg></button></div>
+</section>
+
+<section class="schirm" id="fahrer">
+  <div class="kopfz"><button class="zurueck" data-zu="titel" aria-label="Zurück"><svg viewBox="0 0 24 24" fill="none" stroke="#15141a" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4 7 12l8 8"/></svg></button><h2>Wer fährt?</h2></div>
+  <div id="gitter"></div>
+  <div id="f-info"><div id="f-name"></div><div id="f-skill"><span>Als Gegner</span><span id="f-balken"></span></div></div>
+  <button class="blau pfeil" id="f-weiter">Zur Strecke</button>
+</section>
+
+<section class="schirm dunkel" id="strecke">
+  <div class="kopfz"><button class="zurueck" data-zu="fahrer" aria-label="Zurück"><svg viewBox="0 0 24 24" fill="none" stroke="#15141a" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4 7 12l8 8"/></svg></button><h2>Wo wird gefahren?</h2></div>
+  <div id="orte"></div>
+  <div class="leiste"><div class="wahl"><span>Runden</span><div id="w-runden"></div></div><div class="wahl"><span>Gegner</span><div id="w-stufe"></div></div><button class="blau pfeil" id="s-start">Rennen starten</button></div>
+</section>
+
+<section class="schirm" id="ende">
+  <div id="e-rekord" class="umr"></div><h2 id="e-titel" class="umr"></h2><ol id="tabelle"></ol>
+  <div id="e-knoepfe"><button class="blau pfeil" id="e-nochmal">Nochmal</button><button class="weiss-s" id="e-strecke">Andere Strecke</button><button class="weiss-s" id="e-fahrer">Anderer Fahrer</button></div>
+</section>
+
+<section class="schirm" id="pause"><h2>Pause</h2><button class="blau" id="p-weiter">Weiterfahren</button><button class="weiss-s" id="p-neu">Rennen neu starten</button><button class="weiss-s" id="p-ton">Ton</button><button class="weiss-s" id="p-musik">Musik</button><button class="weiss-s" id="p-ende">Rennen verlassen</button></section>
+
+<section class="schirm" id="hilfe">
+  <div class="kopfz"><button class="zurueck" id="h-zu" aria-label="Zurück"><svg viewBox="0 0 24 24" fill="none" stroke="#15141a" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4 7 12l8 8"/></svg></button><h2>Steuerung und Gadgets</h2></div>
+  <div id="h-inhalt"><div>
+    <p>Gas gibt das Kart von selbst.</p>
+    <p><b>Handy:</b> links lenken, rechts driften, bremsen und Gadgets einsetzen.</p>
+    <p><b>PC:</b> Pfeiltasten oder A und D lenken, Umschalt driftet, Leertaste setzt das Gadget ein, Pfeil runter oder S bremst, Esc macht Pause.</p>
+    <p><b>Driften:</b> einlenken und Drift halten. Funken werden gelb, orange, dann pink. Beim Loslassen gibt es einen Turbo, bei Pink den längsten.</p>
+    <p><b>Sprung:</b> in der Luft auf Drift tippen, dann zündet bei der Landung ein Turbo.</p>
+    <p><b>Start:</b> kurz vor Grün auf Drift drücken.</p>
+  </div><div id="h-gadgets"></div></div>
+</section>
+
+<section class="schirm da" id="lade"><h1 class="logo"><span>Stuggi</span><span>Kart</span></h1></section>
+<noscript>Stuggi Kart braucht JavaScript.</noscript>
+
+<script src="lib/three.min.js"></script>
+<script src="config.js"></script>
+<script src="strecken.js"></script>
+<script src="rennen.js"></script>
+<script src="figuren.js"></script>
+<script src="welt.js"></script>
+<script src="ansicht.js"></script>
+<script src="ton.js"></script>
+<script src="spiel.js"></script>
+</body>
+</html>
