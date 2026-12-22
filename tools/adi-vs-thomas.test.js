@@ -50,6 +50,14 @@ test("Kompletter Durchlauf bis zum Sieg über die Bedienoberfläche", async (p) 
   assert.ok(await p.isVisible("#ende")); assert.equal(await p.textContent("#k-nochmal"), "Nochmal spielen"); assert.match(await p.textContent("#statistik"), /Volltreffer/);
   await p.click("#k-nochmal"); assert.deepEqual(await p.evaluate(() => [Spiel.zustand, K.runde, K.stat.treffer]), ["intro", 1, 0]);
 });
+test("Intro: Fächerdame und Dämonenmaske liegen auf Armen mit Schulter, Ellenbogen und Hand", async (p) => {
+  const e = await p.evaluate(() => {
+    TEST_API.lauf.an = false; const l = document.createElement("canvas"); l.width = 1280; l.height = 720; const c = l.getContext("2d", { willReadFrequently: true }), V = { links: 0, oben: 0, breite: 1280, hoehe: 720 }, haut = (x, y) => { const [r, g, b] = c.getImageData(x, y, 1, 1).data; return r > 190 && g > 110 && g < 205 && b > 75 && b < 170 && r - b > 45; };
+    nahTattoos(c, 1, 1.9, 5.9, V); const v = 96, w = -96, q = (x, y) => haut(Math.round(738 + x * .8), Math.round(-243 + y * .8)), o = (x, y) => haut(Math.round(v + x * .8), Math.round(w + y * .8));
+    return { schulter: o(250, 200), ellenbogen: o(240, 960), unterarmWeg: o(0, 1000), handflaeche: q(262, 1040), finger: [[191, 1150], [247, 1165], [300, 1160], [350, 1125], [100, 1100]].map(([x, y]) => q(x, y)), daneben: q(560, 1150), bilder: ["dame", "maskeNah"].map(n => TATTOOS[n].bild.height > 1000) };
+  });
+  assert.deepEqual(e, { schulter: true, ellenbogen: true, unterarmWeg: true, handflaeche: true, finger: [true, true, true, true, true], daneben: false, bilder: [true, true] });
+});
 for (const r of [1, 2]) test("Niederlage in Runde " + r + " führt zu ENTERBT, Revanche startet Runde 1 ohne Intro", async (p) => {
   await p.evaluate((r) => { ruhig(r); TEST_API.energie("adi", 0); bis(() => Spiel.zustand !== "kampf", 25); }, r);
   assert.equal(await p.evaluate(() => Spiel.zustand), "niederlage");
@@ -181,9 +189,9 @@ test("Transporter: Sprungfenster über eine halbe Sekunde breit, Adi landet auf 
   const e = await p.evaluate(() => [160, 250, 350, 450, 550].map(d => { ruhig(2); K.adi.x = 640; K.th.x = 900; spezialStart("transporter"); bis(() => K.th.wagen && Math.abs(K.th.wagen.x - K.adi.x) < d, 6); Eingabe.druecke("springen"); const surf = bis(() => K.th.wagen && K.th.wagen.surf, 1.5); bis(() => K.th.zustand === "benommen", 5); return [surf, K.adi.energie]; }));
   assert.deepEqual(e, Array(5).fill([true, 100]));
 });
-test("Transporter kommt im Finale genau einmal, wenn Thomas unter 40 % fällt", async (p) => {
-  const e = await p.evaluate(() => { const r = {}; ruhig(2); K.transWar = false; abstand(300); K.th.energie = K.th.max * .41; S(.3); r.vorher = K.transWar; K.th.energie = K.th.max * .39; S(.3); r.war = K.transWar; r.z = K.th.zustand; bis(() => K.th.zustand === "steht", 12); let z = 0; for (let i = 0; i < 600; i++) { TEST_API.schritte(1); if (K.th.zustand === "transWeg") z++; } r.nochmal = z; ruhig(1); K.transWar = false; K.th.energie = 20; S(.5); r.runde1 = K.transWar; return r; });
-  assert.deepEqual(e, { vorher: false, war: true, z: "transWeg", nochmal: 0, runde1: false });
+test("Transporter kommt in jeder Runde genau einmal, wenn Thomas unter 40 % fällt, in Runde 1 schwächer", async (p) => {
+  const e = await p.evaluate(() => { const lauf = (n) => { const r = {}; ruhig(n); K.transWar = false; abstand(300); K.th.energie = K.th.max * .41; S(.3); r.vorher = K.transWar; K.th.energie = K.th.max * .39; S(.3); r.war = K.transWar; r.z = K.th.zustand; bis(() => K.th.zustand === "steht", 12); let z = 0; for (let i = 0; i < 600; i++) { TEST_API.schritte(1); if (K.th.zustand === "transWeg") z++; } r.nochmal = z; ruhig(n); spezialStart("transporter"); bis(() => K.adi.energie < 100, 8); r.schaden = Math.round(100 - K.adi.energie); return r; }; return [lauf(1), lauf(2)]; });
+  assert.deepEqual(e, [14, 28].map(schaden => ({ vorher: false, war: true, z: "transWeg", nochmal: 0, schaden })));
 });
 test("Spezialangriffe erscheinen erst ab ihrer Runde", async (p) => {
   const e = await p.evaluate(() => [1, 2].map(r => { const s = new Set(); for (let i = 0; i < 40; i++) { ruhig(r); spezialStart(); s.add(K.th.letzterSp); } return [...s].sort().join(); })); assert.deepEqual(e, ["bierbauch,weizen", "bierbauch,bobbycar,weizen"]);
