@@ -505,6 +505,9 @@
   ["{0} Spiel gespielt","{0} game played","{0} partida jugada"],
   ["{0} Spiele gespielt","{0} games played","{0} partidas jugadas"],
   ["Sprache","Language","Idioma"]
+  ["Standard","Standard","Estándar"],
+  ["Version Rob","Rob Edition","Versión Rob"],
+  ["Dieses Design ist geschützt - bitte Passwort eingeben.","This design is protected - please enter the password.","Este diseño está protegido - introduce la contraseña."],
   ];
 
   const LANGS = [
