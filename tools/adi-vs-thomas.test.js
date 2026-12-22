@@ -91,28 +91,34 @@ test("Zigarette: 3 s Nebel ohne Wutanstieg, danach sofort volle Wut; 8 s nur ein
 test("Zigarette: benebelter Thomas schlägt oft daneben", async (p) => {
   const n = await p.evaluate(() => { let d = 0; for (let i = 0; i < 200; i++) { ruhig(1); K.th.nebel = 3; schlagStart("jab", 1); if (K.th.daneben) d++; } return d; }); assert.ok(n > 120 && n < 180, "daneben " + n + "/200");
 });
-test("Cuba Libre: mixen, schütten, blind, Rest trinken, Abklingzeit", async (p) => {
+test("Cuba Libre: ein Schluck, dann macht genau der nächste Treffer mehr Schaden", async (p) => {
   const e = await p.evaluate(() => {
-    const r = {}; ruhig(1); abstand(165); K.adi.energie = 60; aermelReisst(1); faehigkeitTaste("cuba"); Eingabe.druecke("jab"); S(.1); r.beimMixen = K.adi.zustand; Eingabe.leeren(); bis(() => K.adi.faeh.phase === "voll", 3); r.mix = +(K.uhr).toFixed(1); Eingabe.druecke("jab"); S(.1); r.mitGlas = K.adi.zustand; Eingabe.leeren(); S(.5);
-    faehigkeitTaste("cuba"); bis(() => K.th.blind > 0, 1); r.blind = K.th.blind; const w = K.th.wut; S(1); thomasSiehtTattoos(); r.wutGleich = K.th.wut <= w; r.phase = K.adi.faeh.phase; r.cd0 = K.adi.cd.cuba; bis(() => K.th.blind <= 0, 3); abstand(165); setze(K.th, "steht"); const en = K.adi.energie; Eingabe.druecke("haken"); bis(() => K.adi.zustand === "trinkt", 2); r.trinkt = K.adi.dauer; Eingabe.leeren(); Eingabe.druecke("jab"); S(.3); r.beimTrinken = K.adi.zustand; bis(() => !K.adi.faeh, 2); r.plus = K.adi.energie - en; r.cd = K.adi.cd.cuba; return r;
+    const C = CONFIG.faehigkeiten.cuba, r = {}; const schlag = (n) => { abstand(165); setze(K.th, "steht"); K.th.denk = 9; K.adi.ausdauer = 100; const v = K.th.energie; Eingabe.druecke(n); S(.1); Eingabe.leeren(); bis(() => K.adi.zustand === "steht", 2); return +(v - K.th.energie).toFixed(2); };
+    for (const n of ["jab", "haken"]) { ruhig(1); r[n] = schlag(n); ruhig(1); abstand(165); faehigkeitTaste("cuba"); r.zustand = K.adi.zustand; Eingabe.druecke(n); S(.3); r.beimTrinken = K.adi.zustand; Eingabe.leeren(); bis(() => K.adi.wumms > 0, 2); r.dauer = +K.uhr.toFixed(1); r.cd = K.adi.cd.cuba; r[n + "Stark"] = schlag(n); r[n + "Danach"] = schlag(n); }
+    r.faktor = C.wumms; r.energie = K.adi.energie; return r;
   });
-  assert.equal(e.beimMixen, "steht"); assert.ok(e.mix >= 1.4 && e.mix <= 1.6); assert.equal(e.mitGlas, "jab"); assert.ok(e.blind > 2.4 && e.blind <= 2.5); assert.ok(e.wutGleich); assert.equal(e.phase, "halb"); assert.equal(e.cd0, 0); assert.equal(e.trinkt, 1); assert.equal(e.beimTrinken, "trinkt"); assert.ok(Math.abs(e.plus - 12) < .01); assert.ok(e.cd > 24.9);
+  assert.ok(Math.abs(e.jabStark - e.jab * e.faktor) < .02 && Math.abs(e.hakenStark - e.haken * e.faktor) < .02, JSON.stringify(e)); assert.equal(e.jabDanach, e.jab); assert.equal(e.hakenDanach, e.haken);
+  assert.equal(e.zustand, "trinkt"); assert.equal(e.beimTrinken, "trinkt"); assert.ok(e.dauer >= .6 && e.dauer <= .8); assert.ok(e.cd > 24.9); assert.equal(e.energie, 100);
 });
-test("Cuba Libre: schwerer Treffer beim Mixen lässt das Glas fallen, nach 12 s ist der Drink schal", async (p) => {
-  const e = await p.evaluate(() => { const r = {}; ruhig(1); faehigkeitTaste("cuba"); S(1); trefferAdi(5); r.leicht = !!K.adi.faeh; K.adi.unverw = 0; trefferAdi(5, { schwer: true }); r.schwer = !!K.adi.faeh; r.cd = K.adi.cd.cuba; ruhig(1); faehigkeitTaste("cuba"); S(1.55); const t = K.uhr; bis(() => !K.adi.faeh, 14); r.schal = K.uhr - t; r.cd2 = K.adi.cd.cuba; return r; });
-  assert.equal(e.leicht, true); assert.equal(e.schwer, false); assert.equal(e.cd, 25); assert.ok(Math.abs(e.schal - 12) < .3, "schal nach " + e.schal); assert.ok(e.cd2 > 24.9);
+test("Cuba Libre: daneben und geblockt verbraucht die Wirkung nicht, nach 10 s ist sie weg", async (p) => {
+  const e = await p.evaluate(() => {
+    const r = {}, los = (d) => { ruhig(1); abstand(d); faehigkeitTaste("cuba"); bis(() => K.adi.wumms > 0, 2); }, hau = () => { Eingabe.druecke("haken"); S(.1); Eingabe.leeren(); bis(() => K.adi.zustand === "steht", 2); };
+    los(500); hau(); r.daneben = K.adi.wumms > 8; abstand(165); setze(K.th, "block", 9); const v = K.th.energie; hau(); r.block = [K.adi.wumms > 7, v - K.th.energie < 3];
+    los(500); const t = K.uhr; faehigkeitTaste("cuba"); r.nochmal = K.adi.zustand; faehigkeitTaste("tanz"); r.tanz = K.adi.faeh.art; bis(() => K.adi.wumms <= 0, 12); r.haelt = Math.round(K.uhr - t); return r;
+  });
+  assert.deepEqual(e, { daneben: true, block: [true, true], nochmal: "steht", tanz: "tanz", haelt: 10 });
+});
+test("Cuba Libre: jeder Treffer beim Trinken lässt das Glas fallen, die Taste zeigt die Restzeit", async (p) => {
+  const e = await p.evaluate(() => {
+    const r = {}, taste = () => { TEST_API.zeichnen(); const q = document.getElementById("f-cuba"); return [q.querySelector("em").textContent, q.classList.contains("aktiv")]; };
+    ruhig(1); faehigkeitTaste("cuba"); S(.4); trefferAdi(5); S(.1); r.weg = [K.adi.faeh, K.adi.wumms, K.adi.cd.cuba > 24.8]; S(2); r.bleibtWeg = K.adi.wumms;
+    ruhig(1); faehigkeitTaste("cuba"); S(.1); r.trinkt = taste(); bis(() => K.adi.wumms > 0, 2); r.voll = taste(); S(3); r.spaeter = taste(); K.adi.wumms = 0; r.danach = taste(); return r;
+  });
+  assert.deepEqual(e, { weg: [null, 0, true], bleibtWeg: 0, trinkt: ["1", true], voll: ["10", true], spaeter: ["7", true], danach: ["23", false] });
 });
 test("Es ist immer nur eine Fähigkeit aktiv, jede mit sichtbarer Abklingzeit am Knopf", async (p) => {
   const e = await p.evaluate(() => { const r = {}; ruhig(1); TEST_API.zeichnen(); const kl = (n) => document.getElementById("f-" + n).className; r.start = ["tanz", "zigarette", "cuba"].every(n => kl(n).includes("bereit")); faehigkeitTaste("tanz"); faehigkeitTaste("cuba"); r.art = K.adi.faeh.art; S(1); TEST_API.zeichnen(); r.aktiv = kl("tanz").includes("aktiv"); bis(() => K.adi.faeh.phase === "puste", 7); TEST_API.zeichnen(); r.nachteil = kl("tanz").includes("nachteil"); bis(() => !K.adi.faeh, 4); S(3); TEST_API.zeichnen(); r.zahl = document.querySelector("#f-tanz em").textContent; r.w = +document.getElementById("f-tanz").style.getPropertyValue("--w"); return r; });
   assert.deepEqual([e.start, e.art, e.aktiv, e.nachteil], [true, "tanz", true, true]); assert.match(e.zahl, /^1[78]$/); assert.ok(Math.abs(e.w - .85) < .02);
-});
-test("Cuba Libre: Block schützt das Glas, die Taste sagt, was dran ist, getrunkene Schlucke bleiben", async (p) => {
-  const e = await p.evaluate(() => {
-    const r = {}, taste = () => { TEST_API.zeichnen(); return document.querySelector("#f-cuba em").textContent; }; ruhig(1); abstand(165); K.adi.energie = 50; faehigkeitTaste("cuba"); S(.5); K.adi.blockt = true; trefferAdi(5, { schwer: true }); r.block = K.adi.faeh && K.adi.faeh.phase;
-    bis(() => K.adi.faeh.phase === "voll", 3); r.voll = taste(); halte("block"); K.adi.energie = 50; K.th.zustand = "bauchKlopfen"; K.th.dauer = 9; faehigkeitTaste("cuba"); bis(() => K.th.blind > 0, 1); r.unterbrochen = K.th.zustand; r.halb = taste(); halte(); S(.8); abstand(165); K.th.torkel = 0; K.th.blindDreh = 9; Eingabe.druecke("haken"); bis(() => K.adi.zustand === "trinkt", 2); Eingabe.leeren();
-    r.taumelt = K.th.zustand; S(.75); K.adi.unverw = 0; const vor = K.adi.energie; trefferAdi(5); r.vor = Math.round(vor); r.nach = Math.round(K.adi.energie); S(.1); r.weg = !K.adi.faeh; return r;
-  });
-  assert.deepEqual(e, { block: "mixen", voll: "Los!", unterbrochen: "getroffen", halb: "Haken!", taumelt: "getroffen", vor: 58, nach: 53, weg: true });
 });
 test("Lebensbalken stehen über beiden Köpfen, zeigen die Energie und verschwinden am Boden", async (p) => {
   const e = await p.evaluate(() => {
@@ -123,14 +129,14 @@ test("Lebensbalken stehen über beiden Köpfen, zeigen die Energie und verschwin
 });
 for (const n of ["tanz", "zigarette", "cuba"]) test("Sonderfall " + n + ": Rundenende und K.o. mitten in der Fähigkeit", async (p) => {
   const e = await p.evaluate((n) => {
-    const r = [], pruefe = (was) => r.push(was + ":" + [K.adi.faeh, K.th.nebel, K.th.blind, Ton.stueckName === "techno"].map(x => (x ? 1 : 0)).join(""));
+    const r = [], pruefe = (was) => r.push(was + ":" + [K.adi.faeh, K.th.nebel, K.adi.wumms, Ton.stueckName === "techno"].map(x => (x ? 1 : 0)).join(""));
     const los = (runde, d) => { ruhig(runde); abstand(300); faehigkeitTaste(n); S(d); };
-    for (const d of n === "tanz" ? [1, 7] : n === "zigarette" ? [.3, 2, 6] : [1, 2.5]) {
+    for (const d of n === "tanz" ? [1, 7] : n === "zigarette" ? [.3, 2, 6] : [.5, 2.5]) {
       los(1, d); K.zeit = .01; S(.3); pruefe("zeit"); los(1, d); TEST_API.energie("thomas", 0); bis(() => K.phase === "ende", 12); pruefe("koThomas"); bis(() => K.phase === "fertig", 5); Spiel.karteWeiter(); r.push(Object.values(K.adi.cd).join("") + K.runde);
       los(1, d); TEST_API.energie("adi", 0); S(.2); pruefe("koAdi"); bis(() => Spiel.zustand === "niederlage", 20); r.push(Spiel.zustand);
       los(2, d); TEST_API.energie("thomas", 0); bis(() => K.phase === "kampf", 12); S(.2); r.push("weiter:" + K.phase); S(12);
     }
-    if (n === "cuba") { ruhig(1); abstand(165); faehigkeitTaste("cuba"); S(2.2); faehigkeitTaste("cuba"); S(.5); K.th.energie = 1; Eingabe.druecke("haken"); bis(() => K.phase === "ende", 12); pruefe("koMitHaken"); }
+    if (n === "cuba") { ruhig(1); abstand(165); faehigkeitTaste("cuba"); bis(() => K.adi.wumms > 0, 2); abstand(165); K.th.energie = 1; Eingabe.druecke("haken"); bis(() => K.phase === "ende", 12); pruefe("koMitHaken"); }
     return r;
   }, n);
   for (const x of e) if (/^koAdi/.test(x)) assert.match(x, /:0..0$/, x); else if (/^(zeit|ko)/.test(x)) assert.match(x, /:0000$/, x); else if (/^weiter/.test(x)) assert.equal(x, "weiter:kampf"); else assert.ok(x === "0002" || x === "niederlage", x);
@@ -207,19 +213,19 @@ test("Plätzchen: wer zuerst da ist, bekommt Energie; Thomas läuft hin. Pulli k
 test("Adis Ulti: trifft hart, lässt sich ausweichen, geht einmal pro Runde", async (p) => {
   const e = await p.evaluate(() => {
     const r = {}, wurf = (vor, chance) => { ruhig(1); abstand(400); CONFIG.ulti.adi.ausweichen.mittel = chance; vor(); ultiTaste(); r.steht = !!K.ultiBild; const z = K.zeit; S(.5); r.haelt = K.zeit === z; let duckt = false; bis(() => { duckt = duckt || K.th.zustand === "weicht"; return !K.dinge.some(d => d.art === "packung") && !K.adi.ulti; }, 6); return [Math.round(100 - K.th.energie), K.th.zustand, duckt]; };
-    r.frei = wurf(() => {}, 1); r.pech = wurf(() => {}, 0); r.blind = wurf(() => { K.th.blind = 9; }, 1); r.nebel = wurf(() => { K.th.nebel = 9; }, 1); r.schlag = wurf(() => { setze(K.th, "hakenAn", 9); }, 1); r.block = wurf(() => { setze(K.th, "block", 9); }, 0); r.bobby = wurf(() => { setze(K.th, "bobbyHupe", 9); K.th.sp = {}; }, 1);
+    r.frei = wurf(() => {}, 1); r.pech = wurf(() => {}, 0); r.nebel = wurf(() => { K.th.nebel = 9; }, 1); r.schlag = wurf(() => { setze(K.th, "hakenAn", 9); }, 1); r.block = wurf(() => { setze(K.th, "block", 9); }, 0); r.bobby = wurf(() => { setze(K.th, "bobbyHupe", 9); K.th.sp = {}; }, 1);
     abstand(300); setze(K.th, "steht"); S(1); ultiTaste(); r.nochmal = K.adi.zustand; TEST_API.energie("thomas", 0); bis(() => K.phase === "fertig", 15); Spiel.karteWeiter(); r.runde2 = [K.runde, K.adi.ulti, K.th.ulti]; return r;
   });
-  const treffer = [28, "benommen", false]; assert.deepEqual(e, { steht: true, haelt: true, frei: [0, "steht", true], pech: treffer, blind: treffer, nebel: treffer, schlag: treffer, block: treffer, bobby: treffer, nochmal: "steht", runde2: [2, true, true] });
+  const treffer = [28, "benommen", false]; assert.deepEqual(e, { steht: true, haelt: true, frei: [0, "steht", true], pech: treffer, nebel: treffer, schlag: treffer, block: treffer, bobby: treffer, nochmal: "steht", runde2: [2, true, true] });
 });
-test("Adis Ulti: beim Ausholen unverwundbar, nicht beim Mixen, mit Glas und Zigarette möglich, K.o. möglich", async (p) => {
+test("Adis Ulti: beim Ausholen unverwundbar, nicht beim Trinken, mit glühenden Fäusten und Zigarette möglich, K.o. möglich", async (p) => {
   const e = await p.evaluate(() => {
     const r = {}; CONFIG.ulti.adi.ausweichen.mittel = 0; ruhig(1); abstand(300); ultiTaste(); bis(() => !K.ultiBild, 2); S(.2); trefferAdi(20, { schwer: true }); r.schutz = K.adi.energie; bis(() => !K.adi.ulti, 2); r.geworfen = !K.adi.ulti;
-    ruhig(1); faehigkeitTaste("cuba"); S(.5); ultiTaste(); r.mixen = [K.adi.zustand, K.adi.ulti, K.adi.faeh.phase]; bis(() => K.adi.faeh.phase === "voll", 3); ultiTaste(); r.glas = K.adi.zustand; TEST_API.zeichnen(); bis(() => K.adi.zustand === "steht", 4); r.nochDa = K.adi.faeh.phase;
+    ruhig(1); faehigkeitTaste("cuba"); S(.5); ultiTaste(); r.trinkt = [K.adi.zustand, K.adi.ulti]; bis(() => K.adi.wumms > 0, 3); abstand(300); ultiTaste(); r.wurf = K.adi.zustand; TEST_API.zeichnen(); bis(() => K.adi.zustand === "steht" && !K.dinge.length, 4); r.schaden = Math.round(100 - K.th.energie); r.nochDa = K.adi.wumms > 0;
     ruhig(1); faehigkeitTaste("zigarette"); S(1); ultiTaste(); r.kippe = K.adi.zustand; TEST_API.zeichnen();
     ruhig(1); abstand(300); K.th.energie = 20; ultiTaste(); bis(() => K.phase === "ende", 15); r.ko = K.ergebnis.sieger; return r;
   });
-  assert.deepEqual(e, { schutz: 100, geworfen: true, mixen: ["steht", true, "mixen"], glas: "ultiWurf", nochDa: "voll", kippe: "ultiWurf", ko: "adi" });
+  assert.deepEqual(e, { schutz: 100, geworfen: true, trinkt: ["trinkt", true], wurf: "ultiWurf", schaden: 28, nochDa: true, kippe: "ultiWurf", ko: "adi" });
 });
 test("Thomas’ Freistoß: springen hilft auf jeder Stufe, stehen und ducken nicht, blocken nur halb", async (p) => {
   const e = await p.evaluate(() => {
@@ -230,9 +236,9 @@ test("Thomas’ Freistoß: springen hilft auf jeder Stufe, stehen und ducken nic
   });
   assert.deepEqual(e, { steht: 28, jubel: "ultiJubel", duckt: 28, block: 14, trikot: true, leichtmitte: 0, leichtnah: 0, mittelnah: 0, schwernah: 0, leichtlinks: 0, leichtrechts: 0, mittelmitte: 0, mittellinks: 0, mittelrechts: 0, schwermitte: 0, schwerlinks: 0, schwerrechts: 0, offen: "benommen" });
 });
-test("Thomas’ Freistoß: Cuba Libre und Packung unterbrechen ihn, benebelt schießt er drüber", async (p) => {
+test("Thomas’ Freistoß: starker Treffer und Packung unterbrechen ihn, benebelt schießt er drüber", async (p) => {
   const e = await p.evaluate(() => {
-    const r = {}, bisAnlauf = () => { ruhig(1); abstand(300); ultiThomas(); bis(() => K.th.zustand === "ultiAnlauf", 6); }; bisAnlauf(); r.ball = K.dinge.filter(d => d.art === "ball").length; drinkTrifft(); r.cuba = K.th.zustand; bis(() => !K.dinge.length, 4); r.ballWeg = K.dinge.length; r.heil1 = K.adi.energie;
+    const r = {}, bisAnlauf = () => { ruhig(1); abstand(300); ultiThomas(); bis(() => K.th.zustand === "ultiAnlauf", 6); }; bisAnlauf(); r.ball = K.dinge.filter(d => d.art === "ball").length; K.adi.wumms = 5; trefferThomas(2.5, "jab"); r.cuba = K.th.zustand; bis(() => !K.dinge.length, 4); r.ballWeg = K.dinge.length; r.heil1 = K.adi.energie;
     bisAnlauf(); const d = { art: "packung", h: 230 }; packungTrifft(d, 1); r.packung = K.th.zustand; bis(() => !K.dinge.length, 4); r.heil2 = K.adi.energie;
     bisAnlauf(); K.th.nebel = 9; bis(() => K.dinge.some(d => d.phase === "fliegt"), 4); bis(() => !K.dinge.length, 4); r.nebel = K.adi.energie; return r;
   });

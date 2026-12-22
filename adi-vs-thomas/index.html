@@ -80,12 +80,10 @@ const CONFIG = {
     },
     cuba: {                          // Taste 3: Cuba Libre
       abklingzeit: 25,
-      mixen: 1.5,                    // blocken und laufen geht dabei, schlagen nicht
-      glasHaltbar: 12,
-      blind: 2.5,                    // so lange sieht Thomas nichts
-      taumeln: 0.9,                  // so lange taumelt er nach dem Volltreffer, damit Adi trinken kann
-      trinken: 1.0,
-      energie: 12,                   // kommt in drei Schlucken; was getrunken ist, bleibt
+      schluck: 0.7,                  // so lange trinkt er: laufen geht, schlagen und blocken nicht
+      wumms: 3,                      // so viel mal mehr Schaden macht der nächste Treffer
+      haelt: 10,                     // so viele Sekunden wartet die Wirkung auf diesen Treffer
+      taumeln: 0.6,                  // so lange taumelt Thomas danach
     },
   },
 
@@ -190,7 +188,7 @@ const SPRUECHE = {
   adiZeigtTattoos: ["Babba, guck emol!"],
   adiTanz: ["Alla hopp, jetzt geht’s ab!"],
   adiZigarette: ["Erscht emol oine rauche."],
-  adiCuba: ["Do, trink emol was, Babba!"],
+  adiCuba: ["Do, trink emol was, Babba!"],   // beim starken Treffer nach dem Schluck
   adiUlti: ["Do hosch dei Packung, Babba!"],
   adiVolltreffer: ["Der hot g’sesse!"],
   adiSieg: ["Dreidausend Euro, alla gut!"],
@@ -204,10 +202,8 @@ const SPRUECHE = {
   opaZaehlt: ["Oins!", "Zwoi!", "Drei!", "Vier!", "Fünf!", "Sechs!", "Siwwe!", "Acht!", "Neun!", "Zehn!"],
   adiAusserPuste: ["Ich krieg koi Luft meh!"],
   adiGlasFaelltRunter: ["Nei, mei Cuba!"],
-  adiTrinktAus: ["Prost, Babba!"],
-  adiDrinkSchal: ["Bäh, des isch jo schal!"],
+  adiSchluck: ["Prost, Babba!"],
   thomasBenebelt: ["Ich seh jo nix meh!"],
-  thomasBlind: ["Mei Auge! Des brennt!"],
   thomasStehtAuf: ["So schnell geht des net!"],
 };
 </script>
@@ -273,8 +269,7 @@ const SPRUECHE = {
   .faehig i { position: absolute; inset: 0; border-radius: 50%; pointer-events: none; background: conic-gradient(rgba(12,6,18,.80) calc(var(--w, 0) * 1turn), transparent 0); }
   .faehig em { position: absolute; font: 400 calc(var(--t) * .42)/1 Bangers, Impact, sans-serif; color: #fff; text-shadow: 0 0 5px #000, 0 2px 0 #000; pointer-events: none; }
   .faehig u { position: absolute; left: 50%; bottom: 1px; transform: translateX(-50%); font: 700 13px/1.1 "Comic Neue", sans-serif; text-decoration: none; background: #fff; color: var(--tinte); border-radius: 6px; padding: 0 6px; display: none; }
-  .faehig.bereit { border-color: var(--gold); box-shadow: 0 0 12px rgba(255,207,74,.75); } .faehig.aktiv { border-color: #7dff8a; box-shadow: 0 0 0 4px rgba(125,255,138,.45); background: #1f6a40; } .faehig.nachteil { border-color: #ff7b6b; box-shadow: 0 0 0 4px rgba(255,90,70,.45); background: #7a2430; } .faehig.wort em { font-size: calc(var(--t) * .3); } .faehig.jetzt { background: #2f9a48; animation: jetzt .5s ease-in-out infinite alternate; } .faehig.nein { animation: nein .25s; }
-  @keyframes jetzt { to { transform: scale(1.13); box-shadow: 0 0 0 7px rgba(125,255,138,.55); } }
+  .faehig.bereit { border-color: var(--gold); box-shadow: 0 0 12px rgba(255,207,74,.75); } .faehig.aktiv { border-color: #7dff8a; box-shadow: 0 0 0 4px rgba(125,255,138,.45); background: #1f6a40; } .faehig.nachteil { border-color: #ff7b6b; box-shadow: 0 0 0 4px rgba(255,90,70,.45); background: #7a2430; } .faehig.nein { animation: nein .25s; }
   @keyframes nein { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
   #f-tanz { bottom: calc(14px + var(--t) + var(--su)); } #f-zigarette { bottom: calc(20px + var(--t) * 1.96 + var(--su)); } #f-cuba { bottom: calc(26px + var(--t) * 2.92 + var(--su)); }
   #f-ulti { right: auto; left: calc(9px + var(--sl)); bottom: calc(38px + var(--t) * 3 + var(--su)); background: #6b1020; } #f-ulti.bereit { border-width: 4px; box-shadow: 0 0 16px 3px rgba(255,207,74,.95); } #f-ulti.leer { filter: grayscale(1); opacity: .45; } #f-ulti svg { width: 74%; height: 74%; }
@@ -313,8 +308,8 @@ const SPRUECHE = {
           <li><b>Thomas holt weit aus?</b> Haken: ducken oder blocken. Jab: blocken oder zurückgehen.</li>
           <li><b>Dancemoves:</b> 60 % schneller, danach kurz außer Puste.</li>
           <li><b>Zigarette:</b> Thomas ist benebelt, danach wütend. Adi hat nur eine Hand frei.</li>
-          <li><b>Cuba Libre:</b> mixen, noch mal drücken: ab ins Gesicht! Nach dem nächsten Haken trinkt Adi den Rest.</li>
-          <li><b>Ulti, einmal pro Runde:</b> Adi wirft die Packung. Ist Thomas blind oder schlägt gerade, kann er nicht ausweichen. Zieht er das Trikot an und schießt: über den Ball springen!</li>
+          <li><b>Cuba Libre:</b> ein Schluck, dann glühen die Fäuste. Der nächste Treffer sitzt viel härter.</li>
+          <li><b>Ulti, einmal pro Runde:</b> Adi wirft die Packung. Ist Thomas benebelt oder schlägt gerade, kann er nicht ausweichen. Zieht er das Trikot an und schießt: über den Ball springen!</li>
           <li><b>Tattoos:</b> Sieht Thomas sie, steigt seine Wut.</li>
         </ul>
       </div>
@@ -668,7 +663,6 @@ function auge(c, x, y, rx, ry, mimik, blick, farbe, lid) {
   c.lineWidth = 2.6; c.strokeStyle = TINTE;
   if (mimik === "getroffen") { c.lineWidth = 3.6; c.beginPath(); c.moveTo(x - rx, y - ry * .7); c.lineTo(x + rx * .7, y); c.lineTo(x - rx, y + ry * .7); c.stroke(); return; }
   if (mimik === "siegreich") { c.lineWidth = 3.6; c.beginPath(); c.arc(x, y + 3, rx, Math.PI * 1.12, Math.PI * 1.88); c.stroke(); return; }
-  if (mimik === "blind") { c.lineWidth = 3.6; c.beginPath(); c.moveTo(x - rx, y); c.quadraticCurveTo(x, y + 4, x + rx, y); c.stroke(); return; }
   oval(c, x, y, rx, ry); malen(c, "#fff", TINTE, 2.6);
   if (mimik === "benommen") { c.lineWidth = 2; c.beginPath(); for (let i = 0; i < 26; i++) { const a = i * .5, q = i / 26 * rx * .9; c.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } c.stroke(); return; }
   const bx = x + rx * .28 + (blick ? blick[0] : 0), by = y + ry * .12 + (blick ? blick[1] : 0), q = mimik === "wuetend" ? .42 : .56;
@@ -730,10 +724,6 @@ function kopfAdi(c, o) {
   c.restore();
 }
 
-// Cola im Gesicht: Klecks um die Augen, Tropfnasen und eine Limettenscheibe
-function nassesGesicht(c, q) {
-  c.save(); c.globalAlpha = q; c.beginPath(); c.moveTo(-22, -26); c.bezierCurveTo(-8, -40, 34, -40, 52, -24); c.bezierCurveTo(58, -10, 50, 2, 50, 10); c.quadraticCurveTo(50, 30, 45, 30); c.quadraticCurveTo(40, 30, 40, 12); c.quadraticCurveTo(34, 4, 28, 12); c.quadraticCurveTo(28, 42, 21, 42); c.quadraticCurveTo(14, 42, 14, 14); c.quadraticCurveTo(8, 4, 2, 10); c.quadraticCurveTo(2, 28, -4, 28); c.quadraticCurveTo(-10, 28, -10, 8); c.quadraticCurveTo(-26, 0, -22, -26); c.closePath(); malen(c, "rgba(122,52,23,.86)", TINTE, 3); c.fillStyle = "rgba(255,255,255,.5)"; oval(c, 0, -24, 8, 3.4, -.3); c.fill(); limette(c, 34, -36, 14); c.restore();
-}
 function kopfThomas(c, o) {
   const A = CONFIG.thomasAussehen, m = o.mimik || "normal", rot = o.rot || 0;
   const haut = farbmix(A.haut, "#e0332b", rot * .85), haar = A.haare;
@@ -752,18 +742,17 @@ function kopfThomas(c, o) {
   if (A.bart === "vollbart") { c.beginPath(); c.moveTo(-30, 6); c.bezierCurveTo(-20, 22, -4, 24, 6, 24); c.bezierCurveTo(18, 18, 36, 18, 48, 20); c.bezierCurveTo(54, 40, 40, 62, 14, 62); c.bezierCurveTo(-12, 62, -30, 40, -30, 6); malen(c, haar, TINTE, 3.4); }
   // Augen
   auge(c, 6, -7, 9, 8.6, m, o.blick, "#46617d", null); auge(c, 33, -7, 8, 8, m, o.blick, "#46617d", null);
-  const zu = m === "wuetend" ? 1 : 0, hebe = m === "entsetzt" ? -8 : m === "getroffen" || m === "benommen" || m === "blind" ? -4 : m === "siegreich" ? -3 : 0;
+  const zu = m === "wuetend" ? 1 : 0, hebe = m === "entsetzt" ? -8 : m === "getroffen" || m === "benommen" ? -4 : m === "siegreich" ? -3 : 0;
   braue(c, -8, -19 + hebe - zu * 3, 16, -20 + hebe + zu * 9, zu ? 0 : 6, 8, haar); braue(c, 26, -20 + hebe + zu * 9, 44, -19 + hebe - zu * 3, zu ? 0 : 5, 7, haar);
   if (A.brille) { c.strokeStyle = TINTE; c.lineWidth = 3.4; rundRechteck(c, -6, -18, 25, 22, 8); c.fillStyle = "rgba(210,235,255,.28)"; c.fill(); c.stroke(); rundRechteck(c, 23, -18, 22, 22, 8); c.fill(); c.stroke(); c.beginPath(); c.moveTo(-6, -8); c.lineTo(-24, -4); c.moveTo(19, -9); c.lineTo(23, -9); c.stroke(); }
   // Knollennase
   c.beginPath(); c.moveTo(20, -8); c.bezierCurveTo(28, -2, 44, 2, 48, 12); c.bezierCurveTo(50, 23, 38, 26, 31, 24); c.bezierCurveTo(22, 27, 12, 22, 15, 13); c.bezierCurveTo(16, 9, 19, 9, 20, 8); c.fillStyle = farbmix(haut, "#d9402f", .34); c.fill(); c.strokeStyle = TINTE; c.lineWidth = 3; c.stroke();
   c.strokeStyle = "rgba(255,255,255,.6)"; c.lineWidth = 3.4; c.beginPath(); c.moveTo(35, 5); c.quadraticCurveTo(41, 7, 43, 11); c.stroke();
-  if (o.nass > 0) nassesGesicht(c, o.nass);
   // Mund
   c.strokeStyle = TINTE; c.lineWidth = 3;
   if (m === "wuetend") { c.beginPath(); c.moveTo(4, 40); c.quadraticCurveTo(22, 26, 42, 38); c.lineTo(40, 43); c.quadraticCurveTo(22, 36, 6, 46); c.closePath(); malen(c, "#fff", TINTE, 3); c.lineWidth = 1.6; for (const x of [13, 21, 29, 36]) { c.beginPath(); c.moveTo(x, 32); c.lineTo(x, 43); c.stroke(); } }
   else if (m === "getroffen" || m === "entsetzt") { oval(c, 24, 38, 9, 8, .2); malen(c, "#7a1f2e", TINTE, 3); }
-  else if (m === "benommen" || m === "blind") { c.beginPath(); c.moveTo(6, 38); c.quadraticCurveTo(14, 32, 22, 38); c.quadraticCurveTo(30, 44, 40, 36); c.stroke(); if (m === "benommen") { c.beginPath(); c.ellipse(30, 42, 5.5, 8, 0, 0, Math.PI); malen(c, "#ef7f87", TINTE, 2.4); } }
+  else if (m === "benommen") { c.beginPath(); c.moveTo(6, 38); c.quadraticCurveTo(14, 32, 22, 38); c.quadraticCurveTo(30, 44, 40, 36); c.stroke(); c.beginPath(); c.ellipse(30, 42, 5.5, 8, 0, 0, Math.PI); malen(c, "#ef7f87", TINTE, 2.4); }
   else if (m === "siegreich") { c.beginPath(); c.moveTo(0, 29); c.quadraticCurveTo(22, 36, 44, 28); c.quadraticCurveTo(40, 48, 22, 48); c.quadraticCurveTo(6, 47, 0, 29); malen(c, "#7a1f2e", TINTE, 3); c.save(); c.clip(); c.fillStyle = "#fff"; c.fillRect(-4, 26, 54, 9); c.restore(); }
   else { c.beginPath(); c.moveTo(8, 37); c.quadraticCurveTo(24, 40, 40, 32); c.stroke(); }
   if (A.bart === "schnauzer" || A.bart === "vollbart") { c.beginPath(); c.moveTo(30, 22); c.bezierCurveTo(14, 20, 2, 26, -4, 37); c.bezierCurveTo(10, 37, 20, 36, 29, 32); c.bezierCurveTo(38, 35, 46, 35, 53, 34); c.bezierCurveTo(50, 25, 42, 21, 30, 22); c.closePath(); malen(c, haar, TINTE, 2.4); }
@@ -1044,7 +1033,6 @@ const EFFEKTE = {
   riss(T, t) { for (let i = 0; i < 6; i++) T.zisch(t + i * .035, .05, { f: 2200 + i * 260, laut: .4, guete: 2 }); },
   rauch(T, t) { T.zisch(t, .9, { f: 600, zu: 1500, laut: .32, an: .15, guete: .7 }); },
   feuerzeug(T, t) { T.zisch(t, .04, { f: 5000, laut: .3 }); T.zisch(t + .12, .05, { f: 4600, laut: .35 }); T.zisch(t + .17, .3, { f: 900, laut: .1 }); },
-  mixen(T, t) { for (let i = 0; i < 2; i++) { T.klang(2100 + Math.random() * 900, t + i * .06, .07, { laut: .11 }); T.zisch(t + i * .06, .05, { f: 4200, laut: .12 }); } },
   glasFertig(T, t) { T.klang(1568, t, .5, { laut: .18 }); T.klang(2349, t + .08, .6, { laut: .14 }); },
   klirr(T, t) { for (let i = 0; i < 9; i++) T.klang(1800 + Math.random() * 3600, t + Math.random() * .14, .22, { laut: .1, art: "triangle" }); T.zisch(t, .2, { f: 6000, laut: .35 }); },
   platsch(T, t) { T.zisch(t, .35, { f: 1600, zu: 400, laut: .55 }); for (let i = 0; i < 5; i++) T.klang(500 + Math.random() * 700, t + .06 + i * .04, .07, { zu: 260, laut: .13 }); },
@@ -1213,7 +1201,7 @@ const Fx = {
   ruettle(n) { this.wackeln = Math.max(this.wackeln, n); },
   schritt(dt) {
     this.wackeln = Math.max(0, this.wackeln - dt * 38); this.blitz = Math.max(0, this.blitz - dt * 4);
-    for (let i = this.liste.length - 1; i >= 0; i--) { const p = this.liste[i]; p.t += dt; if (p.t >= p.d) { this.liste.splice(i, 1); continue; } if (p.vx !== undefined) { p.x += p.vx * dt; p.y += p.vy * dt; if (p.art === "tropfen" || p.art === "scherbe" || p.art === "stern" || p.art === "zutat" || p.art === "kippe") p.vy += 900 * dt; if (p.art === "rauch" || p.art === "dampf" || p.art === "staub") { p.vx *= .96; p.vy *= .97; } } }
+    for (let i = this.liste.length - 1; i >= 0; i--) { const p = this.liste[i]; p.t += dt; if (p.t >= p.d) { this.liste.splice(i, 1); continue; } if (p.vx !== undefined) { p.x += p.vx * dt; p.y += p.vy * dt; if (p.art === "tropfen" || p.art === "scherbe" || p.art === "stern" || p.art === "zutat" || p.art === "kippe" || p.art === "leerglas") p.vy += 900 * dt; if (p.art === "rauch" || p.art === "dampf" || p.art === "staub") { p.vx *= .96; p.vy *= .97; } } }
   },
   malen(c, nurHinten) {
     for (const p of this.liste) {
@@ -1225,6 +1213,7 @@ const Fx = {
       else if (p.art === "rauch") { c.globalAlpha = (1 - q) * .62; kreis(c, p.x, p.y, p.r * (.6 + q * 1.3)); malen(c, "#d5d0dc"); }
       else if (p.art === "tropfen") { oval(c, p.x, p.y, p.r, p.r * 1.3); malen(c, p.farbe, TINTE, 2); }
       else if (p.art === "zutat") { c.save(); c.translate(p.x, p.y); c.rotate(p.t * p.s); if (p.sorte === "limette") limette(c, 0, 0, 15); else { rundRechteck(c, -11, -11, 22, 22, 5); malen(c, "#e6f6ff", TINTE, 3.4); c.fillStyle = "#fff"; c.fillRect(-6, -6, 7, 6); } c.restore(); }
+      else if (p.art === "leerglas") { c.save(); c.globalAlpha = klemme(4 - q * 4, 0, 1); c.translate(p.x, p.y); c.rotate(p.t * p.s); c.scale(1.2, 1.2); c.translate(0, 22); zeichneCubaGlas(c, .1, 0); c.restore(); }
       else if (p.art === "scherbe") { c.save(); c.translate(p.x, p.y); c.rotate(p.t * p.s); vieleck(c, [[-p.r, p.r * .5], [0, -p.r], [p.r, p.r * .7]]); malen(c, p.farbe, TINTE, 2); c.restore(); }
       else if (p.art === "kippe") { c.save(); c.translate(p.x, p.y); c.rotate(p.t * p.s); c.globalAlpha = klemme(4 - q * 4, 0, 1); c.lineWidth = 3; c.strokeStyle = TINTE; c.strokeRect(-17, -4, 34, 8); c.fillStyle = "#fff"; c.fillRect(-17, -4, 34, 8); c.fillStyle = "#e9a25a"; c.fillRect(-17, -4, 12, 8); c.restore(); }
       else if (p.art === "funke") { c.strokeStyle = q < .5 ? "#fff" : "#ffd23f"; c.lineWidth = 3; c.beginPath(); c.moveTo(p.x, p.y); c.lineTo(p.x - p.vx * .05, p.y - p.vy * .05); c.stroke(); }
@@ -1279,9 +1268,9 @@ function starteRunde(n) {
   Object.assign(K, { phase: "ansage", pt: 0, zeit: E.dauer, uhr: 0, zeitlupe: 0, zaehl: null, ergebnis: null, dinge: [], gefahr: null, gefahrT: zufall(...CONFIG.gefahren.abstand) * .8, baumWar: false, baumZeit: zufall(...CONFIG.gefahren.baum.abSekunde), transWar: false, hinweis: null, gongT: 0, ultiBild: null,
     omaT: zufall(...CONFIG.familie.plaetzchen.abstand), pulliWar: false, wurf: { oma: 0, angelika: 0 }, pulliWarte: 0, kam: { x: 0, y: 0, z: 1 }, abstandAnfang: alt });
   const a = K.adi = neuerBoxer("adi", START_ADI, 1, E.energieAdi);
-  Object.assign(a, { ausdauer: CONFIG.adi.ausdauer.max, ausPause: 0, aermel: 0, pulli: false, duckt: false, blockt: false, faeh: null, cd: { tanz: 0, zigarette: 0, cuba: 0 }, meld: 0, tanzPhase: 0, ulti: true });
+  Object.assign(a, { ausdauer: CONFIG.adi.ausdauer.max, ausPause: 0, aermel: 0, pulli: false, duckt: false, blockt: false, faeh: null, cd: { tanz: 0, zigarette: 0, cuba: 0 }, meld: 0, tanzPhase: 0, ulti: true, wumms: 0 });
   const h = K.th = neuerBoxer("thomas", START_THOMAS, -1, E.energieThomas[n - 1]);
-  Object.assign(h, { wut: 0, wutT: 0, nebel: 0, blind: 0, denk: 1.2, spezT: CONFIG.thomas.spezialPause[n - 1] * K.st.pause * .75, beutel: [], kombo: [], muetze: [0, 0], mv: [0, 0], bauchW: 0, bauchV: 0, standhaft: 0, ulti: true, ultiAb: 8, trikot: false, reagiert: -1, rueck: 0, ziel: null, wagen: null, sp: {} });
+  Object.assign(h, { wut: 0, wutT: 0, nebel: 0, denk: 1.2, spezT: CONFIG.thomas.spezialPause[n - 1] * K.st.pause * .75, beutel: [], kombo: [], muetze: [0, 0], mv: [0, 0], bauchW: 0, bauchV: 0, standhaft: 0, ulti: true, ultiAb: 8, trikot: false, reagiert: -1, rueck: 0, ziel: null, wagen: null, sp: {} });
   Ton.musik("kampf" + n);
 }
 
@@ -1294,23 +1283,20 @@ const thomasUnerreichbar = () => ["bauchFlug", "bobbyHin", "ultiHin", "bobbyFahr
 
 // ── Fähigkeiten ───────────────────────────────────────────────────────────
 const NAME_F = { tanz: "Dancemoves", zigarette: "Zigarette", cuba: "Cuba Libre" };
-function faehigkeitBereit(n) { const a = K.adi, f = a.faeh; if (n === "cuba" && f && f.art === "cuba") return f.phase === "voll"; return !f && a.cd[n] <= 0; }
+function faehigkeitBereit(n) { const a = K.adi; return !a.faeh && a.cd[n] <= 0; }
 function tasteNein(n, text) { const e = document.getElementById("f-" + n); e.classList.remove("nein"); void e.offsetWidth; e.classList.add("nein"); Ton.effekt("nein"); if (text) meldung(text); }
 function faehigkeitTaste(n) {
   const a = K.adi, f = a.faeh; if (K.phase !== "kampf" || K.ultiBild) return;
   const nein = (text) => tasteNein(n, text);
   if (!stehtFrei(a)) return nein();
-  if (n === "cuba" && f && f.art === "cuba") {
-    if (f.phase === "voll") { if (!thomasDa() || K.th.zustand === "bobbyFahrt") return nein("Thomas ist nicht da!"); setze(a, "schuettet", .42); K.hinweis = null; Blasen.sprich("adi", "adiCuba", 2); return; }
-    return nein(f.phase === "halb" ? "Der Rest ist für Adi!" : null);
-  }
   if (f) return nein("Es geht nur eins auf einmal!");
+  if (n === "cuba" && a.wumms > 0) return nein("Erst zuschlagen!");
   if (a.cd[n] > 0) return nein();
   if (n === "zigarette" && (!thomasDa() || K.th.zustand === "bobbyFahrt")) return nein("Thomas ist nicht da!");
-  a.faeh = { art: n, t: 0, phase: { tanz: "tanz", zigarette: "rauchen", cuba: "mixen" }[n] }; a.fg = 0;
+  a.faeh = { art: n, t: 0, phase: { tanz: "tanz", zigarette: "rauchen", cuba: "trinken" }[n] }; a.fg = 0;
   if (n === "tanz") { Ton.effekt("brille"); Blasen.sprich("adi", "adiTanz", 2); Ton.musik("techno"); a.tanzPhase = 0; }
   if (n === "zigarette") { Blasen.sprich("adi", "adiZigarette", 2); Ton.effekt("feuerzeug"); setze(a, "pustet", .85); a.unverw = .85; }
-  if (n === "cuba") Ton.effekt("mixen");
+  if (n === "cuba") { setze(a, "trinkt", CONFIG.faehigkeiten.cuba.schluck); Ton.effekt("schluck"); Blasen.sprich("adi", "adiSchluck", 1); }
 }
 function meldung(text) { const a = K.adi; if (a.meld > 0) return; a.meld = .9; Fx.info(text, a.x, BODEN - a.y - 378, "#ffe27a"); }
 function faehigkeitEnde(mitAbklingzeit) {
@@ -1320,6 +1306,7 @@ function faehigkeitEnde(mitAbklingzeit) {
 function faehigkeitSchritt(dt) {
   const a = K.adi, f = a.faeh, C = CONFIG.faehigkeiten;
   for (const n in a.cd) if (a.cd[n] > 0 && (a.cd[n] -= dt) <= 0) { a.cd[n] = 0; Ton.effekt("bereit"); }
+  if (a.wumms > 0 && !thomasUnerreichbar()) a.wumms = Math.max(0, a.wumms - dt);
   if (!f) return; f.t += dt;
   if (f.art === "tanz") {
     if (f.phase === "tanz") { a.tanzPhase += dt * C.tanz.bpm / 60; if (a.aermel > 0 && (Math.abs(a.vx) > 30 || a.y > 0)) wutPlus(CONFIG.thomas.wut.tattooTanzProSekunde * dt, true); if (f.t >= C.tanz.dauer) { f.phase = "puste"; f.t = 0; Ton.musik("kampf" + K.runde); Blasen.sprich("adi", "adiAusserPuste", 1); } }
@@ -1327,23 +1314,18 @@ function faehigkeitSchritt(dt) {
   } else if (f.art === "zigarette") {
     if (Math.random() < dt * 5) { const m = adiOrt(a, 42, 236); Fx.rauch(m[0], m[1], zufall(-20, 20), -60, 1.1, 9); }
     if (f.t >= C.zigarette.rauchdauer) { faehigkeitEnde(true); }
-  } else if (f.phase === "mixen") {
-    if (Math.floor(f.t / .3) !== Math.floor((f.t - dt) / .3)) Ton.effekt("mixen");
-    // Eis, Eis, Limette fallen von oben ins Glas
-    ["eis", "eis", "limette"].forEach((s, i) => { const z = C.cuba.mixen * (.12 + i * .24); if (f.t >= z && f.t - dt < z) Fx.neu({ art: "zutat", sorte: s, x: a.x + a.blick * 66, y: BODEN - a.y - 372, vx: a.vx, vy: 330, d: .3, s: zufall(-8, 8) }); });
-    if (f.t >= C.cuba.mixen) { f.phase = "voll"; f.t = 0; Ton.effekt("glasFertig"); zeigeHinweis("cubaVoll", document.body.classList.contains("tastatur") ? "Noch mal die 3: ab ins Gesicht!" : "Noch mal tippen: ab ins Gesicht!", 2); if (!K.hinweis) Fx.info("Drink fertig!", a.x, BODEN - a.y - 388, "#9be15d"); }
-  } else if (f.phase === "voll" || f.phase === "halb") {
-    if (f.t >= C.cuba.glasHaltbar && a.zustand !== "schuettet" && !f.durst) { Blasen.sprich("adi", "adiDrinkSchal", 1); const m = adiOrt(a, 60, 190); for (let i = 0; i < 6; i++) Fx.tropfen(m[0], m[1], zufall(-60, 60), zufall(-60, 0), "#7a3417"); faehigkeitEnde(true); }
-  } else if (f.phase === "trinken" && a.zustand !== "trinkt") faehigkeitEnde(true);   // beim Trinken getroffen: Rest verschüttet
+  } else if (a.zustand !== "trinkt") faehigkeitEnde(true);   // beim Trinken aus dem Tritt gebracht
 }
 function nebelTrifft() { const h = K.th; if (!thomasDa()) return; h.nebel = CONFIG.faehigkeiten.zigarette.nebel; h.wutT = 0; Blasen.sprich("thomas", "thomasBenebelt", 1); }
-// Der Drink fliegt als Schwall von Adis Glas in Thomas' Gesicht und ist nach 0,2 s dort
-function cubaSchwall() {
-  const a = K.adi, h = K.th, m = adiOrt(a, 104, 232), x = h.x - a.blick * 18, y = BODEN - h.y - 238;
-  for (let i = 0; i < 34; i++) { const d = .2 + zufall(-.05, .05), sx = m[0] + zufall(-10, 10), sy = m[1] + zufall(-14, 14); Fx.neu({ art: "tropfen", x: sx, y: sy, vx: (x - sx) / d, vy: (y + zufall(-22, 22) - sy) / d - 450 * d, d: d + .02, r: zufall(6, 13), farbe: i % 7 ? "#7a3417" : "#a8552a" }); }
-  ["eis", "eis", "limette"].forEach(s => Fx.neu({ art: "zutat", sorte: s, x: m[0], y: m[1], vx: (x - m[0]) / .2, vy: zufall(-160, -40), d: .21, s: zufall(-20, 20) }));
+// Schluck ist unten: Ab jetzt glühen die Fäuste, bis ein Schlag sitzt
+function schluckWirkt() {
+  const a = K.adi, m = adiOrt(a, -30, 250); a.wumms = CONFIG.faehigkeiten.cuba.haelt; faehigkeitEnde(true); Ton.effekt("glasFertig"); Fx.sterne(a.x + a.blick * 60, BODEN - a.y - 190, 8, 320);
+  Fx.neu({ art: "leerglas", x: m[0], y: m[1], vx: -a.blick * 300, vy: -330, d: .8, s: -a.blick * 9 }); zeigeHinweis("wumms", "Hau zu! Der nächste Treffer sitzt.", 2);
 }
-function drinkTrifft() { const h = K.th; if (!thomasDa()) return; h.blind = CONFIG.faehigkeiten.cuba.blind; h.blindDreh = 0; Ton.effekt("platsch"); const s = K.adi.x < h.x ? 1 : -1, y = BODEN - h.y; Fx.wort("PLATSCH!", klemme(h.x + s * 170, 170, 1110), y - 432, { g: 54, sf: "#7a3417", farbe: "#fff" }); for (let i = 0; i < 26; i++) Fx.tropfen(h.x - s * 20, y - 240, zufall(-300, 300), zufall(-380, 60), i % 4 ? "#7a3417" : "#cfeeff", zufall(4, 10)); Fx.ruettle(7); h.stoss = s * 190; h.mv[1] -= 420; mimik(h, "entsetzt", .4); if (["steht", "jabAn", "hakenAn", "finte", "block", "weizenTrinken", "weizenAusholen", "bauchKlopfen", "ultiTrikot", "ultiAnlauf", "weicht"].includes(h.zustand)) { setze(h, "getroffen", .4); h.kombo = []; } }
+function wummsTrifft(ort, von) {
+  K.adi.wumms = 0; K.hinweis = null; Ton.effekt("platsch"); Ton.effekt("haken"); Fx.ruettle(18); K.zeitlupe = Math.max(K.zeitlupe, .1); Blasen.sprich("adi", "adiCuba", 2);
+  for (let i = 0; i < 24; i++) Fx.tropfen(ort[0], ort[1], zufall(-120, 380) * von, zufall(-420, 40), i % 4 ? "#7a3417" : "#cfeeff", zufall(4, 10)); ["eis", "eis", "limette"].forEach(s => Fx.neu({ art: "zutat", sorte: s, x: ort[0], y: ort[1], vx: von * zufall(80, 320), vy: zufall(-440, -200), d: .8, s: zufall(-12, 12) }));
+}
 const adiOrt = (a, x, h) => [a.x + a.blick * x * FIGUR, BODEN - a.y - h * FIGUR];
 
 // ── Adi ───────────────────────────────────────────────────────────────────
@@ -1351,7 +1333,7 @@ function adiSchritt(dt) {
   const a = K.adi, h = K.th, C = CONFIG.adi, kampf = K.phase === "kampf", g = kampf ? Eingabe.gehalten : {}, f = a.faeh;
   a.zt += dt; a.meld -= dt; if (a.unverw > 0) a.unverw -= dt; if (a.mimikT > 0) a.mimikT -= dt; if (a.blitz > 0) a.blitz -= dt;
   if (kampf) faehigkeitSchritt(dt);
-  const puste = f && f.phase === "puste", tanzt = f && f.phase === "tanz", raucht = f && f.art === "zigarette", mixt = f && f.phase === "mixen";
+  const puste = f && f.phase === "puste", tanzt = f && f.phase === "tanz", raucht = f && f.art === "zigarette";
   if (a.ausPause > 0) a.ausPause -= dt; else if (!puste) a.ausdauer = Math.min(C.ausdauer.max, a.ausdauer + C.ausdauer.erholungProSekunde * dt * (a.blockt ? .5 : 1));
   const frei = stehtFrei(a), schlaegt = a.zustand === "jab" || a.zustand === "haken";
   a.duckt = frei && !!g.ducken && a.y === 0; a.blockt = frei && !!g.block && !a.duckt && a.y === 0;
@@ -1370,7 +1352,6 @@ function adiSchritt(dt) {
   // Angriffe
   if (kampf && frei && !a.duckt) {
     for (const n of ["haken", "jab"]) if (Eingabe.gehalten[n] !== undefined && Eingabe.puffer[n] > Eingabe.zeit) {
-      if (mixt) { Eingabe.verbraucht(n); meldung("Erst fertig mixen!"); break; }
       if (n === "haken" && raucht) { Eingabe.verbraucht(n); meldung("Nur eine Hand frei!"); Ton.effekt("nein"); break; }
       Eingabe.verbraucht(n); const s = C[n]; if (a.ausdauer < s.ausdauer) { meldung("Keine Puste!"); Ton.effekt("nein"); break; }
       a.ausdauer -= s.ausdauer; a.ausPause = C.ausdauer.pauseNachSchlag; setze(a, n, s.ausholen + s.treffer + s.erholen); a.blockt = false; if (n === "jab") Ton.effekt("schwung");
@@ -1382,9 +1363,8 @@ function adiSchritt(dt) {
     if (!a.hatGetroffen && a.zt >= s.ausholen && a.zt <= s.ausholen + s.treffer && kampf) { const d = (h.x - a.x) * a.blick, r = s.reichweite + (h.zustand === "bauchLiegen" || h.zustand === "rutscht" ? 34 : 0); if (d > -24 && d < r && a.y < 130 && !thomasUnerreichbar()) { a.hatGetroffen = true; trefferThomas(s.schaden * K.st.adiSchaden, a.zustand); } }
     if (a.zt >= a.dauer) setze(a, "steht");
   } else if (a.zustand === "pustet") { if (a.zt >= .5 && a.zt - dt < .5) { Ton.effekt("rauch"); const m = adiOrt(a, 44, 238); for (let i = 0; i < 22; i++) { const d = Math.max(90, Math.abs(h.x - a.x)); Fx.rauch(m[0], m[1] + zufall(-8, 8), a.blick * zufall(d * 1.1, d * 1.9), zufall(-34, 26), zufall(.9, 1.5), zufall(16, 34)); } } if (a.zt >= a.dauer) { setze(a, "steht"); if (kampf) nebelTrifft(); } }
-  else if (a.zustand === "schuettet") { if (a.zt >= .16 && a.zt - dt < .16) { Ton.effekt("schwung"); cubaSchwall(); } if (a.zt >= .36 && a.zt - dt < .36 && a.faeh && kampf) { a.faeh.phase = "halb"; drinkTrifft(); } if (a.zt >= a.dauer) setze(a, "steht"); }
   else if (a.zustand === "ultiWurf") { const A = CONFIG.ulti.adi.ausholen; if (a.zt >= A && a.zt - dt < A && kampf) packungWurf(); if (a.zt >= a.dauer) setze(a, "steht"); }
-  else if (a.zustand === "trinkt") { const s = (z) => Math.min(3, Math.floor(z / a.dauer * 3 + 1e-6)); if (a.faeh && kampf && s(a.zt) > s(a.zt - dt)) heile(a, CONFIG.faehigkeiten.cuba.energie / 3, (s(a.zt) - 2) * 46); if (a.zt >= a.dauer) { setze(a, "steht"); if (a.faeh && kampf) faehigkeitEnde(true); } }
+  else if (a.zustand === "trinkt") { if (a.zt >= a.dauer) { setze(a, "steht"); if (a.faeh && kampf) schluckWirkt(); } }
   else if (["getroffen", "rutscht", "gelaehmt"].includes(a.zustand) && a.zt >= a.dauer) { const war = a.zustand; setze(a, "steht"); if (war !== "getroffen") a.unverw = Math.max(a.unverw, .5); }
 }
 function heile(b, n, dx) { const v = b.energie; b.energie = Math.min(b.max, b.energie + n); if (b.energie > v) Fx.info("+" + Math.ceil(b.energie - v), b.x + (dx || 0), BODEN - b.y - 368, "#8dff8a"); }
@@ -1399,8 +1379,7 @@ function trefferAdi(schaden, o) {
   else {
     const vor = a.energie / a.max; K.stat.kassiert++; Ton.effekt(o.schwer ? "haken" : "autsch"); Fx.wort(o.wort || (o.schwer ? wahl(["WUMMS!", "BÄMM!", "KAWUMM!"]) : wahl(["AUTSCH!", "PATSCH!", "ZACK!"])), ort[0], ort[1] - (a.duckt ? 130 : 208), { g: o.schwer ? 60 : 44, d: o.schwer ? .7 : .5 }); Fx.sterne(ort[0], ort[1], o.schwer ? 9 : 5); Fx.ruettle(o.schwer ? 13 : 7);
     a.stoss = von * (o.stoss || (o.schwer ? 420 : 240)); setze(a, o.zustand || "getroffen", o.dauer || (o.schwer ? C.benommen.schwer : C.benommen.jab)); a.unverw = a.dauer + C.unverwundbarNachTreffer; mimik(a, "getroffen", .7); a.blitz = .12; a.duckt = a.blockt = false;
-    if (o.schwer && f && f.phase === "mixen") { Ton.effekt("klirr"); const m = [a.x + a.blick * 50, BODEN - 40]; Fx.scherben(m[0], m[1], 10); for (let i = 0; i < 8; i++) Fx.tropfen(m[0], m[1] - 60, zufall(-160, 160), zufall(-160, 0), "#7a3417"); faehigkeitEnde(true); Blasen.sprich("adi", "adiGlasFaelltRunter", 2); }
-    else if (a.zustand !== "getroffen" && f && f.phase === "mixen") faehigkeitEnde(true);
+    if (f && f.phase === "trinken") { Ton.effekt("klirr"); const m = [a.x + a.blick * 50, BODEN - 40]; Fx.scherben(m[0], m[1], 10); for (let i = 0; i < 8; i++) Fx.tropfen(m[0], m[1] - 60, zufall(-160, 160), zufall(-160, 0), "#7a3417"); faehigkeitEnde(true); Blasen.sprich("adi", "adiGlasFaelltRunter", 2); }
     a.energie = Math.max(0, a.energie - s); const nach = a.energie / a.max;
     C.aermelRisse.forEach((g, i) => { if (vor > g && nach <= g && a.energie > 0) aermelReisst(i + 1); });
     if (!o.umwelt && o.schwer && Math.random() < .55) Blasen.sprich("thomas", "thomasNachTreffer");
@@ -1415,27 +1394,30 @@ function trefferThomas(schaden, art, o) {
   const h = K.th, a = K.adi, C = CONFIG.thomas; o = o || {}; if (K.phase !== "kampf" || h.zustand === "amBoden") return;
   const offen = thomasOffen(), geblockt = art !== "umwelt" && h.zustand === "block", von = a.x < h.x ? 1 : -1, ort = [h.x - von * 34, BODEN - (h.zustand === "bauchLiegen" ? 60 : 215)];
   if (geblockt) { h.energie = Math.max(1, h.energie - schaden * (1 - C.blockSchutz)); Ton.effekt("block"); Fx.wort("BLOCK!", ort[0], ort[1] - 40, { g: 40, farbe: "#fff", sf: "#4a78c2", d: .5 }); h.stoss = von * 130; a.stoss = -von * 90; return; }
+  const wumms = (art === "jab" || art === "haken") && a.wumms > 0; if (wumms) { schaden *= CONFIG.faehigkeiten.cuba.wumms; wummsTrifft(ort, von); }
   let s = schaden * (offen && art !== "umwelt" && art !== "ulti" ? C.offenFaktor : 1); h.energie = Math.max(0, h.energie - s); h.blitz = .1; K.stat.treffer++;
   h.mv[0] -= von * h.blick * -900 * (art === "jab" ? .5 : 1); h.mv[1] -= art === "jab" ? 260 : 620; h.bauchV += art === "jab" ? 1.2 : 2.6;
-  if (art === "haken") { K.stat.voll++; Ton.effekt("haken"); Fx.wort(wahl(["BÄMM!", "WUMMS!", "KRACH!", "ZOSCH!"]), ort[0], ort[1] - 212, { g: 60, d: .6 }); Fx.sterne(ort[0], ort[1], 10); Fx.ruettle(11); K.zeitlupe = Math.max(K.zeitlupe, .05); mimik(h, "getroffen", .7); h.stoss = von * 330; if (Math.random() < .3) Blasen.sprich("adi", "adiVolltreffer"); }
-  else if (art === "jab") { Ton.effekt("jab"); Fx.wort(wahl(["ZACK!", "PATSCH!", "TOCK!"]), ort[0], ort[1] - 186, { g: 40, d: .42 }); Fx.sterne(ort[0], ort[1], 4, 280); Fx.ruettle(4); mimik(h, "getroffen", .3); h.stoss = von * 120; }
+  if (art === "haken") { K.stat.voll++; Ton.effekt("haken"); if (!wumms) Fx.wort(wahl(["BÄMM!", "WUMMS!", "KRACH!", "ZOSCH!"]), ort[0], ort[1] - 212, { g: 60, d: .6 }); Fx.sterne(ort[0], ort[1], 10); Fx.ruettle(11); K.zeitlupe = Math.max(K.zeitlupe, .05); mimik(h, "getroffen", .7); h.stoss = von * 330; if (!wumms && Math.random() < .3) Blasen.sprich("adi", "adiVolltreffer"); }
+  else if (art === "jab") { Ton.effekt("jab"); if (!wumms) Fx.wort(wahl(["ZACK!", "PATSCH!", "TOCK!"]), ort[0], ort[1] - 186, { g: 40, d: .42 }); Fx.sterne(ort[0], ort[1], 4, 280); Fx.ruettle(4); mimik(h, "getroffen", .3); h.stoss = von * 120; }
   if (art !== "umwelt") wutPlus(art === "haken" ? C.wut.proHaken : C.wut.proJab);
   // Ein Haken bringt ihn kurz aus dem Tritt, danach steht er einen Moment fest
-  if (art === "haken" && !offen && h.standhaft <= 0 && ["steht", "jabAn", "hakenAn", "finte", "jabAus", "hakenAus", "getroffen"].includes(h.zustand)) { setze(h, "getroffen", C.taumeln); h.kombo = []; h.standhaft = C.standfest; h.denk = Math.max(h.denk, .25); }
+  if (wumms) {
+    Fx.wort("KAWUMMS!", klemme(h.x + von * 190, 230, 1050), BODEN - 420, { g: 84, d: .9, sf: "#7a3417" }); mimik(h, "getroffen", .8); h.stoss = von * 420;
+    if (["steht", "jabAn", "hakenAn", "finte", "jabAus", "hakenAus", "getroffen", "weicht", "weizenTrinken", "weizenAusholen", "bauchKlopfen", "ultiTrikot", "ultiAnlauf"].includes(h.zustand)) { setze(h, "getroffen", CONFIG.faehigkeiten.cuba.taumeln); h.kombo = []; h.standhaft = C.standfest; h.denk = Math.max(h.denk, .25); }
+  } else if (art === "haken" && !offen && h.standhaft <= 0 && ["steht", "jabAn", "hakenAn", "finte", "jabAus", "hakenAus", "getroffen"].includes(h.zustand)) { setze(h, "getroffen", C.taumeln); h.kombo = []; h.standhaft = C.standfest; h.denk = Math.max(h.denk, .25); }
   if (h.energie <= 0) { zuBoden(h); return; }
-  const f = a.faeh; if (art === "haken" && f && f.phase === "halb") { f.durst = true; if (["steht", "getroffen"].includes(h.zustand)) { setze(h, "getroffen", CONFIG.faehigkeiten.cuba.taumeln); h.kombo = []; h.standhaft = C.standfest; } }
 }
 
 // ── Wut und Tattoos ───────────────────────────────────────────────────────
-function thomasSiehtNichts() { const h = K.th; return h.nebel > 0 || h.blind > 0 || !thomasDa(); }
+function thomasSiehtNichts() { const h = K.th; return h.nebel > 0 || !thomasDa(); }
 function wutPlus(n, still) { const h = K.th; if (h.wutT > 0 || thomasSiehtNichts() || K.phase !== "kampf") return; h.wut = Math.min(100, h.wut + n); if (h.wut >= 100) wutStart(); else if (still && Math.random() < .012) { Blasen.sprich("thomas", "thomasSiehtTattoos"); } }
 function wutStart() { const h = K.th; h.wut = 100; h.wutT = CONFIG.thomas.wut.dauer; K.stat.wut++; Ton.effekt("wut"); Fx.wort("WUT!", h.x, BODEN - 440, { g: 64, sf: "#8d1430" }); Fx.ruettle(6); h.denk = Math.min(h.denk, .5); }
 function thomasSiehtTattoos() { const h = K.th; if (thomasSiehtNichts() || h.wutT > 0) return; Fx.info("Tattoo gesehen!", h.x, BODEN - 403, "#ff9d8a"); wutPlus(CONFIG.thomas.wut.tattooHaken); Blasen.sprich("thomas", "thomasSiehtTattoos"); }
 
 // ── Niederschlag, Anzählen, Rundenende ────────────────────────────────────
 function zuBoden(b) {
-  if (b === K.adi) { K.stat.boden = 1; faehigkeitEnde(true); } setze(b, "amBoden"); b.vy = 0; b.y = b === K.adi ? b.y : 0; b.duckt = b.blockt = false; mimik(b, "benommen", 99); b.unverw = 0;
-  if (b === K.th) { b.nebelRest = b.nebel > 0; b.nebel = b.blind = 0; b.wutT = 0; if (b.wut >= 100) b.wut = 0; }
+  if (b === K.adi) { K.stat.boden = 1; faehigkeitEnde(true); b.wumms = 0; } setze(b, "amBoden"); b.vy = 0; b.y = b === K.adi ? b.y : 0; b.duckt = b.blockt = false; mimik(b, "benommen", 99); b.unverw = 0;
+  if (b === K.th) { b.nebelRest = b.nebel > 0; b.nebel = 0; b.wutT = 0; if (b.wut >= 100) b.wut = 0; }
   K.phase = "ko"; K.pt = 0; K.zeitlupe = CONFIG.zeitlupe.dauer; K.fokus = b; Ton.effekt("crash"); Fx.ruettle(18); Eingabe.leeren(); K.hinweis = null;
 }
 function zaehlenStart() {
@@ -1457,7 +1439,7 @@ function aufstehen(b) { b.aufgestanden = true; b.energie = CONFIG.runde.aufstehE
 function rundenEnde(sieger, grund) {
   K.phase = "ende"; K.pt = 0; K.ergebnis = { sieger, grund }; K.zaehl = null; K.hinweis = null; faehigkeitEnde(false); K.gefahr = null; K.gongT = 1; Ton.effekt("gong"); Ton.musik("");
   if (K.th.zustand === "ultiHin") K.th.y = 0;
-  const s = sieger === "adi" ? K.adi : K.th, v = sieger === "adi" ? K.th : K.adi; K.th.nebel = K.th.blind = K.th.wutT = 0; K.th.wut = 0;
+  const s = sieger === "adi" ? K.adi : K.th, v = sieger === "adi" ? K.th : K.adi; K.th.nebel = K.th.wutT = 0; K.adi.wumms = 0; K.th.wut = 0;
   if (thomasDa() && s.zustand !== "amBoden") { setze(s, "jubel"); } mimik(s, "siegreich", 99); if (v.zustand !== "amBoden") { mimik(v, "benommen", 99); if (v !== K.th || thomasDa()) setze(v, "steht"); }
   setTimeout(() => Ton.effekt(sieger === "adi" ? "rundeGewonnen" : "rundeVerloren"), 500); if (sieger === "adi") { Fx.konfetti(60); setTimeout(() => Ton.effekt("jubel"), 700); }
 }
@@ -1478,7 +1460,6 @@ function kampfSchritt(dt) {
     if (K.zeit <= 0) { K.zeit = 0; const pa = a.energie / a.max, ph = h.energie / h.max; Fx.wort("ZEIT!", 640, 300, { g: 110, d: 1.6 }); rundenEnde(pa > ph + 1e-9 ? "adi" : "thomas", "zeit"); }
   }
   adiSchritt(dt); thomasSchritt(dt); gefahrenSchritt(dt); dingeSchritt(dt);
-  const f = a.faeh; if (f && f.durst && stehtFrei(a) && K.phase === "kampf") { f.durst = false; f.phase = "trinken"; K.hinweis = null; setze(a, "trinkt", CONFIG.faehigkeiten.cuba.trinken); Ton.effekt("schluck"); Blasen.sprich("adi", "adiTrinktAus", 1); }
   // Körper schieben sich auseinander
   if (thomasDa() && a.y < 90 && !["bauchFlug", "bauchLauf", "bobbyFahrt", "bobbyHin", "ultiHin"].includes(h.zustand) && a.zustand !== "amBoden" && h.zustand !== "amBoden") { const d = h.x - a.x, m = 148; if (Math.abs(d) < m) { const s = (d >= 0 ? 1 : -1) * (m - Math.abs(d)) * Math.min(1, dt * 14); a.x = klemme(a.x - s / 2, X_MIN, X_MAX); h.x = klemme(h.x + s / 2, X_MIN, X_MAX); if (a.x <= X_MIN || a.x >= X_MAX) h.x = klemme(h.x + s / 2, X_MIN, X_MAX); if (h.x <= X_MIN || h.x >= X_MAX) a.x = klemme(a.x - s / 2, X_MIN, X_MAX); } }
   if (K.hinweis && (K.hinweis.t -= dt) <= 0) K.hinweis = null;
@@ -1497,7 +1478,6 @@ function thomasSchritt(dt) {
   h.mv[0] -= h.vx * h.blick * dt * 2.2; h.bauchV += (-190 * h.bauchW - 7 * h.bauchV) * dt; h.bauchW = klemme(h.bauchW + h.bauchV * dt, -.14, .14);
   if (kampf) {
     if (h.nebel > 0) { h.nebel -= dt; if (Math.random() < dt * 14) Fx.rauch(h.x + zufall(-60, 60), BODEN - 230 + zufall(-50, 40), zufall(-20, 20), -20, .9, zufall(12, 24)); if (h.nebel <= 0) { h.nebel = 0; wutStart(); Blasen.sprich("thomas", "thomasNachZigarette", 2); } }
-    if (h.blind > 0) { const v = h.blind, m = CONFIG.faehigkeiten.cuba.blind * .7; h.blind = Math.max(0, v - dt); if (v > m && h.blind <= m) { Blasen.sprich("thomas", "thomasBlind", 1); if (a.faeh && a.faeh.phase === "halb") zeigeHinweis("cubaHalb", "Jetzt Haken! Dann trinkt Adi den Rest.", 2); } if (Math.random() < dt * 9) Fx.tropfen(h.x + zufall(-30, 30), BODEN - 205, zufall(-30, 30), 0, "#7a3417"); }
     if (h.wutT > 0) { h.wutT -= dt; h.wut = 100 * Math.max(0, h.wutT) / C.wut.dauer; if (Math.random() < dt * 16 && thomasDa() && h.y < 5 && h.zustand !== "bauchLiegen") for (const s of [-1, 1]) Fx.dampf(h.x + s * 44, BODEN - 262, s); if (h.wutT <= 0) { h.wutT = 0; h.wut = 0; } }
     else wutPlus(C.wut.proSekunde * dt);
   }
@@ -1506,23 +1486,22 @@ function thomasSchritt(dt) {
 
   if (z === "steht") {
     if (K.phase === "ende" && K.ergebnis.sieger === "thomas") { setze(h, "jubel"); return; }
-    if (h.blind > 0) { h.blindDreh -= dt; if (h.blindDreh <= 0) { h.blindDreh = zufall(.35, .7); h.blick = Math.random() < .5 ? 1 : -1; h.torkel = zufall(-1, 1); } ziel = (h.torkel || 0) * 120; }
-    else if (kampf || K.phase === "zaehlen" || K.phase === "aufstehen") h.blick = dir;
+    if (kampf || K.phase === "zaehlen" || K.phase === "aufstehen") h.blick = dir;
     if (kampf) {
-      h.denk -= dt; if (h.nebel <= 0 && h.blind <= 0) h.spezT -= dt;
+      h.denk -= dt; if (h.nebel <= 0) h.spezT -= dt;
       const ruhig = !K.gefahr && !K.dinge.some(d => d.art === "ball");
-      if (K.runde >= SP.transporter.abRunde && !K.transWar && h.energie < h.max * SP.transporter.unterEnergie && h.nebel <= 0 && h.blind <= 0 && ruhig && a.y === 0) { spezialStart("transporter"); return; }
-      if (h.ulti && ruhig && K.uhr > h.ultiAb && (h.energie < h.max * CONFIG.ulti.thomas.unterEnergie || K.zeit < CONFIG.ulti.thomas.restzeit) && h.nebel <= 0 && h.blind <= 0 && h.denk < .6 && a.zustand === "steht" && !K.dinge.some(d => d.art === "packung")) { ultiThomas(); return; }
+      if (K.runde >= SP.transporter.abRunde && !K.transWar && h.energie < h.max * SP.transporter.unterEnergie && h.nebel <= 0 && ruhig && a.y === 0) { spezialStart("transporter"); return; }
+      if (h.ulti && ruhig && K.uhr > h.ultiAb && (h.energie < h.max * CONFIG.ulti.thomas.unterEnergie || K.zeit < CONFIG.ulti.thomas.restzeit) && h.nebel <= 0 && h.denk < .6 && a.zustand === "steht" && !K.dinge.some(d => d.art === "packung")) { ultiThomas(); return; }
       if (h.spezT <= 0 && ruhig && a.zustand === "steht" && h.denk < .6) { spezialStart(); return; }
       // sichtbarer Schlag von Adi: erst nach der Reaktionszeit darf er blocken
-      if ((a.zustand === "jab" || a.zustand === "haken") && a.zt >= C.reaktionszeit && h.reagiert !== a.aktionNr && ab < 235 && h.nebel <= 0 && h.blind <= 0) { h.reagiert = a.aktionNr; if (Math.random() < C.blockChance[R]) { setze(h, "block", zufall(.45, .8)); h.denk = Math.max(h.denk, .3); return; } }
-      const keks = h.blind <= 0 && K.dinge.find(d => d.art === "keks" && d.y <= 0 && h.energie < h.max * .97 && Math.abs(d.x - h.x) < Math.abs(d.x - a.x) + 110);
+      if ((a.zustand === "jab" || a.zustand === "haken") && a.zt >= C.reaktionszeit && h.reagiert !== a.aktionNr && ab < 235 && h.nebel <= 0) { h.reagiert = a.aktionNr; if (Math.random() < C.blockChance[R]) { setze(h, "block", zufall(.45, .8)); h.denk = Math.max(h.denk, .3); return; } }
+      const keks = K.dinge.find(d => d.art === "keks" && d.y <= 0 && h.energie < h.max * .97 && Math.abs(d.x - h.x) < Math.abs(d.x - a.x) + 110);
       if (h.rueck > 0) { h.rueck -= dt; ziel = -dir * tempo * .9; }
       else if (keks && h.denk > -.5) ziel = Math.sign(keks.x - h.x) * tempo * 1.1;
-      else if (h.blind <= 0) { if (ab > 182) ziel = dir * tempo * (ab > C.aufholen.abstand ? C.aufholen.tempo : 1); else if (ab < 152) ziel = -dir * tempo * .35; }
-      if (h.denk <= 0 && (ab < 206 || h.blind > 0)) {
+      else { if (ab > 182) ziel = dir * tempo * (ab > C.aufholen.abstand ? C.aufholen.tempo : 1); else if (ab < 152) ziel = -dir * tempo * .35; }
+      if (h.denk <= 0 && ab < 206) {
         const w = Math.random(); h.kombo = [];
-        if (Math.random() < C.finteChance[R] && h.blind <= 0) { setze(h, "finte", .5 * C.haken.ankuendigung[R] * an + .16); return; }
+        if (Math.random() < C.finteChance[R]) { setze(h, "finte", .5 * C.haken.ankuendigung[R] * an + .16); return; }
         const erster = w < [.62, .52][R] ? "jab" : "haken"; if (Math.random() < C.komboChance[R]) h.kombo = wahl([["haken"], ["jab"], ["jab"], ["jab", "haken"]]).slice();
         schlagStart(erster, 1); return;
       }
@@ -1536,7 +1515,7 @@ function thomasSchritt(dt) {
     if (ab < 156 && a.y < 90 && h.stoss * dir > 0) h.stoss = 0;   // nicht in Adi hineinrutschen
     if (T >= h.dauer) { if (!h.hatGetroffen && kampf && ab < 270) { K.stat.ausgewichen++; } setze(h, z + "Aus", h.kombo.length ? .1 : s.erholen[R] * (h.wutT > 0 ? .8 : 1)); }
   }
-  else if (z === "jabAus" || z === "hakenAus") { if (T >= h.dauer) { const n = kampf && h.kombo.shift(); if (n && (h.blind > 0 || ab < 250)) schlagStart(n, .72); else { setze(h, "steht"); h.denk = C.pause[R] * pa * zufall(.75, 1.25); if (Math.random() < [.45, .3][R]) h.rueck = zufall(.25, .6); } } }
+  else if (z === "jabAus" || z === "hakenAus") { if (T >= h.dauer) { const n = kampf && h.kombo.shift(); if (n && ab < 250) schlagStart(n, .72); else { setze(h, "steht"); h.denk = C.pause[R] * pa * zufall(.75, 1.25); if (Math.random() < [.45, .3][R]) h.rueck = zufall(.25, .6); } } }
   else if (z === "finte") { if (T >= h.dauer) { if (Math.random() < .6) schlagStart("jab", 1); else { setze(h, "steht"); h.denk = zufall(.3, .7) * pa; h.rueck = .3; } } }
   else if (z === "getroffen" || z === "weicht") { if (T >= h.dauer) setze(h, "steht"); }
   else if (z.startsWith("ulti")) ultiThomasSchritt(dt);
@@ -1550,7 +1529,7 @@ function thomasSchritt(dt) {
 
   // ── Weizenbierglaswurf ──
   else if (z === "weizenTrinken") { h.blick = dir; if (T >= h.dauer) { setze(h, "weizenAusholen", SP.weizen.ausholen * an); } }
-  else if (z === "weizenAusholen") { h.blick = dir; if (T >= h.dauer) { setze(h, "weizenWurf", .4); Ton.effekt("schwung"); const wild = h.nebel > 0 || h.blind > 0; K.dinge.push({ art: "weizen", x: h.x + h.blick * 90, h: wild ? 330 : 205, vx: h.blick * SP.weizen.tempo, vh: wild ? 260 : 0, w: 0, t: 0 }); Blasen.sprich("thomas", "thomasWeizen", 2); } }
+  else if (z === "weizenAusholen") { h.blick = dir; if (T >= h.dauer) { setze(h, "weizenWurf", .4); Ton.effekt("schwung"); const wild = h.nebel > 0; K.dinge.push({ art: "weizen", x: h.x + h.blick * 90, h: wild ? 330 : 205, vx: h.blick * SP.weizen.tempo, vh: wild ? 260 : 0, w: 0, t: 0 }); Blasen.sprich("thomas", "thomasWeizen", 2); } }
   else if (z === "weizenWurf") { if (T >= h.dauer) { setze(h, "steht"); h.denk = .8 * pa; } }
 
   // ── Bobbycar ──
@@ -1572,8 +1551,8 @@ function thomasSchritt(dt) {
   h.vx += (ziel - h.vx) * Math.min(1, dt * 11); if (!["bauchFlug", "bobbyHin", "bobbyFahrt", "ultiHin", "ultiAnlauf"].includes(h.zustand) && thomasDa()) { h.x = klemme(h.x + (h.vx + h.stoss) * dt, X_MIN, X_MAX); } h.stoss *= Math.pow(.004, dt); h.schrittPhase += h.vx * h.blick * dt * .056;
 }
 function schlagStart(n, faktor) {
-  const h = K.th, a = K.adi, C = CONFIG.thomas; if (h.blind > 0) h.blick = Math.random() < .5 ? 1 : -1; else h.blick = a.x >= h.x ? 1 : -1;
-  setze(h, n + "An", C[n].ankuendigung[K.runde - 1] * K.st.ankuendigung * faktor); h.daneben = h.blind > 0 || (h.nebel > 0 && Math.random() < CONFIG.faehigkeiten.zigarette.danebenChance); if (n === "haken" && K.runde === 1) zeigeHinweis("haken", "Ducken oder blocken!", 1.1);
+  const h = K.th, a = K.adi, C = CONFIG.thomas; h.blick = a.x >= h.x ? 1 : -1;
+  setze(h, n + "An", C[n].ankuendigung[K.runde - 1] * K.st.ankuendigung * faktor); h.daneben = h.nebel > 0 && Math.random() < CONFIG.faehigkeiten.zigarette.danebenChance; if (n === "haken" && K.runde === 1) zeigeHinweis("haken", "Ducken oder blocken!", 1.1);
 }
 function spezialStart(welcher) {
   const h = K.th, a = K.adi, SP = CONFIG.thomas.spezial, an = K.st.ankuendigung, R = K.runde;
@@ -1588,12 +1567,11 @@ function spezialStart(welcher) {
 function ultiStart(wer) { K.ultiBild = { wer, t: 0, d: CONFIG.ulti.einblendung }; Ton.effekt("ulti"); }
 
 // ── Adi: Wurf mit der Zigarettenpackung ──
-function ultiBereit() { const a = K.adi; return K.phase === "kampf" && a.ulti && !(a.faeh && ["mixen", "trinken"].includes(a.faeh.phase)); }
+function ultiBereit() { const a = K.adi; return K.phase === "kampf" && a.ulti && !(a.faeh && a.faeh.phase === "trinken"); }
 function ultiTaste() {
-  const a = K.adi, f = a.faeh, C = CONFIG.ulti.adi; if (K.phase !== "kampf" || K.ultiBild || a.zustand === "ultiWurf") return;
+  const a = K.adi, C = CONFIG.ulti.adi; if (K.phase !== "kampf" || K.ultiBild || a.zustand === "ultiWurf") return;
   if (!a.ulti) return tasteNein("ulti", "Ulti ist verbraucht!");
   if (!stehtFrei(a) || a.y > 0) return tasteNein("ulti");
-  if (f && f.phase === "mixen") return tasteNein("ulti", "Erst fertig mixen!");
   if (!thomasDa() || ["bobbyHin", "ultiHin"].includes(K.th.zustand)) return tasteNein("ulti", "Thomas ist nicht da!");
   setze(a, "ultiWurf", C.ausholen + .34); a.unverw = Math.max(a.unverw, C.ausholen); a.duckt = a.blockt = false; ultiStart("adi"); Blasen.sprich("adi", "adiUlti", 2);
 }
@@ -1606,7 +1584,7 @@ function packungSchritt(d, dt) {
   const h = K.th, U = CONFIG.ulti.adi, s = Math.sign(d.vx), kampf = K.phase === "kampf", tief = ["bauchLiegen", "rutscht"].includes(h.zustand);
   d.x += d.vx * dt; d.w += s * dt * 14; d.h += ((tief ? 66 : 236) - d.h) * Math.min(1, dt * 9); const ab = (h.x - d.x) * s;
   if (kampf && !d.entschieden && ab < U.tempo * .24) {   // jetzt sieht er sie kommen: wegducken, wenn er gerade frei ist
-    d.entschieden = true; if (["steht", "block", "jabAus", "hakenAus", "finte"].includes(h.zustand) && h.nebel <= 0 && h.blind <= 0 && Math.random() < U.ausweichen[K.stufe]) { setze(h, "weicht", .55); h.kombo = []; }
+    d.entschieden = true; if (["steht", "block", "jabAus", "hakenAus", "finte"].includes(h.zustand) && h.nebel <= 0 && Math.random() < U.ausweichen[K.stufe]) { setze(h, "weicht", .55); h.kombo = []; }
   }
   if (kampf && !d.vorbei && ab < 54) {
     if (ab < -54 || !thomasDa() || ["weicht", "amBoden", "stehtAuf", "bobbyHin", "ultiHin", "bauchFlug"].includes(h.zustand)) { d.vorbei = true; if (h.zustand === "weicht") { Blasen.sprich("thomas", "thomasDucktWeg", 2); } }
@@ -1638,7 +1616,7 @@ function ultiThomasSchritt(dt) {   // läuft in thomasSchritt, solange sein Zust
   else if (z === "ultiHin") { const t = T / h.dauer; h.x = misch(h.sp.von, h.sp.nach, weich(t)); h.y = 4 * (Math.abs(h.sp.nach - h.sp.von) > 60 ? 210 : 30) * t * (1 - t); if (t >= 1) { h.y = 0; h.x = h.sp.nach; h.blick = h.x < 640 ? 1 : -1; Ton.effekt("landen"); setze(h, "ultiAnlauf", U.anlauf * an); K.dinge.push({ art: "ball", phase: "liegt", x: h.x + h.blick * 128, h: BALL_R, vx: 0, vh: 0, w: 0, t: 0 }); K.hinweis = { text: "Freistoß! Drüberspringen!", t: h.dauer + .3, d: h.dauer + .3 }; } }
   else if (z === "ultiAnlauf") {
     h.x = h.sp.nach + h.blick * 60 * reinIn(spanne(T, h.dauer * .55, h.dauer)); if (T < h.dauer) return;
-    setze(h, "ultiSchuss", .8); const b = K.dinge.find(d => d.art === "ball" && d.phase === "liegt"); if (!b) return; const wild = h.nebel > 0 || h.blind > 0;
+    setze(h, "ultiSchuss", .8); const b = K.dinge.find(d => d.art === "ball" && d.phase === "liegt"); if (!b) return; const wild = h.nebel > 0;
     Object.assign(b, { phase: "fliegt", vx: h.blick * U.tempo, hoch: wild ? 460 : 84 }); Ton.effekt("haken"); Ton.effekt("schwung"); Fx.wort("BUMM!", b.x, BODEN - 200, { g: 58, d: .5 }); Fx.staub(b.x, BODEN, 10); Fx.ruettle(12);
   }
   else if (T >= h.dauer && !(kampf && z === "ultiSchuss" && K.dinge.some(d => d.art === "ball" && d.phase === "fliegt" && !d.vorbei))) { setze(h, "steht"); h.denk = kampf ? .8 * K.st.pause : .5; }   // ultiSchuss, ultiJubel
@@ -1765,23 +1743,20 @@ function posiere(b, dt) {
   p.ndir = 1; p.fdir = 1; const atem = Math.sin(t * (adi ? 6.5 : 4.4) + (adi ? 0 : 1)); p.hy += atem * 3; p.nhy += atem * 3; p.fhy += Math.sin(t * 6.5 + 1) * 3.5; p.fhx += Math.sin(t * 3.1) * 3;
   const laeuft = klemme(Math.abs(b.vx) / 150, 0, 1); if (laeuft > .06 && b.y < 5) laufPose(p, b.schrittPhase, laeuft), k = 26;
   if (adi) {
-    const tanzt = f && f.phase === "tanz", puste = f && f.phase === "puste", mixt = f && f.phase === "mixen", raucht = f && f.art === "zigarette", glas = f && f.art === "cuba" && (f.phase === "voll" || f.phase === "halb");
+    const tanzt = f && f.phase === "tanz", puste = f && f.phase === "puste", raucht = f && f.art === "zigarette";
     if (tanzt && (z === "steht")) { p = Object.assign(p, tanzPose(b, b.tanzPhase)); k = 30; }
     if (puste && z === "steht") { p = Object.assign(p, { hy: 106 + Math.sin(t * 9) * 4, lean: .46, kopf: .12, nhx: 38, nhy: 62, fhx: 58, fhy: 62 }); }
     if (raucht && z === "steht") { const zug = (f.t % 2.4) < .7; p.nhx = zug ? 46 : 40; p.nhy = zug ? -30 : 26; }
-    if (glas && z === "steht") { p.nhx = 50; p.nhy = -12; }
-    if (mixt && z === "steht") { p.nhx = 58 + Math.sin(t * 17) * 5; p.nhy = -34 + Math.sin(t * 34) * 13; p.fhx = 46; p.fhy = 30; p.lean = -.05; p.kopf = -.1; k = 40; }
     if (b.y > 0 && z === "steht") { Object.assign(p, { nfx: -24, nfy: b.vy > 0 ? 14 : 34, ffx: 26, ffy: b.vy > 0 ? 40 : 48, hy: 128, lean: .12 }); if (!tanzt) { p.nhy -= 14; p.fhy -= 20; } k = 20; }
     if (b.duckt) { Object.assign(p, { hy: 66, lean: .42, kopf: -.25, ky: 6, nhx: 44, nhy: -4, fhx: 66, fhy: -12, nfx: -36, ffx: 36, nfy: 0, ffy: 0 }); k = 32; }
     if (b.blockt) { Object.assign(p, { lean: -.06, kopf: .16, fhx: 58, fhy: -46, hy: 122 }); if (!raucht) { p.nhx = 42; p.nhy = -44; } k = 34; }
     if (z === "jab") { const s = CONFIG.adi.jab; k = 46; if (T < s.ausholen) Object.assign(p, { fhx: 46, fhy: 4 }); else if (T < s.ausholen + s.treffer + .03) Object.assign(p, { fhx: 134, fhy: -24, lean: .2, hx: 14, ffx: 44 }); }
     if (z === "haken") { const s = CONFIG.adi.haken; k = 30; if (T < s.ausholen) { const w = weich(T / s.ausholen); Object.assign(p, { nhx: -58 * w + 30 * (1 - w), nhy: 24 * w, lean: -.24 * w, hx: -12 * w, hy: 122 }); } else if (T < s.ausholen + s.treffer + .06) { k = 52; Object.assign(p, { nhx: 112, nhy: -36, lean: .42, hx: 24, fhx: 34, fhy: 14, ffx: 50, nfx: -40 }); } else Object.assign(p, { nhx: 78, nhy: 18, lean: .25, hx: 12 }); }
     if (z === "pustet") { k = 14; Object.assign(p, T < .5 ? { nhx: 50, nhy: -30, lean: -.14, kopf: -.12 } : { nhx: 40, nhy: 22, lean: .24, kopf: .06 }); }
-    if (z === "schuettet") { k = 30; Object.assign(p, T < .15 ? { nhx: -34, nhy: -40, lean: -.24 } : { nhx: 114, nhy: -50, lean: .3 }); }
     if (z === "ultiWurf") { const A = CONFIG.ulti.adi.ausholen, w = weich(T / (A * .6)); k = 26; if (T < A) Object.assign(p, { nhx: misch(30, -52, w), nhy: misch(0, -62, w), fhx: 74, fhy: -34, lean: -.34 * w, hx: -16 * w, hy: 120, ffx: 40, ndir: -1 }); else { k = 52; Object.assign(p, { nhx: 122, nhy: -40, lean: .46, hx: 26, fhx: 30, fhy: 30, ffx: 54, nfx: -42 }); } }
-    if (z === "trinkt") { k = 14; Object.assign(p, { nhx: 50, nhy: -40 + Math.sin(t * 13) * 2, lean: -.2, kopf: -.42 }); }
+    if (z === "trinkt") { k = 14; const q = T / b.dauer; Object.assign(p, q < .22 ? { nhx: 52, nhy: -8, lean: .02 } : { nhx: 50, nhy: -40 + Math.sin(t * 13) * 2, lean: -.24, kopf: -.46, fhx: 50, fhy: 34 }); }
   } else {
-    if (b.nebel > 0 || b.blind > 0) { p.lean += Math.sin(t * 5) * .12; p.kopf = Math.sin(t * 3.4) * .22; if (b.blind > 0 && z === "steht") Object.assign(p, { nhx: 40 + Math.sin(t * 12) * 12, nhy: -52, fhx: 62, fhy: -52 + Math.cos(t * 12) * 10 }); }
+    if (b.nebel > 0) { p.lean += Math.sin(t * 5) * .12; p.kopf = Math.sin(t * 3.4) * .22; }
     if (b.wutT > 0 && z === "steht") { p.nhy += Math.sin(t * 26) * 5; p.fhy += Math.cos(t * 26) * 5; p.lean += .08; }
     if (z === "block") { Object.assign(p, { nhx: 54, nhy: -38, fhx: 70, fhy: -44, lean: -.08, kopf: .12 }); k = 30; }
     if (z === "jabAn") { Object.assign(p, { fhx: 46, fhy: -4, lean: -.08, hx: -8, nhx: 52 }); k = 13; }
@@ -1851,25 +1826,31 @@ function zeichneTransporter(c, w, t) { // Ursprung: vordere Stoßstange am Boden
 function mimikVon(b) {
   const z = b.zustand; if (b.mimikT > 0) return b.mimik; if (z === "getroffen" || z === "gelaehmt") return "getroffen"; if (["rutscht", "benommen", "amBoden"].includes(z)) return "benommen"; if (z === "jubel") return "siegreich"; if (z === "stehtAuf") return "wuetend";
   if (b.wer === "adi") { const f = b.faeh; if (f && f.phase === "tanz") return "siegreich"; if (f && f.phase === "puste") return "benommen"; return z === "jab" || z === "haken" || b.blockt ? "wuetend" : "normal"; }
-  if (b.blind > 0) return "blind"; if (b.nebel > 0) return "benommen"; if (b.wutT > 0) return "wuetend"; if (["bauchFlug", "bobbyFahrt", "ultiJubel", "ultiTrikot"].includes(z)) return "siegreich"; return z === "steht" ? "normal" : "wuetend";
+  if (b.nebel > 0) return "benommen"; if (b.wutT > 0) return "wuetend"; if (["bauchFlug", "bobbyFahrt", "ultiJubel", "ultiTrikot"].includes(z)) return "siegreich"; return z === "steht" ? "normal" : "wuetend";
+}
+// Glühende Faust nach dem Schluck Cuba Libre
+function wummsGlut(c, x, y, w) {
+  const t = K.uhr, s = (1 + Math.sin(t * 15) * .09) * (K.adi.wumms < 2 && Math.sin(t * 26) > 0 ? .72 : 1);   // flackert, bevor sie ausgeht
+  c.save(); c.translate(x, y); c.rotate(w); c.translate(0, 30); c.scale(s, s); stern(c, 0, 0, 58, 41, 10, t * 2.4); malen(c, "#ff7a1f", TINTE, 4); stern(c, 0, 0, 47, 34, 10, -t * 3); malen(c, "#ffd84a"); c.restore();
 }
 function adiMalen(c) {
   const a = K.adi, f = a.faeh, o = { p: a.p, mimik: mimikVon(a), aermel: a.aermel, pulli: a.pulli, spiegel: a.blick < 0, brilleAuf: f && f.phase === "tanz" ? klemme(f.t / .28, 0, 1) : 0 };
   const raucht = f && f.art === "zigarette", glas = f && f.art === "cuba" && a.zustand !== "amBoden";
   if (raucht) { o.kippeImMund = a.zustand === "pustet" && a.zt < .5; if (!o.kippeImMund) o.nahExtra = (x, y, w, nach) => { if (!nach) return; c.save(); c.translate(x, y); c.rotate(w); c.translate(16, 44); c.rotate(-.5); c.fillStyle = "#e9a25a"; c.strokeStyle = TINTE; c.lineWidth = 2.4; c.fillRect(-4, -6, 8, 9); c.strokeRect(-4, -6, 8, 9); const r = 20 * (1 - f.t / CONFIG.faehigkeiten.zigarette.rauchdauer) + 3; c.fillStyle = "#fff"; c.fillRect(-4, 3, 8, r); c.strokeRect(-4, 3, 8, r); c.fillStyle = Math.sin(K.uhr * 9) > 0 ? "#ff6a2a" : "#ffb52e"; c.fillRect(-4, 3 + r, 8, 5); c.restore(); }; }
-  if (glas) { const voll = f.phase === "mixen" ? klemme(f.t / CONFIG.faehigkeiten.cuba.mixen, .1, 1) : f.phase === "voll" ? 1 : f.phase === "halb" ? .5 : .5 * (1 - klemme(a.zt / (a.dauer || 1), 0, 1)), kipp = a.zustand === "trinkt" ? .9 : a.zustand === "schuettet" && a.zt > .14 ? 1.3 : 0, malGlas = (x, y, w, nach) => { if (!nach) return; c.save(); c.translate(x, y); c.rotate(w); c.translate(2, 34); c.rotate(-w - (a.p.dreh || 0)); c.translate(0, 8); c.scale(1.45, 1.45); zeichneCubaGlas(c, voll, kipp * (a.zustand === "trinkt" ? -1 : 1)); c.restore(); }; if (a.zustand === "haken") o.fernExtra = malGlas; else o.nahExtra = malGlas; }
+  if (glas) { const q = klemme(a.zt / (a.dauer || 1), 0, 1); o.nahExtra = (x, y, w, nach) => { if (!nach) return; c.save(); c.translate(x, y); c.rotate(w); c.translate(2, 34); c.rotate(-w - (a.p.dreh || 0)); c.translate(0, 8); c.scale(1.45, 1.45); zeichneCubaGlas(c, 1 - .9 * spanne(q, .25, .95), -.9 * spanne(q, .12, .28)); c.restore(); }; }
   if (a.zustand === "ultiWurf") { if (o.nahExtra) o.fernExtra = o.nahExtra; o.nahExtra = a.zt < CONFIG.ulti.adi.ausholen ? (x, y, w, nach) => { if (nach) return; c.save(); c.translate(x, y); c.rotate(w); c.translate(0, 40); c.rotate(Math.PI + .2); zeichnePackung(c, 1.15); c.restore(); } : null; }
+  if (a.wumms > 0) for (const n of ["nahExtra", "fernExtra"]) { const alt = o[n]; o[n] = (x, y, w, nach) => { if (!nach) wummsGlut(c, x, y, w); if (alt) alt(x, y, w, nach); }; }
   schattenOval(c, a.x, BODEN + 4, 52 * (1 - Math.min(.5, a.y / 500)), .32);
   c.save(); c.translate(a.x - Math.sin(a.p.dreh) * a.blick * 125 * FIGUR, BODEN - a.y); c.scale(a.blick * FIGUR, FIGUR); if (a.unverw > 0 && a.zustand === "steht" && Math.floor(K.uhr * 18) % 2) c.globalAlpha = .62;
   zeichneFigur(c, "adi", o); c.restore();
   if (["benommen", "amBoden", "rutscht"].includes(a.zustand)) kopfSterne(c, a);
-  if (f && f.phase === "mixen") { ring(c, a.x - a.blick * 94, BODEN - a.y - 346, 19, f.t / CONFIG.faehigkeiten.cuba.mixen, "#9be15d"); }
+  if (a.wumms > 0) ring(c, a.x - a.blick * 94, BODEN - a.y - 346, 19, a.wumms / CONFIG.faehigkeiten.cuba.haelt, "#ffb52e");
 }
 function ring(c, x, y, r, t, farbe) { kreis(c, x, y, r); malen(c, "rgba(28,19,34,.7)", TINTE, 3); c.strokeStyle = farbe; c.lineWidth = 8; c.beginPath(); c.arc(x, y, r - 6, -Math.PI / 2, -Math.PI / 2 + TAU * klemme(t, 0, 1)); c.stroke(); }
 function kopfSterne(c, b) { const liegt = Math.abs(b.p.dreh) > .8, x = b.x + (liegt ? Math.sin(b.p.dreh) * b.blick * 150 : b.blick * 12), y = BODEN - (liegt ? 74 : 318); for (let i = 0; i < 4; i++) { const w = K.uhr * 4 + i * TAU / 4; stern(c, x + Math.cos(w) * 52, y + Math.sin(w) * 15, 13, 6, 5, w); malen(c, "#ffd23f", TINTE, 3); } }
 function thomasMalen(c) {
   const h = K.th, z = h.zustand; if (z === "transWarn" || z === "transFahrt") return;
-  const o = { p: h.p, mimik: mimikVon(h), rot: h.wutT > 0 ? 1 : h.wut / 100 * .4, muetze: h.muetze, spiegel: h.blick < 0, trikot: h.trikot, nass: klemme(h.blind * 2.5, 0, 1) }, sitzt = z === "bobbyHupe" || z === "bobbyFahrt";
+  const o = { p: h.p, mimik: mimikVon(h), rot: h.wutT > 0 ? 1 : h.wut / 100 * .4, muetze: h.muetze, spiegel: h.blick < 0, trikot: h.trikot }, sitzt = z === "bobbyHupe" || z === "bobbyFahrt";
   if (["weizenTrinken", "weizenAusholen"].includes(z)) o.nahExtra = (x, y, w, nach) => { if (!nach) return; c.save(); c.translate(x, y); c.rotate(w); c.translate(2, 34); c.rotate(-w); c.translate(0, 16); zeichneWeizen(c, z === "weizenTrinken" ? 1 - .35 * klemme(h.zt / h.dauer, 0, 1) : .65, z === "weizenTrinken" ? -.75 : .25); c.restore(); };
   if (thomasDa() || z === "transWeg" || z === "transZurueck") schattenOval(c, h.x, BODEN + 4, 62 * (1 - Math.min(.5, h.y / 500)), .32);
   c.save(); c.translate(h.x - Math.sin(h.p.dreh) * h.blick * 125 * FIGUR, BODEN - h.y - (sitzt ? 18 : 0)); if (sitzt && z === "bobbyFahrt") c.translate(0, Math.sin(K.uhr * 50) * 2); c.scale(h.blick * FIGUR, FIGUR); zeichneFigur(c, "thomas", o); c.restore();
@@ -1877,7 +1858,7 @@ function thomasMalen(c) {
   if (["benommen", "amBoden", "rutscht"].includes(z)) kopfSterne(c, h);
   if (["jabAn", "hakenAn", "finte", "bauchKlopfen", "weizenTrinken", "weizenAusholen", "bobbyHupe", "ultiAnlauf"].includes(z) && h.zt < 5) { const gross = z !== "jabAn", s = 1 + Math.sin(K.uhr * 22) * .12; c.save(); c.translate(h.x + h.blick * 20, BODEN - 412 + (sitzt ? 70 : 0)); c.scale(s, s); stern(c, 0, 0, gross ? 34 : 24, gross ? 22 : 16, 9, .2); malen(c, gross ? "#ff4d3d" : "#ffd23f", TINTE, 4); comicText(c, "!", 0, 2, gross ? 44 : 32, "#fff", TINTE, 8); c.restore(); }
   if (h.nebel > 0) { c.globalAlpha = .42; for (let i = 0; i < 5; i++) { kreis(c, h.x + Math.cos(K.uhr * 1.6 + i * 1.3) * 44, BODEN - 250 + Math.sin(K.uhr * 2 + i) * 22, 30); malen(c, "#d5d0dc"); } c.globalAlpha = 1; }
-  if (h.nebel > 0 || h.blind > 0) ring(c, h.x - h.blick * 94, BODEN - h.y - 362, 19, h.blind > 0 ? h.blind / CONFIG.faehigkeiten.cuba.blind : h.nebel / CONFIG.faehigkeiten.zigarette.nebel, h.blind > 0 ? "#d98a4a" : "#d5d0dc");
+  if (h.nebel > 0) ring(c, h.x - h.blick * 94, BODEN - h.y - 362, 19, h.nebel / CONFIG.faehigkeiten.zigarette.nebel, "#d5d0dc");
 }
 const famOrt = { opa: [252, 322], oma: [1046, 320], angelika: [1164, 322] };
 function familieMalen(c, t, o) {
@@ -1911,7 +1892,7 @@ function kampfMalen(c, V) {
   if (g && g.art === "kugeln") for (const q of g.kugeln) if (!q.weg && q.x > RING_L - 16 && q.x < RING_R + 16) { schattenOval(c, q.x, BODEN + 6, 18, .3); c.save(); c.translate(q.x, BODEN - 14); c.rotate(q.w); kreis(c, 0, 0, 18); malen(c, q.f, TINTE, 4); c.strokeStyle = "rgba(255,255,255,.8)"; c.lineWidth = 3.4; c.beginPath(); c.moveTo(-17, 2); c.quadraticCurveTo(0, 9, 17, 2); c.stroke(); rundRechteck(c, -5, -25, 10, 9, 2); malen(c, "#e8b43c", TINTE, 2.4); c.restore(); }
   Fx.malen(c, true);
   if (h.wagen) { c.save(); c.translate(h.wagen.x, BODEN + 10 + Math.sin(t * 60) * 1.5); c.scale(h.wagen.dir, 1); zeichneTransporter(c, h.wagen, t); c.restore(); }
-  const adiVorn = a.zustand === "jab" || a.zustand === "haken" || a.zustand === "ultiWurf" || h.wagen || (f && f.art === "cuba" && h.zustand !== "jab" && h.zustand !== "haken"); if (adiVorn) { thomasMalen(c); adiMalen(c); } else { adiMalen(c); thomasMalen(c); if (a.duckt && !h.wagen) { /* geduckt bleibt Adi sichtbar */ } }
+  const adiVorn = a.zustand === "jab" || a.zustand === "haken" || a.zustand === "ultiWurf" || h.wagen || ((a.wumms > 0 || (f && f.art === "cuba")) && h.zustand !== "jab" && h.zustand !== "haken"); if (adiVorn) { thomasMalen(c); adiMalen(c); } else { adiMalen(c); thomasMalen(c); if (a.duckt && !h.wagen) { /* geduckt bleibt Adi sichtbar */ } }
   for (const d of K.dinge) if (d.art === "weizen") { c.save(); c.translate(d.x, BODEN - d.h); c.rotate(d.w); c.translate(0, 32); zeichneWeizen(c, .6, 0); c.restore(); if (Math.random() < .5) Fx.tropfen(d.x, BODEN - d.h, zufall(-60, 60), zufall(-80, 0), "#f0a52e"); }
   for (const d of K.dinge) if (d.art === "ball") ballMalen(c, d, t);
   for (const d of K.dinge) if (d.art === "packung") for (let i = 3; i >= 0; i--) { c.save(); c.globalAlpha = i ? .3 - i * .07 : 1; c.translate(d.x - Math.sign(d.vx) * i * 34, BODEN - d.h); c.rotate(d.w - i * .5); zeichnePackung(c, 1.35); c.restore(); }
@@ -2170,9 +2151,10 @@ function tastenAuffrischen() {
   if (tastenStand.ulti !== u) { tastenStand.ulti = u; const e = document.getElementById("f-ulti"); for (const k of ["aktiv", "leer", "bereit"]) e.classList.toggle(k, k === u); }
   for (const n of ["tanz", "zigarette", "cuba"]) {
     const e = document.getElementById("f-" + n), f = a.faeh && a.faeh.art === n ? a.faeh : null; let w = 0, text = "", kl = "";
-    if (f) { const nach = f.phase === "puste" || (n === "zigarette" && K.th.nebel <= 0 && f.t > 1); kl = nach ? "nachteil" : "aktiv"; const d = { tanz: C.tanz.dauer, puste: C.tanz.ausserPuste, rauchen: C.zigarette.rauchdauer, mixen: C.cuba.mixen, voll: C.cuba.glasHaltbar, halb: C.cuba.glasHaltbar, trinken: C.cuba.trinken }[f.phase], r = f.phase === "trinken" ? 1 - a.zt / d : 1 - f.t / d; w = 1 - klemme(r, 0, 1); text = f.phase === "voll" ? "Los!" : f.phase === "halb" ? "Haken!" : String(Math.max(1, Math.ceil(r * d))); }
+    if (f) { const nach = f.phase === "puste" || (n === "zigarette" && K.th.nebel <= 0 && f.t > 1); kl = nach ? "nachteil" : "aktiv"; const d = { tanz: C.tanz.dauer, puste: C.tanz.ausserPuste, rauchen: C.zigarette.rauchdauer, trinken: C.cuba.schluck }[f.phase], r = 1 - f.t / d; w = 1 - klemme(r, 0, 1); text = String(Math.max(1, Math.ceil(r * d))); }
+    else if (n === "cuba" && a.wumms > 0) { kl = "aktiv"; w = 1 - a.wumms / C.cuba.haelt; text = String(Math.ceil(a.wumms)); }
     else if (a.cd[n] > 0) { w = a.cd[n] / C[n].abklingzeit; text = String(Math.ceil(a.cd[n])); } else kl = a.faeh ? "" : "bereit";
-    const s = kl + "|" + w.toFixed(2) + "|" + text; if (tastenStand[n] !== s) { tastenStand[n] = s; e.classList.toggle("bereit", kl === "bereit"); e.classList.toggle("aktiv", kl === "aktiv"); e.classList.toggle("nachteil", kl === "nachteil"); e.classList.toggle("wort", text.length > 2); e.classList.toggle("jetzt", text === "Los!"); e.style.setProperty("--w", w.toFixed(3)); e.querySelector("em").textContent = text; }
+    const s = kl + "|" + w.toFixed(2) + "|" + text; if (tastenStand[n] !== s) { tastenStand[n] = s; e.classList.toggle("bereit", kl === "bereit"); e.classList.toggle("aktiv", kl === "aktiv"); e.classList.toggle("nachteil", kl === "nachteil"); e.style.setProperty("--w", w.toFixed(3)); e.querySelector("em").textContent = text; }
   }
 }
 let letzteZeit = 0, rest = 0; const Bildrate = { mittel: DT, bilder: 0, vorher: 0, fest: false }; const Lauf = { an: true, tempo: 1 };
@@ -2205,7 +2187,7 @@ function testmodus() {
     runde: (n) => { neuerKampf(Spiel.stufe); K.runde = n; Spiel.kampfBeginnen(n); K.phase = "kampf"; K.pt = 0; },
     energie: (wer, w) => { const b = wer === "adi" ? K.adi : K.th; b.energie = klemme(w, 0, b.max); if (b.energie <= 0) zuBoden(b); },
     spezial: (n) => { const h = K.th; if (!thomasDa()) return; K.gefahr = null; setze(h, "steht"); h.y = 0; h.kombo = []; spezialStart(n); },
-    gefahr: (n) => gefahrStart(n), ulti: (wer) => { if (wer === "adi") { K.adi.ulti = true; ultiTaste(); } else { K.gefahr = null; setze(K.th, "steht"); K.th.y = 0; ultiThomas(); } }, wut: () => { K.th.wut = 100; K.th.nebel = K.th.blind = 0; wutStart(); }, laden: () => { K.adi.cd = { tanz: 0, zigarette: 0, cuba: 0 }; },
+    gefahr: (n) => gefahrStart(n), ulti: (wer) => { if (wer === "adi") { K.adi.ulti = true; ultiTaste(); } else { K.gefahr = null; setze(K.th, "steht"); K.th.y = 0; ultiThomas(); } }, wut: () => { K.th.wut = 100; K.th.nebel = 0; wutStart(); }, laden: () => { K.adi.cd = { tanz: 0, zigarette: 0, cuba: 0 }; },
     schritte: (n) => { for (let i = 0; i < n; i++) { if (K && K.zeitlupe > 0) K.zeitlupe -= DT; Spiel.schritt(DT); } }, zeichnen: () => zeichnen(), lauf: Lauf, get K() { return K; }, Spiel, Eingabe, Ton,
   };
   const zeile = (titel, l) => { const h = document.createElement("h4"); h.textContent = titel; d.appendChild(h); for (const [n, fn] of l) { const b = document.createElement("button"); b.textContent = n; b.onclick = () => { Ton.start(); fn(); b.blur(); }; d.appendChild(b); } };
