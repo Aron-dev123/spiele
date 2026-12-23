@@ -32,7 +32,7 @@ export class Welt {
   private readonly nebel = new THREE.Fog(0);
   private readonly hintergrund = new THREE.Color();
   private readonly sonnenrichtung = new THREE.Vector3();
-  private readonly bodenMaterial = new THREE.MeshLambertMaterial({ color: 0xffffff });
+  private readonly bodenMaterial = new THREE.MeshLambertMaterial({ color: 0xffffff, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 8 });
   private bodenbild: THREE.WebGLRenderTarget | null = null;
   private land!: Landschaft;
   private flug: Flug | null = null;
@@ -54,7 +54,8 @@ export class Welt {
     this.sonne.shadow.radius = 2;
     this.szene.add(this.sonne, this.sonne.target);
 
-    const boden = new THREE.Mesh(new THREE.PlaneGeometry(BODEN_BREITE, BODEN_TIEFE).rotateX(-Math.PI / 2), this.bodenMaterial);
+    // Fein unterteilt: Bei zwei riesigen Dreiecken wird die Tiefe in hoher Auflösung ungenau, und der Boden schiebt sich vor das Wasser
+    const boden = new THREE.Mesh(new THREE.PlaneGeometry(BODEN_BREITE, BODEN_TIEFE, 24, 24).rotateX(-Math.PI / 2), this.bodenMaterial);
     boden.receiveShadow = true;
     this.szene.add(boden);
     this.karteZeigen(karte);

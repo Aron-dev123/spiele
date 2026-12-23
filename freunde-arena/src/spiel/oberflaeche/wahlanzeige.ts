@@ -49,13 +49,11 @@ export class Wahlanzeige {
     this.uhr.classList.toggle('knapp', rest <= 5);
     if (!wahl.gezogen && rest !== this.letzteZahl && rest <= 5 && rest > 0) this.beiKlang('zaehlen');
     this.letzteZahl = rest;
-    this.karten.forEach((k, i) => {
-      // Die Karte steht unter ihrem Feld, darf aber nicht aus dem Bild rutschen
-      const p = this.v.set(WAHLFELDER[i].x, 0, WAHLFELDER[i].z).project(kamera);
-      const breit = Math.min(340, window.innerWidth * 0.3);
-      const x = THREE.MathUtils.clamp(((p.x + 1) / 2) * window.innerWidth, breit / 2 + 12, window.innerWidth - breit / 2 - 12);
-      k.wurzel.style.translate = `calc(${x.toFixed(1)}px - 50%) 0`;
-    });
+    // Jede Karte steht unter ihrem Feld. In kleinen Fenstern rücken sie auseinander, damit sie sich nicht verdecken
+    const breit = Math.min(340, window.innerWidth * 0.3);
+    const orte = WAHLFELDER.map((f) => ((this.v.set(f.x, 0, f.z).project(kamera).x + 1) / 2) * window.innerWidth);
+    const abstand = Math.max((orte[2] - orte[0]) / 2, breit + 14);
+    this.karten.forEach((k, i) => (k.wurzel.style.translate = `calc(${(orte[1] + (i - 1) * abstand).toFixed(1)}px - 50%) 0`));
     const plaetze = m.saal.stand.einheiten.map((e) => ({ e, feld: m.stimme(e.platz) }));
     const mein = plaetze.find((p) => p.e.platz === this.ich);
     const jetzt = [plaetze.map((p) => p.feld), !!wahl.gezogen, entschieden].join('|');

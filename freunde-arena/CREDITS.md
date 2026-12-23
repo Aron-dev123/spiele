@@ -33,12 +33,12 @@ Die vollständigen Lizenztexte der Schriften und von Three.js hängt `npm run bu
 
 ## Selbst gemacht
 
-Boden, Gebüsch, Laub, Effekte, Mauszeiger und Symbole sind im Programm selbst erzeugt. Dasselbe gilt für alle Töne: Sie werden beim Start berechnet (`src/spiel/ton/`), es gibt keine Tondateien.
+Boden, Gebüsch, Laub, Effekte, Mauszeiger und Symbole sind im Programm selbst erzeugt, ebenso Eiswände, Schneemänner, Palmen, Kakteen, Sandstein, Basalt, Lava, Teiche, Laternen, Portale und das Festzelt der Karten nach dem Herbsthof. Dasselbe gilt für alle Töne: Sie werden beim Start berechnet (`src/spiel/ton/`), es gibt keine Tondateien.
 
 Arons Kappe, Haare, Bart, Jacke, Bücher, Kart, Karteikarte, Hand, Münzen und Leitkegel sind ebenfalls im Programm gebaut. Körper und Bewegungen darunter stammen von der KayKit-Figur `Mage.glb`.
 
 Bei Adi Hü sind Rumpf, Arme, Haare, Schnurrbart, Brille, Kleidung, Tattoo, Riegel und Spielkarten im Programm gebaut oder gezeichnet. Gesicht, Hände und Beine stammen aus `Knight.glb` und `Barbarian.glb`, die Verpackung der Riegel ist erfunden.
 
-Die vier Gaststars sind erfundene Personen. Körper und Köpfe stammen aus `Mage.glb`, `Barbarian.glb`, `Rogue.glb` und `Rogue_Hooded.glb`, umgefärbt. Frisur, Mützen, Brillen, Schürze, Laubbläser, Block, Kopfhörer und Schallplatte sind im Programm gebaut, ebenso Pflanzen, Knödel, Klohäuschen und alle Symbole für Items und Augments.
+Die zwölf Gaststars sind erfundene Personen. Körper und Köpfe stammen aus `Knight.glb`, `Mage.glb`, `Barbarian.glb`, `Rogue.glb` und `Rogue_Hooded.glb`, umgefärbt. Frisur, Mützen, Brillen, Schürze, Laubbläser, Block, Kopfhörer und Schallplatte sind im Programm gebaut, ebenso Pflanzen, Knödel, Klohäuschen und alle Symbole für Items und Augments.
 
 Bei Robin sind Cap, Haare, Bart, Shirt, Jeans, Arme, Uhr, Bierglas, Flasche, Tabelle, Kassenbon und Kart im Programm gebaut oder gezeichnet. Gesicht, Hände und Schuhe stammen aus `Knight.glb` und `Barbarian.glb`. Etikett und Kartlackierung sind erfunden.

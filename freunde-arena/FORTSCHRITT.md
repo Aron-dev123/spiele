@@ -2,29 +2,32 @@
 
 ## Stand
 
-**Etappe 4 (ganzes Match) ist fertig gebaut und wartet auf das Okay des Nutzers.** Etappe 1 bis 3 sind abgenommen, ebenso Aron, Adi Hü und Robin (23.12.2026). Auf der Webseite steht noch der Stand vor Etappe 4.
+**Etappe 4 (ganzes Match) ist nach den Änderungswünschen vom 23.12.2026 überarbeitet und wartet auf das Okay des Nutzers.** Etappe 1 bis 3 sind abgenommen, ebenso Aron, Adi Hü und Robin (23.12.2026). Auf der Webseite steht noch der Stand vor Etappe 4.
 
-Geprüft mit 311 Regel-, Daten- und Klangtests und 110 Prüfungen im Browser (Chromium), darunter ein ganzes Match von der ersten Runde bis zum Endstand.
+Geprüft mit 390 Regel-, Daten- und Klangtests und 135 Prüfungen im Browser (Chromium), darunter ein ganzes Match von der ersten Runde bis zum Endstand.
 
 - Ablauf: Championauswahl, auf Wunsch mit Partner, dann Runden aus Vorbereitung, Kampf und Rundenergebnis, bis ein Team übrig ist. Es laufen immer zwei Kämpfe gleichzeitig. Wer früher fertig ist, schaut beim anderen zu. Bei drei Teams setzt reihum eines aus.
-- „Nur ein Kampf“ im Menü startet weiterhin den einzelnen Testkampf ohne Shop.
-- Shop mit 31 Items, dazu Wertepaket und Überraschung (eines von 8 prismatischen Items). Sterne markieren Empfehlungen, Unpassendes ist blass. Zurücknehmen gilt für alle Käufe derselben Vorbereitung.
-- 30 Augments, je 10 in Silber, Gold und Prismatisch, in den Runden 1, 4, 7 und 10.
-- Zauber: Husch auf D, Fersengeld auf F. Bestimmte Augments tauschen F aus. Benutzbare Items liegen auf 1 bis 6, Tab zeigt alle Teams.
-- Karte: Sperrstunde (violetter Ring) ab Sekunde 35, zwei Pflanzen, zwei von vier Gaststars je Match (Oma Hilde, Hausmeister Schorsch, Frau Streng, DJ Bassbert). Alle vier sind erfunden.
-- 18 neue Klänge, jetzt 80. Geprüft sind nur Messwerte, gehört hat sie noch niemand.
-- Behobener Fehler: Jede neu aufgestellte Figur ließ Reste im Grafikspeicher zurück. Bei einem ganzen Match mit vielen Kämpfen wäre das aufgefallen. Ein Browsertest wacht jetzt darüber.
+- Festzelt vor Runde 2 und 8: Drei Gaststars stehen zur Wahl, alle laufen auf eines der drei Felder, dann wird jemand gezogen. Der Gast auf seinem Feld bleibt bis zum Ende des Matchs. Zwölf Gaststars, alle erfunden. Fünf greifen in den Kampf ein, sieben ändern eine Regel für alle.
+- Augments in den Runden 1, 4, 7 und 10: Silber, Gold und Prismatisch kommen gleich oft, alle Spieler einer Runde haben dieselbe Stufe. 30 Augments, je 10 pro Stufe.
+- Würfe: Jede der drei Karten lässt sich bei jeder Auswahl einmal neu würfeln. Wertepakete lassen sich nicht würfeln.
+- Shop mit 76 Items (vorher 31) in Reitern, dazu drei Zufallskäufe mit je drei Karten zur Wahl: Wertepaket, Wundertüte (große Items), Überraschung (26 prismatische Items, vorher 8). Mit dem ersten Gaststar bekommt jeder ein prismatisches Item geschenkt, mit dem zweiten ein großes Wertepaket.
+- Fünf Karten mit eigenem Grundriss, Boden, Wetter und Licht: Herbsthof, Frostlichtung, Palmenoase, Glutkammer, Seerosenteich. Jede Runde eine andere. Becken (Wasser, Eisloch, Lava) sperren den Weg, Geschosse fliegen darüber.
+- Zwei Portale je Karte, zwei Brezelsträucher mit drei Brezeln zum Anklicken, zwei Knallerbsenbüsche, dazu die Sperrstunde (violetter Ring) ab Sekunde 35.
+- Husch schlägt mit goldenem Blitz am Start und am Ziel ein.
+- Zwölf Grundwerte stehen im Kampf links in der Leiste und im Shop unter der Figur, Kills, Tode und Vorlagen oben rechts.
+- „Nur ein Kampf“ im Menü startet weiterhin den einzelnen Testkampf ohne Shop. Die Karte lässt sich daneben aussuchen.
+- 88 Klänge. Geprüft sind nur Messwerte, gehört hat sie noch niemand.
 
-Noch nicht dabei: Musik, Schwierigkeitsstufen, zweite Karte, Übungsmodus, Einführung, Pings (alles Etappe 6).
+Noch nicht dabei: Musik, Schwierigkeitsstufen, Übungsmodus, Einführung, Pings (alles Etappe 6).
 
 ## Offen
 
 - [x] Adis Alltagsoutfit geändert (Wunsch vom 23.12.2026): keine Krawatte, schwarzer Rollkragenpullover, helle Jeans, Schokoriegel in der Hand als Waffe
 - [x] Okay für Adi Hü mit neuem Outfit, steht so auch auf der Webseite
 - [x] Okay für Robin, steht so auch auf der Webseite
-- [ ] Okay für Etappe 4 (ganzes Match)
+- [ ] Okay für Etappe 4 (ganzes Match) mit den Änderungen vom 23.12.2026
 - [ ] Okay, ob Etappe 4 auf die Webseite soll
-- [ ] Adi Hü ist im Match zu schwach, wenn der Computer ihn spielt: etwa 35 % gewonnene Kämpfe, im Einzelkampf 59 %. Gehört in den Feinabgleich von Etappe 6
+- [ ] Adi Hü ist im Match zu schwach, wenn der Computer ihn spielt: etwa 35 % gewonnene Kämpfe. Gehört in den Feinabgleich von Etappe 6
 - [x] Okay für `main`: Das Spiel steht seit dem 23.12.2026 auf Wunsch des Nutzers auf der Webseite, mit Passwort und als BETA gekennzeichnet
 - [ ] Feinabgleich gehört in Etappe 6. Siegquoten der Computer stehen unten
 - [ ] Figuren in Etappe 6 mit acht Champions messen. Gezeichnete Dreiecke samt Umriss: Aron 26.000, Adi 50.000 (Ultimate 38.000), Robin 50.000, Testfigur 16.000
@@ -69,11 +72,28 @@ Geklärt: Angriffsbewegung bleibt A mit Linksklick. Die Bilder kamen im Chat und
 | Adis Riegel | erfundene Verpackung ohne Aufschrift | keine Marken im Spiel, nur die gewünschten Farben |
 | Robins Bierglas | Form, Goldrand und blaues Etikett wie auf dem Bild, darauf eine goldene 1 | keine Marken im Spiel, passt zur Cap |
 | Robins Tabelle | heißt im Spiel nur „Pivot-Tabelle“ | kein Programmname, die Formelfehler versteht trotzdem jeder |
-| Shop | alle Items auf einen Blick, ohne Reiter und Scrollen ab 1280 × 720 | 30 Sekunden reichen nicht zum Blättern |
+| Shop | Reiter, der erste zeigt nur Passendes und die Empfehlungen vorn | 76 Items passen nicht mehr auf eine Seite, und 30 Sekunden reichen nicht zum Suchen |
+| Würfe | jede Karte einmal, bei jeder Auswahl neu | so ist es laut Patchnotizen seit Version 26.9 im Original. Vorher waren es wenige gemeinsame Würfe für das ganze Match |
+| Zwei Gaststar-Wahlen | vor Runde 2 und Runde 8 | wie im Original seit 26.9 |
+| Eigene Namen | Regeln und Ablauf wie im Vorbild, aber Karten, Gäste, Items, Augments und Texte sind erfunden | Vorgabe im Auftrag |
+| Becken statt nur Mauern | Wasser und Lava sperren den Weg, lassen aber Geschosse durch | so spielt sich jede Karte anders und nicht nur optisch |
 | Zwei Kämpfe gleichzeitig | beide werden wirklich ausgerechnet | wer früher fertig ist, kann zuschauen, und niemand bekommt gewürfelte Ergebnisse |
 | Leben je Stufe | feste 150 Punkte statt eines Anteils | so gewinnt jeder gleich viel dazu, mit einem Anteil wüchsen Tanks schneller als Magier |
-| Gaststar | steht auf einer Bierkiste hinter der Mauer und legt nach Ansage los | man sieht, wer eingreift, und die Regel gilt für beide Teams gleich |
+| Gaststar im Kampf | steht auf einer Bierkiste hinter der Mauer und legt nach Ansage los | man sieht, wer eingreift, und die Regel gilt für beide Teams gleich |
 | Verwirrte Gegner | laufen genau von dem Punkt weg, zu dem sie eigentlich wollen, und können nichts tun | man merkt sofort, dass die eigene Steuerung verkehrt herum läuft |
+
+## Änderungen auf Wunsch des Nutzers (23.12.2026)
+
+| Wunsch | Umsetzung |
+|---|---|
+| nicht immer nur Silber | je ein Drittel Silber, Gold und Prismatisch in jeder Augmentrunde |
+| Auswahlphase mit drei Feldern | Festzelt vor Runde 2 und 8 |
+| Husch golden wie ein Blitz | Einschlag am Start und Ziel, gezackte Spur dazwischen |
+| Portale, unterschiedlichere Karten | fünf Karten mit je zwei Portalen |
+| Pflanzen mit drei Leben | Brezelstrauch, dazu Knallerbsen |
+| Grundwerte immer sehen, Kills oben rechts | zwölf Werte in der Leiste, Zähler oben rechts |
+| mehr Items, mehr Variation, prismatische per Zufall | 76 Items im Shop, 50 davon mit eigener Wirkung, 26 prismatische, Wundertüte, Überraschung mit drei Karten |
+| Würfe wie im Original | jede Karte einmal je Auswahl |
 
 ## Startwerte
 
@@ -136,17 +156,17 @@ Leben 1540 (bis Etappe 3: 1450), Laufen 4,5 m/s, Angriff 74, Rüstung 34, Magies
 
 ### Robin
 
-Leben 1540, Laufen 4,4 m/s, Angriff 74, Rüstung 40, Magieschutz 36, Reichweite 1,8 m. Kein Mana.
+Leben 1620, Laufen 4,4 m/s, Angriff 74, Rüstung 42, Magieschutz 38, Reichweite 1,8 m. Kein Mana.
 
 | Fähigkeit | Wirkung | Abklingzeit |
 |---|---|---|
-| In Gesellschaft | jeder Treffer heilt um 5 % des Schadens je Person im Umkreis von 4,2 m, höchstens sieben | keine |
-| Die Runde geht auf dich (Q) | 61 Schaden im Bogen vor ihm, nach 1,4 s kommt die Rechnung mit 108 | 5,5 s |
+| In Gesellschaft | jeder Treffer heilt um 6,5 % des Schadens je Person im Umkreis von 4,2 m, höchstens sieben | keine |
+| Die Runde geht auf dich (Q) | 68 Schaden im Bogen vor ihm, nach 1,4 s kommt die Rechnung mit 127 | 5,5 s |
 | Pivot-Tabelle (W) | 80 Schaden, 1,25 s verwirrt | 13 s |
-| Vollgas (E) | bis 10 m im Kart, 93 Schaden, schleudert zur Seite, danach 1,4 s um 30 % langsamer | 12 s |
+| Vollgas (E) | bis 10 m im Kart, 104 Schaden, schleudert zur Seite, danach 1,4 s um 30 % langsamer | 12 s |
 | Auf den Arm genommen (R) | trägt bis 2,5 s, Wurf bis 7 m mit 127 Schaden, bei der Landung 144 für alle in 2,4 m und 0,8 s betäubt | 45 s, daneben 5 s |
 
-Nach den ersten Testkämpfen gesenkt, weil Robin deutlich über 60 % gewann.
+Am 23.12.2026 gestärkt, weil er im Match nur noch 42 bis 44 % der Kämpfe gewann: Leben 1540 auf 1620, Rüstung 40 auf 42, Magieschutz 36 auf 38, Heilung je Person 5 auf 6,5 %, Anteil des Angriffs bei Q 35 auf 45 %, bei der Rechnung 65 auf 90 %, bei Vollgas 45 auf 60 %. Dazu ein besserer Einkaufszettel für den Computer.
 
 ### Match
 
@@ -154,19 +174,22 @@ Nach den ersten Testkämpfen gesenkt, weil Robin deutlich über 60 % gewann.
 |---|---|
 | Teamleben | 100, Niederlage kostet 15 (Runde 1 bis 4), 20 (5 bis 7), 30 (8 bis 10), 35 (ab 11) |
 | Vorbereitung | 50 s in Runde 1, 40 s mit Augment, sonst 30 s. Endet früher, wenn alle bereit sind |
+| Festzelt | 25 s zum Laufen, 4 s sobald alle stehen, 8 s Ziehung |
 | Vorlauf und Rundenergebnis | 3 s und 8 s |
 | Gold | 1250 zum Start, danach 900 und je Runde 50 mehr, für alle gleich |
 | Verkauf | 70 % des Preises, in derselben Vorbereitung voller Preis über Zurücknehmen |
-| Preise | kleine Items 600 bis 650, große 1200 bis 1400, Wertepaket 500, Überraschung 2400 |
+| Preise | kleine Items 600 bis 700, große 1100 bis 1650, Wertepaket 500, Wundertüte 1000, Überraschung 2400 |
 | Stufe | gleich der Runde. Je Stufe 150 Leben, 3 % Angriff, 4,5 % Zaubermacht und Fähigkeitsschaden, 1,2 Rüstung und Magieschutz |
 | Husch | fehlt nach dem Benutzen eine volle Runde |
 | Ultimate | ab Runde 3, die Wartezeit läuft über die Runden weiter |
 | Ring | kommt nach 35 s, ist nach 78 s eng, nach 110 s ganz zu. Draußen erst 3,5 % Leben pro Sekunde, dann mehr |
-| Pflanzen | erste nach 6 s, wachsen nach 18 s nach |
+| Brezelstrauch | drei Leben, erster nach 15 s, wächst 25 s nach der letzten Brezel nach. Jeder Schlag heilt 6 % Leben, gibt 6 s lang 7,5 % Schild und 12 % Mana und verkürzt laufende Abklingzeiten um 20 % der vollen Zeit |
+| Knallerbsen | ein Schlag, erste nach 5 s, wachsen nach 20 s nach. Schleudern alle in 2,7 m Umkreis 6,5 m weit |
+| Portale | 1,75 s unterwegs und dabei unangreifbar, danach 12 s Pause für denselben Spieler |
 
-Gemessen in 60 Matches zwischen Computern (`npm run matches -- 60`): meist 10 bis 12 Runden, 13,0 bis 17,7 Minuten, in der Mitte 15,1. Kampfdauer in der Mitte 27 s. Durch Ring oder Gaststar fallen 0,3 % der Champions.
+Gemessen in 120 Matches zwischen Computern (`npm run matches -- 120`): meist 10 bis 13 Runden, 14,2 bis 19,0 Minuten, in der Mitte 16,6. Kampfdauer in der Mitte 27 s. Je Match wird etwa 50-mal gepflückt und fünfmal ein Portal benutzt.
 
-Platz im Schnitt je Klasse (2,5 wäre ausgeglichen): Tank 2,10, Kämpfer 2,54, Schütze 2,55, Magier 2,60, Assassine (nur Adi Hü) 3,09. Gewonnene Kämpfe im Match: Aron 58 %, Robin 51 %, Adi Hü etwa 35 %.
+Gewonnene Kämpfe im Match je Klasse (50 % wäre ausgeglichen): Tank 57 %, Schütze 51 %, Magier 49 %, Kämpfer 48 %, Assassine (nur Adi Hü) 35 %. Champions: Robin 49 bis 54 %, Aron 49 bis 54 %, Adi Hü 35 %.
 
 In Etappe 4 geändert:
 

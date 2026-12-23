@@ -122,10 +122,11 @@ export const NATUR = {
   krug: () => buendeln([gefaerbt(new THREE.LatheGeometry([[0, 0], [0.24, 0], [0.42, 0.34], [0.4, 0.62], [0.2, 0.86], [0.18, 1], [0.28, 1.08]].map(([x, y]) => new THREE.Vector2(x, y)), 14), 0xc8683a, 0.7), gefaerbt(new THREE.TorusGeometry(0.42, 0.03, 6, 20).rotateX(Math.PI / 2).translate(0, 0.46, 0), 0x3aa8a0, 1)]),
   duene: () => buendeln([kugel(1, 0, 0, 0, 0xeccb8c, 0.9, 0.3), kugel(0.7, 0.9, 0, 0.3, 0xe6c282, 0.9, 0.28)]),
   // Glutkammer
-  basaltwand: () => buendeln(reihe(16, (i) => {
+  /** Der dunkle Kern schließt die Spalten zwischen den Säulen. */
+  basaltwand: () => buendeln([kasten(4.04, 1.05, 0.76, 0, 0.52, 0, 0x3a323e, 0.01), ...reihe(16, (i) => {
     const [s, r] = [i % 8, Math.floor(i / 8)];
     return prisma(0.275, 1.15 + streu(i) * 0.75 + (r ? 0.12 : 0), -1.75 + s * 0.5, (r ? -0.24 : 0.24) + (s % 2) * 0.03, [0x564c5a, 0x4a424e, 0x625766][i % 3], 6, 0.97, 0.45);
-  })),
+  })]),
   basaltsaeule: () => buendeln([prisma(0.46, 2.5, 0, 0, 0x5c5260, 6, 0.96, 0.4), ...reihe(6, (i, t) => prisma(0.42, 1 + streu(i + 3) * 1.1, Math.cos(t * 6.28) * 0.58, Math.sin(t * 6.28) * 0.58, [0x4a424e, 0x564c5a, 0x665a6a][i % 3], 6, 0.96, 0.4))]),
   glutkristall: () => buendeln(reihe(6, (i, t) => zacke(0.2 + streu(i) * 0.14, 0.8 + streu(i + 5) * 1.2, i ? 0.34 : 0, t * 6.28, i ? 0.24 : 0, [0xff7a2a, 0xffb040, 0xf0501c][i % 3]))),
   felsnadel: () => buendeln([zacke(0.9, 4.6, 0.05, 0, 0, 0x4a3e48, 6), zacke(0.7, 2.8, 0.16, 1.2, 0.7, 0x3e343e, 5), zacke(0.6, 2, 0.2, 3.6, 0.8, 0x564a54, 5), zacke(0.4, 1.1, 0.3, 5.2, 0.9, 0x463a44, 5)]),

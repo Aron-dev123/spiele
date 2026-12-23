@@ -24,6 +24,41 @@ fs.mkdirSync(bilder, { recursive: true });
 const browser = await playwright.chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const zaehler = { fehler: 0 };
 
+/** Läuft im Browser: Wo eine Sperrfläche ist, muss etwas stehen, und knapp daneben darf nichts sein. */
+const HINDERNISSE_VERGLEICHEN = () => {
+  const { welt, simulation, kamera } = window.arena;
+  const netze = [];
+  welt.szene.traverse((o) => { if (o.isInstancedMesh && /^(wall|pillar|rubble|eis|basalt|palmenfuss|sandstein|steinlaterne)/.test(o.name)) netze.push(o); });
+  const strahl = new window.arena.THREE.Raycaster();
+  const V = kamera.mitte.constructor;
+  const falsch = [];
+  let geprueft = 0;
+  for (const h of simulation.karte.hindernisse) {
+    if (h.art === 'becken') continue;
+    const w = (h.grad ?? 0) * Math.PI / 180;
+    const [l, t] = h.art === 'mauer' ? [h.laenge, 1] : h.art === 'saeule' ? [h.radius * 1.4, h.radius * 1.4] : [h.breite * 0.75, h.tiefe * 0.6];
+    const sichtbar = (u, v) => {
+      strahl.set(new V(h.x + u * Math.cos(w) + v * Math.sin(w), 20, h.z - u * Math.sin(w) + v * Math.cos(w)), new V(0, -1, 0));
+      const treffer = strahl.intersectObjects(netze, false)[0];
+      return treffer ? treffer.point.y : 0;
+    };
+    // Innen muss etwas stehen (mindestens Sockelhöhe), knapp außerhalb darf nichts mehr sein
+    const muss = (ort, y) => { geprueft++; if (y < 0.1) falsch.push(`${h.id} ${ort}: nichts zu sehen`); };
+    const darfNicht = (ort, y) => { geprueft++; if (y > 0.1) falsch.push(`${h.id} ${ort}: ${y.toFixed(2)} m hoch, aber begehbar`); };
+    for (let i = 0; i <= 10; i++) {
+      const a = i / 10 - 0.5;
+      muss(`längs ${i}`, sichtbar(a * (l - 0.4), 0));
+      if (h.art !== 'fels') muss(`quer ${i}`, sichtbar(0, a * (t - 0.3)));
+      if (h.art === 'mauer' && !h.id.startsWith('winkel')) {
+        darfNicht(`daneben ${i}`, sichtbar(a * l, 0.95));
+        darfNicht('am Ende', sichtbar(l / 2 + 0.3, 0));
+      }
+    }
+  }
+  if (falsch.length) throw new Error(`${falsch.length} von ${geprueft}: ${falsch.slice(0, 6).join('; ')}`);
+  return `${geprueft} Stellen`;
+};
+
 const gruppen = [];
 /** Meldet eine Prüfgruppe an. Laufen tun sie erst ganz unten, immer drei gleichzeitig. */
 const gruppe = (titel, pruefungen, grob = true) => {
@@ -71,7 +106,9 @@ async function gruppeLaufen(titel, pruefungen, grob) {
   };
   const angekommen = () => warte(() => window.arena.simulation.einheit(0).weg.length === 0);
   /** Startet einen Kampf. Mit `allein` stehen die anderen drei untätig in der Ecke und der Countdown entfällt. */
-  const starten = async (allein = true, gegnerMitMana = false) => {
+  const starten = async (allein = true, gegnerMitMana = false, karte = 'herbsthof') => {
+    // Sonst käme jedes Mal eine andere Karte, und die Prüfungen rechnen mit festen Orten
+    await seite.evaluate((k) => (window.arena.einstellungen.karte = k), karte);
     await seite.click('text=Nur ein Kampf');
     await warte(() => window.arena.simulation);
     // Die Gegner werden ausgelost. Kämpfer haben kein Mana, Adi hat einen Puls: Ist es einer von ihnen, wird neu gelost
@@ -683,10 +720,10 @@ gruppe('Match bedienen', async ({ seite, pruefe, warte }) => {
     const falsch = [];
     for (const [width, height] of [[1000, 600], [1366, 625], [1280, 720]]) {
       await seite.setViewportSize({ width, height });
-      await anbieten({ seltenheit: 'prismatisch', ids: ['nachtmensch', 'bienenschwarm', 'kurze-zuendschnur'], gewuerfelt: false });
+      await anbieten({ art: 'augment', seltenheit: 'prismatisch', ids: ['nachtmensch', 'bienenschwarm', 'kurze-zuendschnur'], gewuerfelt: [false, false, false], gesehen: [] });
       await warte(() => document.querySelector('.augmentkarte strong')?.textContent === 'Nachtmensch');
       await seite.waitForTimeout(200);
-      const da = await seite.evaluate(() => [...document.querySelectorAll('.augmentkarte, .augmentwahl .neben')].every((k) => {
+      const da = await seite.evaluate(() => [...document.querySelectorAll('.augmentkarte, .augmentwahl .wuerfel')].every((k) => {
         const r = k.getBoundingClientRect();
         return r.top >= 0 && r.bottom <= innerHeight && k.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
       }));
@@ -697,16 +734,21 @@ gruppe('Match bedienen', async ({ seite, pruefe, warte }) => {
     await warte((id) => window.arena.match.spieler(0).angebot.ids[0] === id && document.querySelector('.augmentkarte strong').textContent !== 'Nachtmensch', echt.ids[0]);
     if (falsch.length) throw new Error(`nicht bei ${falsch.join(', ')}`);
   });
-  await pruefe('Augment: drei zur Wahl, einmal neu würfeln bei gleicher Seltenheit', async () => {
-    const vorher = (await ich()).angebot;
+  await pruefe('Augment: jede der drei Karten lässt sich genau einmal neu würfeln', async () => {
     if ((await seite.$$('.augmentkarte')).length !== 3) return false;
-    await seite.click('.augmentwahl .neben');
-    await warte(() => window.arena.match.spieler(0).angebot.gewuerfelt && document.querySelector('.augmentwahl .neben').disabled);
-    const nachher = (await ich()).angebot;
-    if (nachher.seltenheit !== vorher.seltenheit || nachher.ids.some((id) => vorher.ids.includes(id))) return false;
+    const gesehen = new Set((await ich()).angebot.ids);
+    for (const i of [0, 1, 2]) {
+      const vorher = (await ich()).angebot;
+      await seite.click(`.wuerfel >> nth=${i}`);
+      await warte((n) => window.arena.match.spieler(0).angebot.gewuerfelt[n] && document.querySelectorAll('.wuerfel')[n].disabled, i);
+      const { ids, seltenheit } = (await ich()).angebot;
+      if (seltenheit !== vorher.seltenheit || ids.some((id, n) => (n === i ? gesehen.has(id) : id !== vorher.ids[n]))) throw new Error(`Karte ${i + 1} würfelt falsch`);
+      gesehen.add(ids[i]);
+    }
+    const { ids } = (await ich()).angebot;
     await seite.click('.augmentkarte >> nth=1');
     await warte(() => !window.arena.match.spieler(0).angebot);
-    return (await ich()).augments[0] === nachher.ids[1];
+    return (await ich()).augments[0] === ids[1] && `${gesehen.size} verschiedene gesehen`;
   });
   await pruefe('Shop: kaufen, zurücknehmen, verkaufen', async () => {
     // Augments können Gold bringen oder Preise senken. Hier zählt der Shop allein
@@ -730,10 +772,35 @@ gruppe('Match bedienen', async ({ seite, pruefe, warte }) => {
     await seite.click('.kachel:has-text("Überraschung")');
     await seite.waitForTimeout(300);
     const s = await ich();
-    if (s.gold !== 1300 || s.items.length) return false;
+    if (s.gold !== 1300 || s.items.length || s.angebot) return false;
     await seite.click('.kachel:has-text("Wertepaket")');
-    await warte(() => window.arena.match.spieler(0).pakete.length === 1);
+    await warte(() => window.arena.match.spieler(0).angebot?.art === 'paket' && document.querySelectorAll('.augmentkarte').length === 3);
+    if (await seite.$('.wuerfel')) throw new Error('Wertepakete dürfen sich nicht würfeln lassen');
+    await seite.click('.augmentkarte >> nth=0');
+    await warte(() => window.arena.match.spieler(0).pakete.length === 1 && !window.arena.match.spieler(0).angebot);
     return (await ich()).gold === 800;
+  });
+  await pruefe('Überraschung: drei prismatische Items zur Wahl, jedes einmal neu zu würfeln', async () => {
+    await seite.evaluate(() => (window.arena.match.spieler(0).gold = 2400));
+    await seite.click('.kachel:has-text("Überraschung")');
+    await warte(() => window.arena.match.spieler(0).angebot?.art === 'item' && document.querySelectorAll('.wuerfel:not(:disabled)').length === 3);
+    await seite.click('.wuerfel >> nth=2');
+    await warte(() => window.arena.match.spieler(0).angebot.gewuerfelt[2]);
+    const { ids } = (await ich()).angebot;
+    await seite.click('.augmentkarte >> nth=2');
+    await warte(() => window.arena.match.spieler(0).items.length === 1);
+    const s = await ich();
+    return s.gold === 0 && s.items[0] === ids[2];
+  });
+  await pruefe('Das Regal hat sechs Reiter, unter „Alle“ stehen mindestens 70 Items', async () => {
+    const zahlen = [];
+    const reiter = await seite.$$('.warenreiter button');
+    for (const k of reiter) {
+      await k.click();
+      zahlen.push((await seite.$$('.regal .kachel')).length);
+    }
+    await reiter[0].click();
+    return reiter.length === 6 && Math.max(...zahlen) >= 70 && Math.min(...zahlen) >= 8 && zahlen.join(', ');
   });
   await pruefe('Übersicht aller Teams öffnet und schließt sich', async () => {
     await seite.click('.vorbereitung button:has-text("Alle Teams")');
@@ -823,6 +890,7 @@ gruppe('Ganzes Match', async ({ seite, pruefe }) => {
     arena.matchStarten(4711);
     arena.match.steuerungSetzen(0, 'computer');
     const gesehen = new Set();
+    const karten = new Set();
     let n = 0;
     while (arena.match.stand.phase !== 'ende') {
       renderer.render = n % 120 ? () => {} : zeichnen;
@@ -832,6 +900,9 @@ gruppe('Ganzes Match', async ({ seite, pruefe }) => {
       if (phase === 'vorbereitung' && da('.vorbereitung')) gesehen.add('Vorbereitung');
       if (phase === 'kampf' && da('.leiste, .faehigkeiten, .kampfanzeige')) gesehen.add('Kampf');
       if (phase === 'kampf' && da('.zuschauer')) gesehen.add('Zuschauen');
+      if (phase === 'wahl' && da('.gastwahl')) gesehen.add('Festzelt');
+      if (phase === 'wahl' && da('.gastergebnis.offen')) gesehen.add('Ziehung');
+      if (phase === 'kampf' && arena.simulation) karten.add(arena.simulation.karte.name);
       if (phase === 'ergebnis' && da('.rundenergebnis')) gesehen.add('Rundenergebnis');
       if (da('.gastmeldung')) gesehen.add('Gaststar');
       if (arena.simulation?.stand.ring) gesehen.add('Ring');
@@ -842,11 +913,12 @@ gruppe('Ganzes Match', async ({ seite, pruefe }) => {
     renderer.render = zeichnen;
     arena.laufen();
     const { stand } = arena.match;
-    const fehlt = ['Vorbereitung', 'Kampf', 'Zuschauen', 'Rundenergebnis', 'Gaststar', 'Ring'].filter((x) => !gesehen.has(x));
+    const fehlt = ['Vorbereitung', 'Kampf', 'Zuschauen', 'Rundenergebnis', 'Festzelt', 'Ziehung', 'Gaststar', 'Ring'].filter((x) => !gesehen.has(x));
     if (fehlt.length) throw new Error(`nie zu sehen: ${fehlt.join(', ')}`);
     if (document.querySelectorAll('.endstand .endtabelle tbody tr').length !== 8) throw new Error('Im Endstand stehen nicht acht Champions');
     if (stand.teams.map((x) => x.platzierung).sort().join() !== '1,2,3,4') throw new Error('Platzierungen stimmen nicht');
-    return `${stand.runde} Runden, Platz ${stand.teams[0].platzierung}`;
+    if (karten.size !== 5) throw new Error(`nur ${karten.size} Karten: ${[...karten].join(', ')}`);
+    return `${stand.runde} Runden, Platz ${stand.teams[0].platzierung}, ${karten.size} Karten`;
   }));
   await pruefe('Endstand als Bild', async () => {
     await seite.waitForTimeout(400);
@@ -873,6 +945,187 @@ gruppe('Ganzes Match', async ({ seite, pruefe }) => {
     if (b[0] > a[0] || b[1] > a[1]) throw new Error(`Formen ${a[0]} → ${b[0]}, Texturen ${a[1]} → ${b[1]}`);
     return `${b[0]} Formen, ${b[1]} Texturen`;
   }));
+  await pruefe('auch der Wechsel durch alle Karten lässt nichts liegen', () => seite.evaluate(async () => {
+    const { arena } = window;
+    const { memory } = arena.renderer.info;
+    arena.renderer.setAnimationLoop(null);
+    let t = performance.now();
+    const stand = [];
+    for (let i = 0; i < 3; i++) {
+      for (const k of ['frostlichtung', 'palmenoase', 'glutkammer', 'seerosenteich', 'herbsthof']) {
+        arena.championWaehlen('aron');
+        arena.starten(k);
+        // Immer dieselben vier, sonst zählen die Formen anderer Figuren mit
+        for (let n = 0; n < 4; n++) arena.bild((t += 33));
+        await new Promise((f) => setTimeout(f));
+      }
+      arena.beenden();
+      arena.bild((t += 33));
+      stand.push([memory.geometries, memory.textures]);
+    }
+    arena.laufen();
+    return stand;
+  }).then((stand) => {
+    const [, a, b] = stand;
+    // Figuren werden ausgelost, neue bringen beim ersten Mal ihre Formen mit. Eine liegen gebliebene Karte wären weit über hundert
+    if (b[0] > a[0] + 40 || b[1] > a[1] + 12) throw new Error(stand.map((x) => x.join('/')).join(' → '));
+    return stand.map((x) => x.join('/')).join(' → ');
+  }));
+});
+gruppe('Festzelt', async ({ seite, pruefe, warte, klick }) => {
+  await seite.click('.riege button:has-text("Aron")');
+  // Die erste Runde ohne Bilder ausrechnen
+  await seite.evaluate(() => {
+    const { arena } = window;
+    arena.matchStarten(4711);
+    const m = arena.match;
+    m.steuerungSetzen(0, 'computer');
+    while (m.stand.runde < 2) m.schritt([]);
+    m.steuerungSetzen(0, 'mensch');
+    arena.wahlZeigen();
+  });
+  const feld = () => seite.evaluate(() => window.arena.match.stimme(0));
+  await pruefe('vor Runde 2 stehen alle acht im Festzelt, drei Gäste zur Wahl', async () => {
+    await warte(() => document.querySelector('.gastwahl')?.offsetParent && window.arena.darsteller.size === 8);
+    const karten = await seite.$$eval('.gastkarten article', (l) => l.map((k) => k.textContent));
+    return karten.length === 3 && new Set(karten).size === 3 && (await feld()) === null;
+  });
+  await pruefe('Rechtsklick läuft auf ein Feld, die Karte zeigt „Deine Wahl“', async () => {
+    await klick(7.2, -2);
+    await warte(() => window.arena.match.stimme(0) === 2);
+    await warte(() => document.querySelectorAll('.gastkarten article')[2].classList.contains('gewaehlt'));
+  });
+  await pruefe('Umziehen geht, Fähigkeiten und Husch sind gesperrt', async () => {
+    // Die Zeit etwas strecken, damit ein langsamer Rechner nicht zu spät kommt
+    await seite.evaluate(() => (window.arena.match.stand.bis += 600));
+    await klick(-7.2, -2);
+    await warte(() => window.arena.match.stimme(0) === 0);
+    await seite.keyboard.press('d');
+    await seite.keyboard.press('q');
+    await seite.waitForTimeout(400);
+    return seite.evaluate(() => {
+      const e = window.arena.match.saal.einheit(0);
+      return !e.handlung && window.arena.match.stimme(0) === 0;
+    });
+  });
+  await pruefe('Karten, Uhr und Kopfzeile passen auch in kleine Fenster', async () => {
+    const falsch = [];
+    for (const [width, height] of [[1000, 600], [1366, 625], [1280, 720]]) {
+      await seite.setViewportSize({ width, height });
+      await seite.waitForTimeout(400);
+      const da = await seite.evaluate(() => {
+        const l = [...document.querySelectorAll('.gastkarten article, .gastwahl header')].map((k) => k.getBoundingClientRect());
+        const drin = l.every((k) => k.left >= 0 && k.right <= innerWidth && k.top >= 0 && k.bottom <= innerHeight && k.width > 100);
+        const frei = l.every((a, i) => l.every((b, j) => i === j || a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top));
+        return drin && frei;
+      });
+      if (!da) falsch.push(`${width} × ${height}`);
+    }
+    await seite.setViewportSize({ width: 1000, height: 600 });
+    if (falsch.length) throw new Error(`nicht bei ${falsch.join(', ')}`);
+  });
+  await pruefe('dann wird jemand gezogen, und dessen Gast kommt mit', async () => {
+    await seite.evaluate(() => (window.arena.match.stand.bis = Math.min(window.arena.match.stand.bis, window.arena.match.stand.takt + 60)));
+    await warte(() => window.arena.match.stand.wahl?.gezogen, null, 30000);
+    await warte(() => document.querySelector('.gastergebnis.offen'), null, 30000);
+    await seite.screenshot({ path: path.join(bilder, 'festzelt.png') });
+    const text = await seite.textContent('.gastergebnis');
+    await warte(() => window.arena.match.stand.phase === 'vorbereitung', null, 30000);
+    await warte(() => document.querySelector('.gast.heute')?.offsetParent);
+    const { gast, frei } = await seite.evaluate(() => ({ gast: document.querySelector('.gast.heute strong').textContent, frei: window.arena.match.spieler(0).angebot }));
+    if (!text.includes(gast)) throw new Error(`${text} passt nicht zu ${gast}`);
+    // Mit dem ersten Gast kommt ein prismatisches Item für alle
+    return frei?.art === 'item' && frei.seltenheit === 'prismatisch' && gast;
+  });
+});
+gruppe('Karten und Portale', async ({ seite, pruefe, warte, figur, klick, bildpunkt, starten, stellen }) => {
+  await seite.click('.riege button:has-text("Aron")');
+  /** Springt ohne Bilder vor, damit niemand auf das Nachwachsen warten muss. */
+  const vor = (sekunden) => seite.evaluate((s) => {
+    for (let i = 0; i < s * 60; i++) window.arena.takten(1 / 60 + 1e-9);
+  }, sekunden);
+  for (const [id, name] of [['herbsthof', 'Herbsthof'], ['frostlichtung', 'Frostlichtung'], ['palmenoase', 'Palmenoase'], ['glutkammer', 'Glutkammer'], ['seerosenteich', 'Seerosenteich']]) {
+    await pruefe(`${name}: sichtbare Hindernisse decken sich mit den Sperrflächen`, async () => {
+      await seite.evaluate(() => window.arena.beenden());
+      await starten(true, false, id);
+      return seite.evaluate(HINDERNISSE_VERGLEICHEN);
+    });
+    await pruefe(`${name}: das Portal bringt einen auf die andere Seite`, async () => {
+      const [a, b] = await seite.evaluate(() => structuredClone(window.arena.simulation.stand.portale));
+      const weg = Math.hypot(a.x, a.z);
+      await stellen(0, a.x * (1 - 3 / weg), a.z * (1 - 3 / weg));
+      await klick(a.x, a.z);
+      await warte(() => window.arena.simulation.einheit(0).verschiebung?.portal);
+      await warte(() => !window.arena.simulation.einheit(0).verschiebung);
+      const e = await figur();
+      return Math.hypot(e.x - b.x, e.z - b.z) < 2.5 && `${Math.hypot(a.x - b.x, a.z - b.z).toFixed(0)} m`;
+    });
+  }
+  await pruefe('gleich noch einmal durchs Portal geht nicht, es muss erst wieder aufladen', async () => {
+    const vorher = await figur();
+    await klick(vorher.x, vorher.z);
+    await seite.waitForTimeout(900);
+    return !(await figur()).verschiebung;
+  });
+  await pruefe('Brezelstrauch: drei Schläge, jeder heilt und verkürzt die Abklingzeiten', async () => {
+    await vor(15.5);
+    const p = await seite.evaluate(() => structuredClone(window.arena.simulation.stand.pflanzen.find((x) => x.art === 'brezelstrauch')));
+    if (p?.leben !== 3) throw new Error('kein Strauch mit drei Brezeln da');
+    await stellen(0, p.x * 0.85, p.z * 0.85, { leben: 500 });
+    const takt = await seite.evaluate(() => (window.arena.simulation.einheit(0).bereitAb.e = window.arena.simulation.stand.takt + 3600));
+    await klick(p.x, p.z);
+    for (const rest of [2, 1]) await warte(([x, z, n]) => window.arena.simulation.stand.pflanzen.find((q) => q.x === x && q.z === z)?.leben === n, [p.x, p.z, rest]);
+    await warte(([x, z]) => !window.arena.simulation.stand.pflanzen.some((q) => q.x === x && q.z === z), [p.x, p.z]);
+    const e = await figur();
+    const kuerzer = (takt - e.bereitAb.e) / 60;
+    return e.leben > 600 && kuerzer > 2 && `+${Math.round(e.leben - 500)} Leben, ${kuerzer.toFixed(1)} s kürzer`;
+  });
+  await pruefe('Knallerbsen schleudern einen weg', async () => {
+    const p = await seite.evaluate(() => structuredClone(window.arena.simulation.stand.pflanzen.find((x) => x.art === 'knallerbsen')));
+    const weit = Math.hypot(p.x, p.z);
+    await stellen(0, p.x * (1 - 1.6 / weit), p.z * (1 - 1.6 / weit));
+    const a = await figur();
+    await klick(p.x, p.z);
+    await warte(([x, z]) => Math.hypot(window.arena.simulation.einheit(0).x - x, window.arena.simulation.einheit(0).z - z) > 2, [a.x, a.z]);
+  });
+  await pruefe('der Husch schlägt am Start und am Ziel golden ein', async () => {
+    await stellen(0, 0, 3);
+    const ziel = await bildpunkt(4, 3);
+    await seite.mouse.move(ziel.x, ziel.y);
+    const sah = seite.evaluate(async () => {
+      for (let i = 0; i < 300; i++) {
+        await new Promise((f) => requestAnimationFrame(f));
+        const n = window.arena.effekte.huschlicht.gruppe.children.filter((k) => k.visible).length;
+        if (n) return n;
+      }
+      return 0;
+    });
+    await seite.keyboard.press('d');
+    const n = await sah;
+    return n === 3 && (await figur()).x > 2.5;
+  });
+  await pruefe('Grundwerte und Kills stehen immer im Bild, auch in kleinen Fenstern', async () => {
+    const falsch = [];
+    for (const [width, height] of [[1000, 600], [1366, 625], [1280, 720], [1920, 1080]]) {
+      await seite.setViewportSize({ width, height });
+      await seite.waitForTimeout(300);
+      const da = await seite.evaluate(() => {
+        const sichtbar = (q) => {
+          const k = document.querySelector(q);
+          const b = k?.getBoundingClientRect();
+          return !!k?.offsetParent && b.width > 60 && b.left >= 0 && b.right <= innerWidth && b.top >= 0 && b.bottom <= innerHeight;
+        };
+        return sichtbar('.leiste .grundwerte') && sichtbar('.bilanz') && document.querySelectorAll('.leiste .grundwerte dd').length === 12;
+      });
+      if (!da) falsch.push(`${width} × ${height}`);
+    }
+    await seite.setViewportSize({ width: 1000, height: 600 });
+    if (falsch.length) throw new Error(`nicht bei ${falsch.join(', ')}`);
+    return seite.evaluate(() => {
+      const [, angriff] = document.querySelectorAll('.leiste .grundwerte dd');
+      return angriff.textContent === String(Math.round(window.arena.simulation.einheit(0).werte.angriff));
+    });
+  });
 });
 gruppe('Kartenereignisse', async ({ seite, pruefe, warte, starten, stellen }) => {
   await seite.click('.riege button:has-text("Aron")');
@@ -898,23 +1151,14 @@ gruppe('Kartenereignisse', async ({ seite, pruefe, warte, starten, stellen }) =>
   for (const [id, name, erst] of [['oma-hilde', 'Oma Hilde', 7], ['hausmeister-schorsch', 'Hausmeister Schorsch', 6], ['frau-streng', 'Frau Streng', 8], ['dj-bassbert', 'DJ Bassbert', 9]]) {
     await pruefe(`${name} stellt sich vor und legt los`, async () => {
       await mitEreignis({ gast: id });
-      await vor(1);
+      // Bis kurz nach dem ersten Auftritt vorspulen. Darauf zu warten dauert auf einem ausgelasteten Rechner zu lange
+      await vor(erst + 0.1);
       await warte((n) => document.querySelector('.gastmeldung')?.textContent.includes(n), name);
-      await vor(erst - 1);
-      await warte(() => window.arena.simulation.stand.flaechen.some((f) => f.gast));
+      if (!(await seite.evaluate(() => window.arena.simulation.stand.flaechen.some((f) => f.gast)))) throw new Error('keine Fläche zu sehen');
       await seite.waitForTimeout(500);
       return seite.evaluate(() => `${window.arena.simulation.stand.flaechen.filter((f) => f.gast).length} Stellen`);
     });
   }
-  await pruefe('Pflanzen wachsen, wer darüberläuft, erntet sie', async () => {
-    await mitEreignis({ pflanzen: true });
-    await vor(6.2);
-    const p = await seite.evaluate(() => structuredClone(window.arena.simulation.stand.pflanzen));
-    if (p.length !== 4) throw new Error(`${p.length} Pflanzen statt vier`);
-    await stellen(0, p[0].x, p[0].z, { leben: 700 });
-    await warte(() => window.arena.simulation.stand.pflanzen.length === 3);
-    return p.map((x) => x.art).join(', ');
-  });
   await pruefe('Der Ring wird enger und kostet draußen Leben', async () => {
     await mitEreignis({ ring: true });
     await stellen(0, -13, 0);
@@ -1003,40 +1247,8 @@ gruppe('Pause und Einstellungen', async ({ seite, pruefe, warte, figur, versetze
     return mitS > 0 && (await figur()).weg.length === 0 && (await figur()).champion === 'tim';
   });
 });
-gruppe('Karte und Grafik', async ({ seite, pruefe, starten }) => {
+gruppe('Grafikstufen', async ({ seite, pruefe, starten }) => {
   await starten();
-  await pruefe('sichtbare Mauern decken sich mit den Sperrflächen', () => seite.evaluate(() => {
-    const { welt, simulation, kamera } = window.arena;
-    const netze = [];
-    welt.szene.traverse((o) => { if (o.isInstancedMesh && /^(wall|pillar|rubble)/.test(o.name)) netze.push(o); });
-    const strahl = new window.arena.THREE.Raycaster();
-    const V = kamera.mitte.constructor;
-    const falsch = [];
-    let geprueft = 0;
-    for (const h of simulation.karte.hindernisse) {
-      const w = (h.grad ?? 0) * Math.PI / 180;
-      const [l, t] = h.art === 'mauer' ? [h.laenge, 1] : h.art === 'saeule' ? [h.radius * 1.4, h.radius * 1.4] : [h.breite * 0.75, h.tiefe * 0.6];
-      const sichtbar = (u, v) => {
-        strahl.set(new V(h.x + u * Math.cos(w) + v * Math.sin(w), 20, h.z - u * Math.sin(w) + v * Math.cos(w)), new V(0, -1, 0));
-        const t = strahl.intersectObjects(netze, false)[0];
-        return t ? t.point.y : 0;
-      };
-      // Innen muss etwas stehen (mindestens Sockelhöhe), knapp außerhalb darf nichts mehr sein
-      const muss = (ort, y) => { geprueft++; if (y < 0.1) falsch.push(`${h.id} ${ort}: nichts zu sehen`); };
-      const darfNicht = (ort, y) => { geprueft++; if (y > 0.1) falsch.push(`${h.id} ${ort}: ${y.toFixed(2)} m hoch, aber begehbar`); };
-      for (let i = 0; i <= 10; i++) {
-        const a = i / 10 - 0.5;
-        muss(`längs ${i}`, sichtbar(a * (l - 0.4), 0));
-        if (h.art !== 'fels') muss(`quer ${i}`, sichtbar(0, a * (t - 0.3)));
-        if (h.art === 'mauer' && !h.id.startsWith('winkel')) {
-          darfNicht(`daneben ${i}`, sichtbar(a * l, 0.95));
-          darfNicht('am Ende', sichtbar(l / 2 + 0.3, 0));
-        }
-      }
-    }
-    if (falsch.length) throw new Error(`${falsch.length} von ${geprueft}: ${falsch.slice(0, 6).join('; ')}`);
-    return `${geprueft} Stellen`;
-  }));
   for (const stufe of ['mittel', 'hoch']) {
     await pruefe(`Grafikstufe ${stufe} läuft`, async () => {
       await seite.evaluate((s) => {
