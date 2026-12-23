@@ -29,13 +29,13 @@ Noch nicht dabei: Musik, Schwierigkeitsstufen, Übungsmodus, Einführung, Pings 
 - [x] `NEUER_CHAMPION.md` geschrieben, Tests und Messungen hängen nicht mehr an den Testfiguren der Freunde
 - [x] Vorschläge für zehn weitere Freunde sind freigegeben (23.12.2026)
 - [ ] Bilder je Person vom Nutzer, danach Einbau in Dreiergruppen
-- [ ] Zu Meggl, Joel und J fehlen noch Angaben. Klären, ob sie dabeibleiben
+- [ ] Freigabe des Vorschlags für Joel
+- [ ] Janko kommt als 14. Freund dazu. Klassen dann: Assassine und Kämpfer je drei, die übrigen je zwei
 - [ ] Adi Hü ist im Match zu schwach, wenn der Computer ihn spielt: etwa 34 % gewonnene Kämpfe. Gehört in den Feinabgleich von Etappe 6
 - [x] Okay für `main`: Das Spiel steht seit dem 23.12.2026 auf Wunsch des Nutzers auf der Webseite, mit Passwort und als BETA gekennzeichnet
 - [ ] Feinabgleich gehört in Etappe 6. Siegquoten der Computer stehen unten
 - [ ] Figuren in Etappe 6 mit acht Champions messen. Gezeichnete Dreiecke samt Umriss: Aron 26.000, Adi 50.000 (Ultimate 38.000), Robin 50.000, Testfigur 16.000
 - [ ] Edge und Firefox sind nicht getestet, nur Chromium (Grundlage von Chrome und Edge)
-- [ ] Klassen verteilen: Magier (Aron), Kämpfer (Robin) und Assassine (Adi Hü) brauchen je einen weiteren Freund, Schütze, Tank und Support je zwei. Einer bleibt übrig und macht eine Klasse zu dritt
 - [ ] Partnerinnen als Gaststars kommen erst später (Nutzer, 23.12.2026)
 
 Geklärt: Angriffsbewegung bleibt A mit Linksklick. Die Bilder kamen im Chat und dienen nur als Vorlage.
