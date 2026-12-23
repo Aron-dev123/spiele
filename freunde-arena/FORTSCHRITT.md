@@ -2,7 +2,7 @@
 
 ## Stand
 
-**Etappe 5 (alle 13 Freunde) läuft.** Etappe 1 bis 4 sind abgenommen, ebenso Aron, Adi Hü und Robin (23.12.2026). Der Stand mit dem ganzen Match steht mit Passwort und BETA auf der Webseite. Für die übrigen Freunde liegen Vorschläge beim Nutzer zur Freigabe, bis dahin spielen sie mit Testfiguren.
+**Etappe 5 (alle 13 Freunde) läuft.** Etappe 1 bis 4 sind abgenommen, ebenso Aron, Adi Hü und Robin (23.12.2026). Der Stand mit dem ganzen Match steht mit Passwort und BETA auf der Webseite. Für zehn weitere Freunde sind die Fähigkeiten freigegeben, als Nächstes kommen die Bilder. Bis zum Einbau spielen sie mit Testfiguren.
 
 Geprüft mit 394 Regel-, Daten- und Klangtests und 136 Prüfungen im Browser (Chromium), darunter ein ganzes Match von der ersten Runde bis zum Endstand.
 
@@ -27,7 +27,9 @@ Noch nicht dabei: Musik, Schwierigkeitsstufen, Übungsmodus, Einführung, Pings 
 - [x] Okay für Robin, steht so auch auf der Webseite
 - [x] Okay für Etappe 4 (ganzes Match) mit den Änderungen vom 23.12.2026, steht so auch auf der Webseite
 - [x] `NEUER_CHAMPION.md` geschrieben, Tests und Messungen hängen nicht mehr an den Testfiguren der Freunde
-- [ ] Freigabe der Vorschläge vom 23.12.2026 für die übrigen Freunde, danach Bilder je Person. Zu Meggl, Joel und J fehlen noch Angaben
+- [x] Vorschläge für zehn weitere Freunde sind freigegeben (23.12.2026)
+- [ ] Bilder je Person vom Nutzer, danach Einbau in Dreiergruppen
+- [ ] Zu Meggl, Joel und J fehlen noch Angaben. Klären, ob sie dabeibleiben
 - [ ] Adi Hü ist im Match zu schwach, wenn der Computer ihn spielt: etwa 34 % gewonnene Kämpfe. Gehört in den Feinabgleich von Etappe 6
 - [x] Okay für `main`: Das Spiel steht seit dem 23.12.2026 auf Wunsch des Nutzers auf der Webseite, mit Passwort und als BETA gekennzeichnet
 - [ ] Feinabgleich gehört in Etappe 6. Siegquoten der Computer stehen unten
