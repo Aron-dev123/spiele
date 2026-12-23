@@ -2,7 +2,7 @@
 
 ## Stand
 
-**Etappe 4 (ganzes Match) ist nach den Änderungswünschen vom 23.12.2026 überarbeitet und wartet auf das Okay des Nutzers.** Etappe 1 bis 3 sind abgenommen, ebenso Aron, Adi Hü und Robin (23.12.2026). Auf der Webseite steht noch der Stand vor Etappe 4.
+**Etappe 5 (alle 13 Freunde) läuft.** Etappe 1 bis 4 sind abgenommen, ebenso Aron, Adi Hü und Robin (23.12.2026). Der Stand mit dem ganzen Match steht mit Passwort und BETA auf der Webseite. Für die übrigen zehn Freunde fehlen noch die Angaben des Nutzers, bis dahin spielen sie mit Testfiguren.
 
 Geprüft mit 394 Regel-, Daten- und Klangtests und 136 Prüfungen im Browser (Chromium), darunter ein ganzes Match von der ersten Runde bis zum Endstand.
 
@@ -25,8 +25,8 @@ Noch nicht dabei: Musik, Schwierigkeitsstufen, Übungsmodus, Einführung, Pings 
 - [x] Adis Alltagsoutfit geändert (Wunsch vom 23.12.2026): keine Krawatte, schwarzer Rollkragenpullover, helle Jeans, Schokoriegel in der Hand als Waffe
 - [x] Okay für Adi Hü mit neuem Outfit, steht so auch auf der Webseite
 - [x] Okay für Robin, steht so auch auf der Webseite
-- [ ] Okay für Etappe 4 (ganzes Match) mit den Änderungen vom 23.12.2026
-- [ ] Okay, ob Etappe 4 auf die Webseite soll
+- [x] Okay für Etappe 4 (ganzes Match) mit den Änderungen vom 23.12.2026, steht so auch auf der Webseite
+- [ ] Angaben zu Meggl, Bastü, Cedi, Julian, Heiko, Joel, Kev, Chiggi, J und Tim München Master
 - [ ] Adi Hü ist im Match zu schwach, wenn der Computer ihn spielt: etwa 34 % gewonnene Kämpfe. Gehört in den Feinabgleich von Etappe 6
 - [x] Okay für `main`: Das Spiel steht seit dem 23.12.2026 auf Wunsch des Nutzers auf der Webseite, mit Passwort und als BETA gekennzeichnet
 - [ ] Feinabgleich gehört in Etappe 6. Siegquoten der Computer stehen unten
@@ -42,8 +42,8 @@ Geklärt: Angriffsbewegung bleibt A mit Linksklick. Die Bilder kamen im Chat und
 1. Grundlage: abgenommen
 2. Kampf mit vier Testklassen, 2 gegen 2: abgenommen
 3. Stilprobe: Aron in Endqualität: abgenommen. Dazu vorgezogen: Adi Hü (abgenommen), Robin (abgenommen)
-4. Ganzes Match: gebaut, Okay steht aus
-5. Alle 13 Freunde, dazu `NEUER_CHAMPION.md`
+4. Ganzes Match: abgenommen
+5. Alle 13 Freunde, dazu `NEUER_CHAMPION.md`: läuft
 6. Feinschliff
 7. Online-Test (erst auf Ansage)
 8. Online für Freunde (erst auf Ansage, vorher an das Einverständnis aller Freunde erinnern)
