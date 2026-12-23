@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { BALLFARBEN, jonglierball } from '../aussehen/bauteile';
+import { BALLFARBEN, jonglierball, tennisball } from '../aussehen/bauteile';
 import { buendeln, gefaerbt } from '../aussehen/form';
 
 const kasten = (b: number, h: number, t: number, x: number, y: number, z: number, farbe: number, rund = 0.01): THREE.BufferGeometry =>
@@ -53,6 +53,21 @@ export const REQUISITEN = {
   ballRot: () => jonglierball(BALLFARBEN[0], 0.17),
   ballGelb: () => jonglierball(BALLFARBEN[1], 0.17),
   ballBlau: () => jonglierball(BALLFARBEN[2], 0.17),
+  /** Cedis Bälle, als Matchball stark vergrößert. */
+  tennisball: () => tennisball(0),
+  /** Trockenes Gestrüpp, das durchs Bild rollt, wenn niemand lacht. */
+  strohballen: () => buendeln([
+    gefaerbt(new THREE.IcosahedronGeometry(0.2, 1), 0x6e4e2a, 0.8),
+    ...Array.from({ length: 13 }, (_, i) => {
+      const r = 0.25 + (i % 4) * 0.022;
+      const ring = new THREE.CatmullRomCurve3(Array.from({ length: 9 }, (_, k) => {
+        const w = (k / 9) * Math.PI * 2;
+        const weit = r * (1 + 0.16 * Math.sin(k * 2.3 + i * 1.7));
+        return new THREE.Vector3(Math.cos(w) * weit, Math.sin(w) * weit, 0.05 * Math.sin(k * 1.9 + i));
+      }), true);
+      return gefaerbt(new THREE.TubeGeometry(ring, 22, 0.013, 4, true).rotateX(i * 1.13).rotateY(i * 2.4), [0xb98a4a, 0x94692f, 0xd3a865][i % 3], 0.85);
+    }),
+  ]),
   /** Pik-Karte aus Adis Blatt. */
   spielkarte: () => buendeln([
     ...spielkarte(0xe8e0d0), aufdruck(herzform(0.36), 0, -0.03, 0x241c2c, true), kasten(0.05, 0.03, 0.14, 0, 0.022, 0.15, 0x241c2c, 0.004), kasten(0.18, 0.03, 0.03, 0, 0.022, 0.22, 0x241c2c, 0.004),

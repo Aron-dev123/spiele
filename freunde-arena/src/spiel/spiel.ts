@@ -46,7 +46,7 @@ const ERGEBNIS_NACH = 2.4;
 /** Sekunden, die ein Spruch im Menü stehen bleibt. */
 const SPRUCHZEIT = 7;
 /** Diese Bewegungen bringen ihr eigenes Bild mit und brauchen das allgemeine Zeichen für Verstärkungen nicht. */
-const EIGENES_ZEICHEN: ReadonlySet<string> = new Set(['filtern', 'ueberstunden', 'umbuchen']);
+const EIGENES_ZEICHEN: ReadonlySet<string> = new Set(['filtern', 'ueberstunden', 'umbuchen', 'pasta']);
 /** Orange, Weiß, Rot und Schokoladenbraun: Adis Verpackung. */
 const PAPIER = [0xf07a1c, 0xfdf6ea, 0xf07a1c, 0xd22a2a, 0x6a3a1e];
 /** Reißt er sich den Pullover vom Leib, fliegen auch schwarze Fetzen. */
@@ -101,6 +101,8 @@ export class Spiel {
   private herzuhr = 0;
   /** Läuft durch die Wörter der Ultimate, damit keines doppelt zu sehen ist. */
   private wortNr = 0;
+  /** Was Gegner gleich zu einem Witz sagen, `rest` in Sekunden bis dahin. */
+  private readonly reaktionen: { d: Darsteller; text: string; rest: number }[] = [];
   /** Große Figur im Menü. */
   private figur!: FigurAnsicht;
   private menuefleck!: THREE.Mesh;
@@ -389,6 +391,7 @@ export class Spiel {
     this.kartenbilder.leeren();
     this.saal.leeren();
     this.ausrufe.leeren();
+    this.reaktionen.length = 0;
     this.rauchuhr.clear();
     this.zielanzeige.verbergen();
     this.ueberkopf.leeren();
@@ -654,6 +657,12 @@ export class Spiel {
     this.kameraFuehren(sim, dt);
     this.ton.hoererSetzen(this.kamera.mitte);
     this.ausrufe.aktualisieren(dt);
+    for (let i = this.reaktionen.length - 1; i >= 0; i--) {
+      const r = this.reaktionen[i];
+      if ((r.rest -= dt) > 0) continue;
+      this.reaktionen.splice(i, 1);
+      if (r.d.sichtbar && lebt(sim.einheit(r.d.id)!)) this.ueberkopf.spruch(r.d, r.text, false);
+    }
 
     const maus = this.unterMausPruefen(stand.kampf.phase !== 'vorbei');
     const zielt = lebt(ich) && !zuschauen ? this.eingabe.zielt : null;
@@ -889,6 +898,19 @@ export class Spiel {
           }
           break;
         }
+        case 'punkt': {
+          const p = championNach(e!.champion).kampf.passive;
+          if (p.art !== 'ballwechsel' || !ziel!.sichtbar) break;
+          const spiel = x.stand === p.punkte.length;
+          // Der laufende Stand steht am Lebensbalken, groß wird es erst beim Ass
+          if (spiel) this.ueberkopf.wort(ziel!.ort.x, 2.3, ziel!.ort.z, p.punkte[x.stand - 1], 'wort punkt');
+          if (spiel) this.ausrufe.sagen(d!, e!.champion, 'ass');
+          if (spiel || x.einheit === ICH) this.ton.spielen(spiel ? 'spielgewonnen' : 'punkt', { ort: ziel!.ort, hoehe: spiel ? 1 : 0.8 + x.stand * 0.13 });
+          break;
+        }
+        case 'huepfer':
+          this.effekte.matchball.starten(x, x.ab, x.orte);
+          break;
         case 'daneben':
           this.ueberkopf.hinweis(ziel!, 'Daneben');
           if (d!.sichtbar) this.ton.spielen('schwung', { ort: e!, laut: 0.6 });
@@ -949,6 +971,7 @@ export class Spiel {
             this.effekte.papier.platzen(ziel!.ort, 1.1, FETZEN, 46, 1.2);
             this.ton.spielen('verwandeln', { ort: ziel!.ort, hoehe: 1 });
           }
+          if (x.zustand === 'verwurzelt') this.witzAnhoeren(sim, ziel!);
           if (x.zustand === 'geblendet') funken.streuen(ziel!.ort.x, 1.7, ziel!.ort.z, 14, { farbe: 0xffffff, tempo: 2.5, schwere: 0, groesse: 0.4, dauer: 0.4 });
           break;
         case 'gesammelt': {
@@ -1381,11 +1404,51 @@ export class Spiel {
     return false;
   }
 
+  /** Wen Cedis Witz erwischt, der sagt nach einer Schrecksekunde etwas dazu. */
+  private witzAnhoeren(sim: Simulation, d: Darsteller): void {
+    const von = sim.einheit(d.id)?.zustaende.find((z) => z.art === 'verwurzelt')?.von;
+    const erzaehler = von === undefined ? undefined : sim.einheit(von);
+    const texte = erzaehler && championNach(erzaehler.champion).witztexte;
+    if (texte) this.reaktionen.push({ d, text: texte[this.wortNr++ % texte.length], rest: 0.5 });
+  }
+
+  /** Cedis Fähigkeiten in dem Moment, in dem sie losgehen. Liefert, ob es eine davon war. */
+  private tennisZeigen(d: Darsteller, e: Einheit, bewegung: string | undefined): boolean {
+    const { funken, wellen } = this.effekte;
+    const vorn = { x: e.x + e.blickX * 0.5, z: e.z + e.blickZ * 0.5 };
+    switch (bewegung) {
+      case 'aufschlag':
+        wellen.zeigen(vorn, 1.3, 0xe4fa6a, 0.25, { hoehe: 1.6, hiebGrad: 130, richtung: { x: e.blickX, z: e.blickZ } });
+        this.staub.aufwirbeln(e, { x: e.blickX, z: e.blickZ }, 4, 1);
+        this.ausrufe.sagen(d, e.champion, 'q');
+        return true;
+      case 'flachwitz':
+        this.ton.spielen('grillen', { ort: e, verzug: 0.95 });
+        this.ausrufe.sagen(d, e.champion, 'witz');
+        return true;
+      case 'pasta':
+        wellen.zeigen(e, 1.7, 0x9affb0, 0.5);
+        funken.streuen(e.x, 0.3, e.z, 18, { farbe: 0x8affa8, tempo: 0.9, hoch: 4.4, schwere: 3.4, groesse: 0.34, dauer: 0.85, streuung: 0.6 });
+        // Dampf über dem Teller und ein paar Spritzer Tomatensoße
+        funken.streuen(vorn.x, 1.3, vorn.z, 9, { farbe: 0xf4efe8, leuchten: 0.06, tempo: 0.3, hoch: 1.3, schwere: -0.3, groesse: 0.55, dauer: 1.1, streuung: 0.2 });
+        funken.streuen(vorn.x, 1.4, vorn.z, 9, { farbe: 0xe0341e, leuchten: 0.1, tempo: 2.4, hoch: 2.2, schwere: 9, groesse: 0.18, dauer: 0.55 });
+        this.ton.spielen('schluerfen', { ort: e });
+        this.ausrufe.sagen(d, e.champion, 'e');
+        return true;
+      case 'matchball':
+        wellen.zeigen(e, 1.8, 0xe4fa6a, 0.4);
+        funken.streuen(vorn.x, 1.7, vorn.z, 20, { farbe: 0xe4fa6a, tempo: 4, hoch: 6, schwere: 6, groesse: 0.36, dauer: 0.5 });
+        this.ton.spielen('matchballhoch', { ort: e, hoehe: 1 });
+        return true;
+    }
+    return false;
+  }
+
   /** Zeichen und Klänge in dem Moment, in dem eine Fähigkeit losgeht. */
   private ausloesenZeigen(d: Darsteller, e: Einheit, taste: Ausloesetaste, verwandelt: boolean, ziel: Punkt): void {
     if (!d.sichtbar) return;
     const { bausteine, bewegung } = faehigkeit(e, taste, verwandelt);
-    if (this.bueroZeigen(d, e, bewegung, ziel)) return;
+    if (this.bueroZeigen(d, e, bewegung, ziel) || this.tennisZeigen(d, e, bewegung)) return;
     if (bewegung === 'klimmzug') {
       // Die Stange steht dort, wo er im Sprung vorbeikommt
       const v = e.verschiebung;

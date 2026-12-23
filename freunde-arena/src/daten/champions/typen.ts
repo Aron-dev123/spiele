@@ -17,6 +17,7 @@ export const ANLAESSE = {
   rastet: 'rastet aus', trumpf: 'Trumpf trifft', daneben: 'Trumpf daneben', strobo: 'W verwandelt', tanz: 'E verwandelt',
   wurf: 'wirft einen Gegner', rechnung: 'Rechnung wird fällig', kopfnuss: 'verstärkter Schlag', enttarnt: 'Doppelgänger geplatzt',
   story: 'Story voll', gefunden: 'Versteckten Gegner gewittert',
+  ass: 'vierter Ball trifft', witz: 'erzählt einen Witz',
   ueberredet: 'Partner hat gezaubert', abschluss: 'Endabrechnung',
   gewonnen: 'Wette gewonnen', verloren: 'Wette verloren', ziel: 'Schlussrunde geschafft',
 } as const;
@@ -43,10 +44,12 @@ export interface ChampionDaten {
   verwirrtexte?: string[];
   /** Was Gegner sagen, die dieser Champion nach Hause schickt. */
   heimtexte?: string[];
+  /** Was Gegner sagen, die sich gerade einen Witz anhören mussten. */
+  witztexte?: string[];
   /** Was über den Köpfen kreist, wenn dieser Champion jemanden betäubt. Sonst Sterne. */
   betaeubungszeichen?: 'fragezeichen' | 'tropfen';
   /** Worin festgehaltene Gegner stecken. Sonst Eis. */
-  fesselzeichen?: 'schokolade';
+  fesselzeichen?: 'schokolade' | 'strohballen';
   /** Was über dem Kopf schwebt, solange ein Schild dieses Champions hält. */
   schildzeichen?: 'blumenkranz';
   /** Was bei jedem Schlag von der Waffe abfällt. Verwandelt kämpft der Champion ohne sie. */

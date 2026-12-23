@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { Modelle } from '../modelle';
 import { V } from './bauteile';
-import { KOPFMITTE, type Kopfform, RAD, gefaerbt, gitter, kopfAbtasten } from './form';
+import { KOPFMITTE, type Kopfform, RAD, aufKopf, gefaerbt, gitter, kopfAbtasten } from './form';
 import { dreieckeBehalten, einmal, netzMitNamen } from './teile';
 
 /** Kopf für eigene Figuren: Gesicht vom Ritter, Schädel vom Barbaren. Haare und Bärte setzt jede Figur selbst darauf. */
@@ -36,6 +36,37 @@ export const haaransatz = (punkte: [seite: number, hoch: number][]) => (seite: n
     if (s <= b) return x + (y - x) * THREE.MathUtils.smoothstep((s - a) / (b - a), 0, 1);
   }
   return punkte[punkte.length - 1][1];
+};
+
+/** Leicht abstehendes Ohr mit rosiger Muschel. */
+export const ohr = (schaedel: Kopfform, s: number, haut: string, muschel: string): THREE.BufferGeometry => {
+  const [aussen, innen] = [haut, muschel].map((f) => new THREE.Color(f));
+  const g = gitter(18, 10, (u, v) => {
+    const w = u * Math.PI * 2;
+    const r = v;
+    const rand = Math.exp(-(((r - 0.8) / 0.2) ** 2));
+    const hinten = r > 0.94;
+    return { ort: V(Math.cos(w) * r * 0.082, Math.sin(w) * r * (0.125 - 0.022 * Math.sin(w)), 0.026 * rand - (hinten ? 0.05 : 0)), farbe: aussen.clone().lerp(innen, 0.8 * (1 - THREE.MathUtils.smoothstep(r, 0.35, 0.75))) };
+  });
+  const ort = aufKopf(schaedel, s * 86, -7, 0.045);
+  return g.rotateY(s * 0.62).translate(ort.x + s * 0.012, ort.y, ort.z);
+};
+
+/** Kräftige gerade Nase. `breit` und `lang` strecken sie, `rot` sagt, wie stark die Spitze gefärbt ist. */
+export const nase = (gesicht: Kopfform, hautton: string, spitzenton: string, m = { breit: 1, lang: 1, rot: 0.62 }): THREE.BufferGeometry => {
+  const [haut, spitze] = [hautton, spitzenton].map((f) => new THREE.Color(f));
+  const [oben, unten] = [aufKopf(gesicht, 0, 7), aufKopf(gesicht, 0, -13.5)];
+  return gitter(18, 18, (u, v) => {
+    const s = 1 - (1 - v) ** 1.3;
+    const x = Math.sin((u - 0.5) * Math.PI) * (0.05 + 0.036 * THREE.MathUtils.smoothstep(s, 0.3, 0.75));
+    const breit = 0.044 + 0.03 * THREE.MathUtils.smoothstep(s, 0.35, 0.8);
+    const vor = (0.012 + 0.115 * m.lang * THREE.MathUtils.smoothstep(s, 0, 0.76)) * Math.sqrt(Math.max(0, 1 - THREE.MathUtils.smoothstep(s, 0.8, 1) ** 1.6));
+    const fluegel = 0.072 * Math.exp(-(((Math.abs(x) - 0.056) / 0.024) ** 4) - ((s - 0.8) / 0.15) ** 4);
+    const ruecken = vor * Math.max(0, 1 - (x / breit) ** 2) ** 0.55;
+    const hoch = (ruecken ** 3 + fluegel ** 3) ** (1 / 3);
+    const grund = oben.clone().lerp(unten, s);
+    return { ort: V(x * m.breit, grund.y, grund.z - 0.014 - 0.9 * x * x + hoch), farbe: haut.clone().lerp(spitze, m.rot * Math.exp(-(((s - 0.82) / 0.24) ** 2)) * Math.min(1, hoch * 9)) };
+  });
 };
 
 /** Cap mit Schirm nach vorn. `kante` ist die Unterkante je Richtung, `kuppel` liefert Punkte auf dem Stoff für Aufdrucke. */

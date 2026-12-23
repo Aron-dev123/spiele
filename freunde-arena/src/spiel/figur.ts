@@ -63,6 +63,13 @@ const BEWEGUNGEN: Record<Bewegung, { clip: string; ab: number; kontakt: number }
   ueberstunden: { clip: 'Unarmed_Idle', ab: 0, kontakt: 0.3 },
   umbuchen: { clip: 'Unarmed_Idle', ab: 0, kontakt: 0.3 },
   abschluss: { clip: 'Unarmed_Idle', ab: 0, kontakt: 0.5 },
+  // Cedis Schlägerarm führt die Figur selbst
+  vorhand: { clip: 'Unarmed_Idle', ab: 0, kontakt: 0.4 },
+  rueckhand: { clip: 'Unarmed_Idle', ab: 0, kontakt: 0.4 },
+  aufschlag: { clip: 'Unarmed_Idle', ab: 0, kontakt: 0.45 },
+  flachwitz: { clip: 'Unarmed_Idle', ab: 0, kontakt: 0.3 },
+  pasta: { clip: 'Unarmed_Idle', ab: 0, kontakt: 0.5 },
+  matchball: { clip: 'Unarmed_Idle', ab: 0, kontakt: 0.5 },
 };
 const TRINKEN_ALLE = 3.4;
 

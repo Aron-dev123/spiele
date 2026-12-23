@@ -36,6 +36,22 @@ export const jonglierball = (bunt: number, radius = 0.115): THREE.BufferGeometry
   });
 };
 
+/** Tennisball mit heller Naht, 26 cm dick, damit man ihn von oben noch erkennt. */
+export const tennisball = einmal(() => {
+  const r = 0.13;
+  const filz = gitter(28, 18, (u, v) => {
+    const [w, h] = [u * Math.PI * 2, (v - 0.5) * Math.PI];
+    const rau = Math.sin(u * 190) * Math.sin(v * 130);
+    return { ort: V(Math.cos(w) * Math.cos(h), Math.sin(h), Math.sin(w) * Math.cos(h)).multiplyScalar(r), farbe: new THREE.Color(0xd4ee2c).multiplyScalar(0.96 + rau * 0.05) };
+  });
+  // Die Naht schlängelt sich in einer geschlossenen Welle um den Ball
+  const naht = new THREE.CatmullRomCurve3(Array.from({ length: 40 }, (_, i) => {
+    const t = (i / 40) * Math.PI * 2;
+    return V(0.72 * Math.cos(t) + 0.28 * Math.cos(3 * t), 0.72 * Math.sin(t) - 0.28 * Math.sin(3 * t), 0.9 * Math.sin(2 * t)).normalize().multiplyScalar(r * 0.985);
+  }), true);
+  return buendeln([filz, gefaerbt(new THREE.TubeGeometry(naht, 72, 0.0105, 5, true), 0xfffff2, 1)]);
+});
+
 export const zigarette = einmal(() => buendeln([
   rohr(0.024, V(0, 0, 0), V(0, 0, 0.17), PAPIER, 0.03), rohr(0.026, V(0, 0, -0.03), V(0, 0, 0.012), 0xd8a058),
 ]));

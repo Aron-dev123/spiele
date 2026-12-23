@@ -45,10 +45,11 @@ const duftlinie = (() => {
   return new THREE.TubeGeometry(linie, 26, 0.03, 6);
 })();
 
-type Fesselart = 'eis' | 'schokolade' | 'klebeband' | 'parkkralle';
+type Fesselart = 'eis' | 'schokolade' | 'klebeband' | 'parkkralle' | 'strohballen';
 const FESSELN: Record<Fesselart, () => [THREE.BufferGeometry, THREE.Material]> = {
   eis: () => [eiskranz, eisstoff], schokolade: () => [schokopfuetze, schokostoff],
   klebeband: () => [requisit('klebestreifen'), requisitenstoff], parkkralle: () => [requisit('parkkralle'), requisitenstoff],
+  strohballen: () => [requisit('strohballen'), requisitenstoff],
 };
 
 /** So hoch und so weit vorn liegt, wer auf den Arm genommen wurde. */
@@ -70,6 +71,8 @@ export class Darsteller {
   rast = false;
   /** Klebt gerade an einem Streifen Klebeband fest. */
   geklebt = false;
+  /** Steckt in einem Witz fest: Ein Strohballen rollt vorbei. */
+  private rollt = false;
   /** Zählt bis zum nächsten Beleg, der bei Schaden herumfliegt. Sonst wäre die Luft voll Papier. */
   belegAb = 0;
   /** Zählt bis zum nächsten Fehlertext, solange die Figur verwirrt ist. */
@@ -249,12 +252,17 @@ export class Darsteller {
     const fest = hat(e, 'verwurzelt');
     if (fest) {
       const von = urheber('verwurzelt');
-      const art: Fesselart = this.geklebt ? 'klebeband' : !von ? 'parkkralle' : von.fesselzeichen === 'schokolade' ? 'schokolade' : 'eis';
+      const art: Fesselart = this.geklebt ? 'klebeband' : !von ? 'parkkralle' : von.fesselzeichen ?? 'eis';
       [this.fessel.geometry, this.fessel.material] = FESSELN[art]();
+      this.rollt = art === 'strohballen';
     } else this.geklebt = false;
     const gross = this.fessel.scale.y + ((fest ? 1 : 0) - this.fessel.scale.y) * (1 - Math.exp(-dt * (fest ? 22 : 7)));
     this.fessel.scale.setScalar(Math.max(0.01, gross));
     this.fessel.visible = gross > 0.03;
+    // Der Strohballen rollt um die Füße, alles andere steht fest
+    const [weit, um] = this.rollt ? [0.85, this.zeit * 3.2] : [0, 0];
+    this.fessel.position.set(Math.sin(um) * weit, this.rollt ? 0.3 + Math.abs(Math.sin(this.zeit * 7)) * 0.12 : 0, Math.cos(um) * weit);
+    this.fessel.rotation.set(this.rollt ? this.zeit * 9 : 0, this.rollt ? um + Math.PI / 2 : 0, 0, 'YXZ');
     this.tabelle.visible = verwirrt && lebt(e);
     this.tabelle.rotation.set(-0.12, Math.PI + Math.sin(this.zeit * 9) * 0.16, Math.sin(this.zeit * 7) * 0.08);
     // Der Bon wird länger und länger, bis er fällig ist

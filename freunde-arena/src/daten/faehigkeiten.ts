@@ -38,13 +38,14 @@ export type Schadensart = 'koerper' | 'magie';
  * heimwaerts: läuft zum eigenen Startplatz und kann weder angreifen noch zaubern. Endet, sobald die Figur dort ist.
  * gewittert: Gegner sehen die Figur, auch im Gebüsch und wenn sie getarnt ist.
  * fleissig: Alle Wartezeiten laufen um diesen Anteil schneller ab, bei 1 doppelt so schnell.
+ * angezaehlt: So viele Bälle hat die Figur von dem kassiert, der den Zustand gegeben hat.
  * umgebucht: Dieser Anteil des Schadens geht an den, der den Zustand gegeben hat.
  */
 export const ZUSTAENDE = [
   'betaeubt', 'verwurzelt', 'verlangsamt', 'schneller', 'schild', 'abwehr', 'unaufhaltsam', 'angriffstempo', 'markiert',
   'geblendet', 'getarnt', 'ausgerastet', 'verwandelt', 'verwirrt', 'getragen', 'stark', 'unverwundbar', 'entrueckt',
   'wund', 'brennt', 'zerlegt', 'abgeschirmt', 'heimwaerts', 'gewittert',
-  'fleissig', 'umgebucht',
+  'fleissig', 'umgebucht', 'angezaehlt',
 ] as const;
 export type Zustandsart = (typeof ZUSTAENDE)[number];
 
@@ -190,7 +191,12 @@ export type Baustein =
    * Zählt `dauer` Sekunden lang zusammen, was die Figur und ihr Partner an Schaden austeilen, höchstens `hoechstens` je Stufe
    * wie bei Fähigkeiten. Dann wirken `heilung` auf beide und `ziel` ringsum, jeweils mit der Summe als Vorrat.
    */
-  | { art: 'abschluss'; dauer: number; hoechstens: number; radius: number; heilung: Wirkung[]; ziel: FlaechenDaten };
+  | { art: 'abschluss'; dauer: number; hoechstens: number; radius: number; heilung: Wirkung[]; ziel: FlaechenDaten }
+  /**
+   * Etwas Großes fällt vom Himmel und springt danach `spruenge` Mal weiter, immer `weite` Meter in Blickrichtung und nach `pause`
+   * Sekunden. Jeder Aufprall ist eine eigene `flaeche`, alle sind von Anfang an am Boden zu sehen.
+   */
+  | { art: 'huepfer'; spruenge: number; weite: number; pause: number; flaeche: FlaechenDaten };
 
 /** Körperbewegung beim Auslösen. Welche Animation dahintersteckt, weiß nur die Darstellung. */
 export type Bewegung =
@@ -198,15 +204,17 @@ export type Bewegung =
   | 'karte' | 'ballwurf' | 'griff' | 'rede' | 'faustRechts' | 'faustLinks' | 'haken' | 'tritt' | 'arme'
   | 'ausschenken' | 'vorhalten' | 'packen' | 'werfen' | 'krug' | 'klimmzug' | 'wischen' | 'aufklappen' | 'telefonieren' | 'kopfnuss'
   | 'sprint' | 'verneigen' | 'startschuss' | 'tippen' | 'selfie' | 'filtern' | 'schnuppern' | 'gruppenbild'
-  | 'buerowurf' | 'abwischen' | 'ueberstunden' | 'umbuchen' | 'abschluss';
+  | 'buerowurf' | 'abwischen' | 'ueberstunden' | 'umbuchen' | 'abschluss'
+  | 'vorhand' | 'rueckhand' | 'aufschlag' | 'flachwitz' | 'pasta' | 'matchball';
 
 /**
  * hilfe: heilt dich oder den Partner. notfall: rettet das eigene Leben. sprung: heran, wenn es für einen Kill reicht, sonst zur Flucht.
  * retten: wenn es für dich oder den Partner eng wird. wittern: um Versteckte zu finden oder jemanden einzuholen.
  * wetten: auf einen angeschlagenen Gegner. tempo: hinterher oder davon. nachladen: wenn Q, W und E gerade verbraucht sind. putzen: wie umsich, dazu immer, wenn du oder der Partner gebremst seid oder brennt.
+ * staerken: wenn etwas Leben fehlt und ein Gegner zum Zuschlagen da ist.
  * antreiben: wenn der Partner mitten im Kampf auf seine Fähigkeiten wartet und das eigene Leben reicht.
  */
-export type Zweck = 'treffen' | 'umsich' | 'heran' | 'weg' | 'schutz' | 'tarnen' | 'hilfe' | 'notfall' | 'sprung' | 'tempo' | 'nachladen' | 'putzen' | 'wetten' | 'retten' | 'wittern' | 'antreiben';
+export type Zweck = 'treffen' | 'umsich' | 'heran' | 'weg' | 'schutz' | 'tarnen' | 'hilfe' | 'notfall' | 'sprung' | 'tempo' | 'nachladen' | 'putzen' | 'wetten' | 'retten' | 'wittern' | 'antreiben' | 'staerken';
 
 export interface Faehigkeit {
   name: string;
@@ -236,6 +244,11 @@ export type Passive = { name: string; symbol: string; text: string } & (
   | { art: 'stapeln'; zustand: 'angriffstempo'; jeStapel: number; hoechstens: number; dauer: number }
   /** Jeder n-te Angriffstreffer ist stärker. */
   | { art: 'jederNte'; n: number; bonus: Wirkung[]; /** Eigene Bewegung für den besonderen Schlag. */ bewegung?: Bewegung }
+  /**
+   * Zählt je Gegner mit, wie oft ihn die eigenen Angriffe treffen. Der letzte Punkt der Liste ist ein Ass mit `bonus`, dann geht es von vorn los.
+   * Nach `dauer` Sekunden ohne Treffer verfällt der Stand. `bild` ist das Geschoss, das zum Ass wird.
+   */
+  | { art: 'ballwechsel'; punkte: string[]; dauer: number; bild: string; bonus: Wirkung[] }
   /** Jeder gelaufene Meter macht schneller, bis zu `tempo` nach `meter` Metern. Dann ist der nächste Angriff stärker, und es geht von vorn los. */
   | { art: 'laufen'; meter: number; tempo: number; bonus: Wirkung[] }
   /**
@@ -364,10 +377,14 @@ export function kampfPruefen(k: KampfDaten): string[] {
   };
   const alle = [k.faehigkeiten, k.verwandelt ?? {}].flatMap((s) => TASTEN.flatMap((t) => (s[t] ? [[t, s[t]] as const] : [])));
   if (k.passive.art === 'puls') wirkungen('Ausraster', [...k.passive.bonus, ...k.passive.ausraster.wirkungen]);
-  if (k.passive.art === 'jederNte' || k.passive.art === 'laufen') wirkungen(k.passive.name, k.passive.bonus);
+  if (k.passive.art === 'jederNte' || k.passive.art === 'laufen' || k.passive.art === 'ballwechsel') wirkungen(k.passive.name, k.passive.bonus);
   if (k.passive.art === 'laufen') {
     zwischen(`${k.passive.name}: Meter`, k.passive.meter, 4, 60);
     zwischen(`${k.passive.name}: Tempo`, k.passive.tempo, 0, 0.5);
+  }
+  if (k.passive.art === 'ballwechsel') {
+    zwischen(`${k.passive.name}: Punkte`, k.passive.punkte.length, 2, 10);
+    zwischen(`${k.passive.name}: Dauer`, k.passive.dauer, 1, 20);
   }
   if (k.passive.art === 'mitfilmen') {
     wirkungen(k.passive.name, k.passive.wirkungen);
@@ -409,6 +426,12 @@ export function kampfPruefen(k: KampfDaten): string[] {
         wirkungen(ort, [...b.heilung, ...b.ziel.treffer]);
         zwischen(`${ort}: Dauer bis zum Abschluss`, b.dauer, 1, 10);
         zwischen(`${ort}: Höchstsumme`, b.hoechstens, 100, 20000);
+      }
+      if (b.art === 'huepfer') {
+        wirkungen(ort, b.flaeche.treffer);
+        zwischen(`${ort}: Sprünge`, b.spruenge, 1, 6);
+        zwischen(`${ort}: Sprungweite`, b.weite, 1, 8);
+        zwischen(`${ort}: Pause zwischen zwei Sprüngen`, b.pause, 0.2, 2);
       }
       if (b.art === 'attrappe') {
         zwischen(`${ort}: Dauer des Doppelgängers`, b.dauer, 0.5, 8);

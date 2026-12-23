@@ -11,11 +11,12 @@ import { Geschossbilder } from './geschosse';
 import { Huschlicht } from './husch';
 import { Leitkegel, Muenzregen, Schriftkreis } from './requisiten';
 import { NEON, Papierfetzen, Tanzboden } from './tanzflaeche';
+import { Matchball } from './tennis';
 
 const sternform = new THREE.OctahedronGeometry(0.24);
 const FALLZEIT = 0.42;
 /** Alle Flächenbilder, die `welle` zeichnen kann. */
-export const FLAECHENBILDER = ['hieb', 'wirbel', 'glut', 'sterne', 'erde', 'fels', 'stau', 'spanisch', 'tanzflaeche', 'stroboskop', 'shots', 'bauchlandung', 'maehen', 'rakete', 'rauswurf', 'knoedel', 'laubwind', 'halteverbot', 'drop', 'luftstoss', 'nass', 'putzen', 'anruf', 'spiegelglatze', 'zielband', 'blitzlicht', 'schweisspfuetze', 'bilanz'];
+export const FLAECHENBILDER = ['hieb', 'wirbel', 'glut', 'sterne', 'erde', 'fels', 'stau', 'spanisch', 'tanzflaeche', 'stroboskop', 'shots', 'bauchlandung', 'maehen', 'rakete', 'rauswurf', 'knoedel', 'laubwind', 'halteverbot', 'drop', 'luftstoss', 'nass', 'putzen', 'anruf', 'spiegelglatze', 'zielband', 'blitzlicht', 'schweisspfuetze', 'bilanz', 'flachwitz', 'matchball'];
 /** Freundliche Farbe für Flächen, in die man hineinlaufen will. */
 const GUTE_FLAECHE: Record<string, number> = { knoedel: 0x8affa0, drop: 0xff6ae0 };
 /** Rot, Weiß, Blau: Jede Welle hat ihre eigene Farbe. */
@@ -37,6 +38,7 @@ export class Kampfeffekte {
   readonly papier = new Papierfetzen();
   readonly huschlicht = new Huschlicht();
   readonly aufsteller = new Aufsteller();
+  readonly matchball = new Matchball();
   private readonly pfuetzen = new Pfuetzen();
   private readonly tanzboden = new Tanzboden();
   private readonly kegel = new Leitkegel();
@@ -48,7 +50,7 @@ export class Kampfeffekte {
   private zeit = 0;
 
   constructor() {
-    this.gruppe.add(this.funken.netz, this.geschosse.gruppe, this.wellen.gruppe, this.flaechen.gruppe, this.muenzen.netz, this.glaeser.netz, this.herzen.netz, this.belege.netz, this.daumen.netz, this.tropfen.netz, this.pfuetzen.gruppe, this.kontenblatt.gruppe, this.kegel.netz, this.schrift.gruppe, this.papier.netz, this.tanzboden.gruppe, this.huschlicht.gruppe, this.aufsteller.gruppe);
+    this.gruppe.add(this.funken.netz, this.geschosse.gruppe, this.wellen.gruppe, this.flaechen.gruppe, this.muenzen.netz, this.glaeser.netz, this.herzen.netz, this.belege.netz, this.daumen.netz, this.tropfen.netz, this.pfuetzen.gruppe, this.kontenblatt.gruppe, this.kegel.netz, this.schrift.gruppe, this.papier.netz, this.tanzboden.gruppe, this.huschlicht.gruppe, this.aufsteller.gruppe, this.matchball.gruppe);
     for (let i = 0; i < 26; i++) {
       const netz = new THREE.Mesh(sternform, this.sternstoff);
       netz.visible = false;
@@ -83,6 +85,7 @@ export class Kampfeffekte {
     this.kontenblatt.beenden();
     this.huschlicht.leeren();
     this.aufsteller.leeren();
+    this.matchball.leeren();
     this.gestartet.clear();
     for (const s of this.sterne) s.netz.visible = false;
   }
@@ -189,6 +192,7 @@ export class Kampfeffekte {
     this.tropfen.aktualisieren(dt, ortVon);
     this.huschlicht.aktualisieren(dt);
     this.aufsteller.aktualisieren(dt);
+    this.matchball.aktualisieren(stand.takt + anteil, dt, this.funken);
     for (const s of this.sterne) {
       if (!s.netz.visible) continue;
       s.rest -= dt;
@@ -392,6 +396,26 @@ export class Kampfeffekte {
         this.papier.platzen(w, 1.3, [0xfffdf4, 0xfffdf4, 0xffe2dc, 0xe4ecff], 60, 1.9);
         this.funken.streuen(w.x, 0.4, w.z, 26, { farbe: 0xffd050, tempo: 7, hoch: 2.4, schwere: 6, groesse: 0.36, dauer: 0.55, streuung: r * 0.25 });
         return 0.34;
+      case 'flachwitz': {
+        // Der Witz geht raus, dann weht nur noch trockener Staub über den Platz
+        const grad = d.form.art === 'kegel' ? d.form.grad : 360;
+        const richtung = { x: w.richtungX, z: w.richtungZ };
+        this.wellen.zeigen(w, r, 0xffe2a0, 0.6, { hoehe: 0.12, lichtGrad: grad, richtung });
+        this.wellen.zeigen(w, r, 0xfff4d8, 0.4, { hoehe: 1.2, hiebGrad: grad, richtung });
+        const mitte = Math.atan2(w.richtungX, w.richtungZ);
+        for (let i = 0; i < 26; i++) {
+          const a = mitte + ((Math.random() - 0.5) * grad * Math.PI) / 180;
+          const weit = 1 + Math.random() * (r - 1.2);
+          this.funken.streuen(w.x + Math.sin(a) * weit, 0.2, w.z + Math.cos(a) * weit, 1, { farbe: i % 3 ? 0xcdb58c : 0xa88a5c, leuchten: 0.05, tempo: 0.4, hoch: 0.6, schwere: -0.1, groesse: 0.7, dauer: 1.1, wind: { x: richtung.z * 2.2, z: -richtung.x * 2.2 } });
+        }
+        return 0;
+      }
+      case 'matchball':
+        this.wellen.zeigen(w, r * 1.05, 0xe0f850, 0.55);
+        this.wellen.zeigen(w, r * 0.7, 0xffffff, 0.35, { hoehe: 0.3 });
+        this.funken.streuen(w.x, 0.1, w.z, 34, { farbe: 0xb8a888, leuchten: 0.05, tempo: 6, hoch: 1.6, schwere: 1, groesse: 0.95, dauer: 0.65, streuung: r * 0.35 });
+        this.funken.streuen(w.x, 0.4, w.z, 26, { farbe: 0xd8f23a, leuchten: 0.5, tempo: 5.5, hoch: 5, schwere: 11, groesse: 0.36, dauer: 0.7, streuung: r * 0.3 });
+        return 0.32;
       case 'nass':
         this.wellen.zeigen(w, r, 0x7ac8ff, 0.45);
         this.funken.streuen(w.x, 0.3, w.z, 30, { farbe: 0x8ad4ff, leuchten: 0.35, tempo: 4.5, hoch: 4, schwere: 13, groesse: 0.26, dauer: 0.7, streuung: r * 0.6 });

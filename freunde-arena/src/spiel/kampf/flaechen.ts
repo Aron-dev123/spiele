@@ -102,9 +102,11 @@ export class Zielanzeige {
   readonly gruppe = new THREE.Group();
   private readonly reichweite = zeichen();
   private readonly form = zeichen();
+  /** Weitere Stellen, an denen etwas aufprallt. */
+  private readonly weitere = [zeichen(), zeichen()];
 
   constructor() {
-    this.gruppe.add(this.reichweite, this.form);
+    this.gruppe.add(this.reichweite, this.form, ...this.weitere);
     for (const n of [this.reichweite, this.form]) {
       n.material.uniforms.uFarbe.value.set(TEAMFARBEN.ich);
     }
@@ -114,6 +116,7 @@ export class Zielanzeige {
 
   verbergen(): void {
     this.reichweite.visible = this.form.visible = false;
+    for (const n of this.weitere) n.visible = false;
   }
 
   /** `traegt`: Die Figur hält jemanden im Arm, gezeigt wird dann die Wurfweite. */
@@ -147,6 +150,17 @@ export class Zielanzeige {
         this.reichweite.visible = true;
         formen(this.reichweite, { art: 'kreis', radius: f.reichweite }, von, r, 0.04);
       }
+    } else if (b.art === 'huepfer') {
+      const erster = begrenzt(von, maus, f.reichweite, r);
+      formen(this.form, b.flaeche.form, erster, r, 0.06);
+      for (const [i, n] of this.weitere.slice(0, b.spruenge).entries()) {
+        n.material.uniforms.uFarbe.value.set(farbe);
+        n.material.uniforms.uAlpha.value = 0.75 - i * 0.2;
+        n.visible = true;
+        formen(n, b.flaeche.form, { x: erster.x + r.x * b.weite * (i + 1), z: erster.z + r.z * b.weite * (i + 1) }, r, 0.055);
+      }
+      this.reichweite.visible = true;
+      formen(this.reichweite, { art: 'kreis', radius: f.reichweite }, von, r, 0.04);
     } else if (b.art === 'versetzen') {
       formen(this.form, { art: 'kreis', radius: 0.6 }, begrenzt(von, maus, b.weite, r), r, 0.06);
       this.reichweite.visible = true;

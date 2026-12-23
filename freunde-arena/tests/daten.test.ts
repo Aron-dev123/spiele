@@ -46,7 +46,7 @@ function bausteineGezeichnet(woher: string, bausteine: readonly Baustein[]): voi
   };
   for (const b of bausteine) {
     if (b.art === 'geschoss') for (const bild of [b.bild, ...(b.trumpf ? [b.trumpf.bild] : [])]) for (const o of [STILE, GESCHOSSTON]) expect(Object.keys(o), woher).toContain(bild);
-    const flaeche = b.art === 'flaeche' ? b : b.art === 'sprung' ? b.landung : b.art === 'spur' ? b.flaeche : b.art === 'packen' ? b.wurf.landung : b.art === 'runde' || b.art === 'abschluss' ? b.ziel : undefined;
+    const flaeche = b.art === 'flaeche' ? b : b.art === 'sprung' ? b.landung : b.art === 'spur' || b.art === 'huepfer' ? b.flaeche : b.art === 'packen' ? b.wurf.landung : b.art === 'runde' || b.art === 'abschluss' ? b.ziel : undefined;
     if (flaeche) flaecheDa(flaeche.bild);
   }
 }

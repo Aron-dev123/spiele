@@ -3,7 +3,7 @@ import { augmentNach } from '../../daten/augments';
 import { championNach } from '../../daten/champions';
 import { type Ausloesetaste, type Faehigkeit, ITEMTASTEN, KLASSEN, TASTEN, ZAUBERTASTEN } from '../../daten/faehigkeiten';
 import { itemNach } from '../../daten/items';
-import { GESPERRT, aufTaste, belebbar, bezahlbar, gesellschaft, hat, lebt, machtPause, pulsdaten, schild, ueberredet, wartezeit } from '../../regeln/kampf';
+import { GESPERRT, aufTaste, belebbar, bezahlbar, gesellschaft, hat, lebt, machtPause, pulsdaten, punktestand, schild, ueberredet, wartezeit } from '../../regeln/kampf';
 import { RUCKSACK } from '../../regeln/match';
 import type { Ablehnung, Einheit, Spielstand } from '../../regeln/typen';
 import type { Einstellungen } from '../einstellungen';
@@ -255,11 +255,14 @@ export class Kampfanzeige {
     const p = daten.passive;
     const dabei = ueberredet(stand, e);
     const wartet = p.art === 'beiKontrolle' || dabei ? Math.max(0, e.passiv.bis - takt) / 60 : 0;
+    // Der höchste Stand gegen einen der Gegner. Bei „40“ ist der nächste Ball das Ass
+    const punkte = p.art === 'ballwechsel' ? Math.max(0, ...stand.einheiten.map((g) => punktestand(stand, e, g))) : 0;
     this.passivzahl.textContent = wartet ? String(Math.ceil(wartet))
       : p.art === 'gesellschaft' ? String(gesellschaft(stand, e) || '')
+      : p.art === 'ballwechsel' ? (punkte ? p.punkte[punkte - 1] : '')
       : p.art === 'laufen' ? (e.passiv.zaehler >= p.meter ? '' : `${Math.floor(e.passiv.zaehler)} m`)
       : p.art === 'jederNte' || p.art === 'mitfilmen' || (p.art === 'stapeln' && takt < e.passiv.bis) ? String(e.passiv.zaehler || '') : '';
-    this.passivfeld.classList.toggle('aktiv', (dabei || machtPause(stand, e) || gesellschaft(stand, e) >= 3 || (p.art === 'laufen' && e.passiv.zaehler >= p.meter)) && kampf.phase === 'laeuft');
+    this.passivfeld.classList.toggle('aktiv', (dabei || machtPause(stand, e) || gesellschaft(stand, e) >= 3 || (p.art === 'laufen' && e.passiv.zaehler >= p.meter) || (p.art === 'ballwechsel' && punkte === p.punkte.length - 1)) && kampf.phase === 'laeuft');
     for (const [t, k] of this.knoepfe) {
       const f = aufTaste(e, t)!;
       if (f !== k.f) {

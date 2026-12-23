@@ -26,6 +26,8 @@ interface Balken {
   zeichen: HTMLElement;
   /** Was beim Jahresabschluss schon zusammengekommen ist. */
   summe: HTMLElement;
+  /** Wie es im Ballwechsel gegen Cedi steht. */
+  punkte: HTMLElement;
   zeichenstand: string;
 }
 
@@ -56,11 +58,11 @@ export class Ueberkopf {
   private balkenBauen(id: number, e: Einheit, name: string): Balken {
     const b: Balken = {
       leben: el('i', { class: 'leben' }), nachlauf: el('i', { class: 'nachlauf' }), schild: el('i', { class: 'schild' }),
-      mana: el('i', { class: 'mana' }), zeichen: el('div', { class: 'dauerzeichen' }), zeichenstand: '', summe: el('div', { class: 'summe', hidden: true }), wurzel: el('div', { class: `balkenkopf ${this.seite(e)}` }),
+      mana: el('i', { class: 'mana' }), zeichen: el('div', { class: 'dauerzeichen' }), zeichenstand: '', summe: el('div', { class: 'summe', hidden: true }), punkte: el('div', { class: 'punkte', hidden: true }), wurzel: el('div', { class: `balkenkopf ${this.seite(e)}` }),
     };
     const striche = `--strich: ${(100 * LEBEN_JE_STRICH) / e.werte.leben}%`;
     b.wurzel.append(b.summe, el('span', {}, name),
-      el('div', { class: 'lebensleiste', style: striche }, b.nachlauf, b.leben, b.schild, el('s', {})),
+      el('div', { class: 'lebensleiste', style: striche }, b.nachlauf, b.leben, b.schild, el('s', {})), b.punkte,
       ...(e.werte.mana ? [el('div', { class: `manaleiste${pulsdaten(e) ? ' puls' : ''}` }, b.mana)] : []), b.zeichen);
     this.wurzel.append(b.wurzel);
     this.balken.set(id, b);
@@ -174,6 +176,17 @@ export class Ueberkopf {
       if (e.abschluss) {
         const text = Math.round(e.abschluss.summe).toLocaleString('de-DE');
         if (b.summe.textContent !== text) b.summe.textContent = text;
+      }
+      const gezaehlt = e.zustaende.find((a) => a.art === 'angezaehlt');
+      b.punkte.hidden = !gezaehlt;
+      if (gezaehlt) {
+        const p = championNach(einheiten.find((u) => u.id === gezaehlt.von)!.champion).kampf.passive;
+        const text = p.art === 'ballwechsel' ? p.punkte[gezaehlt.staerke - 1] : '';
+        if (b.punkte.textContent !== text) {
+          b.punkte.textContent = text;
+          b.punkte.animate([{ scale: 1.7 }, { scale: 1 }], { duration: 180, easing: 'ease-out' });
+        }
+        b.punkte.classList.toggle('letzter', p.art === 'ballwechsel' && gezaehlt.staerke === p.punkte.length - 1);
       }
       const z = Object.keys(DAUERZEICHEN).filter((a) => hat(e, a as Zustandsart)).join();
       if (z !== b.zeichenstand) {

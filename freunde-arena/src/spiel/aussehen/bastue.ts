@@ -7,7 +7,7 @@ import { bein, fussgewicht, schuh } from './beine';
 import { KOPFMITTE, type Kopfform, RAD, aufKopf, buendeln, gefaerbt, gitter, rundum, schale, straehne } from './form';
 import type { Aussehen, Koerper, Lage } from './index';
 import { type Profil, arm, armdicke, armgewicht, beingewicht, rumpfForm, rumpfgewicht, umfangVon, zusatzFuer } from './koerper';
-import { gesichtsteile, haaransatz, kopfformen } from './kopf';
+import { gesichtsteile, haaransatz, kopfformen, nase, ohr } from './kopf';
 import { shirt } from './robin-stoffe';
 import { farbfelder, toonStoff } from './stoffe';
 import { type Gewichte, dreieckeBehalten, einmal, haeuten, netzMitNamen } from './teile';
@@ -76,40 +76,9 @@ const schweissband = (schaedel: Kopfform): THREE.BufferGeometry => {
   });
 };
 
-/** Leicht abstehendes Ohr mit rosiger Muschel. */
-const ohr = (schaedel: Kopfform, s: number): THREE.BufferGeometry => {
-  const [aussen, innen] = [HAUT, '#df8a76'].map((f) => new THREE.Color(f));
-  const g = gitter(18, 10, (u, v) => {
-    const w = u * Math.PI * 2;
-    const r = v;
-    const rand = Math.exp(-(((r - 0.8) / 0.2) ** 2));
-    const hinten = r > 0.94;
-    return { ort: V(Math.cos(w) * r * 0.082, Math.sin(w) * r * (0.125 - 0.022 * Math.sin(w)), 0.026 * rand - (hinten ? 0.05 : 0)), farbe: aussen.clone().lerp(innen, 0.8 * (1 - THREE.MathUtils.smoothstep(r, 0.35, 0.75))) };
-  });
-  const ort = aufKopf(schaedel, s * 86, -7, 0.045);
-  return g.rotateY(s * 0.62).translate(ort.x + s * 0.012, ort.y, ort.z);
-};
-
-/** Kräftige gerade Nase mit roter Spitze. */
-const nase = (gesicht: Kopfform): THREE.BufferGeometry => {
-  const [haut, spitze] = [HAUT, ROT].map((f) => new THREE.Color(f));
-  const [oben, unten] = [aufKopf(gesicht, 0, 7), aufKopf(gesicht, 0, -13.5)];
-  return gitter(18, 18, (u, v) => {
-    const s = 1 - (1 - v) ** 1.3;
-    const x = Math.sin((u - 0.5) * Math.PI) * (0.05 + 0.036 * THREE.MathUtils.smoothstep(s, 0.3, 0.75));
-    const breit = 0.044 + 0.03 * THREE.MathUtils.smoothstep(s, 0.35, 0.8);
-    const vor = (0.012 + 0.115 * THREE.MathUtils.smoothstep(s, 0, 0.76)) * Math.sqrt(Math.max(0, 1 - THREE.MathUtils.smoothstep(s, 0.8, 1) ** 1.6));
-    const fluegel = 0.072 * Math.exp(-(((Math.abs(x) - 0.056) / 0.024) ** 4) - ((s - 0.8) / 0.15) ** 4);
-    const ruecken = vor * Math.max(0, 1 - (x / breit) ** 2) ** 0.55;
-    const hoch = (ruecken ** 3 + fluegel ** 3) ** (1 / 3);
-    const grund = oben.clone().lerp(unten, s);
-    return { ort: V(x, grund.y, grund.z - 0.014 - 0.9 * x * x + hoch), farbe: haut.clone().lerp(spitze, 0.62 * Math.exp(-(((s - 0.82) / 0.24) ** 2)) * Math.min(1, hoch * 9)) };
-  });
-};
-
 const kopfschmuck = einmal((modelle: Modelle): THREE.BufferGeometry => {
   const { gesicht, schaedel } = kopfformen(modelle);
-  const teile = [...haare(schaedel), schweissband(schaedel), nase(gesicht), ohr(schaedel, 1), ohr(schaedel, -1)];
+  const teile = [...haare(schaedel), schweissband(schaedel), nase(gesicht, HAUT, ROT), ohr(schaedel, 1, HAUT, '#df8a76'), ohr(schaedel, -1, HAUT, '#df8a76')];
   const [haut, rot] = [HAUT, ROT].map((f) => new THREE.Color(f));
 
   // Rote Wangen

@@ -636,6 +636,10 @@ function einloesen(l: Lauf, e: Einheit, taste: Ausloesetaste): number {
   return 1 + p.mehr;
 }
 
+/** Wie oft hat `von` dieses Ziel im laufenden Ballwechsel schon getroffen? */
+export const punktestand = (stand: Spielstand, von: Einheit, ziel: Einheit): number =>
+  ziel.zustaende.find((z) => z.art === 'angezaehlt' && z.von === von.id && z.bis > stand.takt)?.staerke ?? 0;
+
 export function angriffTrifft(l: Lauf, von: Einheit, ziel: Einheit): void {
   if (!lebt(ziel)) return;
   if (hat(von, 'geblendet')) {
@@ -655,6 +659,12 @@ export function angriffTrifft(l: Lauf, von: Einheit, ziel: Einheit): void {
   } else if (p.art === 'jederNte') {
     von.passiv.zaehler = (von.passiv.zaehler + 1) % p.n;
     verstaerkt = von.passiv.zaehler === 0;
+  } else if (p.art === 'ballwechsel') {
+    const bisher = punktestand(l.stand, von, ziel) + 1;
+    verstaerkt = bisher >= p.punkte.length;
+    ziel.zustaende = ziel.zustaende.filter((z) => z.art !== 'angezaehlt' || z.von !== von.id);
+    if (!verstaerkt) ziel.zustaende.push({ art: 'angezaehlt', bis: l.stand.takt + inTakten(p.dauer), staerke: bisher, von: von.id });
+    l.ereignisse.push({ art: 'punkt', einheit: von.id, ziel: ziel.id, stand: bisher });
   } else if (p.art === 'laufen') {
     verstaerkt = von.passiv.zaehler >= p.meter;
     if (verstaerkt) von.passiv.zaehler = 0;
@@ -714,6 +724,9 @@ export function attrappenSchritt(l: Lauf): void {
   for (const a of l.stand.attrappen.filter((x) => l.stand.takt >= x.bis)) attrappeEntfernen(l, a, NIEMAND);
 }
 
+/** So viel schneller fliegt ein Ass. */
+const ASS_TEMPO = 1.5;
+
 /** Angriff nach dem Ausholen: Nahkämpfer treffen sofort, Fernkämpfer schicken ein Geschoss los. */
 export function angriffAusfuehren(l: Lauf, von: Einheit, ziel: Einheit | Pflanze | Attrappe): void {
   von.enttarntBis = l.stand.takt + inTakten(1);
@@ -726,9 +739,12 @@ export function angriffAusfuehren(l: Lauf, von: Einheit, ziel: Einheit | Pflanze
   }
   const r = richtungNach(von, ziel, { x: von.blickX, z: von.blickZ });
   const id = l.stand.naechsteId++;
+  const p = kampfdaten(von).passive;
+  // Am letzten Ball sieht man schon beim Abschlag, dass er ein Ass wird
+  const ass = p.art === 'ballwechsel' && 'zustaende' in ziel && punktestand(l.stand, von, ziel) === p.punkte.length - 1;
   l.stand.geschosse.push({
-    id, von: von.id, team: von.team, bild: kampfdaten(von).angriffsbild!, x: von.x + r.x * 0.6, z: von.z + r.z * 0.6,
-    richtungX: r.x, richtungZ: r.z, tempo: ANGRIFFSGESCHOSS_TEMPO, radius: 0.2, rest: 60, verfolgt: pflanze ? null : ziel.id, pflanze: pflanze?.id ?? null, taste: null, nr: 0,
+    id, von: von.id, team: von.team, bild: ass ? p.bild : kampfdaten(von).angriffsbild!, x: von.x + r.x * 0.6, z: von.z + r.z * 0.6,
+    richtungX: r.x, richtungZ: r.z, tempo: ANGRIFFSGESCHOSS_TEMPO * (ass ? ASS_TEMPO : 1), radius: 0.2, rest: 60, verfolgt: pflanze ? null : ziel.id, pflanze: pflanze?.id ?? null, taste: null, nr: 0,
     verwandelt: false, trumpf: false, gruppe: id, getroffen: [],
   });
 }
@@ -822,6 +838,14 @@ function bausteinAusfuehren(l: Lauf, e: Einheit, her: Herkunft, b: Baustein, zie
     case 'flaeche':
       flaecheLegen(l, e, her, b, b.ort === 'ziel' ? ziel : e, r, vorrat, kraft);
       return;
+    case 'huepfer': {
+      const orte = Array.from({ length: b.spruenge + 1 }, (_, i) => ({
+        x: ziel.x + r.x * b.weite * i, z: ziel.z + r.z * b.weite * i, takt: stand.takt + inTakten(b.flaeche.verzoegerung + b.pause * i),
+      }));
+      for (const [i, ort] of orte.entries()) flaecheLegen(l, e, her, { ...b.flaeche, verzoegerung: b.flaeche.verzoegerung + b.pause * i }, ort, r, vorrat, kraft);
+      l.ereignisse.push({ art: 'huepfer', einheit: e.id, bild: b.flaeche.bild, x: e.x, z: e.z, ab: stand.takt, orte });
+      return;
+    }
     case 'spur':
       e.spur = { ...her, bis: stand.takt + inTakten(b.dauer), letzte: { x: e.x, z: e.z } };
       return;
@@ -976,7 +1000,7 @@ export function flaechenDaten(stand: Spielstand, f: Herkunft & { von: number; ga
   const e = stand.einheiten.find((u) => u.id === f.von)!;
   const b = faehigkeit(e, f.taste, f.verwandelt).bausteine[f.nr];
   if (b.art === 'flaeche') return { ...b, mitgehend: b.ort === 'mitgehend' };
-  if (b.art === 'spur') return { ...b.flaeche, mitgehend: false };
+  if (b.art === 'spur' || b.art === 'huepfer') return { ...b.flaeche, mitgehend: false };
   if (b.art === 'sprung' && b.landung) return { ...b.landung, mitgehend: false };
   if (b.art === 'packen') return { ...b.wurf.landung, mitgehend: false };
   if (b.art === 'runde' || b.art === 'abschluss') return { ...b.ziel, mitgehend: false };

@@ -5,6 +5,7 @@ import type { Modelle } from '../modelle';
 import { adiHue } from './adi-hue';
 import { aron } from './aron';
 import { bastue } from './bastue';
+import { cedi } from './cedi';
 import { GASTFIGUREN } from './gaeste';
 import { janik } from './janik';
 import { janko } from './janko';
@@ -99,7 +100,7 @@ export interface Aussehen {
 export type Vorbild = Pick<ChampionDaten, 'id' | 'figur'> & Partial<Pick<ChampionDaten, 'kampf'>>;
 
 /** Champions und Gaststars mit eigenem Aussehen. Alle anderen sind umgefärbte Grundfiguren. */
-const EIGENE: Record<string, Aussehen> = { aron, 'adi-hue': adiHue, robin, meggl: kusi, j: janik, janko, bastue, ...GASTFIGUREN };
+const EIGENE: Record<string, Aussehen> = { aron, 'adi-hue': adiHue, robin, meggl: kusi, j: janik, janko, bastue, cedi, ...GASTFIGUREN };
 
 function grundfigur(champion: Vorbild): Aussehen {
   const { grundfigur: name, farbton, zubehoer } = champion.figur;

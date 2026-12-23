@@ -285,6 +285,8 @@ function zielpunkt(
       const imKampf = gegner.some((g) => abstand(g, wem) < 9);
       return imKampf && wartet >= 2 && e.leben > e.werte.leben * 0.4 ? ziel : null;
     }
+    case 'staerken':
+      return d <= weite && e.leben < e.werte.leben * 0.72 ? ziel : null;
     case 'notfall':
       return nah <= weite && e.leben < e.werte.leben * 0.28 && l.stand.takt - e.letzterSchaden < 40 ? ziel : null;
     case 'sprung': {
@@ -312,7 +314,7 @@ function zielpunkt(
 function zielen(l: Lauf, e: Einheit, f: Faehigkeit, ziel: Einheit): Punkt {
   const zufall = () => naechsteZahl(l.stand.zufall);
   const b = f.bausteine.find((x) => x.art !== 'selbst')!;
-  const dauer = f.ausholen + (b.art === 'geschoss' || b.art === 'sprung' ? abstand(e, ziel) / b.tempo : b.art === 'flaeche' ? b.verzoegerung : 0);
+  const dauer = f.ausholen + (b.art === 'geschoss' || b.art === 'sprung' ? abstand(e, ziel) / b.tempo : b.art === 'flaeche' ? b.verzoegerung : b.art === 'huepfer' ? b.flaeche.verzoegerung : 0);
   const v = ziel.weg.length && !ziel.handlung ? laufTempo(ziel) * dauer * (0.3 + zufall() * 0.7) : 0;
   const w = zufall() * 2 * Math.PI;
   const fehler = Math.sqrt(zufall()) * ZIELFEHLER;

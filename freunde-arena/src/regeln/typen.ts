@@ -348,6 +348,10 @@ export type Ereignis =
   | { art: 'kampfVorbei'; sieger: number }
   /** `dauer` in Sekunden bis zum Treffer. */
   | { art: 'angriffBeginnt'; einheit: number; ziel: number; dauer: number }
+  /** Der `stand`-te Punkt im Ballwechsel gegen `ziel`, von 1 an. */
+  | { art: 'punkt'; einheit: number; ziel: number; stand: number }
+  /** Etwas Großes fällt vom Himmel und springt weiter. `ab` ist der Takt des Abschlags, `orte` nennt jeden Aufprall mit seinem Takt. */
+  | { art: 'huepfer'; einheit: number; bild: string; x: number; z: number; ab: number; orte: { x: number; z: number; takt: number }[] }
   | { art: 'angriffTrifft'; einheit: number; ziel: number; verstaerkt: boolean; kritisch: boolean }
   /** Der Angreifer ist geblendet und trifft nicht. */
   | { art: 'daneben'; einheit: number; ziel: number }
