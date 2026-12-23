@@ -2,7 +2,7 @@
 
 ## Stand
 
-**Adi Hü ist fertig und wartet auf das Okay des Nutzers (23.12.2026).** Etappe 1 bis 3 sind abgenommen, die Vorschläge für Aron, Adi Hü und Robin sind freigegeben. Als Nächstes kommt Robin, danach Etappe 4.
+**Adi Hü ist abgenommen (23.12.2026), Robin ist in Arbeit.** Etappe 1 bis 3 sind abgenommen, die Vorschläge für Aron, Adi Hü und Robin sind freigegeben. Nach Robin kommt Etappe 4.
 
 Geprüft mit 188 Regel- und Klangtests und 71 Prüfungen im Browser (Chromium), darunter dreizehn ganze Kämpfe bis zum Ergebnis.
 
@@ -19,7 +19,7 @@ Noch nicht dabei: Musik (Etappe 6), Zusatzzauber auf D und F, Items, Runden (Eta
 ## Offen
 
 - [x] Adis Alltagsoutfit geändert (Wunsch vom 23.12.2026): keine Krawatte, schwarzer Rollkragenpullover, helle Jeans, Schokoriegel in der Hand als Waffe
-- [ ] Okay für Adi Hü mit neuem Outfit, danach auch dafür Okay für `main` einholen. Dort steht noch das alte Verkäuferoutfit
+- [x] Okay für Adi Hü mit neuem Outfit, steht so auch auf der Webseite
 - [ ] Danach Robin in derselben Qualität, vor Etappe 5
 - [x] Okay für `main`: Das Spiel steht seit dem 23.12.2026 auf Wunsch des Nutzers auf der Webseite, mit Passwort und als BETA gekennzeichnet
 - [ ] Feinabgleich gehört in Etappe 6. Siegquoten der Computer stehen unten
@@ -34,7 +34,7 @@ Geklärt: Angriffsbewegung bleibt A mit Linksklick. Die Bilder kamen im Chat und
 
 1. Grundlage: abgenommen
 2. Kampf mit vier Testklassen, 2 gegen 2: abgenommen
-3. Stilprobe: Aron in Endqualität: abgenommen. Dazu vorgezogen: Adi Hü (wartet auf Okay), Robin
+3. Stilprobe: Aron in Endqualität: abgenommen. Dazu vorgezogen: Adi Hü (abgenommen), Robin (in Arbeit)
 4. Ganzes Match
 5. Alle 13 Freunde, dazu `NEUER_CHAMPION.md`
 6. Feinschliff
