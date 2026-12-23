@@ -11,8 +11,8 @@ export function einzelspiel(startwert = 1): Simulation {
  * Kampf auf freiem Feld: Die Klassen stehen in Paaren als Team 0 und Team 1.
  * Alle Figuren gehören dem Menschen, tun also nur, was der Test befiehlt.
  */
-export const VON_KLASSE = { magier: 'julian', kaempfer: 'robin', schuetze: 'joel', tank: 'tim' } as const;
-const ZWEITE = { magier: 'j', kaempfer: 'heiko', schuetze: 'bastue', tank: 'kev' } as const;
+export const VON_KLASSE = { magier: 'julian', kaempfer: 'heiko', schuetze: 'joel', tank: 'tim' } as const;
+const ZWEITE = { magier: 'j', kaempfer: 'meggl', schuetze: 'bastue', tank: 'kev' } as const;
 export type K = keyof typeof VON_KLASSE;
 
 export function kampf(plaetze: [platz: number, klasse: K, x: number, z: number][], steuerung: Steuerung = 'mensch', startwert = 1): Simulation {

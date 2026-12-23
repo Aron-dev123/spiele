@@ -1,7 +1,116 @@
-import { testfigur } from './testfigur';
+import type { ChampionDaten } from './typen';
 
-export const robin = testfigur('robin', 'Robin', 'kaempfer', {
-  grundfigur: 'barbar',
-  zubehoer: ['2H_Axe', 'Barbarian_Hat', 'Barbarian_Cape'],
-  farbton: 128,
-});
+export const robin: ChampionDaten = {
+  id: 'robin',
+  name: 'Robin',
+  status: 'freigegeben',
+  titel: 'Kämpfer auf deine Rechnung',
+  geschichte:
+    'Robin kennt jeden in der Arena, und jeder kennt Robin. Meistens von dem Abend, an dem die Rechnung kam. '
+    + 'Im Kart hat er Aron schon überrundet, bevor der den Sitz eingestellt hat. '
+    + 'Und wer glaubt, ihn durchschaut zu haben, bekommt eine Tabelle mit vierzig Spalten gezeigt.',
+  sprueche: [
+    'Die Runde geht auf dich!',
+    'Schau einfach mal in Spalte AK.',
+    'Einer geht noch.',
+    'War doch nur Spaß!',
+    'Aron? Den hab ich dreimal überrundet.',
+  ],
+  ausrufe: {
+    start: ['Wer trinkt mit?', 'Je mehr Leute, desto besser!', 'Startaufstellung? Ich steh schon vorn.'],
+    kill: ['Zusammen oder getrennt?', 'Nächster Gast, bitte!', 'Danke für die Runde!'],
+    gefallen: ['Schreibt’s auf meinen Deckel …', 'Boxenstopp …'],
+    belebt: ['Einer geht noch!', 'Reifen neu, Tank voll.'],
+    sieg: ['Die Siegerrunde geht auf euch!', 'Podium! Wie immer.'],
+    q: ['Die Runde geht auf dich!', 'Prost! Zahlst du?', 'Einer geht noch!'],
+    w: ['Schau mal in Spalte AK.', 'Ist doch ganz einfach!', 'Steht alles in der Tabelle.'],
+    e: ['Vollgas!', 'Aus dem Weg!', 'Bremse? Welche Bremse?'],
+    r: ['Komm mal auf den Arm!'],
+    wurf: ['War doch nur Spaß!', 'Und Abflug!', 'Fangt ihn auf!'],
+    leer: ['Bleib doch mal stehen!'],
+    rechnung: ['Stimmt so!', 'Trinkgeld nicht vergessen.'],
+  },
+  verwirrtexte: ['#WERT!', '#BEZUG!', '#DIV/0!', 'Spalte AK?', '#NAME?', 'WENN DANN WAS?', 'Zeile 4096?', 'Wer hat hier gefiltert?', '#NV'],
+  staerke: 'Heilt sich im Gedränge und bringt die Aufstellung der Gegner durcheinander.',
+  schwaeche: 'Auf Abstand kann er wenig, und allein gegen einen heilt er sich kaum.',
+  kampf: {
+    klasse: 'kaempfer',
+    werte: {
+      leben: 1540, mana: 0, manaProSekunde: 0, angriff: 74, macht: 0, angriffeProSekunde: 0.85, reichweite: 1.8,
+      ruestung: 40, widerstand: 36, tempo: 4.4,
+    },
+    angriffsbewegungen: ['brett', 'faustLinks'],
+    passive: {
+      art: 'gesellschaft', name: 'In Gesellschaft', symbol: 'gesellschaft',
+      text: 'Jeder Treffer heilt Robin um einen Teil des Schadens. Je mehr Leute um ihn herumstehen, Freunde wie Gegner, desto mehr.',
+      radius: 4.2, jePerson: 0.05, hoechstens: 7,
+    },
+    faehigkeiten: {
+      q: {
+        symbol: 'shots', bewegung: 'ausschenken',
+        name: 'Die Runde geht auf dich', text: 'Kippt allen vor sich einen Shot hin. Kurz danach kommt die Rechnung, und die tut richtig weh.',
+        abklingzeit: 5.5, kosten: 0, reichweite: 0, ausholen: 0.22,
+        bausteine: [{
+          art: 'flaeche', ort: 'selbst', bild: 'shots', form: { art: 'kegel', radius: 3.2, grad: 125 }, verzoegerung: 0,
+          treffer: [
+            { art: 'schaden', typ: 'koerper', grund: 35, angriff: 0.35 },
+            { art: 'spaeter', zeichen: 'rechnung', nach: 1.4, wirkungen: [{ art: 'schaden', typ: 'koerper', grund: 60, angriff: 0.65 }] },
+          ],
+        }],
+        computer: { zweck: 'umsich', weite: 2.8 },
+      },
+      w: {
+        symbol: 'tabelle', bewegung: 'vorhalten',
+        name: 'Pivot-Tabelle', text: 'Hält dem ersten Gegner in der Richtung eine Tabelle vor die Nase. Er blickt nicht mehr durch, läuft in die falsche Richtung und kann solange weder angreifen noch zaubern.',
+        abklingzeit: 13, kosten: 0, reichweite: 4.5, ausholen: 0.18,
+        bausteine: [{
+          art: 'geschoss', bild: 'tabelle', tempo: 13, radius: 0.45, reichweite: 4.5,
+          treffer: [
+            { art: 'schaden', typ: 'koerper', grund: 50, angriff: 0.4 },
+            { art: 'zustand', zustand: 'verwirrt', dauer: 1.25 },
+          ],
+        }],
+        computer: { zweck: 'treffen', weite: 4 },
+      },
+      e: {
+        symbol: 'vollgas',
+        name: 'Vollgas', text: 'Springt ins Kart und rast quer durch die Arena bis zum Mauszeiger. Wer im Weg steht, wird zur Seite geschleudert und kommt danach nur langsam wieder in Fahrt.',
+        abklingzeit: 12, kosten: 0, reichweite: 10, ausholen: 0.15,
+        bausteine: [{
+          art: 'sprung', weite: 10, tempo: 14, durch: true, bisZiel: true, imKart: true,
+          treffer: [
+            { art: 'schaden', typ: 'koerper', grund: 60, angriff: 0.45 },
+            { art: 'stoss', richtung: 'seite', weite: 1.3, dauer: 0.42, hoch: 0.9 },
+            { art: 'zustand', zustand: 'verlangsamt', dauer: 1.4, staerke: 0.3 },
+          ],
+        }],
+        computer: { zweck: 'heran', weite: 9 },
+      },
+      r: {
+        symbol: 'aufdenarm', bewegung: 'packen',
+        name: 'Auf den Arm genommen', text: 'Hebt einen Gegner direkt vor sich hoch und trägt ihn bis zu zweieinhalb Sekunden durch die Gegend. Noch einmal drücken wirft ihn zum Mauszeiger. Wo er landet, sind alle betäubt.',
+        abklingzeit: 45, kosten: 0, reichweite: 2.4, ausholen: 0.2,
+        bausteine: [{
+          art: 'packen', weite: 2.4, grad: 130, dauer: 2.5, tempo: 0.95, daneben: 5,
+          wurf: {
+            weite: 7, tempo: 13,
+            treffer: [{ art: 'schaden', typ: 'koerper', grund: 90, angriff: 0.5 }],
+            landung: {
+              bild: 'bauchlandung', form: { art: 'kreis', radius: 2.4 }, verzoegerung: 0,
+              treffer: [
+                { art: 'schaden', typ: 'koerper', grund: 100, angriff: 0.6 },
+                { art: 'zustand', zustand: 'betaeubt', dauer: 0.8 },
+              ],
+            },
+          },
+        }],
+        computer: { zweck: 'umsich', weite: 2.4 },
+      },
+    },
+  },
+  figur: {
+    grundfigur: 'barbar',
+    zubehoer: ['Mug'],
+    farbton: 128,
+  },
+};

@@ -9,7 +9,7 @@ const jePaarung = Number(process.argv[2] ?? 200);
 const vite = await createServer({ server: { middlewareMode: true }, appType: 'custom', logLevel: 'error' });
 const { Simulation } = await vite.ssrLoadModule('/src/regeln/simulation.ts');
 const { championNach } = await vite.ssrLoadModule('/src/daten/champions/index.ts');
-const FIGUREN = { magier: 'julian', kaempfer: 'robin', schuetze: 'joel', tank: 'tim' };
+const FIGUREN = { magier: 'julian', kaempfer: 'heiko', schuetze: 'joel', tank: 'tim' };
 const KLASSEN = Object.keys(FIGUREN);
 for (const angabe of process.argv.slice(3)) {
   const [id, klasse = championNach(id).kampf.klasse] = angabe.split('=');

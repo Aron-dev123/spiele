@@ -66,6 +66,35 @@ export const REQUISITEN = {
     kasten(0.24, 0.03, 0.1, 0, 0, -0.4, 0xf07a1c, 0.008), ...[-0.08, 0, 0.08].map((x) => kasten(0.03, 0.034, 0.1, x, 0, -0.42, 0xfdf6ea, 0.004)),
     kasten(0.2, 0.11, 0.2, 0, 0, 0.34, 0x5a3018, 0.03), kasten(0.13, 0.115, 0.03, 0, 0, 0.43, 0xfff2dc, 0.01),
   ]),
+  /** Tabelle mit bunten Zellen und einem Fehler mittendrin. Steht aufrecht, die Schrift zeigt nach vorn. */
+  tabelle: () => {
+    const flach = (b: number, h: number, x: number, y: number, z: number, farbe: number) => gefaerbt(new THREE.BoxGeometry(b, h, 0.02).translate(x, y, z), farbe, 1);
+    const bunt = [0xff8f7d, 0xffd766, 0x8fdc93, 0x9cc8ff, 0xffffff, 0xffffff];
+    const zellen: THREE.BufferGeometry[] = [];
+    for (let r = 0; r < 5; r++) {
+      for (let s = 0; s < 5; s++) {
+        const [x, y] = [(s - 2) * 0.196, 0.27 - r * 0.142];
+        const fehler = r === 2 && s === 2;
+        zellen.push(flach(0.18, 0.126, x, y, 0.02, r === 0 ? 0x3d5fc4 : fehler ? 0xe02a2a : bunt[(r * 7 + s * 5 + r * s) % 6]));
+        if (!fehler) zellen.push(flach(0.1, 0.026, x - 0.01, y, 0.032, r === 0 ? 0xffffff : 0x2b3045));
+      }
+    }
+    return buendeln([kasten(1.06, 0.78, 0.03, 0, 0, 0, 0xd8dde8, 0.012), ...zellen, flach(0.03, 0.07, 0, -0.005, 0.034, 0xffffff), flach(0.03, 0.022, 0, -0.06, 0.034, 0xffffff)]);
+  },
+  /** Kassenbon, hängt vom Ursprung nach unten. */
+  rechnung: () => buendeln([
+    kasten(0.5, 0.94, 0.02, 0, -0.47, 0, 0xfffdf4, 0.006),
+    ...[-0.2, -0.1, 0, 0.1, 0.2].map((x) => gefaerbt(new THREE.CylinderGeometry(0.0, 0.05, 0.06, 4, 1).rotateZ(Math.PI).scale(1, 1, 0.2).translate(x, -0.97, 0), 0xfffdf4, 1)),
+    kasten(0.3, 0.06, 0.02, 0, -0.1, 0.008, 0x3a3440, 0.004),
+    ...[0, 1, 2, 3].flatMap((i) => [kasten(0.24, 0.032, 0.02, -0.09, -0.24 - i * 0.1, 0.008, 0x8a8492, 0.004), kasten(0.08, 0.032, 0.02, 0.17, -0.24 - i * 0.1, 0.008, 0x8a8492, 0.004)]),
+    kasten(0.42, 0.014, 0.02, 0, -0.63, 0.008, 0x3a3440, 0.004), kasten(0.38, 0.13, 0.02, 0, -0.77, 0.008, 0xe02a2a, 0.01),
+  ]),
+  /** Volles Schnapsglas. */
+  schnaps: () => buendeln([
+    gefaerbt(new THREE.CylinderGeometry(0.13, 0.095, 0.3, 12), 0xe6f4fb, 0.85),
+    gefaerbt(new THREE.CylinderGeometry(0.133, 0.112, 0.17, 12).translate(0, 0.02, 0), 0xffa51e, 0.9),
+    gefaerbt(new THREE.CylinderGeometry(0.112, 0.112, 0.02, 12).translate(0, 0.146, 0), 0xffc04a, 1),
+  ]),
   muenze: () => buendeln([
     gefaerbt(new THREE.CylinderGeometry(0.15, 0.15, 0.045, 16), 0xf6b93a, 0.8),
     gefaerbt(new THREE.CylinderGeometry(0.105, 0.105, 0.055, 16), 0xffd973, 0.9),
@@ -95,14 +124,15 @@ export const requisitenstoff = new THREE.MeshLambertMaterial({ vertexColors: tru
 
 const FLUGZEIT = 0.55;
 
-/** Münzen, die im Bogen von einem Bestohlenen zum Dieb springen. */
+/** Kleinteile, die im Bogen zu einer Figur springen: Münzen zum Dieb, Schnapsgläser zum Gast. */
 export class Muenzregen {
-  readonly netz = new THREE.InstancedMesh(requisit('muenze'), requisitenstoff, 48);
+  readonly netz: THREE.InstancedMesh;
   private readonly teile: { x: number; z: number; seite: number; nach: number; alter: number; verzug: number }[] = [];
   private readonly m = new THREE.Matrix4();
   private readonly q = new THREE.Quaternion();
 
-  constructor() {
+  constructor(art: Requisit = 'muenze') {
+    this.netz = new THREE.InstancedMesh(requisit(art), requisitenstoff, 48);
     this.netz.count = 0;
     this.netz.frustumCulled = false;
     this.netz.renderOrder = VOR_FIGUREN;

@@ -40,6 +40,11 @@ const BEWEGUNGEN: Record<Bewegung, { clip: string; ab: number; kontakt: number }
   haken: { clip: 'Unarmed_Melee_Attack_Punch_B', ab: 0.24, kontakt: 0.53 },
   tritt: { clip: 'Unarmed_Melee_Attack_Kick', ab: 0.02, kontakt: 0.36 },
   arme: { clip: 'Spellcast_Raise', ab: 0, kontakt: 0.3 },
+  brett: { clip: '1H_Melee_Attack_Chop', ab: 0.1, kontakt: 0.62 },
+  ausschenken: { clip: '1H_Melee_Attack_Slice_Diagonal', ab: 0, kontakt: 0.42 },
+  vorhalten: { clip: 'Unarmed_Melee_Attack_Punch_A', ab: 0.28, kontakt: 0.49 },
+  packen: { clip: 'Interact', ab: 0.1, kontakt: 0.5 },
+  werfen: { clip: '2H_Melee_Attack_Chop', ab: 0.6, kontakt: 0.83 },
 };
 const TRINKEN_ALLE = 3.4;
 
@@ -79,6 +84,9 @@ function doppel(netz: THREE.Mesh, material: THREE.Material): THREE.Mesh {
   return kopie;
 }
 
+/** Höhe der Körpermitte in Metern. */
+const MITTE = 1.05;
+
 export class FigurAnsicht {
   /** Position und Blickrichtung. */
   readonly wurzel = new THREE.Group();
@@ -95,6 +103,9 @@ export class FigurAnsicht {
   private readonly umrissDicke = { value: 0.03 };
   private winkel = 0;
   private neigung = 0;
+  private schwanken = 0;
+  /** Drehung nach hinten: getragen liegt die Figur auf dem Rücken, im Flug überschlägt sie sich. */
+  private kippung = 0;
   private schatten = 1;
   private sicht = 1;
   private stand: string;
@@ -249,6 +260,13 @@ export class FigurAnsicht {
       return;
     }
     this.siegtGerade = false;
+    if (l.getragen || l.fliegt !== null) {
+      // Strampeln
+      this.bewegung = null;
+      this.spielen('Running_A', 0.08);
+      this.aktiv!.timeScale = l.getragen ? 1.5 : 2.2;
+      return;
+    }
     if (l.wirbelt) {
       this.bewegung = null;
       this.spielen('2H_Melee_Attack_Spinning', 0.08);
@@ -296,7 +314,9 @@ export class FigurAnsicht {
     // In Kurven leicht hineinlehnen, betäubt schwanken
     const ziel = l.laeuft && dt > 0 ? THREE.MathUtils.clamp((-drehung / dt) * 0.03, -0.22, 0.22) : 0;
     this.neigung += (ziel - this.neigung) * (1 - Math.exp(-dt * 12));
-    this.koerper.rotation.z = this.neigung + (l.betaeubt ? Math.sin(performance.now() * 0.009) * 0.1 : 0);
+    this.schwanken += dt * (l.verwirrt ? 11 : 9);
+    this.koerper.rotation.z = this.neigung + (l.betaeubt || l.verwirrt ? Math.sin(this.schwanken) * (l.verwirrt ? 0.17 : 0.1) : 0);
+    this.kippen(l, dt);
     this.schatten += ((l.gefallen ? 0.55 : l.imBusch ? 0.72 : 1) - this.schatten) * (1 - Math.exp(-dt * 10));
     this.blitz = Math.max(0, this.blitz - dt * 7);
     const kalt = l.verlangsamt ? 0.16 : 0;
@@ -312,6 +332,20 @@ export class FigurAnsicht {
     const sitzt = l.faehrt && !l.gefallen;
     this.bau.modell.position.set(0, sitzt ? this.sitz.y : 0, sitzt ? this.sitz.z : 0);
     this.bau.bewegen?.(dt, l, this.bewegung?.art ?? null);
+  }
+
+  /** Dreht die Figur um ihre Körpermitte. Liegend sinkt die Mitte so weit, dass sie auf dem Boden aufliegt. */
+  private kippen(l: Lage, dt: number): void {
+    if (l.fliegt !== null) this.kippung = -Math.PI * (0.5 + l.fliegt);
+    else {
+      // Nach dem Aufprall rollt sie weiter auf die Füße
+      const ziel = l.getragen ? -Math.PI / 2 : this.kippung < -Math.PI ? -Math.PI * 2 : 0;
+      this.kippung += (ziel - this.kippung) * (1 - Math.exp(-dt * (l.getragen ? 20 : 7)));
+      if (!l.getragen && Math.abs(this.kippung - ziel) < 0.02) this.kippung = 0;
+    }
+    const [c, s] = [Math.cos(this.kippung), Math.sin(this.kippung)];
+    this.koerper.rotation.x = this.kippung;
+    this.koerper.position.set(0, MITTE - MITTE * c - (1 - Math.abs(c)) * (MITTE - 0.36), -MITTE * s);
   }
 
   entsorgen(): void {

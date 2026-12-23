@@ -61,7 +61,7 @@ describe('Aron: Vokabelkarte und ¡Solo español!', () => {
 
   it('bremst erst und betäubt am Ende, mit gelernten Wörtern länger', () => {
     const betaeubung = (woerter: number) => {
-      const s = mitAron([['tim', 4, 0], ['robin', 0, 9]]);
+      const s = mitAron([['tim', 4, 0], ['heiko', 0, 9]]);
       s.einheit(0)!.vorrat = woerter;
       wirke(s, 'r', { x: 4, z: 0 }, 1.5);
       expect(s.einheit(0)!.vorrat).toBe(0);
@@ -99,11 +99,11 @@ describe('Aron: Schnorren', () => {
   });
 
   it('funktioniert auch bei leeren Taschen und verfehlt ohne Wirkung', () => {
-    const s = mitAron([['robin', 3, 0]]);
+    const s = mitAron([['heiko', 3, 0]]);
     const m = wirke(s, 'w', { x: 3, z: 0 }, 0.6);
     expect(m).toContainEqual({ art: 'manaraub', einheit: 0, ziel: 1, menge: 0 });
     expect(schild(s.einheit(0)!)).toBe(220);
-    const daneben = mitAron([['robin', 3, 0]]);
+    const daneben = mitAron([['heiko', 3, 0]]);
     wirke(daneben, 'w', { x: -3, z: 0 }, 0.6);
     expect(schild(daneben.einheit(0)!)).toBe(0);
   });
@@ -111,15 +111,15 @@ describe('Aron: Schnorren', () => {
 
 describe('Aron: Rote Laterne', () => {
   it('bremst Verfolger, aber niemanden vor dem Kart, und macht nicht schneller', () => {
-    const s = mitAron([['robin', -1.5, 0], ['tim', 9, 3]]);
-    const [aron, robin, tim] = [s.einheit(0)!, s.einheit(1)!, s.einheit(2)!];
+    const s = mitAron([['heiko', -1.5, 0], ['tim', 9, 3]]);
+    const [aron, heiko, tim] = [s.einheit(0)!, s.einheit(1)!, s.einheit(2)!];
     s.schritt([{ art: 'faehigkeit', einheit: 0, taste: 'e', ziel: { x: 5, z: 0 } }, { art: 'bewegen', einheit: 0, ziel: { x: 8, z: 0 } }]);
     expect(aron.spur).not.toBeNull();
     expect(laufTempo(aron)).toBe(aron.werte.tempo);
     let gebremst = 0;
     for (let i = 0; i < 90; i++) {
       s.schritt([{ art: 'bewegen', einheit: 1, ziel: { x: aron.x, z: aron.z } }]);
-      if (hat(robin, 'verlangsamt')) gebremst++;
+      if (hat(heiko, 'verlangsamt')) gebremst++;
       expect(hat(tim, 'verlangsamt')).toBe(false);
     }
     expect(gebremst).toBeGreaterThan(50);
@@ -132,7 +132,7 @@ describe('Aron: Rote Laterne', () => {
   });
 
   it('endet, wenn Aron stürzt', () => {
-    const s = mitAron([['robin', 1.5, 0], ['tim', 9, 9]]);
+    const s = mitAron([['heiko', 1.5, 0], ['tim', 9, 9]]);
     wirke(s, 'e', { x: 5, z: 0 }, 0.2);
     Object.assign(s.einheit(0)!, { leben: 1 });
     weiter(s, 2, [{ art: 'angreifen', einheit: 1, ziel: 0 }]);

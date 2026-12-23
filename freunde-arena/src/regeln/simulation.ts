@@ -4,8 +4,9 @@ import { karteNach } from '../daten/karten';
 import { computerBefehle } from './computer';
 import { type Punkt, abstand } from './geometrie';
 import {
-  AUSHOLANTEIL, BELEBUNG, angriffAusfuehren, angriffsdauer, belebbar, bezahlbar, enttarnen, faehigkeit, faehigkeitAusfuehren, flaechenSchritt, geschosseSchritt, hat,
-  kampfdaten, laufTempo, lebt, machtPause, pauseBeenden, pulsGeben, pulsSchritt, pulsdaten, richtungNach, sichtbarFuer, spurSchritt, verschiebungSchritt,
+  AUSHOLANTEIL, BELEBUNG, angriffAusfuehren, angriffsdauer, ausserGefecht, belebbar, bezahlbar, enttarnen, faehigkeit, faehigkeitAusfuehren, flaechenSchritt,
+  geschosseSchritt, hat, kampfdaten, laufTempo, lebt, loslassen, machtPause, pauseBeenden, pulsGeben, pulsSchritt, pulsdaten, richtungNach, sichtbarFuer, spaeterSchritt,
+  spurSchritt, tragenSchritt, verschiebungSchritt, werfen,
 } from './kampf';
 import { type KartenDaten, inBusch } from './karte';
 import { Navigation } from './navigation';
@@ -77,7 +78,7 @@ export class Simulation {
         x: start.x, z: start.z, blickX: -start.x / l, blickZ: -start.z / l,
         auftrag: 'nichts', weg: [], auftragsziel: null, werte, leben: werte.leben, mana: championNach(b.champion).kampf.passive.art === 'puls' ? 0 : werte.mana,
         zustaende: [], handlung: null, verschiebung: null, angriffAb: 0, angriffsziel: null, ruheBis: 0,
-        bereitAb: { q: 0, w: 0, e: 0, r: 0 }, vormerkung: null, passiv: { zaehler: 0, bis: 0 }, vorrat: 0, trumpf: 0, spur: null,
+        bereitAb: { q: 0, w: 0, e: 0, r: 0 }, vormerkung: null, passiv: { zaehler: 0, bis: 0 }, vorrat: 0, trumpf: 0, spur: null, traegt: null,
         busch: null, enttarntBis: 0, letzterSchaden: -1000, gefallen: null, belebung: 0, belebt: false,
         statistik: { schaden: 0, erlitten: 0, heilung: 0, kills: 0 },
         computer: { denktAb: 0, ziel: null, zuletztGesehen: null },
@@ -85,9 +86,9 @@ export class Simulation {
     });
     const beginn = e.vorlauf ? inTakten(e.vorlauf) : 0;
     return new Simulation({
-      version: 4, takt: 0, karte: e.karte, zufall, naechsteId: 1,
+      version: 5, takt: 0, karte: e.karte, zufall, naechsteId: 1,
       kampf: { phase: beginn ? 'vorbereitung' : 'laeuft', seit: 0, beginn, sieger: null },
-      einheiten, geschosse: [], flaechen: [],
+      einheiten, geschosse: [], flaechen: [], spaeter: [],
     });
   }
 
@@ -97,7 +98,7 @@ export class Simulation {
 
   static laden(text: string): Simulation {
     const stand = JSON.parse(text) as Spielstand;
-    if (stand.version !== 4) throw new Error('Dieser Spielstand stammt aus einer anderen Version.');
+    if (stand.version !== 5) throw new Error('Dieser Spielstand stammt aus einer anderen Version.');
     return new Simulation(stand);
   }
 
@@ -128,6 +129,7 @@ export class Simulation {
       for (const e of reihe) this.einheitSchritt(e);
       geschosseSchritt(this);
       flaechenSchritt(this);
+      spaeterSchritt(this);
       this.auseinanderSchieben();
       for (const e of stand.einheiten) this.buschPruefen(e);
       this.endePruefen();
@@ -162,6 +164,11 @@ export class Simulation {
       case 'angreifen': {
         const ziel = this.einheit(b.ziel);
         if (!ziel || ziel.team === e.team || !lebt(ziel) || !sichtbarFuer(this.stand, e.team, ziel)) return;
+        if (e.traegt) {
+          // Mit einem Gegner auf dem Arm schlägt niemand zu, aber hinlaufen geht
+          Object.assign(e, { auftrag: 'bewegen', angriffsziel: null, auftragsziel: null, weg: this.navigation.findeWeg(e, ziel) });
+          return;
+        }
         if (e.auftrag === 'angreifen' && e.angriffsziel === ziel.id) return;
         this.angriffAbbrechen(e);
         Object.assign(e, { auftrag: 'angreifen', angriffsziel: ziel.id, auftragsziel: null, weg: [] });
@@ -181,14 +188,21 @@ export class Simulation {
     const f = faehigkeit(e, taste, verwandelt);
     const puls = !!pulsdaten(e);
     const wartezeit = e.bereitAb[taste] - takt;
+    // Wer jemanden trägt, kann ihn nur werfen
+    if (e.traegt?.taste === taste && !ausserGefecht(e)) {
+      werfen(this, e, ziel);
+      return true;
+    }
     const ablehnen = (grund: Ablehnung) => {
       if (melden) this.ereignisse.push({ art: 'abgelehnt', einheit: e.id, taste, grund });
       return false;
     };
     if (wartezeit > inTakten(VORMERKEN)) return ablehnen('abklingzeit');
     if (hat(e, 'ausgerastet')) return ablehnen('ausgerastet');
+    if (hat(e, 'verwirrt')) return ablehnen('verwirrt');
+    if (e.traegt) return ablehnen('haendeVoll');
     if (!bezahlbar(e, f)) return ablehnen('mana');
-    const beschaeftigt = !!e.verschiebung || holtAus(e) || hat(e, 'betaeubt');
+    const beschaeftigt = !!e.verschiebung || holtAus(e) || ausserGefecht(e);
     if (beschaeftigt || wartezeit > 0) {
       if (melden) {
         const frei = Math.max(takt, e.handlung?.wirkt ?? 0, e.verschiebung?.ende ?? 0, e.bereitAb[taste]);
@@ -235,11 +249,13 @@ export class Simulation {
     else e.mana = Math.min(e.werte.mana, e.mana + (e.werte.manaProSekunde + (pause ? p.manaProSekunde : 0)) * TAKT);
     spurSchritt(this, e);
     if (verschiebungSchritt(this, e)) return;
-    if (hat(e, 'betaeubt')) {
+    tragenSchritt(this, e);
+    if (ausserGefecht(e)) {
       if (e.handlung?.art === 'faehigkeit') {
         e.handlung = null;
         this.ereignisse.push({ art: 'abgebrochen', einheit: e.id });
       } else this.angriffAbbrechen(e);
+      if (hat(e, 'verwirrt') && laufTempo(e) > 0) this.irren(e);
       return;
     }
     if (e.handlung?.art === 'faehigkeit') {
@@ -253,7 +269,7 @@ export class Simulation {
       else this.faehigkeitVersuchen(e, e.vormerkung.taste, e.vormerkung.ziel, false);
     }
     if (e.verschiebung || holtAus(e)) return;
-    this.angreifen(e);
+    if (!e.traegt) this.angreifen(e);
     if (!e.handlung) this.bewegen(e);
   }
 
@@ -333,7 +349,7 @@ export class Simulation {
   }
 
   private auseinanderSchieben(): void {
-    const da = this.stand.einheiten.filter((e) => lebt(e) && !e.verschiebung);
+    const da = this.stand.einheiten.filter((e) => lebt(e) && !e.verschiebung && !hat(e, 'getragen'));
     for (const e of da) {
       // Nach einem abgebrochenen Sprung kann eine Figur in einer Mauer hängen
       if (!this.navigation.istFrei(e)) Object.assign(e, this.navigation.naechsterFreierPunkt(e));
@@ -368,10 +384,39 @@ export class Simulation {
     Object.assign(kampf, { phase: 'vorbei', seit: takt });
     this.stand.geschosse = [];
     this.stand.flaechen = [];
+    this.stand.spaeter = [];
+    for (const e of einheiten) loslassen(this, e);
     for (const e of einheiten) {
       Object.assign(e, { weg: [], auftrag: 'nichts', angriffsziel: null, handlung: null, vormerkung: null, verschiebung: null, zustaende: [], spur: null });
     }
     this.ereignisse.push({ art: 'kampfVorbei', sieger: kampf.sieger });
+  }
+
+  /**
+   * Verwirrt: Die Figur läuft genau von dem Punkt weg, zu dem sie eigentlich will. Wer flieht,
+   * rennt also zurück, wer angreift, rennt davon. Vor Mauern weicht sie seitlich aus.
+   */
+  private irren(e: Einheit): void {
+    const { stand } = this;
+    const ziel = e.weg.length ? e.weg[e.weg.length - 1] : e.angriffsziel === null ? e.auftragsziel : this.einheit(e.angriffsziel)!;
+    // Wer gar nichts vorhat, torkelt in irgendeine Richtung los
+    const irgendwo = e.zustaende.find((z) => z.art === 'verwirrt')!.bis * 1.7 + e.id;
+    const weg = richtungNach(ziel ?? e, e, { x: Math.cos(irgendwo), z: Math.sin(irgendwo) });
+    const weit = laufTempo(e) * TAKT;
+    // Zuerst zu der Seite, zu der sie ohnehin schon läuft, sonst zittert sie vor der Mauer
+    const seite = weg.x * e.blickZ - weg.z * e.blickX < 0 ? -1 : 1;
+    const torkeln = (Math.sin(stand.takt * 0.09 + e.id) * 22 * Math.PI) / 180;
+    for (const grad of [0, 35, -35, 70, -70, 100, -100, 140, -140, 180]) {
+      const w = torkeln + (grad * seite * Math.PI) / 180;
+      const r = { x: weg.x * Math.cos(w) - weg.z * Math.sin(w), z: weg.x * Math.sin(w) + weg.z * Math.cos(w) };
+      // Etwas vorausschauen, damit sie nicht an der Mauer klebt
+      const [nah, fern] = [weit, 0.3].map((d) => ({ x: e.x + r.x * d, z: e.z + r.z * d }));
+      if (!this.navigation.istFrei(nah) || !this.navigation.istFrei(fern)) continue;
+      Object.assign(e, { x: nah.x, z: nah.z, blickX: r.x, blickZ: r.z });
+      break;
+    }
+    // Der alte Weg stimmt nicht mehr, wenn sie wieder klar denken kann
+    if (e.weg.length && (stand.takt + e.id) % 6 === 0) e.weg = this.navigation.findeWeg(e, e.weg[e.weg.length - 1]);
   }
 
   private bewegen(e: Einheit): void {

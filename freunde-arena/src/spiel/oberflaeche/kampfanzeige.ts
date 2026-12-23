@@ -1,6 +1,6 @@
 import { championNach } from '../../daten/champions';
 import { type Faehigkeit, KLASSEN, TASTEN, type Taste } from '../../daten/faehigkeiten';
-import { belebbar, bezahlbar, faehigkeit, hat, lebt, machtPause, pulsdaten, schild } from '../../regeln/kampf';
+import { belebbar, bezahlbar, faehigkeit, gesellschaft, hat, lebt, machtPause, pulsdaten, schild } from '../../regeln/kampf';
 import type { Ablehnung, Einheit, Spielstand } from '../../regeln/typen';
 import type { Einstellungen } from '../einstellungen';
 import { pulsfarbe } from '../kampf/ueberkopf';
@@ -27,6 +27,7 @@ export function symbolbild(name: string, klasse: string): HTMLElement {
 
 const GRUND: Record<Ablehnung, string> = {
   abklingzeit: 'Noch nicht bereit', mana: 'Zu wenig Mana', verwurzelt: 'Du wirst festgehalten', ausgerastet: 'Du bist auf hundertachtzig',
+  verwirrt: 'Du blickst gerade nicht durch', haendeVoll: 'Du hast die Hände voll',
 };
 
 interface Knopf { f: Faehigkeit | null; wurzel: HTMLElement; bild: HTMLElement; tipp: HTMLElement; zeit: HTMLElement; schleier: HTMLElement; taste: HTMLElement; vorrat: HTMLElement; war: boolean }
@@ -145,8 +146,9 @@ export class Kampfanzeige {
     const p = daten.passive;
     const wartet = p.art === 'beiKontrolle' ? Math.max(0, e.passiv.bis - takt) / 60 : 0;
     this.passivzahl.textContent = wartet ? String(Math.ceil(wartet))
+      : p.art === 'gesellschaft' ? String(gesellschaft(stand, e) || '')
       : p.art === 'jederNte' || (p.art === 'stapeln' && takt < e.passiv.bis) ? String(e.passiv.zaehler || '') : '';
-    this.passivfeld.classList.toggle('aktiv', machtPause(stand, e) && kampf.phase === 'laeuft');
+    this.passivfeld.classList.toggle('aktiv', (machtPause(stand, e) || gesellschaft(stand, e) >= 3) && kampf.phase === 'laeuft');
     for (const [t, k] of this.knoepfe) {
       const f = faehigkeit(e, t);
       if (f !== k.f) {
@@ -156,15 +158,23 @@ export class Kampfanzeige {
         k.bild.innerHTML = symbol(f.symbol, daten.klasse);
         k.tipp.replaceChildren(el('strong', {}, f.name), el('em', {}, beschreibung(f, !!puls)), el('span', {}, f.text));
       }
-      const rest = Math.max(0, (e.bereitAb[t] - takt) / 60);
+      // Solange du jemanden trägst, läuft hier die Zeit bis zum Wurf
+      const wurf = e.traegt?.taste === t ? (e.traegt.bis - takt) / 60 : 0;
+      const rest = wurf || Math.max(0, (e.bereitAb[t] - takt) / 60);
       const bereit = rest === 0;
+      k.wurzel.classList.toggle('wurf', wurf > 0);
+      if (wurf > 0 !== (k.vorrat.className === 'werfen')) {
+        k.vorrat.className = wurf > 0 ? 'werfen' : '';
+        k.vorrat.textContent = wurf > 0 ? 'Werfen' : '';
+        k.vorrat.hidden = !(wurf > 0);
+      }
       k.zeit.textContent = bereit ? '' : rest < 1 ? zahl(Math.ceil(rest * 10) / 10) : String(Math.ceil(rest));
-      k.schleier.style.setProperty('--rest', `${(rest / f.abklingzeit) * 360}deg`);
-      k.wurzel.classList.toggle('wartet', !bereit);
+      k.schleier.style.setProperty('--rest', wurf ? '0deg' : `${(rest / f.abklingzeit) * 360}deg`);
+      k.wurzel.classList.toggle('wartet', !bereit && !wurf);
       k.wurzel.classList.toggle('mana-fehlt', bereit && !bezahlbar(e, f));
       // Diese Fähigkeit bringt den Puls auf hundertachtzig
       k.wurzel.classList.toggle('heiss', !!puls && bereit && !wild && !hat(e, 'verwandelt') && f.kosten > 0 && e.mana + f.kosten >= e.werte.mana);
-      k.wurzel.classList.toggle('gesperrt', !lebt(e) || wild || hat(e, 'betaeubt'));
+      k.wurzel.classList.toggle('gesperrt', !lebt(e) || wild || hat(e, 'betaeubt') || hat(e, 'verwirrt') || hat(e, 'getragen') || (!!e.traegt && !wurf));
       k.wurzel.classList.toggle('zielt', zielt === t);
       if (bereit && !k.war) {
         k.wurzel.animate([{ filter: 'brightness(2.4)' }, { filter: 'none' }], { duration: 420 });

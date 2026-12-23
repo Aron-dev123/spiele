@@ -5,7 +5,7 @@ import type { Taste } from '../daten/faehigkeiten';
 import type { Punkt } from '../regeln/geometrie';
 import { bezahlbar, faehigkeit, flaechenDaten, hat, lebt, pulsdaten, sichtbarFuer } from '../regeln/kampf';
 import { Simulation } from '../regeln/simulation';
-import { type Befehl, type Einheit, type Ereignis, type Platzbelegung, TAKT } from '../regeln/typen';
+import { type Befehl, type Einheit, type Ereignis, type Platzbelegung, type Spielstand, TAKT } from '../regeln/typen';
 import { Klickmarken, Staub, Weglinie, fussfleck } from './effekte';
 import { Eingabe } from './eingabe';
 import { type Einstellungen, type Grafikstufe, einstellungenSpeichern } from './einstellungen';
@@ -359,11 +359,14 @@ export class Spiel {
     const buesche = new Set<string | null>();
     for (const e of stand.einheiten) {
       const d = this.darsteller.get(e.id)!;
+      const fuhr = d.rast;
       d.sichtbar = sichtbarFuer(stand, ich.team, e);
       d.aktualisieren(dt, e, anteil, stand);
       d.ansicht.umriss = umriss;
       if (e.team === ich.team && lebt(e)) buesche.add(e.busch);
-      if (e.verschiebung?.eigen && d.sichtbar && dt > 0) {
+      if (dt > 0) this.vollgasZeigen(d, e, fuhr);
+      if (dt > 0 && hat(e, 'verwirrt') && d.sichtbar && lebt(e)) this.verwirrungZeigen(d, stand, e, dt);
+      if (e.verschiebung?.eigen && !d.rast && d.sichtbar && dt > 0) {
         this.effekte.funken.streuen(d.ort.x, d.ansicht.wurzel.position.y + 0.8, d.ort.z, 2, {
           farbe: 0xe8c890, leuchten: 0.6, tempo: 0.4, schwere: 0, groesse: 0.45, dauer: 0.28, streuung: 0.35,
         });
@@ -388,7 +391,7 @@ export class Spiel {
     const zielt = lebt(ich) ? this.eingabe.zielt : null;
     if (zielt && maus) {
       const f = faehigkeit(ich, zielt);
-      this.zielanzeige.zeigen(f, ichOrt, maus, stand.takt >= ich.bereitAb[zielt] && bezahlbar(ich, f) && !hat(ich, 'ausgerastet'));
+      this.zielanzeige.zeigen(f, ichOrt, maus, stand.takt >= ich.bereitAb[zielt] && bezahlbar(ich, f) && !hat(ich, 'ausgerastet'), !!ich.traegt);
     } else this.zielanzeige.verbergen();
     this.effekte.aktualisieren(stand, ich.team, anteil, dt, (id) => this.darsteller.get(id)!.ort);
     this.ueberkopf.aktualisieren(dt, stand.einheiten, this.darsteller, this.kamera.kamera);
@@ -441,6 +444,34 @@ export class Spiel {
     if (this.herzuhr > 0) return;
     this.herzuhr = 60 / (60 + 120 * hoch);
     this.ton.spielen('herzschlag', { laut: 0.35 + (hoch - 0.6) * 1.2, hoehe: 1 });
+  }
+
+  /** Flammen, Reifenqualm und Motor bei Vollgas, am Ende eine Staubwolke von der Vollbremsung. */
+  private vollgasZeigen(d: Darsteller, e: Einheit, fuhr: boolean): void {
+    if (!d.sichtbar) return;
+    const { funken } = this.effekte;
+    if (!d.rast) {
+      if (!fuhr) return;
+      this.staub.aufwirbeln(d.ort, { x: -e.blickX, z: -e.blickZ }, 6, 1.5);
+      funken.streuen(d.ort.x, 0.3, d.ort.z, 12, { farbe: 0xd8d2cc, leuchten: 0.05, tempo: 2.2, hoch: 0.8, schwere: -0.2, groesse: 1, dauer: 0.6, streuung: 0.6 });
+      return;
+    }
+    this.ton.halten(`rast${e.id}`, 'rennmotor', d.ort, 1, 1.15);
+    for (const s of [-1, 1]) {
+      const [x, z] = [d.ort.x - e.blickX * 1.25 + e.blickZ * s * 0.3, d.ort.z - e.blickZ * 1.25 - e.blickX * s * 0.3];
+      funken.streuen(x, 0.5, z, 1, { farbe: 0xff8a2a, tempo: 0.5, hoch: 0.4, schwere: -0.5, groesse: 0.55, dauer: 0.3, streuung: 0.08 });
+      if (Math.random() < 0.6) funken.streuen(x + e.blickZ * s * 0.35, 0.12, z - e.blickX * s * 0.35, 1, { farbe: 0xcfc8c4, leuchten: 0.05, tempo: 0.5, hoch: 0.7, schwere: -0.2, groesse: 0.85, dauer: 0.7, streuung: 0.15 });
+    }
+  }
+
+  /** Fehlertexte steigen auf, solange jemand auf die Tabelle starrt. */
+  private verwirrungZeigen(d: Darsteller, stand: Spielstand, e: Einheit, dt: number): void {
+    if ((d.fehleruhr -= dt) > 0) return;
+    d.fehleruhr = 0.3;
+    const von = e.zustaende.find((z) => z.art === 'verwirrt')!.von;
+    const texte = championNach(stand.einheiten.find((u) => u.id === von)!.champion).verwirrtexte ?? ['?'];
+    const w = this.wortNr * 2.4;
+    this.ueberkopf.wort(d.ort.x + Math.cos(w) * 0.95, 2.1 + Math.random() * 0.5, d.ort.z + Math.sin(w) * 0.5, texte[this.wortNr++ % texte.length], 'wort fehler');
   }
 
   /** Auspuffwolken und Motor, solange eine Figur eine Spur zieht. */
@@ -609,6 +640,40 @@ export class Spiel {
           if (x.menge >= 1 && d!.sichtbar) this.ueberkopf.wort(d!.ort.x + 1.3, 1.2, d!.ort.z, `+${Math.round(x.menge)} Mana`, 'mana');
           this.ausrufe.sagen(d!, e!.champion, x.menge >= 1 ? 'w' : 'leer');
           break;
+        case 'sprungTrifft':
+          if (!faehigkeit(e!, x.taste, x.verwandelt).bausteine.some((b) => b.art === 'sprung' && b.imKart)) break;
+          wellen.zeigen(x, 1.5, 0xffe08a, 0.3, { hoehe: 0.8 });
+          funken.streuen(x.x, 0.9, x.z, 16, { farbe: 0xffd45a, tempo: 6, hoch: 2, groesse: 0.32, dauer: 0.4 });
+          this.kamera.wackeln(x.einheit === ICH || x.ziel === ICH ? 0.22 : 0.08);
+          this.ton.spielen('rempler', { ort: x });
+          break;
+        case 'aufgetischt':
+          this.effekte.glaeser.werfen(e!, x.ziel, 2);
+          break;
+        case 'faellig':
+          // Das Geld springt vom Gast zum Gastgeber
+          this.effekte.muenzen.werfen(ziel!.ort, x.einheit, 6);
+          funken.streuen(ziel!.ort.x, 1.3, ziel!.ort.z, 14, { farbe: 0xffd050, tempo: 4.5, hoch: 1.5, groesse: 0.3, dauer: 0.4 });
+          if (ziel!.sichtbar) this.ton.spielen('kasse', { ort: ziel!.ort });
+          this.ausrufe.sagen(d!, e!.champion, 'rechnung');
+          break;
+        case 'gepackt':
+          wellen.zeigen(ziel!.ort, 1.4, 0xfff0c0, 0.3, { hoehe: 0.6 });
+          this.staub.aufwirbeln(e!, { x: 0, z: 0 }, 5, 1);
+          if (d!.sichtbar) this.ton.spielen('hauruck', { ort: e!, hoehe: 1 });
+          if (ziel!.sichtbar) this.ueberkopf.hinweis(ziel!, 'Auf dem Arm');
+          break;
+        case 'insLeere':
+          if (!d!.sichtbar) break;
+          this.ton.spielen('schwung', { ort: e!, laut: 0.8 });
+          this.ausrufe.sagen(d!, e!.champion, 'leer');
+          break;
+        case 'geworfen':
+          d!.ansicht.ausholen('werfen', 0.05);
+          wellen.zeigen(e!, 1.6, 0xffe6c0, 0.25, { hoehe: 1, hiebGrad: 150, richtung: { x: e!.blickX, z: e!.blickZ } });
+          this.ton.spielen('abflug', { ort: e!, hoehe: 1 });
+          this.ausrufe.sagen(d!, e!.champion, 'wurf');
+          break;
         case 'pauseBeginnt':
           if (stand.kampf.phase !== 'laeuft' || !d!.sichtbar) break;
           this.ton.spielen('pause', { ort: e!, laut: 0.8 });
@@ -653,7 +718,12 @@ export class Spiel {
     const { bausteine } = faehigkeit(e, taste, verwandelt);
     if (verwandelt && taste !== 'r') this.ausrufe.sagen(d, e.champion, taste === 'w' ? 'strobo' : 'tanz');
     if (bausteine.some((b) => b.art === 'geschoss' && b.bild === 'riegel')) this.ausrufe.sagen(d, e.champion, 'w');
-    if (bausteine.some((b) => b.art === 'sprung')) this.ton.spielen('sprung', { ort: e });
+    if (bausteine.some((b) => b.art === 'geschoss' && b.bild === 'tabelle')) this.ausrufe.sagen(d, e.champion, 'w');
+    if (bausteine.some((b) => b.art === 'flaeche' && b.bild === 'shots')) this.ausrufe.sagen(d, e.champion, 'q');
+    if (bausteine.some((b) => b.art === 'sprung' && b.imKart)) {
+      this.ton.spielen('vollgas', { ort: e, hoehe: 1 });
+      this.ausrufe.sagen(d, e.champion, 'e');
+    } else if (bausteine.some((b) => b.art === 'sprung')) this.ton.spielen('sprung', { ort: e });
     if (bausteine.some((b) => b.art === 'spur')) {
       this.ton.spielen('hupe', { ort: e, hoehe: 1 });
       this.staub.aufwirbeln(e, { x: e.blickX, z: e.blickZ }, 6, 1.3);

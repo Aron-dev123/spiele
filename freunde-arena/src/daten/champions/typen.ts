@@ -15,6 +15,7 @@ export const ANLAESSE = {
   start: 'Kampf beginnt', kill: 'Gegner besiegt', gefallen: 'selbst am Boden', belebt: 'wiederbelebt', sieg: 'gewonnen',
   q: 'Q', w: 'W', e: 'E', r: 'Ultimate', pause: 'Pause beginnt', leer: 'nichts zu holen', voll: 'Vorrat voll',
   rastet: 'rastet aus', trumpf: 'Trumpf trifft', daneben: 'Trumpf daneben', strobo: 'W verwandelt', tanz: 'E verwandelt',
+  wurf: 'wirft einen Gegner', rechnung: 'Rechnung wird fällig',
 } as const;
 export type Anlass = keyof typeof ANLAESSE;
 
@@ -35,6 +36,8 @@ export interface ChampionDaten {
   ausrufe?: Partial<Record<Anlass, string[]>>;
   /** Worte, die Treffer und Flächen aufsteigen lassen: beim Sammeln und in der Ultimate. */
   woerter?: { gesammelt: string[]; flaeche: string[] };
+  /** Was verwirrten Gegnern durch den Kopf geht. */
+  verwirrtexte?: string[];
   /** Was über den Köpfen kreist, wenn dieser Champion jemanden betäubt. Sonst Sterne. */
   betaeubungszeichen?: 'fragezeichen';
   /** Worin festgehaltene Gegner stecken. Sonst Eis. */

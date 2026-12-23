@@ -167,6 +167,52 @@ export const REZEPTE = {
     },
   },
   strobo: { dauer: 0.6, spitze: 0.44, fassungen: 2, bauen: (k, z) => k.rauschen({ lang: 0.05, f: 5200, laut: 1, halb: 0.008 }).ton({ lang: 0.5, f: [[0, 3200 + z() * 300], [0.5, 900]], laut: 0.35, halb: 0.09 }).ton({ lang: 0.3, f: [[0, 420], [0.28, 90]], laut: 0.7, halb: 0.07, teile: [1, 0.5, 0.4, 0.3] }).hall(0.35) },
+
+  // Robin
+  einschenken: {
+    dauer: 0.62, spitze: 0.46, fassungen: 2, bauen: (k, z) => {
+      // Schwung, drei Gläser stoßen an, dann schwappt es
+      wischen(k, 480, 1700 + z() * 300, 0.2, 0.8);
+      for (let i = 0; i < 3; i++) k.metall({ ab: 0.09 + i * 0.05 + z() * 0.015, lang: 0.4, f: 1900 + z() * 900, laut: 0.45, halb: 0.06, verhaeltnis: [1, 2.32, 4.25, 6.63] });
+      for (let i = 0; i < 5; i++) k.ton({ ab: 0.14 + i * 0.05, lang: 0.07, f: [[0, 380 + z() * 160], [0.06, 720 + z() * 200]], laut: 0.35, an: 0.01, halb: 0.025 });
+      return k.rauschen({ ab: 0.12, lang: 0.35, f: [[0, 2600], [0.35, 900]], laut: 0.4, an: 0.03, halb: 0.08 });
+    },
+  },
+  kasse: {
+    dauer: 0.85, spitze: 0.5, fassungen: 2, bauen: (k, z) => {
+      // Schublade springt auf, dann die Klingel
+      k.rauschen({ lang: 0.05, f: 2400, laut: 0.9, halb: 0.008 }).rauschen({ ab: 0.05, lang: 0.09, f: 900, laut: 0.8, halb: 0.02 });
+      aufschlag(k, 120, 0.8, 0.09);
+      k.metall({ ab: 0.13, lang: 0.7, f: 2350 + z() * 120, laut: 0.6, halb: 0.14, verhaeltnis: [1, 1.5, 2.01, 3.2] });
+      for (let i = 0; i < 4; i++) muenze(k, 0.17 + i * 0.05 + z() * 0.02, 3000 + z() * 1200, 0.3);
+      return k;
+    },
+  },
+  tabelle: {
+    dauer: 0.5, spitze: 0.36, fassungen: 2, bauen: (k, z) => {
+      for (let i = 0; i < 6; i++) k.rauschen({ ab: i * 0.045, lang: 0.05, f: 2600 + z() * 2600, laut: 0.5, halb: 0.01 });
+      return wischen(k, 700, 2300 + z() * 300, 0.36);
+    },
+  },
+  fehlerton: { dauer: 0.7, spitze: 0.46, fassungen: 2, bauen: (k, z) => { [7, 3, 8, -1, 5].forEach((h, i) => k.ton({ ab: i * 0.085, lang: 0.09, f: note(h - 9 + Math.floor(z() * 2)), laut: 0.6, an: 0.004, halb: 0.05, teile: [1, 0, 0.5, 0, 0.33, 0, 0.2] })); return k.ton({ ab: 0.44, lang: 0.24, f: [[0, 196], [0.22, 150]], laut: 0.8, an: 0.006, halb: 0.1, teile: [1, 0, 0.5, 0, 0.33, 0, 0.2] }).rauschen({ lang: 0.05, f: 1800, laut: 0.7, halb: 0.01 }); } },
+  vollgas: {
+    dauer: 1.05, spitze: 0.6, bauen: (k, z) => {
+      // Reifen quietschen, der Motor dreht hoch
+      k.ton({ lang: 0.4, f: [[0, 1250], [0.1, 1480 + z() * 80], [0.4, 1180]], laut: 0.3, an: 0.015, halb: 0.16, teile: [1, 0.5, 0.6, 0.3], zittern: 0.02 }).rauschen({ lang: 0.4, f: 2700, laut: 0.35, an: 0.02, halb: 0.12 });
+      return k.ton({ lang: 1, f: [[0, 95], [0.35, 210], [0.42, 165], [0.95, 300]], laut: 1, an: 0.03, halb: 0.55, teile: [1, 0.85, 0.7, 0.6, 0.45, 0.35, 0.25, 0.2] }).rauschen({ lang: 1, f: [[0, 500], [0.9, 1700]], laut: 0.5, an: 0.05, halb: 0.4 }).saettigen(2.6);
+    },
+  },
+  rennmotor: {
+    dauer: 1, spitze: 0.36, schleife: true, bauen: (k) => {
+      const n = 60;
+      for (let i = 0; i < n; i++) k.ton({ ab: i / n, lang: 1 / n, f: [[0, 230], [1 / n, 140]], laut: 0.9, halb: 0.0032, teile: [1, 0.8, 0.6, 0.4, 0.3] }).rauschen({ ab: i / n, lang: 1 / n, f: 1100, laut: 0.35, halb: 0.0028, guete: 0.9 });
+      return k.saettigen(1.8);
+    },
+  },
+  rempler: { dauer: 0.6, spitze: 0.68, fassungen: 2, bauen: (k, z) => { aufschlag(k, 74 + z() * 12, 1.2); for (let i = 0; i < 4; i++) k.metall({ ab: 0.01 + i * 0.05, lang: 0.3, f: 420 + z() * 500, laut: 0.4 - i * 0.07, halb: 0.05 }); return k.ton({ ab: 0.08, lang: 0.4, f: [[0, 260], [0.16, 640]], laut: 0.35, an: 0.02, halb: 0.09, teile: [1, 0.3] }).saettigen(2); } },
+  hauruck: { dauer: 0.75, spitze: 0.6, bauen: (k) => { const hoehe: Verlauf = [[0, 120], [0.16, 175], [0.3, 160], [0.42, 240], [0.7, 190]]; return wischen(k.stimme({ laute: lautfolge('oooop aaaa'), hoehe, laut: 1.1, tempo: 1.1 }).saettigen(1.6), 300, 1100, 0.4, 0.5).hall(0.2); } },
+  abflug: { dauer: 0.95, spitze: 0.46, bauen: (k, z) => { wischen(k, 500, 2200 + z() * 300, 0.4, 1.1); return k.ton({ ab: 0.04, lang: 0.8, f: [[0, 760], [0.16, 1240], [0.8, 420]], laut: 0.5, an: 0.03, halb: 0.36, teile: [1, 0.12, 0.05], zittern: 0.012 }).stimme({ ab: 0.02, laute: lautfolge('uaaaaaaaa'), hoehe: [[0, 280], [0.2, 420], [0.75, 230]], laut: 0.5 }).hall(0.2); } },
+  bauchlandung: { dauer: 1.1, spitze: 0.84, bauen: (k, z) => { aufschlag(k, 46, 1.5).rauschen({ lang: 0.1, f: 1300, laut: 1.1, halb: 0.02, guete: 0.7 }); for (let i = 0; i < 9; i++) k.rauschen({ ab: 0.06 + z() * 0.5, lang: 0.09, f: 400 + z() * 900, laut: 0.4, halb: 0.018 }); return k.ton({ lang: 0.7, f: [[0, 120], [0.12, 42], [0.7, 30]], laut: 1.3, halb: 0.18 }).metall({ ab: 0.05, lang: 0.7, f: 1050, laut: 0.25, halb: 0.11 }).saettigen(2.4).hall(0.3); } },
 } satisfies Record<string, Rezept>;
 export type Klangname = keyof typeof REZEPTE;
 
@@ -184,9 +230,9 @@ export const istSchleife = (name: Klangname): boolean => !!(REZEPTE[name] as Rez
 export const GESCHOSSTON: Record<string, readonly [Klangname, Klangname]> = {
   funke: ['zauber', 'zischen'], feuerball: ['feuer', 'explosion'], frost: ['frost', 'frost'], bolzen: ['sehne', 'treffer'], 'bolzen-gross': ['sehne', 'wucht'],
   splitter: ['sehne', 'treffer'], ramme: ['wucht', 'wucht'], kette: ['kette', 'treffer'], glut: ['schnippen', 'zischen'], vokabelkarte: ['karte', 'vokabel'], hand: ['griff', 'treffer'],
-  spielkarte: ['kartenwurf', 'kartentreffer'], herzbube: ['herzwurf', 'herztreffer'], riegel: ['papier', 'kleben'],
+  spielkarte: ['kartenwurf', 'kartentreffer'], herzbube: ['herzwurf', 'herztreffer'], riegel: ['papier', 'kleben'], tabelle: ['tabelle', 'fehlerton'],
 };
 /** Klang je Welle einer Fläche. Bei `stau` übernimmt der Motor. */
 export const FLAECHENTON: Record<string, Klangname | null> = {
-  hieb: 'wucht', wirbel: 'schwung', glut: 'explosion', sterne: 'stern', erde: 'erde', fels: 'fels', stau: null, spanisch: 'welle', tanzflaeche: 'techno', stroboskop: 'strobo',
+  hieb: 'wucht', wirbel: 'schwung', glut: 'explosion', sterne: 'stern', erde: 'erde', fels: 'fels', stau: null, spanisch: 'welle', tanzflaeche: 'techno', stroboskop: 'strobo', shots: 'einschenken', bauchlandung: 'bauchlandung',
 };

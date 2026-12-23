@@ -4,6 +4,7 @@ import type { ChampionDaten } from '../../daten/champions';
 import type { Modelle } from '../modelle';
 import { adiHue } from './adi-hue';
 import { aron } from './aron';
+import { robin } from './robin';
 import { textureUmfaerben, toonStoff } from './stoffe';
 
 /** Was die Figur gerade macht. Daraus ergeben sich Animation und Gegenstände. */
@@ -17,8 +18,18 @@ export interface Lage {
   verlangsamt: boolean;
   /** Gönnt sich die passive Pause. */
   pause: boolean;
-  /** Zieht gerade eine Spur hinter sich her, zum Beispiel im Kart. */
+  /** Sitzt im Kart. */
   faehrt: boolean;
+  /** Fährt dabei mit Vollgas. */
+  rast: boolean;
+  /** Hat einen Gegner auf dem Arm. */
+  traegt: boolean;
+  /** Liegt bei einem Gegner auf dem Arm und strampelt. */
+  getragen: boolean;
+  /** Findet gerade die Richtung nicht. */
+  verwirrt: boolean;
+  /** Fliegt durch die Luft, von 0 (Abwurf) bis 1 (Landung). Sonst null. */
+  fliegt: number | null;
   /** Der Kampf ist gewonnen. */
   siegt: boolean;
   /** In der zweiten Form, siehe `verwandelt` in den Kampfdaten. */
@@ -30,7 +41,8 @@ export interface Lage {
   puls: number;
 }
 export const RUHE: Lage = {
-  laeuft: false, tempo: 0, imBusch: false, gefallen: false, wirbelt: false, betaeubt: false, verlangsamt: false, pause: false, faehrt: false, siegt: false,
+  laeuft: false, tempo: 0, imBusch: false, gefallen: false, wirbelt: false, betaeubt: false, verlangsamt: false, pause: false, faehrt: false, rast: false, traegt: false,
+  getragen: false, verwirrt: false, fliegt: null, siegt: false,
   verwandelt: false, ausgerastet: false, getarnt: false, puls: 0,
 };
 
@@ -71,7 +83,7 @@ export interface Aussehen {
 }
 
 /** Champions mit eigenem Aussehen. Alle anderen sind umgefärbte Grundfiguren. */
-const EIGENE: Record<string, Aussehen> = { aron, 'adi-hue': adiHue };
+const EIGENE: Record<string, Aussehen> = { aron, 'adi-hue': adiHue, robin };
 
 function grundfigur(champion: ChampionDaten): Aussehen {
   const { grundfigur: name, farbton, zubehoer } = champion.figur;

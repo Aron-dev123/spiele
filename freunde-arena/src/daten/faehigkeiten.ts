@@ -23,10 +23,12 @@ export type Schadensart = 'koerper' | 'magie';
  * geblendet: Angriffe gehen daneben. getarnt: für Gegner unsichtbar, bis zum nächsten Angriff
  * oder zur nächsten Fähigkeit. ausgerastet: Angriffe treffen alle ringsum, Fähigkeiten sind gesperrt.
  * verwandelt: Es gelten die Fähigkeiten aus `verwandelt` in den Kampfdaten.
+ * verwirrt: läuft genau entgegengesetzt zum eigenen Ziel, kann weder angreifen noch zaubern.
+ * getragen: Ein Gegner hält die Figur auf dem Arm, sie kann nichts tun.
  */
 export const ZUSTAENDE = [
   'betaeubt', 'verwurzelt', 'verlangsamt', 'schneller', 'schild', 'abwehr', 'unaufhaltsam', 'angriffstempo', 'markiert',
-  'geblendet', 'getarnt', 'ausgerastet', 'verwandelt',
+  'geblendet', 'getarnt', 'ausgerastet', 'verwandelt', 'verwirrt', 'getragen',
 ] as const;
 export type Zustandsart = (typeof ZUSTAENDE)[number];
 
@@ -48,7 +50,10 @@ export type Wirkung =
   | { art: 'heilung'; menge: number }
   /** Lässt den Puls der eigenen Figur steigen oder sinken. */
   | { art: 'puls'; menge: number }
-  | { art: 'stoss'; richtung: 'weg' | 'her'; weite: number; dauer: number };
+  /** `seite` stößt quer zur Blickrichtung zur Seite. `hoch`: So viele Meter fliegt das Ziel dabei in die Luft, nur fürs Bild. */
+  | { art: 'stoss'; richtung: 'weg' | 'her' | 'seite'; weite: number; dauer: number; hoch?: number }
+  /** Wirkt erst nach `nach` Sekunden. Bis dahin schwebt `zeichen` über dem Ziel. */
+  | { art: 'spaeter'; zeichen: string; nach: number; wirkungen: Wirkung[] };
 
 export type Form = { art: 'kreis'; radius: number } | { art: 'kegel'; radius: number; grad: number };
 
@@ -91,7 +96,24 @@ export type Baustein =
     treffer?: Wirkung[];
     /** Endet nicht beim ersten Gegner, sondern trifft alle auf dem Weg. */
     durch?: boolean;
+    /** Endet am Zielpunkt statt immer erst nach der vollen Weite. */
+    bisZiel?: boolean;
+    /** Die Figur sitzt dabei im Kart. */
+    imKart?: boolean;
     landung?: FlaechenDaten;
+  }
+  /**
+   * Hebt den nächsten Gegner in Blickrichtung auf den Arm und trägt ihn höchstens `dauer` Sekunden.
+   * Dieselbe Taste noch einmal wirft ihn, sonst fliegt er am Ende der Zeit von selbst.
+   */
+  | {
+    art: 'packen'; weite: number; grad: number; dauer: number;
+    /** Laufgeschwindigkeit beim Tragen, 1 ist die übliche. */
+    tempo: number;
+    /** Greift die Figur ins Leere, dauert die Abklingzeit nur so viele Sekunden. */
+    daneben: number;
+    /** `treffer` gilt nur für den Geworfenen, `landung` für alle, die dort stehen. */
+    wurf: { weite: number; tempo: number; treffer: Wirkung[]; landung: FlaechenDaten };
   }
   /** Die Figur zieht eine Zeit lang Flächen hinter sich her, je `alleMeter` gelaufene Meter eine. */
   | { art: 'spur'; dauer: number; alleMeter: number; flaeche: FlaechenDaten }
@@ -101,7 +123,8 @@ export type Baustein =
 /** Körperbewegung beim Auslösen. Welche Animation dahintersteckt, weiß nur die Darstellung. */
 export type Bewegung =
   | 'schlag' | 'hieb' | 'wuchthieb' | 'armbrust' | 'zauber' | 'heben' | 'ritual' | 'wurf' | 'stampfen' | 'block' | 'rolle' | 'sprung' | 'wirbel'
-  | 'karte' | 'schnippen' | 'griff' | 'rede' | 'faustRechts' | 'faustLinks' | 'haken' | 'tritt' | 'arme';
+  | 'karte' | 'schnippen' | 'griff' | 'rede' | 'faustRechts' | 'faustLinks' | 'haken' | 'tritt' | 'arme'
+  | 'ausschenken' | 'vorhalten' | 'packen' | 'werfen' | 'brett';
 
 export interface Faehigkeit {
   name: string;
@@ -133,6 +156,8 @@ export type Passive = { name: string; symbol: string; text: string } & (
   | { art: 'jederNte'; n: number; bonus: Wirkung[] }
   /** Wer einen Gegner betäubt, festhält oder zieht, bekommt eine Wirkung. */
   | { art: 'beiKontrolle'; abklingzeit: number; wirkungen: Wirkung[] }
+  /** Jeder Treffer heilt um einen Anteil des Schadens, für jede sichtbare Figur im Umkreis um `jePerson` mehr. */
+  | { art: 'gesellschaft'; radius: number; jePerson: number; hoechstens: number }
   /** Wer `nach` Sekunden weder angreift noch zaubert, füllt sein Mana schneller auf. */
   | { art: 'pause'; nach: number; manaProSekunde: number }
   /**
@@ -213,6 +238,10 @@ export function kampfPruefen(k: KampfDaten): string[] {
           zwischen(`${ort}: Stärke von ${w.zustand}`, w.staerke ?? 0, 0.01, 0.99);
         }
       } else if (w.art === 'stoss') zwischen(`${ort}: Dauer des Stoßes`, w.dauer, 0.1, 1.5);
+      else if (w.art === 'spaeter') {
+        zwischen(`${ort}: Verzögerung von ${w.zeichen}`, w.nach, 0.2, 5);
+        wirkungen(ort, w.wirkungen);
+      }
     }
   };
   const alle = [k.faehigkeiten, k.verwandelt ?? {}].flatMap((s) => TASTEN.flatMap((t) => (s[t] ? [[t, s[t]] as const] : [])));
@@ -233,6 +262,11 @@ export function kampfPruefen(k: KampfDaten): string[] {
       }
       if (b.art === 'selbst' || b.art === 'partner') wirkungen(ort, b.wirkungen);
       if (b.art === 'sprung') wirkungen(ort, [...(b.treffer ?? []), ...(b.landung?.treffer ?? [])]);
+      if (b.art === 'packen') {
+        wirkungen(ort, [...b.wurf.treffer, ...b.wurf.landung.treffer]);
+        zwischen(`${ort}: Tragen`, b.dauer, 0.5, 4);
+        zwischen(`${ort}: Wurfweite`, b.wurf.weite, 1, 10);
+      }
       if (b.art === 'flaeche' && (b.wellen ?? 1) > 1 && !b.abstand) fehler.push(`${ort}: Mehrere Wellen brauchen einen Abstand.`);
     }
   }

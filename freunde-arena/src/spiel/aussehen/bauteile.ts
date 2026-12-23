@@ -32,3 +32,13 @@ export const zigarette = einmal(() => buendeln([
 ]));
 export const glut = new THREE.SphereGeometry(0.033, 8, 6).translate(0, 0, 0.18);
 export const glutstoff = new THREE.MeshBasicMaterial({ color: 0xff6a20 });
+
+/** Zwei Räder mit Achse, Sterne als Felgen. */
+export const kartachse = (r: number, breit: number, felge = 0xe8c050) => {
+  const teile = [-1, 1].flatMap((s) => {
+    const x = s * breit;
+    const reifen = gefaerbt(new THREE.CylinderGeometry(r, r, 0.2, 18).rotateZ(Math.PI / 2).translate(x, 0, 0), 0x2a2830, 0.8);
+    return [reifen, gefaerbt(stern(r * 0.72, 0.03).rotateY(s * (Math.PI / 2)).translate(x + s * 0.09, 0, 0), felge, 0.9)];
+  });
+  return buendeln([...teile, rohr(0.035, V(-breit, 0, 0), V(breit, 0, 0), 0x6a6874)]);
+};

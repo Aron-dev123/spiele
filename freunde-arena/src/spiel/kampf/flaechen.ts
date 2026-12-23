@@ -116,7 +116,8 @@ export class Zielanzeige {
     this.reichweite.visible = this.form.visible = false;
   }
 
-  zeigen(f: Faehigkeit, von: Punkt, maus: Punkt, bereit: boolean): void {
+  /** `traegt`: Die Figur hält jemanden im Arm, gezeigt wird dann die Wurfweite. */
+  zeigen(f: Faehigkeit, von: Punkt, maus: Punkt, bereit: boolean, traegt = false): void {
     this.verbergen();
     const b = f.bausteine.find((x) => x.art !== 'selbst' && x.art !== 'partner');
     if (!b) return;
@@ -126,7 +127,14 @@ export class Zielanzeige {
     this.form.material.uniforms.uFarbe.value.set(farbe);
     this.form.visible = true;
     const flaeche = b.art === 'flaeche' ? b : b.art === 'sprung' ? b.landung : undefined;
-    if (flaeche) {
+    if (b.art === 'packen') {
+      if (!traegt) formen(this.form, { art: 'kegel', radius: b.weite, grad: b.grad }, von, r, 0.06);
+      else {
+        formen(this.form, b.wurf.landung.form, begrenzt(von, maus, b.wurf.weite, r), r, 0.06);
+        this.reichweite.visible = true;
+        formen(this.reichweite, { art: 'kreis', radius: b.wurf.weite }, von, r, 0.04);
+      }
+    } else if (flaeche) {
       const amZiel = f.reichweite > 0;
       formen(this.form, flaeche.form, amZiel ? begrenzt(von, maus, f.reichweite, r) : von, r, 0.06);
       if (amZiel) {
@@ -136,8 +144,8 @@ export class Zielanzeige {
     } else if (b.art === 'geschoss' && b.faecher) {
       formen(this.form, { art: 'kegel', radius: b.reichweite, grad: b.faecher + 6 }, von, r, 0.06);
     } else if (b.art === 'geschoss' || b.art === 'sprung') {
-      const lang = b.art === 'geschoss' ? b.reichweite : b.weite;
-      const halb = b.art === 'geschoss' ? b.radius + 0.25 : 0.5;
+      const lang = b.art === 'geschoss' ? b.reichweite : b.bisZiel ? Math.min(b.weite, Math.max(1.5, d)) : b.weite;
+      const halb = b.art === 'geschoss' ? b.radius + 0.25 : b.imKart ? 0.85 : 0.5;
       const u = this.form.material.uniforms;
       u.uForm.value = 2;
       u.uRadius.value = halb;

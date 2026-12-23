@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
 import type { Modelle } from '../modelle';
 import type { Aussehen, Koerper } from './index';
-import { V, glut, glutstoff, quader, rohr, stern, zigarette } from './bauteile';
+import { V, glut, glutstoff, kartachse, quader, rohr, stern, zigarette } from './bauteile';
 import { KOPFMITTE, RAD, aufKopf, buendeln, gefaerbt, gitter, kopfAbtasten, schale, straehne } from './form';
 import { farbfelder, toonStoff } from './stoffe';
 import { dreieckeBehalten, einmal, koerperteilUebernehmen, netzMitNamen, stoffMarkieren } from './teile';
@@ -137,16 +137,8 @@ const kart = einmal(() => {
     rohr(0.028, V(0.38, 0.3, -0.86), V(0.44, 1.98, -1.02), 0x6a4a34, 0.022), rohr(0.022, V(0.44, 1.96, -1.02), V(0.44, 2.0, -1.36), 0x6a4a34),
   ]);
 });
-const achse = (r: number, breit: number) => {
-  const teile = [-1, 1].flatMap((s) => {
-    const x = s * breit;
-    const reifen = gefaerbt(new THREE.CylinderGeometry(r, r, 0.2, 18).rotateZ(Math.PI / 2).translate(x, 0, 0), 0x2a2830, 0.8);
-    return [reifen, gefaerbt(stern(r * 0.72, 0.03).rotateY(s * (Math.PI / 2)).translate(x + s * 0.09, 0, 0), 0xe8c050, 0.9)];
-  });
-  return buendeln([...teile, rohr(0.035, V(-breit, 0, 0), V(breit, 0, 0), 0x6a6874)]);
-};
-const vorderachse = einmal(() => achse(0.2, 0.56));
-const hinterachse = einmal(() => achse(0.25, 0.6));
+const vorderachse = einmal(() => kartachse(0.2, 0.56));
+const hinterachse = einmal(() => kartachse(0.25, 0.6));
 const laternenhuelle = einmal(() => buendeln([
   gefaerbt(new THREE.CylinderGeometry(0.05, 0.13, 0.07, 10).translate(0, -0.06, 0), 0x3a2c26), gefaerbt(new THREE.CylinderGeometry(0.12, 0.1, 0.05, 10).translate(0, -0.33, 0), 0x3a2c26),
   ...[0, 1, 2, 3].map((i) => rohr(0.012, V(Math.cos(i * 1.57) * 0.12, -0.32, Math.sin(i * 1.57) * 0.12), V(Math.cos(i * 1.57) * 0.12, -0.08, Math.sin(i * 1.57) * 0.12), 0x3a2c26)),

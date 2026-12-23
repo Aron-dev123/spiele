@@ -1,7 +1,9 @@
 import { FERNKAMPF_AB, type Faehigkeit, TASTEN, type Taste } from '../daten/faehigkeiten';
 import { type Punkt, abstand } from './geometrie';
 import type { KartenDaten } from './karte';
-import { BELEBUNG, type Lauf, belebbar, bezahlbar, faehigkeit, flaechenDaten, hat, inForm, laufTempo, lebt, pulsdaten, richtungNach, sichtbarFuer } from './kampf';
+import {
+  BELEBUNG, type Lauf, ausserGefecht, belebbar, bezahlbar, faehigkeit, flaechenDaten, hat, inForm, inGriffweite, laufTempo, lebt, pulsdaten, richtungNach, sichtbarFuer,
+} from './kampf';
 import { type Befehl, type Einheit, inTakten } from './typen';
 import { ganzeZahl, naechsteZahl } from './zufall';
 
@@ -25,7 +27,7 @@ export function computerBefehle(l: Lauf & { karte: KartenDaten }): Befehl[] {
   for (const e of stand.einheiten) {
     if (e.steuerung !== 'computer' || !lebt(e) || stand.takt < e.computer.denktAb) continue;
     e.computer.denktAb = stand.takt + DENKPAUSE.mindestens + ganzeZahl(stand.zufall, DENKPAUSE.dazu);
-    if (e.verschiebung || e.handlung?.art === 'faehigkeit' || hat(e, 'betaeubt')) continue;
+    if (e.verschiebung || e.handlung?.art === 'faehigkeit' || ausserGefecht(e)) continue;
     const b = denken(l, e);
     if (b) befehle.push(b);
   }
@@ -40,6 +42,8 @@ function denken(l: Lauf & { karte: KartenDaten }, e: Einheit): Befehl | null {
   const partner = stand.einheiten.find((u) => u.team === e.team && u.id !== e.id) ?? null;
   const gegner = stand.einheiten.filter((u) => u.team !== e.team && lebt(u) && sichtbarFuer(stand, e.team, u));
   const naechster = gegner.reduce<Einheit | null>((a, b) => (!a || weit(b) < weit(a) ? b : a), null);
+
+  if (e.traegt) return tragen(l, e, gegner);
 
   // Aus angekündigten Flächen herauslaufen, wenn die Reaktion reicht
   for (const f of stand.flaechen) {
@@ -98,6 +102,17 @@ function denken(l: Lauf & { karte: KartenDaten }, e: Einheit): Befehl | null {
   return { art: 'angreifen', einheit: e.id, ziel: ziel.id };
 }
 
+/** Mit einem Gegner auf dem Arm: zu den anderen laufen und ihn hineinwerfen. Ist keiner da, wirft er ihn einfach weg. */
+function tragen(l: Lauf, e: Einheit, gegner: Einheit[]): Befehl | null {
+  const { ziel, taste, bis } = e.traegt!;
+  const b = faehigkeit(e, taste).bausteine.find((x) => x.art === 'packen')!;
+  const andere = gegner.filter((g) => g.id !== ziel).sort((a, c) => abstand(e, a) - abstand(e, c))[0];
+  if (!andere) return { art: 'faehigkeit', einheit: e.id, taste, ziel: { x: e.x + e.blickX * 4, z: e.z + e.blickZ * 4 } };
+  const eilig = bis - l.stand.takt < 24;
+  if (eilig || abstand(e, andere) < b.wurf.weite * 0.8) return { art: 'faehigkeit', einheit: e.id, taste, ziel: { x: andere.x, z: andere.z } };
+  return { art: 'bewegen', einheit: e.id, ziel: { x: andere.x, z: andere.z } };
+}
+
 /** Nah und angeschlagen ist gut. Das bisherige Ziel hat einen kleinen Vorteil, damit niemand hin und her springt. */
 function zielWaehlen(e: Einheit, gegner: Einheit[]): Einheit {
   const wert = (g: Einheit) => abstand(e, g) + (g.leben / g.werte.leben) * 3 - (g.id === e.computer.ziel ? 1.5 : 0);
@@ -114,6 +129,11 @@ function zielpunkt(
   if (t === 'r') {
     const lohnt = ziel.leben < ziel.werte.leben * 0.7 || gegner.filter((g) => abstand(g, ziel) < 3).length > 1 || e.leben < e.werte.leben * 0.5;
     if (!lohnt) return null;
+  }
+  const griff = f.bausteine.find((b) => b.art === 'packen');
+  if (griff) {
+    const g = inGriffweite(l, e, griff, richtungNach(e, ziel, { x: e.blickX, z: e.blickZ }));
+    return g && { x: g.x, z: g.z };
   }
   switch (zweck) {
     case 'treffen':

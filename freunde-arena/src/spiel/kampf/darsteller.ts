@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { championNach } from '../../daten/champions';
-import type { Zustandsart } from '../../daten/faehigkeiten';
+import type { Taste, Zustandsart } from '../../daten/faehigkeiten';
 import type { Punkt } from '../../regeln/geometrie';
 import { faehigkeit, hat, laufTempo, lebt, machtPause, pulsdaten, schild } from '../../regeln/kampf';
 import type { Einheit, Spielstand } from '../../regeln/typen';
@@ -9,7 +9,7 @@ import { Standring, fussfleck } from '../effekte';
 import { FigurAnsicht } from '../figur';
 import type { Modelle } from '../modelle';
 import { type Seite, TEAMFARBEN } from './farben';
-import { VOR_FIGUREN } from './requisiten';
+import { VOR_FIGUREN, requisit, requisitenstoff } from './requisiten';
 
 const stern = new THREE.OctahedronGeometry(0.13);
 /** Fragezeichen für alle, die gerade kein Wort verstehen. */
@@ -37,6 +37,9 @@ const schokopfuetze = mergeGeometries([
 ]);
 const schokostoff = new THREE.MeshPhongMaterial({ color: 0x5c2f16, specular: 0xffd9b0, shininess: 55, emissive: 0x1c0c04 });
 
+/** So hoch und so weit vorn liegt, wer auf den Arm genommen wurde. */
+const ARM = { hoch: 0.92, vorn: 0.66 };
+
 /** Eine Figur im Kampf mit allem, was an ihr hängt: Ring, Schatten, Schildblase, Sterne. */
 export class Darsteller {
   readonly ansicht: FigurAnsicht;
@@ -49,6 +52,12 @@ export class Darsteller {
   schrittUhr = 0;
   /** Im letzten Bild verwandelt? Damit fällt das Ende der Verwandlung auf. */
   verwandelt = false;
+  /** Fährt gerade mit Vollgas. Damit fällt das Ende der Fahrt auf. */
+  rast = false;
+  /** Zählt bis zum nächsten Fehlertext, solange die Figur verwirrt ist. */
+  fehleruhr = 0;
+  /** Zuletzt gezeichneter Abstand vom eigenen Ort, solange die Figur getragen wird. */
+  private aufArm = 0;
   private angriffe = 0;
   private hoehe = 0;
   private zeit = 0;
@@ -69,6 +78,10 @@ export class Darsteller {
   /** Woran eine Figur gerade festhängt: Eis oder Schokolade. */
   private readonly fessel = new THREE.Mesh<THREE.BufferGeometry, THREE.Material>(eiskranz, eisstoff);
   private readonly huelle = new THREE.Mesh(blase, this.blasenstoff);
+  /** Dreht sich gegen die Figur, damit Zettel immer zur Kamera zeigen. */
+  private readonly aufrecht = new THREE.Group();
+  private readonly bon = new THREE.Mesh(requisit('rechnung'), requisitenstoff);
+  private readonly tabelle = new THREE.Mesh(requisit('tabelle'), requisitenstoff);
 
   constructor(modelle: Modelle, readonly id: number, champion: string, readonly seite: Seite) {
     this.ansicht = new FigurAnsicht(modelle, championNach(champion));
@@ -85,7 +98,14 @@ export class Darsteller {
     this.huelle.position.y = 1.15;
     this.huelle.renderOrder = 5;
     this.huelle.visible = false;
-    this.ansicht.wurzel.add(this.ring.netz, this.fleck, this.sterne, this.huelle, this.fessel);
+    this.ansicht.wurzel.add(this.ring.netz, this.fleck, this.sterne, this.huelle, this.fessel, this.aufrecht, this.tabelle);
+    this.aufrecht.add(this.bon);
+    // Klebt ihm vor der Nase, die Zahlen zeigen zu ihm und nach außen
+    this.tabelle.position.set(0, 1.62, 0.7);
+    for (const m of [this.bon, this.tabelle]) {
+      m.renderOrder = VOR_FIGUREN;
+      m.visible = false;
+    }
     this.fessel.scale.setScalar(0.01);
     this.fessel.renderOrder = VOR_FIGUREN;
   }
@@ -108,23 +128,31 @@ export class Darsteller {
     this.zeit += dt;
     this.ort.set(this.vorher.x + (e.x - this.vorher.x) * anteil, 0, this.vorher.z + (e.z - this.vorher.z) * anteil);
     const v = e.verschiebung;
-    let ziel = 0;
-    if (v) {
-      const t = THREE.MathUtils.clamp((takt - v.beginn + anteil) / Math.max(1, v.ende - v.beginn), 0, 1);
-      const b = v.eigen ? faehigkeit(e, v.taste!, v.verwandelt).bausteine[v.nr] : null;
-      ziel = 4 * t * (1 - t) * (b?.art === 'sprung' && b.landung ? 2.9 : 0.35);
-    }
-    this.hoehe = v ? ziel : Math.max(0, this.hoehe - dt * 12);
-    this.ansicht.wurzel.position.set(this.ort.x, this.hoehe, this.ort.z);
+    const t = v ? THREE.MathUtils.clamp((takt - v.beginn + anteil) / Math.max(1, v.ende - v.beginn), 0, 1) : 0;
+    const getragen = hat(e, 'getragen');
+    const geworfen = !!v && v.werfer !== null;
+    this.aufArm = getragen ? this.aufArm + (1 - this.aufArm) * (1 - Math.exp(-dt * 20)) : 0;
+    // Ein Wurf beginnt auf Armhöhe
+    if (v) this.hoehe = 4 * t * (1 - t) * v.hoch + (geworfen ? ARM.hoch * (1 - t) : 0);
+    else this.hoehe = getragen ? ARM.hoch * this.aufArm : Math.max(0, this.hoehe - dt * 12);
+    this.ansicht.wurzel.position.set(this.ort.x + e.blickX * ARM.vorn * this.aufArm, this.hoehe, this.ort.z + e.blickZ * ARM.vorn * this.aufArm);
     this.ansicht.wurzel.visible = this.sichtbar;
     for (const m of [this.ring.netz, this.fleck]) m.position.y = 0.033 - this.hoehe;
-    this.ring.netz.visible = lebt(e);
+    this.ring.netz.visible = lebt(e) && !getragen;
+    this.fleck.visible = !getragen;
     const betaeubt = hat(e, 'betaeubt');
-    this.laeuft = kaempft && lebt(e) && e.weg.length > 0 && !e.handlung && !v && laufTempo(e) > 0;
-    this.ansicht.aktualisieren(dt, e.blickX, e.blickZ, {
+    const verwirrt = hat(e, 'verwirrt');
+    this.laeuft = kaempft && lebt(e) && (e.weg.length > 0 || verwirrt) && !e.handlung && !v && laufTempo(e) > 0;
+    const imKart = (taste: Taste, verwandelt: boolean) => faehigkeit(e, taste, verwandelt).bausteine.some((b) => b.art === 'sprung' && b.imKart);
+    this.rast = !!v?.eigen && imKart(v.taste!, v.verwandelt);
+    // Schon beim Ausholen sitzt sie drin
+    const steigtEin = e.handlung?.art === 'faehigkeit' && imKart(e.handlung.taste, e.handlung.verwandelt);
+    // Getragen liegt sie quer vor dem anderen
+    this.ansicht.aktualisieren(dt, getragen ? e.blickZ : e.blickX, getragen ? -e.blickX : e.blickZ, {
       laeuft: this.laeuft, tempo: laufTempo(e), imBusch: !!e.busch, gefallen: !lebt(e), betaeubt,
       wirbelt: hat(e, 'unaufhaltsam') && !v, verlangsamt: hat(e, 'verlangsamt'),
-      pause: kaempft && machtPause(stand, e), faehrt: e.spur !== null, siegt: stand.kampf.phase === 'vorbei' && stand.kampf.sieger === e.team,
+      pause: kaempft && machtPause(stand, e), faehrt: e.spur !== null || this.rast || steigtEin, rast: this.rast,
+      traegt: e.traegt !== null, getragen, verwirrt, fliegt: geworfen && lebt(e) ? t : null, siegt: stand.kampf.phase === 'vorbei' && stand.kampf.sieger === e.team,
       verwandelt: hat(e, 'verwandelt'), ausgerastet: hat(e, 'ausgerastet'), getarnt: hat(e, 'getarnt'), puls: pulsdaten(e) ? e.mana / e.werte.mana : 0,
     });
     const geblendet = hat(e, 'geblendet');
@@ -150,6 +178,19 @@ export class Darsteller {
     const gross = this.fessel.scale.y + ((fest ? 1 : 0) - this.fessel.scale.y) * (1 - Math.exp(-dt * (fest ? 22 : 7)));
     this.fessel.scale.setScalar(Math.max(0.01, gross));
     this.fessel.visible = gross > 0.03;
+    this.tabelle.visible = verwirrt && lebt(e);
+    this.tabelle.rotation.set(-0.12, Math.PI + Math.sin(this.zeit * 9) * 0.16, Math.sin(this.zeit * 7) * 0.08);
+    // Der Bon wird länger und länger, bis er fällig ist
+    const offen = stand.spaeter.filter((s) => s.ziel === e.id && s.zeichen === 'rechnung');
+    this.bon.visible = offen.length > 0 && lebt(e);
+    if (this.bon.visible) {
+      const s = offen[0];
+      const reif = THREE.MathUtils.clamp((takt + anteil - s.beginn) / (s.faellig - s.beginn), 0, 1);
+      this.aufrecht.rotation.y = -this.ansicht.wurzel.rotation.y;
+      this.bon.position.set(0.86, 2.55, 0.25);
+      this.bon.scale.set(1.15, 0.25 + 1.05 * reif, 1);
+      this.bon.rotation.set(-0.35, 0, Math.sin(this.zeit * (6 + reif * 16)) * (0.04 + reif * 0.07));
+    }
     const abwehr = hat(e, 'abwehr');
     const soll = schild(e) > 0 ? 1 : abwehr ? 0.8 : 0;
     this.schildMenge += (soll - this.schildMenge) * (1 - Math.exp(-dt * 12));

@@ -4,9 +4,9 @@ import type { Darsteller } from './darsteller';
 import type { Ueberkopf } from './ueberkopf';
 
 /** Diese Anlässe unterbrechen einen laufenden Spruch. */
-const WICHTIG: ReadonlySet<Anlass> = new Set(['r', 'kill', 'gefallen', 'belebt', 'sieg', 'rastet', 'daneben']);
+const WICHTIG: ReadonlySet<Anlass> = new Set(['r', 'kill', 'gefallen', 'belebt', 'sieg', 'rastet', 'daneben', 'wurf']);
 /** Bei häufigen Anlässen sagt die Figur nur manchmal etwas. */
-const HAEUFIGKEIT: Partial<Record<Anlass, number>> = { w: 0.6, e: 0.7, q: 0.3, pause: 0.6, trumpf: 0.8, strobo: 0.6, tanz: 0.35 };
+const HAEUFIGKEIT: Partial<Record<Anlass, number>> = { w: 0.6, e: 0.7, q: 0.3, pause: 0.6, trumpf: 0.8, strobo: 0.6, tanz: 0.35, rechnung: 0.3 };
 const RUHE_SEKUNDEN = 4;
 
 /** Sucht passende Sprüche aus und sorgt dafür, dass niemand ununterbrochen redet. */

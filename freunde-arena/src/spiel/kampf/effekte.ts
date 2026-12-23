@@ -13,7 +13,7 @@ import { NEON, Papierfetzen, Tanzboden } from './tanzflaeche';
 const sternform = new THREE.OctahedronGeometry(0.24);
 const FALLZEIT = 0.42;
 /** Alle Flächenbilder, die `welle` zeichnen kann. */
-export const FLAECHENBILDER = ['hieb', 'wirbel', 'glut', 'sterne', 'erde', 'fels', 'stau', 'spanisch', 'tanzflaeche', 'stroboskop'];
+export const FLAECHENBILDER = ['hieb', 'wirbel', 'glut', 'sterne', 'erde', 'fels', 'stau', 'spanisch', 'tanzflaeche', 'stroboskop', 'shots', 'bauchlandung'];
 /** Rot, Weiß, Blau: Jede Welle hat ihre eigene Farbe. */
 const FAHNE = [0xff4a40, 0xffffff, 0x6a9cff];
 
@@ -24,6 +24,7 @@ export class Kampfeffekte {
   readonly geschosse = new Geschossbilder(this.funken);
   readonly wellen = new Wellenbilder();
   readonly muenzen = new Muenzregen();
+  readonly glaeser = new Muenzregen('schnaps');
   readonly papier = new Papierfetzen();
   private readonly tanzboden = new Tanzboden();
   private readonly kegel = new Leitkegel();
@@ -35,7 +36,7 @@ export class Kampfeffekte {
   private zeit = 0;
 
   constructor() {
-    this.gruppe.add(this.funken.netz, this.geschosse.gruppe, this.wellen.gruppe, this.flaechen.gruppe, this.muenzen.netz, this.kegel.netz, this.schrift.gruppe, this.papier.netz, this.tanzboden.gruppe);
+    this.gruppe.add(this.funken.netz, this.geschosse.gruppe, this.wellen.gruppe, this.flaechen.gruppe, this.muenzen.netz, this.glaeser.netz, this.kegel.netz, this.schrift.gruppe, this.papier.netz, this.tanzboden.gruppe);
     for (let i = 0; i < 26; i++) {
       const netz = new THREE.Mesh(sternform, this.sternstoff);
       netz.visible = false;
@@ -56,6 +57,7 @@ export class Kampfeffekte {
     this.tanzboden.beenden();
     this.papier.leeren();
     this.muenzen.leeren();
+    this.glaeser.leeren();
     this.gestartet.clear();
     for (const s of this.sterne) s.netz.visible = false;
   }
@@ -131,6 +133,7 @@ export class Kampfeffekte {
     this.tanzboden.beenden();
     this.papier.aktualisieren(dt);
     this.muenzen.aktualisieren(dt, ortVon);
+    this.glaeser.aktualisieren(dt, ortVon);
     for (const s of this.sterne) {
       if (!s.netz.visible) continue;
       s.rest -= dt;
@@ -203,6 +206,24 @@ export class Kampfeffekte {
         for (let i = 2; i < 6; i++) this.funken.streuen(w.x + richtung.x * i * r * 0.18, 1, w.z + richtung.z * i * r * 0.18, 5, { farbe: 0xffffff, tempo: 2, schwere: 0, groesse: 0.3, dauer: 0.4, streuung: i * 0.3 });
         return 0.05;
       }
+      case 'shots': {
+        // Schnaps schwappt im Bogen über die ganze Runde
+        const grad = d.form.art === 'kegel' ? d.form.grad : 360;
+        const mitte = Math.atan2(w.richtungX, w.richtungZ);
+        this.wellen.zeigen(w, r, 0xffb030, 0.36, { hoehe: 0.9, hiebGrad: grad, richtung: { x: w.richtungX, z: w.richtungZ } });
+        for (let i = 0; i < 12; i++) {
+          const a = mitte + ((i / 11 - 0.5) * grad * Math.PI) / 180;
+          const weit = r * (0.45 + (i % 3) * 0.22);
+          this.funken.streuen(w.x + Math.sin(a) * weit, 1, w.z + Math.cos(a) * weit, 3, { farbe: [0xffa820, 0xffd45a, 0xff7a2a][i % 3], leuchten: 0.45, tempo: 1.6, hoch: 2.4, schwere: 10, groesse: 0.3, dauer: 0.55, streuung: 0.25 });
+        }
+        return 0.04;
+      }
+      case 'bauchlandung':
+        this.wellen.zeigen(w, r, 0xffd0a0, 0.55);
+        this.wellen.zeigen(w, r * 0.6, 0xfff0c8, 0.35);
+        this.funken.streuen(w.x, 0.1, w.z, 40, { farbe: 0xb8a888, leuchten: 0.05, tempo: 6, hoch: 1.5, schwere: 1, groesse: 1, dauer: 0.7, streuung: r * 0.35 });
+        this.funken.streuen(w.x, 0.4, w.z, 18, { farbe: 0xffe25a, tempo: 5, hoch: 5, schwere: 11, groesse: 0.4, dauer: 0.7, streuung: r * 0.3 });
+        return 0.42;
       default:
         throw new Error(`Flächenbild „${d.bild}“ gibt es nicht.`);
     }

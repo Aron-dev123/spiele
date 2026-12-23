@@ -43,7 +43,7 @@ describe('Bilder zu den Fähigkeiten', () => {
           if (b.art === 'geschoss') expect(Object.keys(STILE), `${name} ${t}`).toContain(b.bild);
           if (b.art === 'geschoss') expect(Object.keys(GESCHOSSTON), `${name} ${t}`).toContain(b.bild);
           if (b.art === 'geschoss' && b.trumpf) for (const o of [STILE, GESCHOSSTON]) expect(Object.keys(o), `${name} ${t}`).toContain(b.trumpf.bild);
-          const flaeche = b.art === 'flaeche' ? b : b.art === 'sprung' ? b.landung : b.art === 'spur' ? b.flaeche : undefined;
+          const flaeche = b.art === 'flaeche' ? b : b.art === 'sprung' ? b.landung : b.art === 'spur' ? b.flaeche : b.art === 'packen' ? b.wurf.landung : undefined;
           if (flaeche) expect(FLAECHENBILDER, `${name} ${t}`).toContain(flaeche.bild);
           if (flaeche) expect(Object.keys(FLAECHENTON), `${name} ${t}`).toContain(flaeche.bild);
         }

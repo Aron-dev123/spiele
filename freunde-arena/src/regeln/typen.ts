@@ -1,4 +1,4 @@
-import type { Taste, Werte, Zustandsart } from '../daten/faehigkeiten';
+import type { Taste, Werte, Wirkung, Zustandsart } from '../daten/faehigkeiten';
 import type { Punkt } from './geometrie';
 import type { ZufallsZustand } from './zufall';
 
@@ -49,6 +49,22 @@ export interface Verschiebung {
   verwandelt: boolean;
   /** Wer auf dem Weg schon getroffen wurde. */
   getroffen: number[];
+  /** Wurde die Figur geworfen? Dann steht hier, von wem, und `taste` und `nr` sagen, was bei der Landung passiert. */
+  werfer: number | null;
+  /** Scheitelhöhe des Flugs in Metern, nur fürs Bild. */
+  hoch: number;
+}
+
+/** Etwas, das erst später wirkt, zum Beispiel eine Rechnung. */
+export interface Nachwirkung {
+  id: number;
+  von: number;
+  ziel: number;
+  zeichen: string;
+  beginn: number;
+  /** Takt, in dem es wirkt. */
+  faellig: number;
+  wirkungen: Wirkung[];
 }
 
 /** Was die Figur gerade tut und wann es wirkt. */
@@ -103,6 +119,8 @@ export interface Einheit {
   trumpf: number;
   /** Laufende Spur: Woher sie stammt, wann sie endet und wo die letzte Fläche liegt. */
   spur: (Herkunft & { bis: number; letzte: Punkt }) | null;
+  /** Wen die Figur gerade auf dem Arm hat und bis wann höchstens. */
+  traegt: (Herkunft & { ziel: number; bis: number }) | null;
   /** Id des Gebüschs, in dem die Figur steht. */
   busch: string | null;
   /** Nach einem Angriff aus dem Gebüsch kurz für alle sichtbar. */
@@ -171,7 +189,7 @@ export interface Kampf {
 
 /** Vollständiger Spielstand: nur einfache Daten, lässt sich als JSON speichern und übertragen. */
 export interface Spielstand {
-  version: 4;
+  version: 5;
   takt: number;
   karte: string;
   zufall: ZufallsZustand;
@@ -180,9 +198,10 @@ export interface Spielstand {
   einheiten: Einheit[];
   geschosse: Geschoss[];
   flaechen: Flaeche[];
+  spaeter: Nachwirkung[];
 }
 
-export type Ablehnung = 'abklingzeit' | 'mana' | 'verwurzelt' | 'ausgerastet';
+export type Ablehnung = 'abklingzeit' | 'mana' | 'verwurzelt' | 'ausgerastet' | 'verwirrt' | 'haendeVoll';
 
 /** Meldungen eines Takts an Grafik und Ton. */
 export type Ereignis =
@@ -212,6 +231,15 @@ export type Ereignis =
   | { art: 'pauseBeginnt'; einheit: number }
   | { art: 'rastetAus'; einheit: number }
   | { art: 'zustand'; ziel: number; zustand: Zustandsart }
+  /** Ein Gegner wurde auf dem Weg eines Sprungs oder einer Fahrt erwischt. */
+  | { art: 'sprungTrifft'; einheit: number; ziel: number; taste: Taste; verwandelt: boolean; x: number; z: number }
+  /** Etwas wirkt erst in `dauer` Sekunden. */
+  | { art: 'aufgetischt'; einheit: number; ziel: number; zeichen: string; dauer: number }
+  | { art: 'faellig'; einheit: number; ziel: number; zeichen: string }
+  | { art: 'gepackt'; einheit: number; ziel: number }
+  | { art: 'insLeere'; einheit: number }
+  | { art: 'geworfen'; einheit: number; ziel: number; x: number; z: number }
+  | { art: 'losgelassen'; einheit: number; ziel: number }
   | { art: 'gefallen'; einheit: number; durch: number }
   | { art: 'belebt'; einheit: number; durch: number };
 

@@ -3,8 +3,10 @@ import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
 import type { Modelle } from '../modelle';
 import { drachen, pulli, pulliaermel, tanktop } from './adi-stoffe';
 import { V, glut, glutstoff, quader, rohr, zigarette } from './bauteile';
-import { KOPFMITTE, RAD, aufKopf, buendeln, gefaerbt, gitter, kopfAbtasten, rundum, schale, straehne } from './form';
+import { KOPFMITTE, RAD, aufKopf, buendeln, gefaerbt, gitter, rundum, schale, straehne } from './form';
 import type { Aussehen, Koerper, Lage } from './index';
+import { arm, armgewicht, beingewicht, rumpfForm, rumpfgewicht, umfangVon, zusatzFuer } from './koerper';
+import { gesichtsteile, haaransatz, kopfformen } from './kopf';
 import { farbfelder, toonStoff } from './stoffe';
 import { type Gewichte, ansetzen, dreieckeBehalten, einmal, haeuten, netzMitNamen } from './teile';
 
@@ -18,24 +20,7 @@ const FARBE = { orange: 0xf07a1c, rot: 0xd22a2a, weiss: 0xfdf6ea, neon: 0xffa030
 // ---------- Kopf ----------
 
 /** Haaransatz: hohe Stirn, Koteletten vor dem Ohr, Bogen ums Ohr, im Nacken tief. */
-function ansatz(seite: number): number {
-  const s = Math.abs(((seite + 540) % 360) - 180);
-  const punkte: [number, number][] = [[0, 35], [30, 36], [48, 27], [60, 22], [68, -6], [80, -8], [86, 12], [104, 14], [116, -4], [135, -24], [180, -30]];
-  for (let i = 1; i < punkte.length; i++) {
-    const [[a, x], [b, y]] = [punkte[i - 1], punkte[i]];
-    if (s <= b) return x + (y - x) * THREE.MathUtils.smoothstep((s - a) / (b - a), 0, 1);
-  }
-  return -30;
-}
-
-const kopfformen = einmal((modelle: Modelle) => {
-  const ritter = dreieckeBehalten(netzMitNamen(modelle.figuren.ritter.scene, 'Knight_Head').geometry, (feld) => feld === '0,0');
-  const barbar = dreieckeBehalten(netzMitNamen(modelle.figuren.barbar.scene, 'Barbarian_Head').geometry, (feld) => feld === '0,0');
-  return {
-    gesicht: kopfAbtasten(ritter, (m) => Math.abs(m.x) < 0.47),
-    schaedel: kopfAbtasten(barbar, (m) => Math.abs(m.x) < 0.47 && !(m.z > 0.42 && m.y < 1.72)),
-  };
-});
+const ansatz = haaransatz([[0, 35], [30, 36], [48, 27], [60, 22], [68, -6], [80, -8], [86, 12], [104, 14], [116, -4], [135, -24], [180, -30]]);
 
 /** Haare, Schnurrbart und Ohrringe in einem Netz. */
 const kopfschmuck = einmal((modelle: Modelle): THREE.BufferGeometry => {
@@ -93,16 +78,6 @@ const kopfschmuck = einmal((modelle: Modelle): THREE.BufferGeometry => {
   return buendeln(teile).translate(0, -1.241, 0);
 });
 
-/** Gesicht des Ritters ohne dessen Haare, dazu knapp darunter der Schädel des Barbaren, damit unter dem Haaransatz keine Lücke bleibt. */
-const gesichtsteile = einmal((modelle: Modelle) => {
-  const schaedel = dreieckeBehalten(netzMitNamen(modelle.figuren.barbar.scene, 'Barbarian_Head').geometry,
-    (feld, m) => feld === '0,0' && Math.abs(m.x) < 0.47 && (m.y > 1.78 || m.z < 0.2));
-  const [p, n] = [schaedel.getAttribute('position').clone(), schaedel.getAttribute('normal')];
-  for (let i = 0; i < p.count; i++) p.setXYZ(i, p.getX(i) - n.getX(i) * 0.02, p.getY(i) - n.getY(i) * 0.02, p.getZ(i) - n.getZ(i) * 0.02);
-  schaedel.setAttribute('position', p);
-  return [dreieckeBehalten(netzMitNamen(modelle.figuren.ritter.scene, 'Knight_Head').geometry, (feld, m) => feld !== '1,0' || (m.z > 0.35 && m.y < 1.84)), schaedel];
-});
-
 /** Sonnenbrille vor den Augen. Auf den Kopf geschoben ist es dieselbe Form, nur gedreht. */
 const brille = einmal((modelle: Modelle) => {
   const { gesicht } = kopfformen(modelle);
@@ -128,58 +103,6 @@ const brille = einmal((modelle: Modelle) => {
 
 // ---------- Körper ----------
 
-/** Umfang des Rumpfs: Höhe, halbe Breite, halbe Tiefe. Breite Brust, schmalere Hüfte. */
-const RUMPF: [number, number, number][] = [
-  [1.27, 0.1, 0.1], [1.215, 0.17, 0.15], [1.16, 0.27, 0.2], [1.09, 0.345, 0.25], [0.99, 0.375, 0.285], [0.88, 0.365, 0.285], [0.75, 0.34, 0.27], [0.6, 0.335, 0.265], [0.48, 0.345, 0.275],
-];
-const OBEN = RUMPF[0][0];
-const UNTEN = RUMPF[RUMPF.length - 1][0];
-function umfang(y: number): [number, number] {
-  let i = 1;
-  while (i < RUMPF.length - 1 && y < RUMPF[i][0]) i++;
-  const [a, b] = [RUMPF[i - 1], RUMPF[i]];
-  const t = THREE.MathUtils.clamp((a[0] - y) / (a[0] - b[0]), 0, 1);
-  return [a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
-}
-const WEISS = new THREE.Color(1, 1, 1);
-const rumpfgewicht: Gewichte = ({ y }) => {
-  const brust = THREE.MathUtils.smoothstep(y, 0.72, 0.98);
-  const huefte = 1 - THREE.MathUtils.smoothstep(y, 0.46, 0.68);
-  return [['chest', brust], ['hips', huefte * (1 - brust)], ['spine', (1 - huefte) * (1 - brust)]];
-};
-/** Rumpf mit Naht im Rücken. `weit` lässt Stoff abstehen, unten mehr als oben. */
-const rumpf = (weit: number, saum: number, bis = UNTEN) => rundum(40, 20, (u, v) => {
-  const y = OBEN + (bis - OBEN) * v;
-  const w = (0.5 - u) * Math.PI * 2;
-  const [b, t] = umfang(y);
-  const brust = Math.exp(-(((y - 1.0) / 0.1) ** 2)) * Math.max(0, Math.cos(w)) ** 2 * (0.028 - 0.024 * Math.exp(-((w / 0.16) ** 2)));
-  const ab = weit * THREE.MathUtils.smoothstep(v, 0, 0.3) + saum * THREE.MathUtils.smoothstep(v, 0.6, 1);
-  return { ort: V(Math.sin(w) * (b + ab), y, Math.cos(w) * (t + ab + brust)), farbe: WEISS };
-});
-
-/** Umfang des Arms: Abstand von der Körpermitte, Halbmesser. */
-const ARM: [number, number][] = [[0.13, 0.06], [0.17, 0.115], [0.23, 0.142], [0.3, 0.132], [0.36, 0.134], [0.43, 0.108], [0.5, 0.106], [0.56, 0.116], [0.66, 0.098], [0.74, 0.082], [0.82, 0.08]];
-const armdicke = (x: number): number => {
-  let i = 1;
-  while (i < ARM.length - 1 && x > ARM[i][0]) i++;
-  const [a, b] = [ARM[i - 1], ARM[i]];
-  const t = THREE.MathUtils.clamp((x - a[0]) / (b[0] - a[0]), 0, 1);
-  return a[1] + (b[1] - a[1]) * THREE.MathUtils.smoothstep(t, 0, 1);
-};
-const armgewicht = (s: 'l' | 'r'): Gewichte => ({ x }) => {
-  const [ellbogen, gelenk] = [THREE.MathUtils.smoothstep(Math.abs(x), 0.38, 0.52), THREE.MathUtils.smoothstep(Math.abs(x), 0.68, 0.76)];
-  return [[`upperarm${s}`, 1 - ellbogen], [`lowerarm${s}`, ellbogen * (1 - gelenk)], [`wrist${s}`, gelenk]];
-};
-/** Arm in der Grundhaltung, waagerecht zur Seite. Die Außenseite liegt oben und damit in der Bildmitte. */
-const arm = (s: 1 | -1, von: number, bis: number, weit = 0) => rundum(20, 22, (u, v) => {
-  const x = von + (bis - von) * v;
-  const w = (u - 0.5) * Math.PI * 2 * s;
-  const r = armdicke(x) + weit * THREE.MathUtils.smoothstep(v, 0.1, 1);
-  // Der Bizeps sitzt in der Grundhaltung vorn
-  const bizeps = Math.exp(-(((x - 0.34) / 0.07) ** 2)) * Math.max(0, Math.sin(w * s)) * 0.02;
-  return { ort: V(s * x, 1.107 + Math.cos(w) * r, Math.sin(w) * (r + bizeps)), farbe: WEISS };
-});
-
 /** Gerades Hosenbein aus heller Jeans, unten umgeschlagen. Es verdeckt den Schaft der Stiefel, übrig bleibt der Schuh. */
 const jeansbein = (s: 1 | -1) => {
   // Höhe, Halbmesser, Helligkeit
@@ -199,10 +122,8 @@ const jeansbein = (s: 1 | -1) => {
     };
   });
 };
-const beingewicht = (s: 'l' | 'r'): Gewichte => ({ y }) => {
-  const oben = THREE.MathUtils.smoothstep(y, 0.24, 0.36);
-  return [[`upperleg${s}`, oben], [`lowerleg${s}`, 1 - oben]];
-};
+const umfang = umfangVon();
+const rumpf = rumpfForm();
 
 const koerperteile = einmal((modelle: Modelle) => {
   const barbar = (name: string, felder: string[]) =>
@@ -296,34 +217,6 @@ const riegel = einmal(() => {
 
 // ---------- Bewegung ----------
 
-/** Setzt auf die laufende Animation etwas obendrauf, ohne dass es sich von Bild zu Bild aufschaukelt. */
-class Zusatz {
-  private readonly grund = new THREE.Quaternion();
-  private readonly zuletzt = new THREE.Quaternion(0, 0, 0, 0);
-
-  constructor(private readonly knochen: THREE.Object3D, private readonly ruhe: THREE.Quaternion, private readonly eltern: THREE.Quaternion) {}
-
-  /** Haltung der reinen Animation. Steht sie still, schreibt der Mischer den Knochen nicht neu. */
-  private lesen(): THREE.Quaternion {
-    const q = this.knochen.quaternion;
-    if (!q.equals(this.zuletzt)) this.grund.copy(q);
-    return q.copy(this.grund);
-  }
-
-  /** Blendet zu einer festen Haltung über. `d` ist die Drehung gegenüber der Grundhaltung mit ausgestreckten Armen. */
-  stellen(d: THREE.Quaternion, anteil: number): void {
-    this.lesen().slerp(HILF.copy(this.eltern).invert().multiply(d).multiply(this.ruhe), anteil);
-    this.zuletzt.copy(this.knochen.quaternion);
-  }
-
-  /** Dreht zusätzlich um die Achsen des Körpers. */
-  drehen(x: number, y: number, z: number): void {
-    this.lesen().multiply(HILF.setFromEuler(WINKEL.set(x, y, z)));
-    this.zuletzt.copy(this.knochen.quaternion);
-  }
-}
-const HILF = new THREE.Quaternion();
-const WINKEL = new THREE.Euler();
 /** Schläge je Sekunde, 125 in der Minute. */
 const TAKT = 125 / 60;
 
@@ -394,16 +287,7 @@ function bauen(modelle: Modelle): Koerper {
   modell.getObjectByName('handslotr')!.add(rechts);
   modell.getObjectByName('handslotl')!.add(links);
 
-  // Grundhaltung mit ausgestreckten Armen, daraus lassen sich eigene Posen stellen
-  const welt = (name: string) => {
-    const q = new THREE.Quaternion();
-    new THREE.Matrix4().copy(skelett.boneInverses[skelett.bones.findIndex((b) => b.name === name)]).invert().decompose(V(0, 0, 0), q, V(0, 0, 0));
-    return q;
-  };
-  const zusatz = (name: string) => {
-    const k = modell.getObjectByName(name)!;
-    return new Zusatz(k, welt(name), welt(k.parent!.name));
-  };
+  const zusatz = zusatzFuer(modell, skelett);
   const [kopfdreh, brustdreh, hueftdreh] = [zusatz('head'), zusatz('chest'), zusatz('hips')];
   const arme = (['l', 'r'] as const).map((s) => ({ s: s === 'l' ? 1 : -1, oben: zusatz(`upperarm${s}`), unten: zusatz(`lowerarm${s}`) }));
   const d = new THREE.Quaternion();

@@ -9,7 +9,7 @@ import type { Seite } from './farben';
 
 /** Texte über der Figur, wenn sie einen Zustand bekommt. */
 const ZUSTANDSTEXT: Partial<Record<Zustandsart, string>> = {
-  betaeubt: 'Betäubt', verwurzelt: 'Festgehalten', unaufhaltsam: 'Unaufhaltsam', abwehr: 'Abwehr', geblendet: 'Geblendet',
+  betaeubt: 'Betäubt', verwurzelt: 'Festgehalten', unaufhaltsam: 'Unaufhaltsam', abwehr: 'Abwehr', geblendet: 'Geblendet', verwirrt: 'Verwirrt',
 };
 const LEBEN_JE_STRICH = 250;
 /** Von Gelb über Orange nach Rot, je höher der Puls. */
