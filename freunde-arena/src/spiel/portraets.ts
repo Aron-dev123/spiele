@@ -23,6 +23,9 @@ export function portraetsMachen(renderer: THREE.WebGLRenderer, modelle: Modelle)
   c.width = breite;
   c.height = hoehe;
   const g = c.getContext('2d')!;
+  // Erst am Ende wegräumen: Solange eine Figur noch da ist, bleiben die Grafikprogramme erhalten.
+  // Sonst übersetzt die Grafikkarte sie für jedes Bild neu, das machte den Start sechsmal so lang.
+  const figuren: FigurAnsicht[] = [];
   for (const champion of [...CHAMPIONS, ...GAESTE]) {
     const szene = new THREE.Scene();
     szene.background = new THREE.Color().setHSL(champion.figur.farbton / 360, 0.3, 0.2);
@@ -39,8 +42,9 @@ export function portraetsMachen(renderer: THREE.WebGLRenderer, modelle: Modelle)
     renderer.render(szene, kamera);
     g.drawImage(renderer.domElement, 0, 0, breite, hoehe);
     bilder.set(champion.id, c.toDataURL('image/jpeg', 0.9));
-    figur.entsorgen();
+    figuren.push(figur);
   }
+  for (const figur of figuren) figur.entsorgen();
   renderer.shadowMap.enabled = alt.schatten;
   renderer.setPixelRatio(alt.pixel);
   return bilder;
