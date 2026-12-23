@@ -120,8 +120,8 @@ export class Zielanzeige {
   zeigen(f: Faehigkeit, von: Punkt, maus: Punkt, bereit: boolean, traegt = false): void {
     this.verbergen();
     const b = f.bausteine.find((x) => x.art !== 'selbst' && x.art !== 'partner');
-    // Ohne Ziel zählt nur, wie weit es reicht: bis zum Partner oder bis zum letzten Gegner, den Janko noch riecht
-    const umkreis = b ? (b.art === 'wittern' ? b.radius : 0) : Math.max(0, ...f.bausteine.map((x) => (x.art === 'partner' ? x.radius : 0)));
+    // Ohne Ziel zählt nur, wie weit es reicht: bis zum Partner, bei Janko bis zum letzten Gegner, den er noch riecht
+    const umkreis = b ? (b.art === 'wittern' || b.art === 'abschluss' ? b.radius : 0) : Math.max(0, ...f.bausteine.map((x) => (x.art === 'partner' ? x.radius : 0)));
     if (umkreis) {
       this.reichweite.visible = true;
       formen(this.reichweite, { art: 'kreis', radius: umkreis }, von, { x: 0, z: 1 }, 0.04);
@@ -132,7 +132,7 @@ export class Zielanzeige {
     const farbe = bereit ? TEAMFARBEN.ich : 0xa8a0a8;
     this.form.material.uniforms.uFarbe.value.set(farbe);
     this.form.visible = true;
-    const flaeche = b.art === 'flaeche' ? b : b.art === 'sprung' ? b.landung : undefined;
+    const flaeche = b.art === 'flaeche' ? b : b.art === 'sprung' ? b.landung : b.art === 'abschluss' ? b.ziel : undefined;
     if (b.art === 'packen') {
       if (!traegt) formen(this.form, { art: 'kegel', radius: b.weite, grad: b.grad }, von, r, 0.06);
       else {

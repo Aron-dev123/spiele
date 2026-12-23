@@ -1,9 +1,10 @@
 import * as THREE from 'three';
 import type { Punkt } from '../../regeln/geometrie';
-import { BELEBUNG, belebbar, faehigkeit, flaechenDaten, hat, pulsdaten, rundendaten, sichtbarFuer } from '../../regeln/kampf';
+import { BELEBUNG, abschlussdaten, belebbar, faehigkeit, flaechenDaten, hat, pulsdaten, rundendaten, sichtbarFuer } from '../../regeln/kampf';
 import type { Flaeche, Herkunft, Spielstand } from '../../regeln/typen';
-import { TEAMFARBEN } from './farben';
 import { Aufsteller } from './aufsteller';
+import { Kontenblatt, Pfuetzen } from './buero';
+import { TEAMFARBEN } from './farben';
 import { Flaechenbilder, Wellenbilder } from './flaechen';
 import { Funken } from './funken';
 import { Geschossbilder } from './geschosse';
@@ -14,7 +15,7 @@ import { NEON, Papierfetzen, Tanzboden } from './tanzflaeche';
 const sternform = new THREE.OctahedronGeometry(0.24);
 const FALLZEIT = 0.42;
 /** Alle Flächenbilder, die `welle` zeichnen kann. */
-export const FLAECHENBILDER = ['hieb', 'wirbel', 'glut', 'sterne', 'erde', 'fels', 'stau', 'spanisch', 'tanzflaeche', 'stroboskop', 'shots', 'bauchlandung', 'maehen', 'rakete', 'rauswurf', 'knoedel', 'laubwind', 'halteverbot', 'drop', 'luftstoss', 'nass', 'putzen', 'anruf', 'spiegelglatze', 'zielband', 'blitzlicht'];
+export const FLAECHENBILDER = ['hieb', 'wirbel', 'glut', 'sterne', 'erde', 'fels', 'stau', 'spanisch', 'tanzflaeche', 'stroboskop', 'shots', 'bauchlandung', 'maehen', 'rakete', 'rauswurf', 'knoedel', 'laubwind', 'halteverbot', 'drop', 'luftstoss', 'nass', 'putzen', 'anruf', 'spiegelglatze', 'zielband', 'blitzlicht', 'schweisspfuetze', 'bilanz'];
 /** Freundliche Farbe für Flächen, in die man hineinlaufen will. */
 const GUTE_FLAECHE: Record<string, number> = { knoedel: 0x8affa0, drop: 0xff6ae0 };
 /** Rot, Weiß, Blau: Jede Welle hat ihre eigene Farbe. */
@@ -29,9 +30,14 @@ export class Kampfeffekte {
   readonly muenzen = new Muenzregen();
   readonly glaeser = new Muenzregen('schnaps');
   readonly herzen = new Muenzregen('herzchen', true);
+  readonly belege = new Muenzregen('beleg', true);
+  readonly daumen = new Muenzregen('daumen', true);
+  readonly tropfen = new Muenzregen('schweisstropfen', false, 0.36);
+  readonly kontenblatt = new Kontenblatt();
   readonly papier = new Papierfetzen();
   readonly huschlicht = new Huschlicht();
   readonly aufsteller = new Aufsteller();
+  private readonly pfuetzen = new Pfuetzen();
   private readonly tanzboden = new Tanzboden();
   private readonly kegel = new Leitkegel();
   private readonly schrift = new Schriftkreis();
@@ -42,7 +48,7 @@ export class Kampfeffekte {
   private zeit = 0;
 
   constructor() {
-    this.gruppe.add(this.funken.netz, this.geschosse.gruppe, this.wellen.gruppe, this.flaechen.gruppe, this.muenzen.netz, this.glaeser.netz, this.herzen.netz, this.kegel.netz, this.schrift.gruppe, this.papier.netz, this.tanzboden.gruppe, this.huschlicht.gruppe, this.aufsteller.gruppe);
+    this.gruppe.add(this.funken.netz, this.geschosse.gruppe, this.wellen.gruppe, this.flaechen.gruppe, this.muenzen.netz, this.glaeser.netz, this.herzen.netz, this.belege.netz, this.daumen.netz, this.tropfen.netz, this.pfuetzen.gruppe, this.kontenblatt.gruppe, this.kegel.netz, this.schrift.gruppe, this.papier.netz, this.tanzboden.gruppe, this.huschlicht.gruppe, this.aufsteller.gruppe);
     for (let i = 0; i < 26; i++) {
       const netz = new THREE.Mesh(sternform, this.sternstoff);
       netz.visible = false;
@@ -67,6 +73,14 @@ export class Kampfeffekte {
     this.muenzen.leeren();
     this.glaeser.leeren();
     this.herzen.leeren();
+    this.belege.leeren();
+    this.daumen.leeren();
+    this.tropfen.leeren();
+    this.pfuetzen.beginnen();
+    this.pfuetzen.beenden();
+    this.kontenblatt.leeren();
+    this.kontenblatt.beginnen();
+    this.kontenblatt.beenden();
     this.huschlicht.leeren();
     this.aufsteller.leeren();
     this.gestartet.clear();
@@ -98,6 +112,9 @@ export class Kampfeffekte {
     this.kegel.beginnen();
     this.schrift.beginnen();
     this.tanzboden.beginnen();
+    this.pfuetzen.beginnen();
+    this.kontenblatt.beginnen();
+    this.kontenblatt.fertigeZeigen(dt);
     for (const f of stand.flaechen) {
       const d = flaechenDaten(stand, f);
       // Gaststars gehören zu keinem Team, bei ihnen zählt nur, ob die Fläche nützt
@@ -108,7 +125,7 @@ export class Kampfeffekte {
       // Nur die erste Welle füllt den Kreis, danach bleibt er als Warnung stehen
       const erste = f.wellen === (d.wellen ?? 1);
       const fuellung = erste ? THREE.MathUtils.clamp((stand.takt + anteil - f.beginn) / dauer, 0, 1) : 0;
-      this.flaechen.zeigen(`f${f.id}`, d, ort, { x: f.richtungX, z: f.richtungZ }, d.mitgehend || d.bild === 'stau' || d.bild === 'tanzflaeche' ? 0 : fuellung, farbe, feind, this.zeit, d.bild === 'stau' ? 0.5 : d.bild === 'tanzflaeche' ? 0.6 : d.mitgehend ? 0.75 : 1);
+      this.flaechen.zeigen(`f${f.id}`, d, ort, { x: f.richtungX, z: f.richtungZ }, d.mitgehend || d.bild === 'stau' || d.bild === 'tanzflaeche' ? 0 : fuellung, farbe, feind, this.zeit, d.bild === 'stau' ? 0.5 : d.bild === 'tanzflaeche' || d.bild === 'schweisspfuetze' ? 0.6 : d.mitgehend ? 0.75 : 1);
       if (d.bild === 'sterne') this.sterneFallen(f, d.form.radius, stand.takt);
       const alter = (stand.takt + anteil - f.beginn) / 60;
       const rest = (f.naechsteWelle - stand.takt - anteil) / 60 + (f.wellen - 1) * (d.abstand ?? 1);
@@ -119,6 +136,11 @@ export class Kampfeffekte {
         if (Math.random() < dt * 7) {
           this.funken.streuen(f.x, 0.35, f.z, 1, { farbe: 0x8d8790, leuchten: 0, tempo: 0.35, hoch: 0.7, schwere: -0.2, groesse: 1.25, dauer: 1.1, streuung: d.form.radius * 0.7 });
         }
+      }
+      if (d.bild === 'schweisspfuetze') {
+        const nass = alter - (d.verzoegerung ?? 0) + 0.04;
+        this.pfuetzen.zeigen(f.id, f, d.form.radius * 1.04, nass, rest);
+        if (nass > 0 && Math.random() < dt * 9) this.funken.streuen(f.x, 0.08, f.z, 1, { farbe: 0xc8f0ff, leuchten: 0.3, tempo: 0.4, hoch: 1.7, schwere: 7, groesse: 0.17, dauer: 0.5, streuung: d.form.radius * 0.7 });
       }
       if (d.bild === 'tanzflaeche') this.tanzboden.zeigen(f.id, f, d.form.radius, alter, rest);
       if (d.bild === 'spanisch') {
@@ -138,6 +160,14 @@ export class Kampfeffekte {
         const feind = e.team !== meinTeam;
         this.flaechen.zeigen(`l${e.id}`, { form: { art: 'kreis', radius: rundendaten(e)!.radius } }, ortVon(e.id), { x: 0, z: 1 }, 0, feind ? TEAMFARBEN.feind : TEAMFARBEN.partner, feind, this.zeit, 0.55);
       }
+      // Hier fällt gleich die Abrechnung: Das Blatt füllt sich, bis der Strich darunter kommt
+      const abschluss = abschlussdaten(e);
+      if (abschluss && sichtbarFuer(stand, meinTeam, e)) {
+        const feind = e.team !== meinTeam;
+        const um = THREE.MathUtils.clamp((stand.takt + anteil - e.abschluss!.beginn) / (e.abschluss!.bis - e.abschluss!.beginn), 0, 1);
+        this.kontenblatt.zeigen(e.id, ortVon(e.id), abschluss.ziel.form.radius, um, 0.8);
+        this.flaechen.zeigen(`a${e.id}`, abschluss.ziel, ortVon(e.id), { x: 0, z: 1 }, 0, feind ? TEAMFARBEN.feind : TEAMFARBEN.partner, feind, this.zeit, 0.7);
+      }
       // Kreis zum Wiederbeleben. Wer schon einmal aufgestanden ist, bekommt keinen mehr
       if (!belebbar(e) || stand.kampf.phase !== 'laeuft') continue;
       const mein = e.team === meinTeam;
@@ -148,10 +178,15 @@ export class Kampfeffekte {
     this.kegel.beenden();
     this.schrift.beenden();
     this.tanzboden.beenden();
+    this.pfuetzen.beenden();
+    this.kontenblatt.beenden();
     this.papier.aktualisieren(dt);
     this.muenzen.aktualisieren(dt, ortVon);
     this.glaeser.aktualisieren(dt, ortVon);
     this.herzen.aktualisieren(dt, ortVon);
+    this.belege.aktualisieren(dt, ortVon);
+    this.daumen.aktualisieren(dt, ortVon);
+    this.tropfen.aktualisieren(dt, ortVon);
     this.huschlicht.aktualisieren(dt);
     this.aufsteller.aktualisieren(dt);
     for (const s of this.sterne) {
@@ -345,6 +380,18 @@ export class Kampfeffekte {
         this.papier.platzen(w, 1.4, [0x17b3a4, 0xd8f23a, 0xffffff, 0xff5a4a, 0xffc83a], 60, 1.6);
         this.funken.streuen(w.x, 0.3, w.z, 24, { farbe: 0xd8f23a, tempo: 7, hoch: 2, schwere: 5, groesse: 0.36, dauer: 0.5, streuung: r * 0.3 });
         return 0.26;
+      case 'schweisspfuetze':
+        // Nur beim Aufklatschen spritzt es richtig, danach schwappt es bloß
+        if (uebrig < (d.wellen ?? 1) - 1) return 0;
+        this.wellen.zeigen(w, r, 0x9fe0f4, 0.45);
+        this.funken.streuen(w.x, 0.2, w.z, 34, { farbe: 0xa8e4fa, leuchten: 0.35, tempo: 3.6, hoch: 4.4, schwere: 13, groesse: 0.24, dauer: 0.7, streuung: r * 0.6 });
+        return 0.05;
+      case 'bilanz':
+        this.kontenblatt.schliessen(w, r);
+        this.wellen.zeigen(w, r * 1.05, 0xd8a040, 0.5);
+        this.papier.platzen(w, 1.3, [0xfffdf4, 0xfffdf4, 0xffe2dc, 0xe4ecff], 60, 1.9);
+        this.funken.streuen(w.x, 0.4, w.z, 26, { farbe: 0xffd050, tempo: 7, hoch: 2.4, schwere: 6, groesse: 0.36, dauer: 0.55, streuung: r * 0.25 });
+        return 0.34;
       case 'nass':
         this.wellen.zeigen(w, r, 0x7ac8ff, 0.45);
         this.funken.streuen(w.x, 0.3, w.z, 30, { farbe: 0x8ad4ff, leuchten: 0.35, tempo: 4.5, hoch: 4, schwere: 13, groesse: 0.26, dauer: 0.7, streuung: r * 0.6 });

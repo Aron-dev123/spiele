@@ -3,7 +3,7 @@ import { augmentNach } from '../../daten/augments';
 import { championNach } from '../../daten/champions';
 import { type Ausloesetaste, type Faehigkeit, ITEMTASTEN, KLASSEN, TASTEN, ZAUBERTASTEN } from '../../daten/faehigkeiten';
 import { itemNach } from '../../daten/items';
-import { GESPERRT, aufTaste, belebbar, bezahlbar, gesellschaft, hat, lebt, machtPause, pulsdaten, schild, wartezeit } from '../../regeln/kampf';
+import { GESPERRT, aufTaste, belebbar, bezahlbar, gesellschaft, hat, lebt, machtPause, pulsdaten, schild, ueberredet, wartezeit } from '../../regeln/kampf';
 import { RUCKSACK } from '../../regeln/match';
 import type { Ablehnung, Einheit, Spielstand } from '../../regeln/typen';
 import type { Einstellungen } from '../einstellungen';
@@ -253,12 +253,13 @@ export class Kampfanzeige {
     this.blendung.style.opacity = blind ? String(Math.min(1, (blind.bis - takt) / 60)) : '0';
     const { kampf: daten } = championNach(e.champion);
     const p = daten.passive;
-    const wartet = p.art === 'beiKontrolle' ? Math.max(0, e.passiv.bis - takt) / 60 : 0;
+    const dabei = ueberredet(stand, e);
+    const wartet = p.art === 'beiKontrolle' || dabei ? Math.max(0, e.passiv.bis - takt) / 60 : 0;
     this.passivzahl.textContent = wartet ? String(Math.ceil(wartet))
       : p.art === 'gesellschaft' ? String(gesellschaft(stand, e) || '')
       : p.art === 'laufen' ? (e.passiv.zaehler >= p.meter ? '' : `${Math.floor(e.passiv.zaehler)} m`)
       : p.art === 'jederNte' || p.art === 'mitfilmen' || (p.art === 'stapeln' && takt < e.passiv.bis) ? String(e.passiv.zaehler || '') : '';
-    this.passivfeld.classList.toggle('aktiv', (machtPause(stand, e) || gesellschaft(stand, e) >= 3 || (p.art === 'laufen' && e.passiv.zaehler >= p.meter)) && kampf.phase === 'laeuft');
+    this.passivfeld.classList.toggle('aktiv', (dabei || machtPause(stand, e) || gesellschaft(stand, e) >= 3 || (p.art === 'laufen' && e.passiv.zaehler >= p.meter)) && kampf.phase === 'laeuft');
     for (const [t, k] of this.knoepfe) {
       const f = aufTaste(e, t)!;
       if (f !== k.f) {
@@ -290,6 +291,13 @@ export class Kampfanzeige {
       k.wurzel.classList.toggle('heiss', !!puls && bereit && !wild && !hat(e, 'verwandelt') && f.kosten > 0 && e.mana + f.kosten >= e.werte.mana);
       k.wurzel.classList.toggle('gesperrt', !lebt(e) || wild || hat(e, 'betaeubt') || hat(e, 'verwirrt') || hat(e, 'heimwaerts') || hat(e, 'getragen') || (!!e.traegt && !wurf));
       k.wurzel.classList.toggle('zielt', zielt === t);
+      // Überredet: Welche Fähigkeit er jetzt auch nimmt, sie wirkt stärker
+      k.wurzel.classList.toggle('bereit', dabei && bereit && (TASTEN as readonly string[]).includes(t));
+      if (f.bausteine.some((b) => b.art === 'abschluss')) {
+        k.vorrat.className = 'kasse';
+        k.vorrat.hidden = !e.abschluss;
+        if (e.abschluss) k.vorrat.textContent = Math.round(e.abschluss.summe).toLocaleString('de-DE');
+      }
       if (bereit && !k.war) {
         k.wurzel.animate([{ filter: 'brightness(2.4)' }, { filter: 'none' }], { duration: 420 });
         if (lebt(e) && kampf.phase === 'laeuft') this.beiKlang('bereit');

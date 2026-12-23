@@ -1083,6 +1083,160 @@ gruppe('Janko', async ({ seite, pruefe, warte, bildpunkt, starten, stellen }) =>
   });
 });
 
+gruppe('Bastü', async ({ seite, pruefe, warte, bildpunkt, starten, stellen }) => {
+  const gespielt = (name) => warte((n) => window.arena.ton.gespielt[n] > 0, name);
+  const auf = async (taste, x, z) => {
+    const p = await bildpunkt(x, z);
+    await seite.mouse.move(p.x, p.y);
+    await seite.keyboard.press(taste);
+  };
+  const hat = (id, art) => warte(([i, a]) => window.arena.simulation.einheit(i).zustaende.some((z) => z.art === a), [id, art]);
+  const frei = { zustaende: [], bereitAb: { q: 0, w: 0, e: 0, r: 0 } };
+  const frisch = (x = -1.5, mehr = {}) => stellen(0, x, 0, { ...frei, ...mehr });
+  const figur = (id) => seite.evaluate((i) => structuredClone(window.arena.simulation.einheit(i)), id);
+  /** Steht irgendwo in der Anzeige ein Text, auf den das Muster passt? */
+  const steht = (wo, muster) => warte(([w, m]) => [...document.querySelectorAll(w)].some((n) => new RegExp(m).test(n.textContent)), [wo, muster]);
+
+  await pruefe('Aussehen lässt sich oft wechseln, ohne dass Grafikspeicher liegen bleibt', async () => {
+    const [vorher, nachher] = await seite.evaluate(async () => {
+      const { arena } = window;
+      const messen = () => ({ ...arena.renderer.info.memory });
+      let anfang = null;
+      for (const id of ['joel', 'bastue', 'joel', 'bastue', 'joel', 'bastue']) {
+        arena.championWaehlen(id);
+        for (let i = 0; i < 3; i++) await new Promise((f) => requestAnimationFrame(f));
+        if (id === 'bastue') anfang ??= messen();
+      }
+      return [anfang, messen()];
+    });
+    if (nachher.geometries > vorher.geometries + 2 || nachher.textures > vorher.textures + 2) throw new Error(`Formen ${vorher.geometries} → ${nachher.geometries}, Texturen ${vorher.textures} → ${nachher.textures}`);
+  });
+  await seite.click('.riege button:has-text("Bastü")');
+  await pruefe('Championseite zeigt Titel und alle fünf Fähigkeiten', async () => {
+    const namen = [];
+    for (const k of await seite.$$('.faehigkeiten button')) {
+      await k.hover();
+      namen.push(await seite.textContent('.erklaerung strong'));
+    }
+    return (await seite.textContent('.vorstellung .titel')) === 'Die Buchhaltung mit Überstunden'
+      && namen.join() === 'Leicht zu überreden,Schweißausbruch,Überstunden,Umbuchen,Jahresabschluss';
+  });
+  await starten();
+  await warte(() => window.arena.ton.bereit);
+  await stellen(2, 3.5, -2, { leben: 6000, werte: { ...(await figur(2)).werte, leben: 6000 } });
+  await pruefe('zaubert der Partner, ist Bastü überredet, und seine Fähigkeiten leuchten', async () => {
+    await stellen(1, -3, 1.5, frei);
+    await frisch();
+    await seite.evaluate(() => window.arena.befehle.push({ art: 'faehigkeit', einheit: 1, taste: 'q', ziel: { x: 0, z: 1.5 } }));
+    await gespielt('ueberredet');
+    await warte(() => document.querySelector('.leiste .passiv').classList.contains('aktiv') && document.querySelectorAll('.leiste .faehigkeit.bereit').length >= 3);
+    await seite.keyboard.press('w');
+    await hat(1, 'fleissig');
+    const rest = await seite.evaluate(() => {
+      const { simulation: s } = window.arena;
+      return (s.einheit(1).zustaende.find((z) => z.art === 'fleissig').bis - s.stand.takt) / 60;
+    });
+    await warte(() => !document.querySelector('.leiste .passiv').classList.contains('aktiv'));
+    return rest > 4 && `Überstunden noch ${rest.toFixed(1)} von 5,2 s`;
+  });
+  await pruefe('Angriff wirft Büromaterial', async () => {
+    await stellen(1, -5, 2, frei);
+    await stellen(2, 1.5, 0, frei);
+    await frisch(-1.5);
+    const { leben } = await figur(2);
+    await seite.evaluate(() => window.arena.befehle.push({ art: 'angreifen', einheit: 0, ziel: 2 }));
+    await gespielt('kuli');
+    await gespielt('klacken');
+    await seite.keyboard.press('s');
+    return (await figur(2)).leben < leben;
+  });
+  await pruefe('Q legt eine Pfütze, der Gegner rutscht aus und sitzt am Boden', async () => {
+    await stellen(2, 1.5, 0, frei);
+    await frisch(-2.5);
+    await auf('q', 1.5, 0);
+    await gespielt('abwischen');
+    await gespielt('ausrutschen');
+    await hat(2, 'betaeubt');
+    await steht('.ueberkopf *', '^Ausgerutscht!$');
+    await warte(() => window.arena.effekte.pfuetzen.gruppe.children.length === 1);
+    await warte(() => !window.arena.simulation.einheit(2).zustaende.some((z) => z.art === 'betaeubt'));
+    await hat(2, 'verlangsamt');
+    await warte(() => !window.arena.effekte.pfuetzen.gruppe.children.length);
+  });
+  await pruefe('W kostet Bastü Leben, beim Partner laufen die Abklingzeiten doppelt so schnell', async () => {
+    await stellen(2, 6, -4, frei);
+    await stellen(1, -3, 1.5, frei);
+    await frisch();
+    const { leben } = await figur(0);
+    await seite.keyboard.press('w');
+    await gespielt('tastatur');
+    await hat(1, 'fleissig');
+    await steht('.ueberkopf *', '^−\\d+ Leben$');
+    await steht('.dauerzeichen span', '^Überstunden$');
+    await warte(() => window.arena.darsteller.get(1).uhr.visible && !window.arena.darsteller.get(0).uhr.visible);
+    const danach = (await figur(0)).leben;
+    const [takte, gewartet] = await seite.evaluate(async () => {
+      const { simulation: s } = window.arena;
+      const e = s.einheit(1);
+      const von = s.stand.takt;
+      e.bereitAb.q = von + 600;
+      while (s.stand.takt < von + 40) await new Promise((f) => requestAnimationFrame(f));
+      return [s.stand.takt - von, 600 - (e.bereitAb.q - s.stand.takt)];
+    });
+    return danach < leben && gewartet >= takte * 1.8 && `−${Math.round(leben - danach)} Leben, in ${takte} Takten sind ${Math.round(gewartet)} vergangen`;
+  });
+  await pruefe('E bucht Schaden am Partner auf Bastü um', async () => {
+    await stellen(1, -3, 1.5, frei);
+    await frisch(-1.5);
+    await stellen(2, -1.6, 1.5, frei);
+    await seite.keyboard.press('e');
+    await gespielt('buchen');
+    await hat(1, 'umgebucht');
+    await steht('.dauerzeichen span', '^Umgebucht$');
+    const [ich, partner] = [await figur(0), await figur(1)];
+    await seite.evaluate(() => window.arena.befehle.push({ art: 'angreifen', einheit: 2, ziel: 1 }));
+    await gespielt('beleg');
+    const [ichNach, partnerNach] = [await figur(0), await figur(1)];
+    await seite.evaluate(() => window.arena.befehle.push({ art: 'stopp', einheit: 2 }));
+    return ichNach.leben < ich.leben && partnerNach.leben < partner.leben && `Bastü −${Math.round(ich.leben - ichNach.leben)}, Partner −${Math.round(partner.leben - partnerNach.leben)}`;
+  });
+  await pruefe('R rechnet den Schaden zusammen, heilt beide und trifft ringsum', async () => {
+    await stellen(2, 1, 0, frei);
+    await stellen(1, -2.5, 1.5, { ...frei, leben: 500 });
+    await frisch(-1.5, { leben: 600 });
+    await seite.keyboard.press('r');
+    await gespielt('rechenmaschine');
+    await warte(() => window.arena.simulation.einheit(0).abschluss);
+    await seite.evaluate(() => {
+      const blatt = window.arena.effekte.kontenblatt;
+      const schliessen = blatt.schliessen.bind(blatt);
+      window.blaetter = 0;
+      blatt.schliessen = (ort, radius) => { window.blaetter++; schliessen(ort, radius); };
+      window.arena.befehle.push({ art: 'angreifen', einheit: 0, ziel: 2 });
+    });
+    await steht('.balkenkopf .summe', '^[1-9]');
+    await steht('.leiste .faehigkeit > small.kasse', '^[1-9]');
+    await warte(() => window.arena.simulation.einheit(0).abschluss?.summe > 60);
+    await seite.keyboard.press('s');
+    const vorher = [await figur(0), await figur(1), await figur(2)];
+    await gespielt('bilanz');
+    await steht('.ueberkopf *', '^Summe: \\d');
+    const nachher = [await figur(0), await figur(1), await figur(2)];
+    const [ich, partner, gegner] = nachher.map((e, i) => Math.round(e.leben - vorher[i].leben));
+    await warte(() => document.querySelector('.leiste .faehigkeit > small.kasse').hidden && [...document.querySelectorAll('.balkenkopf .summe')].every((n) => n.hidden));
+    return (await seite.evaluate(() => window.blaetter)) === 1 && ich > 130 && partner > 130 && gegner < -80 && `Bastü +${ich}, Partner +${partner}, Gegner ${gegner}`;
+  });
+  await pruefe('ohne Partner in der Nähe arbeitet er für sich selbst', async () => {
+    await stellen(2, 6, -4, frei);
+    await stellen(1, -9, 3, frei);
+    await frisch(5);
+    await seite.keyboard.press('w');
+    await hat(0, 'fleissig');
+    await seite.keyboard.press('e');
+    await hat(0, 'umgebucht');
+  });
+});
+
 gruppe('Ganze Kämpfe', async ({ seite, pruefe }) => {
   await pruefe('vierzehn Kämpfe laufen mit jeder Klasse ohne Fehler bis zum Ergebnis', () => seite.evaluate(async () => {
     const { arena } = window;

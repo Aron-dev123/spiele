@@ -45,6 +45,8 @@ const VORLAUF = 3;
 const ERGEBNIS_NACH = 2.4;
 /** Sekunden, die ein Spruch im Menü stehen bleibt. */
 const SPRUCHZEIT = 7;
+/** Diese Bewegungen bringen ihr eigenes Bild mit und brauchen das allgemeine Zeichen für Verstärkungen nicht. */
+const EIGENES_ZEICHEN: ReadonlySet<string> = new Set(['filtern', 'ueberstunden', 'umbuchen']);
 /** Orange, Weiß, Rot und Schokoladenbraun: Adis Verpackung. */
 const PAPIER = [0xf07a1c, 0xfdf6ea, 0xf07a1c, 0xd22a2a, 0x6a3a1e];
 /** Reißt er sich den Pullover vom Leib, fliegen auch schwarze Fetzen. */
@@ -840,12 +842,12 @@ export class Spiel {
         case 'faehigkeitWirkt':
           if (faehigkeit(e!, x.taste, x.verwandelt).bausteine.some((b) => b.art === 'selbst' && b.wirkungen.some((w) => w.art === 'zustand' && w.zustand === 'getarnt'))) this.verschwinden(d!, e!);
           // Reine Verstärkungen haben weder Geschoss noch Fläche und brauchen ein eigenes Zeichen
-          else if (faehigkeit(e!, x.taste, x.verwandelt).bewegung !== 'filtern' && faehigkeit(e!, x.taste, x.verwandelt).bausteine.every((b) => b.art === 'selbst' || b.art === 'partner')) {
+          else if (!EIGENES_ZEICHEN.has(faehigkeit(e!, x.taste, x.verwandelt).bewegung ?? '') && faehigkeit(e!, x.taste, x.verwandelt).bausteine.every((b) => b.art === 'selbst' || b.art === 'partner')) {
             wellen.zeigen(e!, 1.8, 0xffe0a0, 0.45);
             funken.streuen(e!.x, 0.2, e!.z, 16, { farbe: 0xffd890, tempo: 0.8, hoch: 4, schwere: 3, groesse: 0.3, dauer: 0.6, streuung: 0.7 });
             if (d!.sichtbar) this.ton.spielen('staerkung', { ort: e! });
           }
-          this.ausloesenZeigen(d!, e!, x.taste, x.verwandelt);
+          this.ausloesenZeigen(d!, e!, x.taste, x.verwandelt, x.ziel);
           break;
         case 'abgebrochen':
           d!.ansicht.abbrechen();
@@ -930,6 +932,7 @@ export class Spiel {
         }
         case 'schaden':
           ziel!.ansicht.aufblitzen(Math.min(1, 0.45 + x.menge / 250));
+          if (e) this.belegeSammeln(stand, e, ziel!);
           if (this.einstellungen.schadenszahlen && (this.blick.zuschauen || x.einheit === ICH || x.ziel === ICH)) {
             this.ueberkopf.schaden(ziel!, x.menge, x.typ, x.ziel === ICH, x.kritisch);
           }
@@ -939,6 +942,8 @@ export class Spiel {
           break;
         case 'zustand':
           if (x.zustand === 'betaeubt' && hat(sim.einheit(x.ziel)!, 'unverwundbar')) this.ueberkopf.hinweis(ziel!, 'Besetzt!');
+          // „Ausgerutscht!“ steht schon da
+          else if (x.zustand === 'betaeubt' && this.betaeubungVon(sim, x.ziel) === 'tropfen') break;
           else this.ueberkopf.zustand(ziel!, x.zustand);
           if (x.zustand === 'verwandelt' && ziel!.sichtbar) {
             this.effekte.papier.platzen(ziel!.ort, 1.1, FETZEN, 46, 1.2);
@@ -1019,6 +1024,36 @@ export class Spiel {
           break;
         case 'witterung':
           this.witterungZeigen(sim, x);
+          break;
+        case 'ueberredet':
+          if (!d!.sichtbar) break;
+          this.effekte.daumen.werfen(this.darsteller.get(x.von)!.ort, x.einheit, 1);
+          if (x.einheit === ICH) this.ton.spielen('ueberredet', { hoehe: 1, verzug: 0.35 });
+          this.ausrufe.sagen(d!, e!.champion, 'ueberredet');
+          break;
+        case 'mitgemacht':
+          if (!d!.sichtbar) break;
+          wellen.zeigen(e!, 1.5, 0xffc86a, 0.4);
+          funken.streuen(e!.x, 0.3, e!.z, 18, { farbe: 0xffc850, tempo: 1.2, hoch: 4.2, schwere: 3, groesse: 0.32, dauer: 0.7, streuung: 0.5 });
+          break;
+        case 'ausgerutscht':
+          if (!ziel!.sichtbar) break;
+          funken.streuen(x.x, 0.2, x.z, 22, { farbe: 0xb4ecff, leuchten: 0.35, tempo: 3, hoch: 4.6, schwere: 12, groesse: 0.26, dauer: 0.65, streuung: 0.4 });
+          wellen.zeigen(x, 1.1, 0xbfeeff, 0.35);
+          this.ueberkopf.hinweis(ziel!, 'Ausgerutscht!');
+          this.ton.spielen('ausrutschen', { ort: x });
+          if (x.ziel === ICH) this.kamera.wackeln(0.2);
+          break;
+        case 'geopfert':
+          if (!d!.sichtbar) break;
+          this.ueberkopf.wort(d!.ort.x - 0.7, 1.5, d!.ort.z, `−${Math.round(x.menge)} Leben`, 'wort opfer');
+          d!.ansicht.aufblitzen(0.5);
+          break;
+        case 'umgebucht':
+          this.umbuchungZeigen(d!, x);
+          break;
+        case 'abgeschlossen':
+          this.abschlussZeigen(d!, x);
           break;
         case 'zieleinlauf': {
           if (!d!.sichtbar) break;
@@ -1266,10 +1301,91 @@ export class Spiel {
     this.ausrufe.sagen(d, e.champion, x.versteckt.length ? 'gefunden' : 'e');
   }
 
+  /** Welches Zeichen kreist über dem, der gerade betäubt ist? */
+  private betaeubungVon(sim: Simulation, id: number): string | undefined {
+    const von = sim.einheit(id)!.zustaende.find((z) => z.art === 'betaeubt')?.von;
+    const e = von === undefined ? undefined : sim.einheit(von);
+    return e && championNach(e.champion).betaeubungszeichen;
+  }
+
+  /** Läuft im Team von `e` ein Jahresabschluss, fliegt für den Schaden ein Beleg zu Bastü. */
+  private belegeSammeln(stand: Spielstand, e: Einheit, ziel: Darsteller): void {
+    for (const u of stand.einheiten) {
+      const d = this.darsteller.get(u.id)!;
+      if (!u.abschluss || u.team !== e.team || !d.sichtbar || !ziel.sichtbar || d.belegAb > stand.takt) continue;
+      d.belegAb = stand.takt + 7;
+      this.effekte.belege.werfen(ziel.ort, u.id, 1);
+      this.ton.spielen('beleg', { ort: d.ort, verzug: 0.4 });
+    }
+  }
+
+  /** Schaden, für den jemand anderes geradesteht: Der Beleg fliegt vom Getroffenen dorthin. */
+  private umbuchungZeigen(d: Darsteller, x: Extract<Ereignis, { art: 'umgebucht' }>): void {
+    const { takt } = this.simulation!.stand;
+    if (!d.sichtbar || d.belegAb > takt) return;
+    d.belegAb = takt + 9;
+    if (x.an === x.einheit) this.effekte.papier.platzen(d.ort, 1.5, [0xfffdf4, 0xffd8d2], 3, 0.4);
+    else this.effekte.belege.werfen(d.ort, x.an, 1);
+    this.ton.spielen('beleg', { ort: d.ort });
+  }
+
+  /** Strich drunter: Summe groß über dem Kopf, der Partner bekommt seinen Anteil. Blatt und Papier malt die Fläche. */
+  private abschlussZeigen(d: Darsteller, x: Extract<Ereignis, { art: 'abgeschlossen' }>): void {
+    const { funken, wellen, belege } = this.effekte;
+    if (d.sichtbar) {
+      // Unter dem Strich, dort verdeckt sie weder Balken noch Sprechblase
+      this.ueberkopf.wort(x.x, 0.2, x.z + 3.3, `Summe: ${Math.round(x.summe).toLocaleString('de-DE')}`, 'wort summe');
+      this.ausrufe.sagen(d, this.simulation!.einheit(x.einheit)!.champion, 'abschluss');
+    }
+    for (const id of [x.einheit, x.partner]) {
+      const u = this.darsteller.get(id);
+      if (!u?.sichtbar) continue;
+      wellen.zeigen(u.ort, 1.8, 0x9affb0, 0.6);
+      funken.streuen(u.ort.x, 0.2, u.ort.z, 22, { farbe: 0x8affa8, tempo: 0.9, hoch: 4.8, schwere: 3.6, groesse: 0.36, dauer: 0.9, streuung: 0.7 });
+      if (id !== x.einheit) belege.werfen(d.ort, id, 6);
+    }
+  }
+
+  /** Bastüs Fähigkeiten in dem Moment, in dem sie losgehen. Liefert, ob es eine davon war. */
+  private bueroZeigen(d: Darsteller, e: Einheit, bewegung: string | undefined, ziel: Punkt): boolean {
+    const { funken, wellen, belege, tropfen } = this.effekte;
+    const empfaenger = (art: 'fleissig' | 'umgebucht') => this.simulation!.stand.einheiten.filter((u) => u.zustaende.some((z) => z.art === art && z.von === e.id) && this.darsteller.get(u.id)!.sichtbar);
+    switch (bewegung) {
+      case 'abwischen':
+        tropfen.werfen(e, ziel, 16, 1.4);
+        funken.streuen(e.x, 1.7, e.z, 16, { farbe: 0xb4ecff, leuchten: 0.3, tempo: 4.4, hoch: 1.4, schwere: 10, groesse: 0.2, dauer: 0.45, streuung: 0.3 });
+        this.ton.spielen('abwischen', { ort: e });
+        this.ausrufe.sagen(d, e.champion, 'q');
+        return true;
+      case 'ueberstunden':
+        for (const u of empfaenger('fleissig')) {
+          wellen.zeigen(u, 1.7, 0xffc86a, 0.5);
+          funken.streuen(u.x, 0.3, u.z, 20, { farbe: 0xffd070, tempo: 1, hoch: 4.4, schwere: 3, groesse: 0.32, dauer: 0.75, streuung: 0.6 });
+        }
+        this.ton.spielen('tastatur', { ort: e });
+        this.ausrufe.sagen(d, e.champion, 'w');
+        return true;
+      case 'umbuchen':
+        for (const u of empfaenger('umgebucht')) {
+          wellen.zeigen(u, 1.6, 0xfff2d8, 0.45, { hoehe: 0.6 });
+          if (u.id !== e.id) belege.werfen(e, u.id, 5);
+          else this.effekte.papier.platzen(u, 1.3, [0xfffdf4, 0xffd8d2, 0xe4ecff], 14, 0.7);
+        }
+        this.ton.spielen('buchen', { ort: e });
+        this.ausrufe.sagen(d, e.champion, 'e');
+        return true;
+      case 'abschluss':
+        this.ton.spielen('rechenmaschine', { ort: e, hoehe: 1 });
+        return true;
+    }
+    return false;
+  }
+
   /** Zeichen und Klänge in dem Moment, in dem eine Fähigkeit losgeht. */
-  private ausloesenZeigen(d: Darsteller, e: Einheit, taste: Ausloesetaste, verwandelt: boolean): void {
+  private ausloesenZeigen(d: Darsteller, e: Einheit, taste: Ausloesetaste, verwandelt: boolean, ziel: Punkt): void {
     if (!d.sichtbar) return;
     const { bausteine, bewegung } = faehigkeit(e, taste, verwandelt);
+    if (this.bueroZeigen(d, e, bewegung, ziel)) return;
     if (bewegung === 'klimmzug') {
       // Die Stange steht dort, wo er im Sprung vorbeikommt
       const v = e.verschiebung;
@@ -1326,6 +1442,8 @@ export class Spiel {
     const d = flaechenDaten(sim.stand, { ...x, von: x.einheit });
     const klang = FLAECHENTON[d.bild];
     const spanisch = d.bild === 'spanisch';
+    // Die Pfütze klatscht nur einmal, danach hört man, wer darin ausrutscht
+    if (d.bild === 'schweisspfuetze' && x.uebrig < (d.wellen ?? 1) - 1) return;
     if (d.bild === 'anruf') {
       const a = Math.atan2(x.richtungX, x.richtungZ);
       for (const [quer, weit] of [[-0.42, 0.62], [0.42, 0.5], [0, 0.9]]) this.ueberkopf.wort(x.x + Math.sin(a + quer) * d.form.radius * weit, 1.4, x.z + Math.cos(a + quer) * d.form.radius * weit, 'RIIING!', 'wort rot');

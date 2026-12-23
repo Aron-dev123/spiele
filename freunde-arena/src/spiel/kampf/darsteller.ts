@@ -9,7 +9,7 @@ import { Standring, fussfleck } from '../effekte';
 import { FigurAnsicht } from '../figur';
 import type { Modelle } from '../modelle';
 import { type Seite, TEAMFARBEN } from './farben';
-import { VOR_FIGUREN, requisit, requisitenstoff } from './requisiten';
+import { VOR_FIGUREN, requisit, requisitenstoff, tropfenform } from './requisiten';
 
 const stern = new THREE.OctahedronGeometry(0.13);
 /** Fragezeichen für alle, die gerade kein Wort verstehen. */
@@ -17,6 +17,8 @@ const fragezeichen = (() => {
   const bogen = new THREE.CatmullRomCurve3([[-0.13, 0.13], [-0.09, 0.24], [0.03, 0.28], [0.13, 0.2], [0.1, 0.08], [0.01, 0], [0, -0.09]].map(([x, y]) => new THREE.Vector3(x, y, 0)));
   return mergeGeometries([new THREE.TubeGeometry(bogen, 18, 0.042, 7), new THREE.SphereGeometry(0.055, 8, 7).translate(0, -0.21, 0)]).scale(1.25, 1.25, 1.25);
 })();
+/** Schweißtropfen statt Sternen, für alle, die ausgerutscht sind. */
+const tropfen = mergeGeometries(tropfenform().slice(0, 2)).scale(1.15, 1.15, 1.15);
 const blase = new THREE.SphereGeometry(1, 24, 16);
 /** Kranz aus Eiszacken um die Füße, solange eine Figur festgehalten wird. */
 const eiskranz = mergeGeometries(Array.from({ length: 9 }, (_, i) => {
@@ -68,6 +70,8 @@ export class Darsteller {
   rast = false;
   /** Klebt gerade an einem Streifen Klebeband fest. */
   geklebt = false;
+  /** Zählt bis zum nächsten Beleg, der bei Schaden herumfliegt. Sonst wäre die Luft voll Papier. */
+  belegAb = 0;
   /** Zählt bis zum nächsten Fehlertext, solange die Figur verwirrt ist. */
   fehleruhr = 0;
   /** Zuletzt gezeichneter Abstand vom eigenen Ort, solange die Figur getragen wird. */
@@ -103,6 +107,11 @@ export class Darsteller {
   /** Jankos Filter, solange dessen Schild hält. Hängt am Kopf und macht jede Bewegung mit. */
   private readonly kranz = new THREE.Mesh(requisit('blumenkranz'), requisitenstoff);
   private readonly duft = new THREE.Group();
+  /** Uhr mit rasenden Zeigern, solange jemand Überstunden für die Figur macht. */
+  private readonly uhr = new THREE.Group();
+  private readonly zeiger = [new THREE.Mesh(requisit('minutenzeiger'), requisitenstoff), new THREE.Mesh(requisit('stundenzeiger'), requisitenstoff)];
+  /** Hat den Stempel für den Jahresabschluss schon gehoben. */
+  private stempelt = false;
   private readonly duftstoff = new THREE.MeshBasicMaterial({ color: 0xc4e85a, transparent: true, depthWrite: false });
   private readonly tabelle = new THREE.Mesh(requisit('tabelle'), requisitenstoff);
   private readonly klo = new THREE.Mesh(requisit('klohaeuschen'), requisitenstoff);
@@ -125,7 +134,13 @@ export class Darsteller {
     this.huelle.visible = false;
     this.ansicht.wurzel.add(this.ring.netz, this.fleck, this.sterne, this.huelle, this.fessel, this.aufrecht, this.tabelle, this.klo);
     this.klo.castShadow = true;
-    this.aufrecht.add(this.bon, this.handy, this.wette, this.duft);
+    this.aufrecht.add(this.bon, this.handy, this.wette, this.duft, this.uhr);
+    this.uhr.add(new THREE.Mesh(requisit('uhr'), requisitenstoff), ...this.zeiger);
+    this.uhr.children.forEach((n, i) => {
+      n.position.z = [0, 0.085, 0.07][i];
+      n.renderOrder = VOR_FIGUREN;
+    });
+    this.uhr.visible = false;
     for (const x of [-0.42, 0, 0.42]) {
       const n = new THREE.Mesh(duftlinie, this.duftstoff);
       n.position.x = x;
@@ -188,13 +203,23 @@ export class Darsteller {
     this.rast = !!v?.eigen && !!v.taste && imKart(v.taste, v.verwandelt);
     // Schon beim Ausholen sitzt sie drin
     const steigtEin = e.handlung?.art === 'faehigkeit' && imKart(e.handlung.taste, e.handlung.verwandelt);
+    // Gaststars stehen nicht in der Liste der Einheiten
+    const urheber = (art: Zustandsart) => {
+      const von = stand.einheiten.find((u) => u.id === e.zustaende.find((z) => z.art === art)!.von);
+      return von ? championNach(von.champion) : null;
+    };
+    const betaeubung = betaeubt ? urheber('betaeubt')?.betaeubungszeichen : undefined;
+    // Kurz vor Schluss geht der Stempel hoch, damit er genau mit dem Strich aufsetzt
+    const gleich = !!e.abschluss && e.abschluss.bis - takt <= 17;
+    if (gleich && !this.stempelt && !e.handlung && lebt(e)) this.ansicht.ausholen('abschluss', 0.28);
+    this.stempelt = gleich;
     // Getragen liegt sie quer vor dem anderen
     this.ansicht.aktualisieren(dt, getragen ? e.blickZ : e.blickX, getragen ? -e.blickX : e.blickZ, {
-      laeuft: this.laeuft, tempo: laufTempo(e), imBusch: !!e.busch, gefallen: !lebt(e), betaeubt,
+      laeuft: this.laeuft, tempo: laufTempo(e), imBusch: !!e.busch, gefallen: !lebt(e), betaeubt, ausgerutscht: betaeubung === 'tropfen' && !getragen,
       wirbelt: hat(e, 'unaufhaltsam') && !v, verlangsamt: hat(e, 'verlangsamt'),
       pause: kaempft && machtPause(stand, e), faehrt: e.spur !== null || this.rast || steigtEin, rast: this.rast,
       traegt: e.traegt !== null, getragen, verwirrt, fliegt: geworfen && lebt(e) ? t : null, siegt: stand.kampf.phase === 'vorbei' && stand.kampf.sieger === e.team,
-      verwandelt: hat(e, 'verwandelt'), ausgerastet: hat(e, 'ausgerastet'), getarnt: hat(e, 'getarnt'), puls: pulsdaten(e) ? e.mana / e.werte.mana : 0, arbeitet: false,
+      verwandelt: hat(e, 'verwandelt'), ausgerastet: hat(e, 'ausgerastet'), getarnt: hat(e, 'getarnt'), puls: pulsdaten(e) ? e.mana / e.werte.mana : 0, arbeitet: false, rechnet: !!e.abschluss,
     });
     const geblendet = hat(e, 'geblendet');
     // Im Klohäuschen kann niemand etwas tun, ihm aber auch niemand etwas
@@ -210,18 +235,13 @@ export class Darsteller {
       this.klo.rotation.z = Math.sin(this.kloSeit * 21) * 0.05 * Math.exp(-((this.kloSeit % 0.9) * 6));
     }
     this.sterne.visible = (betaeubt || geblendet) && lebt(e) && !imKlo;
-    // Gaststars stehen nicht in der Liste der Einheiten
-    const urheber = (art: Zustandsart) => {
-      const von = stand.einheiten.find((u) => u.id === e.zustaende.find((z) => z.art === art)!.von);
-      return von ? championNach(von.champion) : null;
-    };
     if (this.sterne.visible) {
-      const form = betaeubt && urheber('betaeubt')?.betaeubungszeichen === 'fragezeichen' ? fragezeichen : stern;
-      this.gelb.color.set(betaeubt && form === stern ? 0xffe25a : 0xffffff);
+      const form = betaeubung === 'fragezeichen' ? fragezeichen : betaeubung === 'tropfen' ? tropfen : stern;
+      this.gelb.color.set(form === tropfen ? 0x9fe2ff : betaeubt && form === stern ? 0xffe25a : 0xffffff);
       for (const s of this.sterne.children as THREE.Mesh[]) {
         s.geometry = form;
         // Fragezeichen drehen sich mit, damit sie immer lesbar nach vorn zeigen
-        s.rotation.y = form === stern ? 0 : -this.sterne.rotation.y - this.ansicht.wurzel.rotation.y;
+        s.rotation.y = form !== fragezeichen ? 0 : -this.sterne.rotation.y - this.ansicht.wurzel.rotation.y;
       }
     }
     this.sterne.rotation.y = this.zeit * (betaeubt ? 4 : 5);
@@ -250,6 +270,16 @@ export class Darsteller {
       this.wette.position.set(-0.98, 2.2 + Math.sin(this.zeit * 4) * 0.05, 0.3);
       this.wette.rotation.set(Math.PI / 2 - 0.45, 0, Math.sin(this.zeit * (5 + reif * 20)) * (0.08 + reif * 0.14));
       this.wette.scale.setScalar(rein * (1.15 - 0.45 * reif));
+    }
+    const fleissig = e.zustaende.find((z) => z.art === 'fleissig');
+    this.uhr.visible = !!fleissig && lebt(e);
+    if (fleissig) {
+      this.uhr.position.set(0.95, 2.3 + Math.sin(this.zeit * 5) * 0.04, 0.3);
+      this.uhr.rotation.set(-0.5, 0, Math.sin(this.zeit * 38) * 0.05);
+      // In den letzten Zehntelsekunden schrumpft sie weg
+      this.uhr.scale.setScalar(1.1 * Math.min(1, Math.max(0.05, (fleissig.bis - takt) / 12)));
+      this.zeiger[0].rotation.z = -this.zeit * 15;
+      this.zeiger[1].rotation.z = -this.zeit * 1.25;
     }
     this.handy.visible = heim && lebt(e);
     if (this.handy.visible) {

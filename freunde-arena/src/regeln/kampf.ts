@@ -965,6 +965,8 @@ export function laufSchritt(l: Lauf, e: Einheit, vorher: Punkt, selbst: boolean)
   }
 }
 
+/** Der Baustein hinter dem laufenden Jahresabschluss. */
+export const abschlussdaten = (e: Einheit) => (e.abschluss ? bausteinVon<'abschluss'>(e, e.abschluss) : null);
 /** Der Baustein hinter der laufenden Schlussrunde. */
 export const rundendaten = (e: Einheit) => (e.runde ? bausteinVon<'runde'>(e, e.runde) : null);
 

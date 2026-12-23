@@ -136,6 +136,8 @@ button { font: 800 17px/1.1 var(--schrift); color: var(--knochen); border: 0; ba
 .ueberkopf > .wort.fehler { font: 800 19px/1 var(--schrift); color: #ff6a5e; }
 .ueberkopf > .wort.heim { font: 800 19px/1 var(--schrift); color: #ffb8cc; }
 .ueberkopf > .wort.duft { font: 800 19px/1 var(--schrift); color: #d8f27a; }
+.ueberkopf > .wort.summe { font-size: 34px; color: #ffd96a; }
+.ueberkopf > .wort.opfer { font: 800 19px/1 var(--schrift); color: #ff8a7a; }
 .ueberkopf > .wort.vokabel { font: 800 20px/1 var(--schrift); color: #ffe9b0; }
 .ueberkopf > .mana { color: #a9b8ff; font-size: 19px; }
 .spruch { position: absolute; left: 0; top: 0; z-index: 1; width: max-content; max-width: 270px; padding: 6px 13px 8px; border-radius: 13px; background: #fff6e4; color: #2a1c30; font-weight: 800; font-size: 17px; line-height: 1.15; text-align: center; text-wrap: balance; quotes: none; box-shadow: 0 0 0 2.5px #2a1c30; transform-origin: 50% 100%; }
@@ -179,6 +181,8 @@ button { font: 800 17px/1.1 var(--schrift); color: var(--knochen); border: 0; ba
 .faehigkeit > small.werfen { right: 50%; transform: translateX(50%); top: -15px; background: #d9f26a; font-size: 14px; }
 .faehigkeit.wurf .symbol { box-shadow: 0 0 0 4px #d9f26a, 0 0 18px #d9f26a; }
 .faehigkeit > small.stapel { right: -4px; top: -6px; min-width: 18px; height: 18px; padding: 0 4px 1px; font-size: 13px; border-radius: 9px; }
+.faehigkeit.bereit .symbol { box-shadow: 0 0 0 3px #ffc86a, 0 0 14px #ffc86a; }
+.faehigkeit > small.kasse { right: 50%; transform: translateX(50%); top: -15px; background: #fffdf4; color: #b3231c; font-variant-numeric: tabular-nums; }
 .faehigkeit > small.herz { background: #e0282e; color: #fff; padding-bottom: 1px; }
 .faehigkeit kbd { position: absolute; left: 50%; bottom: -6px; transform: translateX(-50%); }
 .faehigkeit.wartet .symbol { filter: saturate(0.35) brightness(0.75); }
@@ -300,6 +304,11 @@ button { font: 800 17px/1.1 var(--schrift); color: var(--knochen); border: 0; ba
 .dauerzeichen .wund { color: #ff7a8a; }
 .dauerzeichen .zerlegt { color: #e0b070; }
 .dauerzeichen .abgeschirmt { color: #9fd8ff; }
+.dauerzeichen .fleissig { color: #ffc86a; }
+.dauerzeichen .umgebucht { color: #f6efe0; }
+/* Laufende Summe beim Jahresabschluss, wie ein Stück Kassenbon */
+.balkenkopf .summe { justify-self: center; width: max-content; margin: 0 auto 3px; padding: 1px 9px 3px; border-radius: 3px; background: #fffdf4; color: #b3231c; font: 800 19px/1.1 var(--schrift); font-variant-numeric: tabular-nums; text-shadow: none; box-shadow: 0 0 0 2px #17101c; }
+.balkenkopf .summe::before { content: 'Σ '; color: #57506a; }
 
 /* Festzelt: wer kommt als Gaststar mit? */
 .gastwahl { position: absolute; inset: 0; }

@@ -3,6 +3,7 @@ import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
 import type { Modelle } from '../modelle';
 import { drachen } from './adi-stoffe';
 import { V, quader } from './bauteile';
+import { bein, fussgewicht, schuh } from './beine';
 import { KOPFMITTE, type Kopfform, RAD, aufKopf, buendeln, gefaerbt, gitter, rundum, schale } from './form';
 import type { Aussehen, Koerper } from './index';
 import { laufhemd, startnummer } from './janik-stoffe';
@@ -17,6 +18,7 @@ const BART = 0x4c3022;
 const HOSE = 0x1b2b40;
 const LEUCHTGELB = 0xd8f23a;
 const TUERKIS = 0x17b3a4;
+const SCHUHE = { sohle: 0xffffff, streifen: TUERKIS, oben: LEUCHTGELB, dunkel: 0x16324a, schnur: 0xffffff };
 
 // ---------- Kopf ----------
 
@@ -213,59 +215,12 @@ const hosenbein = (s: 1 | -1) => {
     };
   });
 };
-/** Kräftige Läuferwade. */
-const BEIN: [number, number][] = [[0.5, 0.14], [0.42, 0.138], [0.35, 0.128], [0.3, 0.133], [0.25, 0.136], [0.2, 0.12], [0.15, 0.102], [0.1, 0.094]];
-const bein = (s: 1 | -1) => rundum(24, 24, (u, v) => {
-  const w = (0.5 - u) * Math.PI * 2;
-  const y = 0.5 - 0.4 * v;
-  let i = 1;
-  while (i < BEIN.length - 1 && y < BEIN[i][0]) i++;
-  const [a, b] = [BEIN[i - 1], BEIN[i]];
-  const t = THREE.MathUtils.smoothstep((a[0] - y) / (a[0] - b[0]), 0, 1);
-  const r = a[1] + (b[1] - a[1]) * t;
-  const wade = Math.exp(-(((y - 0.26) / 0.06) ** 2)) * Math.max(0, -Math.cos(w)) * 0.022;
-  const knie = Math.exp(-(((y - 0.365) / 0.03) ** 2)) * Math.max(0, Math.cos(w)) ** 3 * 0.012;
-  return { ort: V(s * 0.18 + Math.sin(w) * r, y, Math.cos(w) * (r + wade + knie) + 0.006), farbe: new THREE.Color(HAUT).multiplyScalar(1 - 0.1 * Math.max(0, -s * Math.sin(w))) };
-});
 const socke = (s: 1 | -1) => rundum(22, 6, (u, v) => {
   const w = (0.5 - u) * Math.PI * 2;
   const r = [0.1, 0.113, 0.11, 0.112, 0.11, 0.108, 0.1][Math.round(v * 6)];
   const streifen = v > 0.3 && v < 0.55;
   return { ort: V(s * 0.18 + Math.sin(w) * r, 0.205 - v * 0.12, Math.cos(w) * r + 0.004), farbe: new THREE.Color(streifen ? TUERKIS : 0xfbfaf5) };
 });
-
-/** Laufschuh: dicke helle Sohle, vorn hochgebogen, leuchtendes Obermaterial, dunkle Ferse, Schnürung. */
-const schuh = (s: 1 | -1): THREE.BufferGeometry => {
-  const [hinten, vorn] = [-0.145, 0.3];
-  const breite = (t: number) => (0.084 + 0.034 * Math.exp(-(((t - 0.68) / 0.24) ** 2))) * Math.min(1, Math.sqrt(t * 9), Math.sqrt((1 - t) * 5));
-  const spitze = (t: number) => 0.045 * THREE.MathUtils.smoothstep(t, 0.72, 1) + 0.012 * (1 - THREE.MathUtils.smoothstep(t, 0, 0.12));
-  const mitte = (t: number) => s * (0.172 + 0.012 * Math.sin(t * Math.PI));
-  const [weiss, gelb, tuerkis, dunkel] = [0xffffff, LEUCHTGELB, TUERKIS, 0x16324a].map((f) => new THREE.Color(f));
-  const sohle = rundum(28, 20, (u, v) => {
-    const w = u * Math.PI * 2;
-    const b = breite(v) + 0.014;
-    const [x, y] = [Math.sin(w), Math.cos(w)];
-    const eckig = 1 / Math.max(Math.abs(x) ** 0.6, Math.abs(y) ** 0.6, 0.72);
-    return { ort: V(mitte(v) + x * b * Math.min(1.05, eckig * 0.9), 0.036 + spitze(v) + y * 0.034, hinten + (vorn - hinten) * v), farbe: y < -0.55 ? dunkel : Math.abs(y) < 0.2 ? tuerkis : weiss };
-  });
-  const oben = gitter(22, 24, (u, v) => {
-    const w = (u - 0.5) * Math.PI;
-    const hoehe = 0.068 + 0.09 * (1 - THREE.MathUtils.smoothstep(v, 0.4, 0.82)) + 0.012 * (1 - THREE.MathUtils.smoothstep(v, 0, 0.12));
-    const b = breite(v);
-    const zunge = v > 0.36 && v < 0.7 && Math.abs(w) < 0.42;
-    const schnur = zunge && Math.sin(v * 120) > 0;
-    const seite = Math.abs(w) > 0.85 && Math.abs(v - 0.5 - (Math.PI / 2 - Math.abs(w)) * 0.32) < 0.06;
-    return {
-      ort: V(mitte(v) + Math.sin(w) * b, 0.055 + spitze(v) + Math.max(0, Math.cos(w)) ** 0.75 * hoehe + (schnur ? 0.006 : 0), hinten + 0.006 + (vorn - hinten - 0.014) * v),
-      farbe: schnur ? weiss : zunge ? dunkel : v < 0.13 ? tuerkis : seite ? dunkel : gelb,
-    };
-  });
-  return buendeln([sohle, oben]);
-};
-const fussgewicht = (s: 'l' | 'r'): Gewichte => ({ z }) => {
-  const zehen = THREE.MathUtils.smoothstep(z, 0.08, 0.17);
-  return [[`foot${s}`, 1 - zehen], [`toes${s}`, zehen]];
-};
 
 /** Laufuhr links, Schweißband rechts. */
 const handgelenk = einmal(() => {
@@ -296,9 +251,9 @@ const koerperteile = einmal((modelle: Modelle) => {
     nummern: [false, true].map((h) => haut(nummer(h), rumpfgewicht)),
     arme: je((s, n) => haut(arm(s, 0.13, 0.8), armgewicht(n))),
     hose: je((s, n) => haut(hosenbein(s), beingewicht(n))),
-    beine: je((s, n) => haut(bein(s), beingewicht(n))),
+    beine: je((s, n) => haut(bein(s, HAUT), beingewicht(n))),
     socken: je((s, n) => haut(socke(s), beingewicht(n))),
-    schuhe: je((s, n) => haut(schuh(s), fussgewicht(n))),
+    schuhe: je((s, n) => haut(schuh(s, SCHUHE), fussgewicht(n))),
     karten: haut(karten(0), () => [['hips', 1]]),
     handgelenk: haut(handgelenk(0), ({ x }) => [[x > 0 ? 'lowerarml' : 'lowerarmr', 1]]),
     haende: ['Barbarian_ArmLeft', 'Barbarian_ArmRight'].map((n) => barbar(n, ['7,2'])),

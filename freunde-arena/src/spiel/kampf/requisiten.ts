@@ -29,6 +29,11 @@ const aufdruck = (s: THREE.Shape, x: number, z: number, farbe: number, umgedreht
   gefaerbt(new THREE.ExtrudeGeometry(s, { depth: 0.03, bevelEnabled: false, curveSegments: 5 }).rotateZ(umgedreht ? Math.PI : 0).rotateX(-Math.PI / 2).translate(x, 0.012, z), farbe, 1);
 const spielkarte = (rand: number): THREE.BufferGeometry[] => [kasten(0.62, 0.03, 0.88, 0, 0, 0, rand, 0.012), kasten(0.54, 0.035, 0.8, 0, 0.003, 0, 0xfffaf0, 0.01)];
 
+/** Tropfen mit Spitze oben. */
+export const tropfenform = (): THREE.BufferGeometry[] => [
+  new THREE.SphereGeometry(0.12, 14, 10), new THREE.ConeGeometry(0.103, 0.22, 14, 1, true).translate(0, 0.165, 0), new THREE.SphereGeometry(0.03, 8, 6).translate(-0.045, 0.03, 0.095),
+];
+
 /** Kleine Gegenstände, die als Geschoss fliegen oder am Boden stehen. Vorn ist +z. */
 export const REQUISITEN = {
   /** Liegende Karteikarte mit Kopfzeile und Schreiblinien. */
@@ -124,6 +129,34 @@ export const REQUISITEN = {
     gefaerbt(new THREE.CylinderGeometry(0.133, 0.112, 0.17, 12).translate(0, 0.02, 0), 0xffa51e, 0.9),
     gefaerbt(new THREE.CylinderGeometry(0.112, 0.112, 0.02, 12).translate(0, 0.146, 0), 0xffc04a, 1),
   ]).scale(1.5, 1.5, 1.5),
+  /** Bastüs Büromaterial: Kuli, Büroklammer und Radierer. Die Spitze zeigt nach vorn. */
+  kuli: () => buendeln([
+    gefaerbt(new THREE.CylinderGeometry(0.052, 0.052, 0.5, 12).rotateX(Math.PI / 2), 0x2456c8, 0.8), gefaerbt(new THREE.CylinderGeometry(0.012, 0.052, 0.13, 12).rotateX(Math.PI / 2).translate(0, 0, 0.31), 0xd4d9e2, 0.8),
+    gefaerbt(new THREE.CylinderGeometry(0.03, 0.03, 0.09, 10).rotateX(Math.PI / 2).translate(0, 0, -0.29), 0xd4d9e2, 0.8), kasten(0.03, 0.03, 0.27, 0, 0.066, -0.12, 0xe9edf4, 0.008),
+  ]),
+  bueroklammer: () => {
+    const punkte = [[-0.09, 0.2], [-0.09, -0.16], [0, -0.25], [0.09, -0.16], [0.09, 0.2], [0.03, 0.28], [-0.03, 0.22], [-0.03, -0.08], [0.02, -0.14], [0.045, -0.08], [0.045, 0.14]];
+    const draht = new THREE.CatmullRomCurve3(punkte.map(([x, z]) => new THREE.Vector3(x * 1.35, 0, z * 1.15)), false, 'catmullrom', 0.3);
+    return buendeln([gefaerbt(new THREE.TubeGeometry(draht, 60, 0.026, 7), 0xe04848, 0.85)]);
+  },
+  radierer: () => buendeln([
+    kasten(0.22, 0.13, 0.2, 0, 0, 0.12, 0xff9fb0, 0.04), kasten(0.22, 0.13, 0.2, 0, 0, -0.12, 0x5a86d8, 0.04), kasten(0.236, 0.146, 0.12, 0, 0, 0, 0xfaf6ea, 0.03),
+  ]),
+  /** Einzelner Beleg, zeigt nach vorn. Fliegt zwischen Bastü und seinem Partner hin und her. */
+  beleg: () => buendeln([
+    kasten(0.34, 0.46, 0.02, 0, 0, 0, 0xfffdf4, 0.006), kasten(0.24, 0.05, 0.02, 0, 0.15, 0.008, 0x3a3440, 0.004),
+    ...[0.06, -0.01, -0.08].flatMap((y) => [kasten(0.14, 0.026, 0.02, -0.05, y, 0.008, 0x8a8492, 0.004), kasten(0.06, 0.026, 0.02, 0.09, y, 0.008, 0x8a8492, 0.004)]),
+    kasten(0.24, 0.05, 0.02, 0, -0.165, 0.008, 0xe02a2a, 0.006),
+  ]),
+  schweisstropfen: () => buendeln(tropfenform().map((g, i) => gefaerbt(g, i === 2 ? 0xffffff : 0x8fdcff, 1))),
+  /** Wanduhr mit zwölf Strichen, hängt über allen, die gerade Überstunden machen. Die Zeiger sind eigene Teile. */
+  uhr: () => buendeln([
+    gefaerbt(new THREE.CylinderGeometry(0.36, 0.36, 0.09, 28).rotateX(Math.PI / 2), 0xc23a34, 0.8), gefaerbt(new THREE.CylinderGeometry(0.3, 0.3, 0.1, 28).rotateX(Math.PI / 2).translate(0, 0, 0.004), 0xfffdf4, 1),
+    ...Array.from({ length: 12 }, (_, i) => kasten(i % 3 ? 0.022 : 0.04, i % 3 ? 0.045 : 0.07, 0.02, 0, 0.245, 0.055, 0x2a2430, 0.004).rotateZ((i * Math.PI) / 6)),
+    ...[-1, 1].map((s) => gefaerbt(new THREE.SphereGeometry(0.1, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2).rotateZ(-s * 0.62).translate(s * 0.25, 0.32, 0), 0xe8b440, 0.8)),
+  ]),
+  minutenzeiger: () => buendeln([kasten(0.036, 0.24, 0.02, 0, 0.1, 0, 0x2a2430, 0.006), gefaerbt(new THREE.CylinderGeometry(0.034, 0.034, 0.03, 12).rotateX(Math.PI / 2), 0xc23a34, 0.9)]),
+  stundenzeiger: () => buendeln([kasten(0.05, 0.16, 0.02, 0, 0.065, 0, 0x2a2430, 0.006)]),
   muenze: () => buendeln([
     gefaerbt(new THREE.CylinderGeometry(0.15, 0.15, 0.045, 16), 0xf6b93a, 0.8),
     gefaerbt(new THREE.CylinderGeometry(0.105, 0.105, 0.055, 16), 0xffd973, 0.9),
@@ -332,27 +365,28 @@ export function requisit(art: Requisit): THREE.BufferGeometry {
 export const VOR_FIGUREN = 2;
 export const requisitenstoff = new THREE.MeshLambertMaterial({ vertexColors: true, emissive: 0x2a2420 });
 
-const FLUGZEIT = 0.55;
-
 /** Kleinteile, die im Bogen zu einer Figur springen: Münzen zum Dieb, Schnapsgläser zum Gast. */
 export class Muenzregen {
   readonly netz: THREE.InstancedMesh;
-  private readonly teile: { x: number; z: number; seite: number; nach: number; alter: number; verzug: number }[] = [];
+  private readonly teile: { x: number; z: number; seite: number; nach: number | { x: number; z: number }; alter: number; verzug: number }[] = [];
   private readonly m = new THREE.Matrix4();
   private readonly q = new THREE.Quaternion();
   private readonly s = new THREE.Vector3();
 
-  /** `aufrecht`: Zeigt immer nach vorn, statt sich zu überschlagen. */
-  constructor(art: Requisit = 'muenze', private readonly aufrecht = false) {
+  /** `aufrecht`: Zeigt immer nach vorn, statt sich zu überschlagen. `flugzeit` in Sekunden. */
+  constructor(art: Requisit = 'muenze', private readonly aufrecht = false, private readonly flugzeit = 0.55) {
     this.netz = new THREE.InstancedMesh(requisit(art), requisitenstoff, 48);
     this.netz.count = 0;
     this.netz.frustumCulled = false;
     this.netz.renderOrder = VOR_FIGUREN;
   }
 
-  werfen(von: { x: number; z: number }, nach: number, anzahl: number): void {
+  /** `nach`: eine Figur oder ein Ort, dort verteilt sich alles im Umkreis `streuung`. */
+  werfen(von: { x: number; z: number }, nach: number | { x: number; z: number }, anzahl: number, streuung = 0): void {
     for (let i = 0; i < anzahl && this.teile.length < 48; i++) {
-      this.teile.push({ x: von.x, z: von.z, nach, seite: (Math.random() - 0.5) * 1.8, alter: 0, verzug: i * 0.035 });
+      const [w, r] = [Math.random() * 6.28, Math.sqrt(Math.random()) * streuung];
+      const ort = typeof nach === 'number' ? nach : { x: nach.x + Math.cos(w) * r, z: nach.z + Math.sin(w) * r };
+      this.teile.push({ x: von.x, z: von.z, nach: ort, seite: (Math.random() - 0.5) * 1.8, alter: 0, verzug: streuung ? Math.random() * 0.05 : i * 0.035 });
     }
   }
 
@@ -365,12 +399,12 @@ export class Muenzregen {
     for (let i = this.teile.length - 1; i >= 0; i--) {
       const t = this.teile[i];
       if ((t.verzug -= dt) > 0) continue;
-      t.alter += dt / FLUGZEIT;
+      t.alter += dt / this.flugzeit;
       if (t.alter >= 1) {
         this.teile.splice(i, 1);
         continue;
       }
-      const z = ortVon(t.nach);
+      const z = typeof t.nach === 'number' ? ortVon(t.nach) : t.nach;
       const a = t.alter;
       const quer = Math.sin(a * Math.PI) * t.seite;
       const l = Math.hypot(z.x - t.x, z.z - t.z) || 1;

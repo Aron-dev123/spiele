@@ -4,6 +4,7 @@ import type { ChampionDaten } from '../../daten/champions';
 import type { Modelle } from '../modelle';
 import { adiHue } from './adi-hue';
 import { aron } from './aron';
+import { bastue } from './bastue';
 import { GASTFIGUREN } from './gaeste';
 import { janik } from './janik';
 import { janko } from './janko';
@@ -19,6 +20,8 @@ export interface Lage {
   gefallen: boolean;
   wirbelt: boolean;
   betaeubt: boolean;
+  /** Ausgerutscht: sitzt mit den Beinen voran auf dem Boden. */
+  ausgerutscht: boolean;
   verlangsamt: boolean;
   /** Gönnt sich die passive Pause. */
   pause: boolean;
@@ -45,11 +48,13 @@ export interface Lage {
   puls: number;
   /** Sitzt als Doppelgänger am Laptop. */
   arbeitet: boolean;
+  /** Sein Jahresabschluss läuft und rechnet Schaden zusammen. */
+  rechnet: boolean;
 }
 export const RUHE: Lage = {
-  laeuft: false, tempo: 0, imBusch: false, gefallen: false, wirbelt: false, betaeubt: false, verlangsamt: false, pause: false, faehrt: false, rast: false, traegt: false,
+  laeuft: false, tempo: 0, imBusch: false, gefallen: false, wirbelt: false, betaeubt: false, ausgerutscht: false, verlangsamt: false, pause: false, faehrt: false, rast: false, traegt: false,
   getragen: false, verwirrt: false, fliegt: null, siegt: false,
-  verwandelt: false, ausgerastet: false, getarnt: false, puls: 0, arbeitet: false,
+  verwandelt: false, ausgerastet: false, getarnt: false, puls: 0, arbeitet: false, rechnet: false,
 };
 
 /** Fertig zusammengesetzte Figur, bevor Umriss und Silhouette dazukommen. */
@@ -94,7 +99,7 @@ export interface Aussehen {
 export type Vorbild = Pick<ChampionDaten, 'id' | 'figur'> & Partial<Pick<ChampionDaten, 'kampf'>>;
 
 /** Champions und Gaststars mit eigenem Aussehen. Alle anderen sind umgefärbte Grundfiguren. */
-const EIGENE: Record<string, Aussehen> = { aron, 'adi-hue': adiHue, robin, meggl: kusi, j: janik, janko, ...GASTFIGUREN };
+const EIGENE: Record<string, Aussehen> = { aron, 'adi-hue': adiHue, robin, meggl: kusi, j: janik, janko, bastue, ...GASTFIGUREN };
 
 function grundfigur(champion: Vorbild): Aussehen {
   const { grundfigur: name, farbton, zubehoer } = champion.figur;

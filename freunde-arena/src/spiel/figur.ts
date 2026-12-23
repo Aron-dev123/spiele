@@ -124,6 +124,8 @@ export class FigurAnsicht {
   private schwanken = 0;
   /** Drehung nach hinten: getragen liegt die Figur auf dem Rücken, im Flug überschlägt sie sich. */
   private kippung = 0;
+  /** Sekunden seit dem Ausrutschen. */
+  private rutscht = 0;
   private schatten = 1;
   private sicht = 1;
   private stand: string;
@@ -301,6 +303,12 @@ export class FigurAnsicht {
       this.aktiv!.timeScale = 1.5;
       return;
     }
+    if (l.ausgerutscht) {
+      this.bewegung = null;
+      this.betaeubtGerade = true;
+      this.spielen('Sit_Floor_Idle', 0.09);
+      return;
+    }
     if (l.betaeubt && !this.betaeubtGerade) this.zwischendurch('Hit_B', 'betaeubt');
     this.betaeubtGerade = l.betaeubt;
     const b = this.bewegung;
@@ -366,7 +374,12 @@ export class FigurAnsicht {
   /** Dreht die Figur um ihre Körpermitte. Liegend sinkt die Mitte so weit, dass sie auf dem Boden aufliegt. */
   private kippen(l: Lage, dt: number): void {
     if (l.fliegt !== null) this.kippung = -Math.PI * (0.5 + l.fliegt);
-    else {
+    else if (l.ausgerutscht) {
+      // Erst fliegen die Beine nach vorn, dann sitzt sie
+      this.rutscht += dt;
+      this.kippung = -0.95 * Math.sin(Math.min(1, this.rutscht / 0.36) * Math.PI);
+    } else {
+      this.rutscht = 0;
       // Nach dem Aufprall rollt sie weiter auf die Füße
       const ziel = l.getragen ? -Math.PI / 2 : this.kippung < -Math.PI ? -Math.PI * 2 : 0;
       this.kippung += (ziel - this.kippung) * (1 - Math.exp(-dt * (l.getragen ? 20 : 7)));

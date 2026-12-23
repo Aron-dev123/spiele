@@ -12,7 +12,7 @@ const ZUSTANDSTEXT: Partial<Record<Zustandsart, string>> = {
   betaeubt: 'Betäubt', verwurzelt: 'Festgehalten', unaufhaltsam: 'Unaufhaltsam', abwehr: 'Abwehr', geblendet: 'Geblendet', verwirrt: 'Verwirrt', heimwaerts: 'Ab nach Hause!',
 };
 /** Schildchen unter dem Lebensbalken, solange ein Zustand anhält. */
-const DAUERZEICHEN: Partial<Record<Zustandsart, string>> = { brennt: 'Brennt', wund: 'Wund', zerlegt: 'Weich', abgeschirmt: 'Schutz' };
+const DAUERZEICHEN: Partial<Record<Zustandsart, string>> = { brennt: 'Brennt', wund: 'Wund', zerlegt: 'Weich', abgeschirmt: 'Schutz', fleissig: 'Überstunden', umgebucht: 'Umgebucht' };
 const LEBEN_JE_STRICH = 250;
 /** Von Gelb über Orange nach Rot, je höher der Puls. */
 export const pulsfarbe = (e: Einheit): string => `hsl(${Math.round(46 - 46 * Math.min(1, e.mana / e.werte.mana))} 96% 60%)`;
@@ -24,6 +24,8 @@ interface Balken {
   schild: HTMLElement;
   mana: HTMLElement;
   zeichen: HTMLElement;
+  /** Was beim Jahresabschluss schon zusammengekommen ist. */
+  summe: HTMLElement;
   zeichenstand: string;
 }
 
@@ -54,10 +56,10 @@ export class Ueberkopf {
   private balkenBauen(id: number, e: Einheit, name: string): Balken {
     const b: Balken = {
       leben: el('i', { class: 'leben' }), nachlauf: el('i', { class: 'nachlauf' }), schild: el('i', { class: 'schild' }),
-      mana: el('i', { class: 'mana' }), zeichen: el('div', { class: 'dauerzeichen' }), zeichenstand: '', wurzel: el('div', { class: `balkenkopf ${this.seite(e)}` }),
+      mana: el('i', { class: 'mana' }), zeichen: el('div', { class: 'dauerzeichen' }), zeichenstand: '', summe: el('div', { class: 'summe', hidden: true }), wurzel: el('div', { class: `balkenkopf ${this.seite(e)}` }),
     };
     const striche = `--strich: ${(100 * LEBEN_JE_STRICH) / e.werte.leben}%`;
-    b.wurzel.append(el('span', {}, name),
+    b.wurzel.append(b.summe, el('span', {}, name),
       el('div', { class: 'lebensleiste', style: striche }, b.nachlauf, b.leben, b.schild, el('s', {})),
       ...(e.werte.mana ? [el('div', { class: `manaleiste${pulsdaten(e) ? ' puls' : ''}` }, b.mana)] : []), b.zeichen);
     this.wurzel.append(b.wurzel);
@@ -168,6 +170,11 @@ export class Ueberkopf {
       b.schild.style.transform = `translateX(${(e.leben / voll) * 100}%) scaleX(${s / voll})`;
       if (e.werte.mana) b.mana.style.transform = `scaleX(${e.mana / e.werte.mana})`;
       if (pulsdaten(e)) b.mana.style.background = pulsfarbe(e);
+      b.summe.hidden = !e.abschluss;
+      if (e.abschluss) {
+        const text = Math.round(e.abschluss.summe).toLocaleString('de-DE');
+        if (b.summe.textContent !== text) b.summe.textContent = text;
+      }
       const z = Object.keys(DAUERZEICHEN).filter((a) => hat(e, a as Zustandsart)).join();
       if (z !== b.zeichenstand) {
         b.zeichenstand = z;
