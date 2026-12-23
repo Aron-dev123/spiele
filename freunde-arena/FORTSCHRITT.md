@@ -2,9 +2,9 @@
 
 ## Stand
 
-**Etappe 5 (alle 14 Freunde) läuft.** Etappe 1 bis 4 sind abgenommen, ebenso Aron, Adi Hü, Robin, Kusi, Janik und Janko (23.12.2026). Bastü und Cedi sind eingebaut und geprüft, ihr Okay steht noch aus. Beide stehen auf Wunsch des Nutzers mit Passwort und BETA auf der Webseite. Die Fähigkeiten aller übrigen Freunde sind freigegeben. Als Nächstes kommen Julian, Tim München, Chiggi, Heiko, Kev und Joel, dafür fehlen noch die Bilder. Bis zum Einbau spielen die anderen mit Testfiguren.
+**Etappe 5 (alle 14 Freunde) läuft.** Etappe 1 bis 4 sind abgenommen, ebenso Aron, Adi Hü, Robin, Kusi, Janik und Janko (23.12.2026). Bastü, Cedi und Julian sind eingebaut und geprüft, ihr Okay steht noch aus. Bastü und Cedi stehen auf Wunsch des Nutzers mit Passwort und BETA auf der Webseite, Julian und Robins neues Q bisher nur auf dem Arbeitszweig. Die Fähigkeiten aller übrigen Freunde sind freigegeben. Als Nächstes kommen Tim München, Chiggi, Heiko, Kev und Joel, dafür fehlen noch die Bilder. Bis zum Einbau spielen die anderen mit Testfiguren.
 
-Geprüft mit 550 Regel-, Daten- und Klangtests und 190 Prüfungen im Browser (Chromium), darunter ein ganzes Match von der ersten Runde bis zum Endstand.
+Geprüft mit 599 Regel-, Daten- und Klangtests und 201 Prüfungen im Browser (Chromium), darunter ein ganzes Match von der ersten Runde bis zum Endstand.
 
 - Ablauf: Championauswahl, auf Wunsch mit Partner, dann Runden aus Vorbereitung, Kampf und Rundenergebnis, bis ein Team übrig ist. Es laufen immer zwei Kämpfe gleichzeitig. Wer früher fertig ist, schaut beim anderen zu. Bei drei Teams setzt reihum eines aus.
 - Festzelt vor Runde 2 und 8: Drei Gaststars stehen zur Wahl, alle laufen auf eines der drei Felder, dann wird jemand gezogen. Der Gast auf seinem Feld bleibt bis zum Ende des Matchs. Zwölf Gaststars, alle erfunden. Fünf greifen in den Kampf ein, sieben ändern eine Regel für alle.
@@ -16,7 +16,7 @@ Geprüft mit 550 Regel-, Daten- und Klangtests und 190 Prüfungen im Browser (Ch
 - Husch schlägt mit goldenem Blitz am Start und am Ziel ein.
 - Zwölf Grundwerte stehen im Kampf links in der Leiste und im Shop unter der Figur, Kills, Tode und Vorlagen oben rechts.
 - „Nur ein Kampf“ im Menü startet weiterhin den einzelnen Testkampf ohne Shop. Die Karte lässt sich daneben aussuchen.
-- 135 Klänge. Geprüft sind nur Messwerte, gehört hat sie noch niemand.
+- 147 Klänge. Geprüft sind nur Messwerte, gehört hat sie noch niemand.
 
 Noch nicht dabei: Musik, Schwierigkeitsstufen, Übungsmodus, Einführung, Pings (alles Etappe 6).
 
@@ -29,7 +29,7 @@ Noch nicht dabei: Musik, Schwierigkeitsstufen, Übungsmodus, Einführung, Pings 
 - [x] `NEUER_CHAMPION.md` geschrieben, Tests und Messungen hängen nicht mehr an den Testfiguren der Freunde
 - [x] Vorschläge für zehn weitere Freunde sind freigegeben (23.12.2026)
 - [x] Freigabe des Vorschlags für Joel, seine E heißt „Umsetzen“
-- [ ] Bilder je Person vom Nutzer, danach Einbau in Dreiergruppen. Bilder von Kusi, Janik, Janko, Bastü und Cedi sind da. Es fehlen Julian, Tim München, Chiggi, Heiko, Kev und Joel
+- [ ] Bilder je Person vom Nutzer, danach Einbau in Dreiergruppen. Bilder von Kusi, Janik, Janko, Bastü, Cedi und Julian sind da. Es fehlen Tim München, Chiggi, Heiko, Kev und Joel
 - [x] Okay für Kusi (23.12.2026)
 - [x] Okay für Arons neues Outfit (Wunsch vom 23.12.2026): Karate-Anzug mit Stirnband, keine Cap, Jonglierbälle statt Bierkrug
 - [x] Aron wirft beim normalen Angriff Jonglierbälle statt Kippen zu schnippen (Wunsch vom 23.12.2026)
@@ -41,11 +41,15 @@ Noch nicht dabei: Musik, Schwierigkeitsstufen, Übungsmodus, Einführung, Pings 
 - [ ] Okay für Bastü: Aussehen und Spielgefühl
 - [x] Okay für `main` mit Cedi nach einer Testrunde (Nutzer, 23.12.2026)
 - [ ] Okay für Cedi: Aussehen und Spielgefühl
+- [ ] Okay für Julian: Aussehen und Spielgefühl
+- [x] Robins Q wirft den Olympiaday-Pokal, Text „Über Robin“ angepasst (Wunsch vom 23.12.2026)
+- [ ] Der Olympiaday-Pokal ist erfunden gezeichnet. Ein Foto vom echten fehlt noch
+- [ ] Okay für `main` mit Julian und Robins Pokal
 - [ ] Adi Hü ist im Match zu schwach, wenn der Computer ihn spielt: etwa 34 % gewonnene Kämpfe. Gehört in den Feinabgleich von Etappe 6
 - [x] Okay für `main`: Das Spiel steht seit dem 23.12.2026 auf Wunsch des Nutzers auf der Webseite, mit Passwort und als BETA gekennzeichnet
 - [ ] Janik ist bei „Nur ein Kampf“ zu stark: 93 % gewonnene Kämpfe, im Match 47 %. Gehört in den Feinabgleich von Etappe 6
 - [ ] Feinabgleich gehört in Etappe 6. Siegquoten der Computer stehen unten
-- [ ] Figuren in Etappe 6 mit acht Champions messen. Gezeichnete Dreiecke samt Umriss: Aron 26.000, Adi 50.000 (Ultimate 38.000), Robin 50.000, Janko 86.000, Bastü 111.000, Cedi 122.000, Testfigur 16.000. Cedi, Bastü und Janko sind damit die schwersten, bei Bastü und Cedi machen die einzelnen Haarsträhnen viel aus
+- [ ] Figuren in Etappe 6 mit acht Champions messen. Gezeichnete Dreiecke samt Umriss: Aron 26.000, Adi 50.000 (Ultimate 38.000), Robin 57.000, Janko 86.000, Bastü 111.000, Cedi 122.000, Julian 119.000, Testfigur 16.000. Cedi, Julian, Bastü und Janko sind damit die schwersten, bei Bastü und Cedi machen die einzelnen Haarsträhnen viel aus
 - [x] Start beschleunigt (23.12.2026): Die Porträts brauchten zu lange, weil die Grafikprogramme für jede Figur neu übersetzt wurden. In der Testumgebung dauert der Start jetzt 6 statt 17 Sekunden
 - [x] Beim Rundenwechsel passierte dasselbe: Je Runde wurden rund 20 Grafikprogramme neu übersetzt, das stockte. Seit der Testrunde vom 23.12.2026 bleiben sie im Speicher
 - [ ] Edge und Firefox sind nicht getestet, nur Chromium (Grundlage von Chrome und Edge)
@@ -112,6 +116,13 @@ Die drei behobenen Fehler haben jetzt eigene Prüfungen.
 | Cedis Trikot und Schal | weißes Trikot mit schwarz-rot-goldenem Winkel, Schal grün-weiß gestreift, beides ohne Wappen, Sterne, Streifen und Schrift | keine Marken und Vereinszeichen im Spiel |
 | Cedis Witze | ein Witz je W, danach sagt ein Getroffener etwas dazu | der Witz ist die Fähigkeit, also muss man ihn immer lesen können |
 | Cedis Punktestand | steht links neben dem Lebensbalken des Gegners | rechts sitzen schon andere Zeichen |
+| Julians Karten | eigene Zeichen (Laub, Eichel, Schelle, Ass) ohne Hersteller, Rückseite blau | keine Marken im Spiel |
+| Julians Karten im Flug | jede Karte trifft für sich. Alle drei erwischen einen Gegner nur aus der Nähe | belohnt, dass er sich als Magier nach vorn traut |
+| Julians Workshop | wer drinsitzt, kann laufen und schlagen, aber nicht zaubern | eine Betäubung über drei Sekunden wäre zu stark |
+| Julians Steuererstattung | gibt nur Leben zurück, das er selbst gerade verloren hat, jeden Punkt einmal | der Witz bleibt bei Tricks mit Belegen |
+| Julians Brille | hängt am Shirt und sitzt auf der Nase, sobald die nächste Fähigkeit gezinkt ist | Mitspieler und Gegner sehen, was kommt |
+| Robins Pokal | gold mit blauem Band und der Aufschrift „Olympiaday“, keine Ringe | der Name kommt vom Nutzer, die olympischen Ringe sind geschützt |
+| Robins Rechnung | kommt jetzt nach dem Pokaltreffer: Wer ihn abbekommt, muss ihn füllen lassen | der alte Witz mit den bezahlten Runden bleibt erhalten |
 | Janiks Startnummer | 42 und sein Name, kein Veranstalter | keine Marken im Spiel. 42 steht für den Marathon |
 | Robins Tabelle | heißt im Spiel nur „Pivot-Tabelle“ | kein Programmname, die Formelfehler versteht trotzdem jeder |
 | Shop | ein Regal je Klasse, dazu „Für dich“, „Schuhe“ und „Alle“ (ohne Schuhe) | Wunsch des Nutzers. Blass ist nur, was einem Champion gar nichts bringt, etwa Mana ohne Mana |
@@ -139,6 +150,7 @@ Die drei behobenen Fehler haben jetzt eigene Prüfungen.
 | mehr Items, mehr Variation, prismatische per Zufall | 76 Items im Shop, 50 davon mit eigener Wirkung, 26 prismatische, Wundertüte, Überraschung mit drei Karten |
 | Würfe wie im Original | jede Karte einmal je Auswahl |
 | Shop nach Klassen, Schuhe als eigene Kategorie | sechs Klassenregale, acht Paar Schuhe mit Markennamen nur unter „Schuhe“, ein Paar je Champion |
+| Robins Q als Wurf mit dem Olympiaday-Pokal | Pokal in der linken Hand, solange Q bereit ist. Trifft den Ersten in der Richtung, Text „Über Robin“ beginnt jetzt mit dem Pokal |
 | Support mit passenden Items | 26 Items, davon neu: Walkie-Talkie, Picknickdecke, Freundschaftsband, Kofferradio, Taktiktafel |
 
 ## Startwerte
@@ -207,12 +219,14 @@ Leben 1620, Laufen 4,4 m/s, Angriff 74, Rüstung 42, Magieschutz 38, Reichweite 
 | Fähigkeit | Wirkung | Abklingzeit |
 |---|---|---|
 | In Gesellschaft | jeder Treffer heilt um 6,5 % des Schadens je Person im Umkreis von 4,2 m, höchstens sieben | keine |
-| Die Runde geht auf dich (Q) | 68 Schaden im Bogen vor ihm, nach 1,4 s kommt die Rechnung mit 127 | 5,5 s |
+| Olympiaday-Pokal (Q) | fliegt 6,5 m weit und trifft den Ersten: 82 Schaden, 1 s um 25 % langsamer, nach 1,4 s kommt die Rechnung mit 135 | 5,5 s |
 | Pivot-Tabelle (W) | 80 Schaden, 1,25 s verwirrt | 13 s |
 | Vollgas (E) | bis 10 m im Kart, 104 Schaden, schleudert zur Seite, danach 1,4 s um 30 % langsamer | 12 s |
 | Auf den Arm genommen (R) | trägt bis 2,5 s, Wurf bis 7 m mit 127 Schaden, bei der Landung 144 für alle in 2,4 m und 0,8 s betäubt | 45 s, daneben 5 s |
 
 Am 23.12.2026 gestärkt, weil er im Match nur noch 42 bis 44 % der Kämpfe gewann: Leben 1540 auf 1620, Rüstung 40 auf 42, Magieschutz 36 auf 38, Heilung je Person 5 auf 6,5 %, Anteil des Angriffs bei Q 35 auf 45 %, bei der Rechnung 65 auf 90 %, bei Vollgas 45 auf 60 %. Dazu ein besserer Einkaufszettel für den Computer.
+
+Q hieß bis zum 23.12.2026 „Die Runde geht auf dich“ und traf mit 68 und 127 Schaden alle in einem Bogen bis 3,2 m. Der Pokal fliegt weiter, trifft aber nur einen und kann danebengehen. Dafür bremst er und macht etwas mehr Schaden: Grundschaden 35 auf 45, Anteil des Angriffs 45 auf 50 %, Rechnung 60 auf 65 und 90 auf 95 %. Gemessen in 144 Matches zwischen Computern: 53 % der Kämpfe gewonnen, davor 52 %. In Runde 1 und 2 sind es 63 %, später 49 bis 52 %.
 
 ### Kusi
 
@@ -283,6 +297,20 @@ Leben 1480, Laufen 4,2 m/s, Angriff 76, 0,95 Angriffe pro Sekunde, Rüstung 26, 
 | Matchball (R) | bis 10 m weit, drei Aufpralle im Abstand von 4,2 m, jeder 187 Schaden in 2,4 m Umkreis und 1 s um 40 % langsamer | 55 s |
 
 Gemessen in 152 Matches zwischen Computern: 51 % der Kämpfe gewonnen, in jedem Abschnitt des Matchs zwischen 49 und 55 %. Zum Vergleich in denselben Matches: Janik 57 %, Bastü 55 %, Robin 50 %, Kusi 50 %, Aron 47 %, Janko 47 %, Adi Hü 36 %. Im Einzelkampf mit den Testklassen 68 %.
+
+### Julian
+
+Leben 1480, Laufen 4,1 m/s, Angriff 52, Zaubermacht 90, 0,72 Angriffe pro Sekunde, Rüstung 24, Magieschutz 32, Reichweite 5,3 m. Mana 420, 12 je Sekunde.
+
+| Fähigkeit | Wirkung | Abklingzeit |
+|---|---|---|
+| Ass im Ärmel | jede vierte Fähigkeit kostet kein Mana und wirkt 50 % stärker | keine |
+| Squashball (Q) | 217 Schaden bis 9 m. Springt bis zu dreimal von Mauern ab, jedes Mal 35 % mehr Schaden | 4 s, 45 Mana |
+| Falsch gegeben (W) | drei Karten bis 6,5 m, je 102 Schaden und 1,5 s um 30 % langsamer. Alle drei auf einen: 1,1 s betäubt | 9 s, 55 Mana |
+| Steuererstattung (E) | gibt 45 % des Lebens zurück, das er in den letzten 4 s verloren hat, und Sprung bis 4 m | 13 s, 50 Mana |
+| Pflichtworkshop (R) | Kreis mit 3,3 m Radius bis 8 m weit, gut 3 s lang: je halbe Sekunde 77 Schaden, 40 % langsamer und keine Fähigkeiten | 48 s, 90 Mana |
+
+Beim Einbau angehoben, weil er im Match anfangs zu oft verlor: Leben 1360 auf 1480, Ass im Ärmel 40 auf 50 %, Wartezeit von Q 4,5 auf 4 s, Grundschaden von Q 115 auf 145 und Anteil der Zaubermacht 70 auf 80 %, je Karte 55 auf 70 und 30 auf 35 %. Gemessen in 144 Matches zwischen Computern: 53 % der Kämpfe gewonnen. Zum Vergleich in denselben Matches: Bastü 54 %, Janik 54 %, Aron 52 %, Robin 52 %, Kusi 49 %, Cedi 48 %, Janko 47 %, Adi Hü 36 %.
 
 ### Match
 

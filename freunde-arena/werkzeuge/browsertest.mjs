@@ -1389,7 +1389,7 @@ gruppe('Cedi', async ({ seite, pruefe, warte, bildpunkt, starten, stellen }) => 
     const p = await bildpunkt(1.5, 0);
     await seite.mouse.move(p.x, p.y);
     await seite.keyboard.down('r');
-    await warte(() => { const z = window.arena.zielanzeige; return z.form.visible && z.weitere.every((n) => n.visible); });
+    await warte(() => { const z = window.arena.zielanzeige; return z.form.visible && z.weitere.filter((n) => n.visible).length === 2; });
     const vorher = [await figur(2), await figur(3)];
     await seite.evaluate(() => {
       const { effekte } = window.arena;
