@@ -6,11 +6,11 @@ export const robin: ChampionDaten = {
   status: 'freigegeben',
   titel: 'Kämpfer auf deine Rechnung',
   geschichte:
-    'Robin kennt jeden in der Arena, und jeder kennt Robin. Meistens von dem Abend, an dem die Rechnung kam. '
+    'Den Olympiaday-Pokal gibt Robin nicht mehr aus der Hand. Höchstens wirft er ihn, und wer ihn abbekommt, zahlt die nächste Füllung. '
     + 'Im Kart hat er Aron schon überrundet, bevor der den Sitz eingestellt hat. '
     + 'Und wer glaubt, ihn durchschaut zu haben, bekommt eine Tabelle mit vierzig Spalten gezeigt.',
   sprueche: [
-    'Die Runde geht auf dich!',
+    'Den Pokal geb ich nicht mehr her!',
     'Schau einfach mal in Spalte AK.',
     'Einer geht noch.',
     'War doch nur Spaß!',
@@ -22,18 +22,18 @@ export const robin: ChampionDaten = {
     gefallen: ['Schreibt’s auf meinen Deckel …', 'Boxenstopp …'],
     belebt: ['Einer geht noch!', 'Reifen neu, Tank voll.'],
     sieg: ['Die Siegerrunde geht auf euch!', 'Podium! Wie immer.'],
-    q: ['Die Runde geht auf dich!', 'Prost! Zahlst du?', 'Einer geht noch!'],
+    q: ['Olympiaday!', 'Fang den Pokal!', 'Einmal vollmachen, bitte!'],
     w: ['Schau mal in Spalte AK.', 'Ist doch ganz einfach!', 'Steht alles in der Tabelle.'],
     e: ['Vollgas!', 'Aus dem Weg!', 'Bremse? Welche Bremse?'],
     r: ['Komm mal auf den Arm!'],
     wurf: ['War doch nur Spaß!', 'Und Abflug!', 'Fangt ihn auf!'],
     leer: ['Bleib doch mal stehen!'],
-    rechnung: ['Stimmt so!', 'Trinkgeld nicht vergessen.'],
+    rechnung: ['Die Runde geht auf dich!', 'Stimmt so!', 'Trinkgeld nicht vergessen.'],
   },
   verwirrtexte: ['#WERT!', '#BEZUG!', '#DIV/0!', 'Spalte AK?', '#NAME?', 'WENN DANN WAS?', 'Zeile 4096?', 'Wer hat hier gefiltert?', '#NV'],
   spritzer: 'bier',
   staerke: 'Heilt sich im Gedränge und bringt die Aufstellung der Gegner durcheinander.',
-  schwaeche: 'Auf Abstand kann er wenig, und allein gegen einen heilt er sich kaum.',
+  schwaeche: 'Auf Abstand hat er nur den Pokal, und allein gegen einen heilt er sich kaum.',
   kampf: {
     klasse: 'kaempfer',
     werte: {
@@ -48,17 +48,18 @@ export const robin: ChampionDaten = {
     },
     faehigkeiten: {
       q: {
-        symbol: 'shots', bewegung: 'ausschenken',
-        name: 'Die Runde geht auf dich', text: 'Kippt allen vor sich einen Shot hin. Kurz danach kommt die Rechnung, und die tut richtig weh.',
-        abklingzeit: 5.5, kosten: 0, reichweite: 0, ausholen: 0.22,
+        symbol: 'pokal', bewegung: 'pokalwurf',
+        name: 'Olympiaday-Pokal', text: 'Wirft den Olympiaday-Pokal. Wen er trifft, der wird kurz langsamer und muss ihn füllen lassen: Einen Moment später kommt die Rechnung, und die tut richtig weh.',
+        abklingzeit: 5.5, kosten: 0, reichweite: 6.5, ausholen: 0.24,
         bausteine: [{
-          art: 'flaeche', ort: 'selbst', bild: 'shots', form: { art: 'kegel', radius: 3.2, grad: 125 }, verzoegerung: 0,
+          art: 'geschoss', bild: 'pokal', tempo: 16, radius: 0.42, reichweite: 6.5,
           treffer: [
-            { art: 'schaden', typ: 'koerper', grund: 35, angriff: 0.45 },
-            { art: 'spaeter', zeichen: 'rechnung', nach: 1.4, wirkungen: [{ art: 'schaden', typ: 'koerper', grund: 60, angriff: 0.9 }] },
+            { art: 'schaden', typ: 'koerper', grund: 45, angriff: 0.5 },
+            { art: 'zustand', zustand: 'verlangsamt', dauer: 1, staerke: 0.25 },
+            { art: 'spaeter', zeichen: 'rechnung', nach: 1.4, wirkungen: [{ art: 'schaden', typ: 'koerper', grund: 65, angriff: 0.95 }] },
           ],
         }],
-        computer: { zweck: 'umsich', weite: 2.8 },
+        computer: { zweck: 'treffen', weite: 5.5 },
       },
       w: {
         symbol: 'tabelle', bewegung: 'vorhalten',

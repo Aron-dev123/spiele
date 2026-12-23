@@ -223,6 +223,7 @@ export class Darsteller {
       pause: kaempft && machtPause(stand, e), faehrt: e.spur !== null || this.rast || steigtEin, rast: this.rast,
       traegt: e.traegt !== null, getragen, verwirrt, fliegt: geworfen && lebt(e) ? t : null, siegt: stand.kampf.phase === 'vorbei' && stand.kampf.sieger === e.team,
       verwandelt: hat(e, 'verwandelt'), ausgerastet: hat(e, 'ausgerastet'), getarnt: hat(e, 'getarnt'), puls: pulsdaten(e) ? e.mana / e.werte.mana : 0, arbeitet: false, rechnet: !!e.abschluss, ass: assBereit(e),
+      qBereit: takt >= e.bereitAb.q,
       moderiert: stand.flaechen.some((f) => f.von === e.id && faehigkeit(e, f.taste, f.verwandelt).bewegung === 'vortragen'),
     });
     const geblendet = hat(e, 'geblendet');

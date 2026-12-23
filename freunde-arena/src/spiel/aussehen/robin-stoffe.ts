@@ -62,3 +62,22 @@ const aermelBild = einmal(() => leinwand(512, 256, (g) => {
 
 export const shirt = (haut: string): THREE.CanvasTexture => textur(shirtBild(haut));
 export const shirtaermel = (): THREE.CanvasTexture => textur(aermelBild(0));
+
+const pokalBild = einmal(() => leinwand(768, 96, (g) => {
+  g.fillStyle = '#2338b0';
+  g.fillRect(0, 0, 768, 96);
+  g.fillStyle = '#ffc83a';
+  for (const y of [0, 88]) g.fillRect(0, y, 768, 8);
+  g.font = `900 82px 'Alegreya Sans', 'Trebuchet MS', sans-serif`;
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.letterSpacing = '6px';
+  g.fillStyle = '#fff0b0';
+  g.fillText('OLYMPIADAY', 387, 52);
+}));
+/** Band um den Kelch des Pokals. Nur der Name, keine Ringe oder anderen Zeichen. */
+export const pokalschrift = (): THREE.CanvasTexture => {
+  const t = textur(pokalBild(0));
+  t.flipY = true;
+  return t;
+};

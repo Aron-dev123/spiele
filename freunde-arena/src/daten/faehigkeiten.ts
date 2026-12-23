@@ -212,7 +212,7 @@ export type Baustein =
 export type Bewegung =
   | 'schlag' | 'hieb' | 'wuchthieb' | 'armbrust' | 'zauber' | 'heben' | 'ritual' | 'wurf' | 'stampfen' | 'block' | 'rolle' | 'sprung' | 'wirbel'
   | 'karte' | 'ballwurf' | 'griff' | 'rede' | 'faustRechts' | 'faustLinks' | 'haken' | 'tritt' | 'arme'
-  | 'ausschenken' | 'vorhalten' | 'packen' | 'werfen' | 'krug' | 'klimmzug' | 'wischen' | 'aufklappen' | 'telefonieren' | 'kopfnuss'
+  | 'pokalwurf' | 'vorhalten' | 'packen' | 'werfen' | 'krug' | 'klimmzug' | 'wischen' | 'aufklappen' | 'telefonieren' | 'kopfnuss'
   | 'sprint' | 'verneigen' | 'startschuss' | 'tippen' | 'selfie' | 'filtern' | 'schnuppern' | 'gruppenbild'
   | 'buerowurf' | 'abwischen' | 'ueberstunden' | 'umbuchen' | 'abschluss'
   | 'vorhand' | 'rueckhand' | 'aufschlag' | 'flachwitz' | 'pasta' | 'matchball'

@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 
-/** Selbst gestellte Armbewegungen für Figuren mit einem Schläger in der rechten Hand (Cedi, Julian). */
+/** Selbst gestellte Armbewegungen für Figuren mit einem Schläger in der rechten Hand (Cedi, Julian) und für Robins Pokal in der linken. */
 
 export type Winkel = readonly [number, number, number];
-/** Haltung zu einem Zeitpunkt. Arme als Drehung von Ober- und Unterarm, der Schläger als Drehung gegenüber dem Körper. */
+/** Haltung zu einem Zeitpunkt. Arme als Drehung von Ober- und Unterarm, der Gegenstand in der Hand als Drehung gegenüber dem Körper. */
 export interface Haltung {
   rechts: readonly [Winkel, Winkel];
   links: readonly [Winkel, Winkel];

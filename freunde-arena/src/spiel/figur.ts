@@ -40,7 +40,6 @@ const BEWEGUNGEN: Record<Bewegung, { clip: string; ab: number; kontakt: number }
   tritt: { clip: 'Unarmed_Melee_Attack_Kick', ab: 0.02, kontakt: 0.36 },
   arme: { clip: 'Spellcast_Raise', ab: 0, kontakt: 0.3 },
   krug: { clip: '1H_Melee_Attack_Chop', ab: 0.1, kontakt: 0.62 },
-  ausschenken: { clip: '1H_Melee_Attack_Slice_Diagonal', ab: 0, kontakt: 0.42 },
   vorhalten: { clip: 'Punch_A_gespiegelt', ab: 0.28, kontakt: 0.49 },
   packen: { clip: 'Interact', ab: 0.1, kontakt: 0.5 },
   werfen: { clip: '2H_Melee_Attack_Chop', ab: 0.6, kontakt: 0.83 },
@@ -70,6 +69,8 @@ const BEWEGUNGEN: Record<Bewegung, { clip: string; ab: number; kontakt: number }
   flachwitz: { clip: 'Unarmed_Idle', ab: 0, kontakt: 0.3 },
   pasta: { clip: 'Unarmed_Idle', ab: 0, kontakt: 0.5 },
   matchball: { clip: 'Unarmed_Idle', ab: 0, kontakt: 0.5 },
+  // Robins Wurfarm mit dem Pokal
+  pokalwurf: { clip: 'Unarmed_Idle', ab: 0, kontakt: 0.4 },
   // Auch Julian führt Schläger und Karten selbst
   squash: { clip: 'Unarmed_Idle', ab: 0, kontakt: 0.4 },
   schmettern: { clip: 'Unarmed_Idle', ab: 0, kontakt: 0.45 },

@@ -44,6 +44,9 @@ export const tropfenform = (): THREE.BufferGeometry[] => [
 /** So weit lehnt sich das Flipchart zurück, damit man den Bogen von oben lesen kann. Im Bogenmaß. */
 export const FLIPCHARTNEIGUNG = 0.62;
 
+/** So hoch über dem Fuß greift die Hand an den Pokal. */
+export const POKALGRIFF = 0.24;
+
 /** Kleine Gegenstände, die als Geschoss fliegen oder am Boden stehen. Vorn ist +z. */
 export const REQUISITEN = {
   /** Liegende Karteikarte mit Kopfzeile und Schreiblinien. */
@@ -189,12 +192,24 @@ export const REQUISITEN = {
     ...[0, 1, 2, 3].flatMap((i) => [kasten(0.24, 0.032, 0.02, -0.09, -0.24 - i * 0.1, 0.008, 0x8a8492, 0.004), kasten(0.08, 0.032, 0.02, 0.17, -0.24 - i * 0.1, 0.008, 0x8a8492, 0.004)]),
     kasten(0.42, 0.014, 0.02, 0, -0.63, 0.008, 0x3a3440, 0.004), kasten(0.38, 0.13, 0.02, 0, -0.77, 0.008, 0xe02a2a, 0.01),
   ]),
-  /** Volles Schnapsglas. */
-  schnaps: () => buendeln([
-    gefaerbt(new THREE.CylinderGeometry(0.13, 0.095, 0.3, 12), 0xe6f4fb, 0.85),
-    gefaerbt(new THREE.CylinderGeometry(0.133, 0.112, 0.17, 12).translate(0, 0.02, 0), 0xffa51e, 0.9),
-    gefaerbt(new THREE.CylinderGeometry(0.112, 0.112, 0.02, 12).translate(0, 0.146, 0), 0xffc04a, 1),
-  ]).scale(1.5, 1.5, 1.5),
+  /** Robins Pokal, randvoll. Der Ursprung liegt am Stiel, dort greift die Hand zu. Den Schriftzug bringt nur seine Figur mit. */
+  pokal: () => {
+    const kelch: [number, number][] = [
+      [0.115, 0.13], [0.1, 0.15], [0.05, 0.17], [0.036, 0.2], [0.036, 0.22], [0.066, 0.245], [0.036, 0.27], [0.04, 0.29], [0.1, 0.325], [0.16, 0.39], [0.19, 0.47], [0.202, 0.56], [0.224, 0.6], [0.216, 0.614], [0.19, 0.6], [0.18, 0.54],
+    ];
+    const henkel = (s: number) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(
+      [[0.2, 0.55], [0.29, 0.585], [0.345, 0.52], [0.32, 0.43], [0.235, 0.37], [0.13, 0.36]].map(([x, y]) => new THREE.Vector3(x * s, y, 0))), 18, 0.023, 7);
+    return buendeln([
+      gefaerbt(new THREE.CylinderGeometry(0.15, 0.165, 0.09, 20).translate(0, 0.045, 0), 0x3a2620, 0.8), gefaerbt(new THREE.CylinderGeometry(0.13, 0.14, 0.05, 20).translate(0, 0.113, 0), 0x54382c, 0.85),
+      kasten(0.15, 0.055, 0.02, 0, 0.047, 0.158, 0xffd860, 0.006),
+      gefaerbt(new THREE.LatheGeometry(kelch.map(([r, y]) => new THREE.Vector2(r, y)), 24), 0xffc42e, 0.78),
+      ...[1, -1].map((s) => gefaerbt(henkel(s), 0xe8a01e, 0.85)),
+      gefaerbt(new THREE.CylinderGeometry(0.2055, 0.1965, 0.105, 24, 1, true).translate(0, 0.505, 0), 0x2338b0, 0.9),
+      // Schaumkrone
+      gefaerbt(new THREE.CylinderGeometry(0.184, 0.18, 0.03, 20).translate(0, 0.585, 0), 0xfff6dc, 1),
+      ...[0, 1, 2, 3, 4, 5].map((i) => gefaerbt(new THREE.SphereGeometry(i ? 0.066 : 0.08, 9, 7).scale(1, 0.6, 1).translate(i ? Math.cos(i * 1.257) * 0.1 : 0, 0.605, i ? Math.sin(i * 1.257) * 0.1 : 0), 0xfffaf0, 1)),
+    ]).translate(0, -POKALGRIFF, 0);
+  },
   /** Bastüs Büromaterial: Kuli, Büroklammer und Radierer. Die Spitze zeigt nach vorn. */
   kuli: () => buendeln([
     gefaerbt(new THREE.CylinderGeometry(0.052, 0.052, 0.5, 12).rotateX(Math.PI / 2), 0x2456c8, 0.8), gefaerbt(new THREE.CylinderGeometry(0.012, 0.052, 0.13, 12).rotateX(Math.PI / 2).translate(0, 0, 0.31), 0xd4d9e2, 0.8),
@@ -431,7 +446,7 @@ export function requisit(art: Requisit): THREE.BufferGeometry {
 export const VOR_FIGUREN = 2;
 export const requisitenstoff = new THREE.MeshLambertMaterial({ vertexColors: true, emissive: 0x2a2420 });
 
-/** Kleinteile, die im Bogen zu einer Figur springen: Münzen zum Dieb, Schnapsgläser zum Gast. */
+/** Kleinteile, die im Bogen zu einer Figur springen: etwa Münzen zum Dieb. */
 export class Muenzregen {
   readonly netz: THREE.InstancedMesh;
   private readonly teile: { x: number; z: number; seite: number; nach: number | { x: number; z: number }; alter: number; verzug: number }[] = [];

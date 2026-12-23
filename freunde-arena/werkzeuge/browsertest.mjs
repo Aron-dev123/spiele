@@ -625,7 +625,7 @@ gruppe('Robin', async ({ seite, pruefe, warte, figur, bildpunkt, starten, stelle
       namen.push(await seite.textContent('.erklaerung strong'));
     }
     return (await seite.textContent('.vorstellung .titel')) === 'Kämpfer auf deine Rechnung'
-      && namen.join() === 'In Gesellschaft,Die Runde geht auf dich,Pivot-Tabelle,Vollgas,Auf den Arm genommen';
+      && namen.join() === 'In Gesellschaft,Olympiaday-Pokal,Pivot-Tabelle,Vollgas,Auf den Arm genommen';
   });
   await pruefe('mehrfaches Wechseln lässt keinen Grafikspeicher liegen', async () => {
     const wechseln = () => seite.evaluate(async () => {
@@ -658,15 +658,20 @@ gruppe('Robin', async ({ seite, pruefe, warte, figur, bildpunkt, starten, stelle
     await warte(() => window.arena.simulation.einheit(0).leben > 700);
     await seite.keyboard.press('s');
   });
-  await pruefe('Q schenkt aus, kurz danach kommt die Rechnung', async () => {
-    await frisch();
+  await pruefe('Q wirft den Pokal aus der Hand, kurz danach kommt die Rechnung', async () => {
+    await frisch(-3);
+    await zeigt('Pokal', true);
     const vorher = await gegner();
     await auf('q', 0, 0);
+    await gespielt('pokalwurf');
+    await zeigt('Pokal', false);
     await warte(() => window.arena.simulation.stand.spaeter.length > 0);
     const gleich = vorher - (await gegner());
-    await gespielt('einschenken');
+    await gespielt('pokaltreffer');
     await warte(() => window.arena.simulation.stand.spaeter.length === 0);
     await gespielt('kasse');
+    await seite.evaluate(() => { window.arena.simulation.einheit(0).bereitAb.q = 0; });
+    await zeigt('Pokal', true);
     const ganz = vorher - (await gegner());
     return gleich > 0 && ganz > gleich * 2 && `erst ${Math.round(gleich)}, dann ${Math.round(ganz - gleich)} Schaden`;
   });

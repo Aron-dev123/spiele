@@ -54,13 +54,15 @@ export interface Lage {
   rechnet: boolean;
   /** Die nächste Fähigkeit ist gezinkt, das Ass steckt griffbereit im Ärmel. */
   ass: boolean;
+  /** Q ist gerade nicht am Abklingen. */
+  qBereit: boolean;
   /** Sein Workshop läuft noch. */
   moderiert: boolean;
 }
 export const RUHE: Lage = {
   laeuft: false, tempo: 0, imBusch: false, gefallen: false, wirbelt: false, betaeubt: false, ausgerutscht: false, verlangsamt: false, pause: false, faehrt: false, rast: false, traegt: false,
   getragen: false, verwirrt: false, fliegt: null, siegt: false,
-  verwandelt: false, ausgerastet: false, getarnt: false, puls: 0, arbeitet: false, rechnet: false, ass: false, moderiert: false,
+  verwandelt: false, ausgerastet: false, getarnt: false, puls: 0, arbeitet: false, rechnet: false, ass: false, qBereit: true, moderiert: false,
 };
 
 /** Fertig zusammengesetzte Figur, bevor Umriss und Silhouette dazukommen. */

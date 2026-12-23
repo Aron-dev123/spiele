@@ -969,6 +969,13 @@ export class Spiel {
             wellen.zeigen(x, 1.7, 0xff4048, 0.35, { hoehe: 1 });
             this.ausrufe.sagen(d!, e!.champion, 'trumpf');
           }
+          if (x.bild === 'pokal') {
+            // Der Schaum schwappt über, und es scheppert
+            wellen.zeigen(x, 1.1, 0xffe08a, 0.28, { hoehe: 1.3 });
+            funken.streuen(x.x, 1.3, x.z, 12, { farbe: 0xfff6dc, leuchten: 0.2, tempo: 3, hoch: 2.4, schwere: 9, groesse: 0.3, dauer: 0.5 });
+            this.kamera.wackeln(x.einheit === ICH || x.ziel === ICH ? 0.12 : 0.04);
+            if (ziel?.sichtbar) this.ueberkopf.wort(ziel.ort.x, 3.6, ziel.ort.z, 'Klonk!', 'wort summe');
+          }
           if (x.bild === 'riegel') this.effekte.papier.platzen(x, 1, PAPIER, 12, 0.7);
           geschosse.einschlagen(x.bild, x.x, x.z);
           if (GESCHOSSTON[x.bild]) this.ton.spielen(GESCHOSSTON[x.bild][1], { ort: x, laut: x.bild === 'jonglierball' || x.bild === 'funke' ? 0.7 : 1 });
@@ -1037,9 +1044,6 @@ export class Spiel {
           funken.streuen(x.x, 0.9, x.z, 16, { farbe: 0xffd45a, tempo: 6, hoch: 2, groesse: 0.32, dauer: 0.4 });
           this.kamera.wackeln(x.einheit === ICH || x.ziel === ICH ? 0.22 : 0.08);
           this.ton.spielen('rempler', { ort: x });
-          break;
-        case 'aufgetischt':
-          if (x.zeichen === 'rechnung') this.effekte.glaeser.werfen(e!, x.ziel, 2);
           break;
         case 'wetteVorbei':
           if (x.gewonnen) {
@@ -1554,7 +1558,7 @@ export class Spiel {
     if (verwandelt && taste !== 'r') this.ausrufe.sagen(d, e.champion, taste === 'w' ? 'strobo' : 'tanz');
     if (bausteine.some((b) => b.art === 'geschoss' && b.bild === 'riegel')) this.ausrufe.sagen(d, e.champion, 'w');
     if (bausteine.some((b) => b.art === 'geschoss' && b.bild === 'tabelle')) this.ausrufe.sagen(d, e.champion, 'w');
-    if (bausteine.some((b) => b.art === 'flaeche' && b.bild === 'shots')) this.ausrufe.sagen(d, e.champion, 'q');
+    if (bewegung === 'pokalwurf') this.ausrufe.sagen(d, e.champion, 'q');
     if (bausteine.some((b) => b.art === 'sprung' && b.imKart)) {
       this.ton.spielen('vollgas', { ort: e, hoehe: 1 });
       this.ausrufe.sagen(d, e.champion, 'e');

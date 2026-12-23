@@ -53,25 +53,38 @@ describe('Robin: In Gesellschaft', () => {
   });
 });
 
-describe('Robin: Die Runde geht auf dich (Q)', () => {
-  const { nach } = baustein('q', 'flaeche').treffer.find((w) => w.art === 'spaeter')!;
+describe('Robin: Olympiaday-Pokal (Q)', () => {
+  const pokal = baustein('q', 'geschoss');
+  const { nach } = pokal.treffer.find((w) => w.art === 'spaeter')!;
 
-  it('trifft alle vor sich, die Rechnung kommt später und ist teurer', () => {
-    const s = mitRobin([['test-tank', 0, 2], ['test-schuetze', 1.5, 1.5], ['test-tank-2', 0, -2]]);
-    const m = wirke(s, 'q', VORN, 0.5);
-    expect(m.filter((e) => e.art === 'aufgetischt').map((e) => e.art === 'aufgetischt' && e.ziel).sort()).toEqual([1, 2]);
+  it('trifft den Ersten in der Richtung und bremst ihn, die Rechnung kommt später und ist teurer', () => {
+    const s = mitRobin([['test-tank', 0, 3], ['test-schuetze', 0, 5], ['test-tank-2', 0, -2]]);
+    const m = wirke(s, 'q', VORN, 0.6);
+    expect(m.filter((e) => e.art === 'aufgetischt').map((e) => e.art === 'aufgetischt' && e.ziel)).toEqual([1]);
+    expect(hat(s.einheit(1)!, 'verlangsamt')).toBe(true);
     const sofort = s.einheit(1)!.werte.leben - s.einheit(1)!.leben;
     expect(sofort).toBeGreaterThan(0);
     const spaeter = weiter(s, nach);
-    expect(spaeter.filter((e) => e.art === 'faellig')).toHaveLength(2);
+    expect(spaeter.filter((e) => e.art === 'faellig')).toHaveLength(1);
     expect(s.einheit(1)!.werte.leben - s.einheit(1)!.leben).toBeGreaterThan(sofort * 2.5);
     expect(s.stand.spaeter).toEqual([]);
-    expect(s.einheit(3)!.leben).toBe(s.einheit(3)!.werte.leben);
+    for (const id of [2, 3]) expect(s.einheit(id)!.leben).toBe(s.einheit(id)!.werte.leben);
+  });
+
+  it('fliegt nur so weit wie angezeigt', () => {
+    const s = mitRobin([['test-tank', 0, pokal.reichweite + 2.5]]);
+    const m = wirke(s, 'q', VORN, 1.2);
+    expect(m.some((e) => e.art === 'abgefeuert')).toBe(true);
+    expect(s.stand.geschosse).toEqual([]);
+    expect(s.einheit(1)!.leben).toBe(s.einheit(1)!.werte.leben);
   });
 
   it('erlässt die Rechnung, wenn der Gast vorher umfällt, aber nicht, wenn Robin umfällt', () => {
-    const s = mitRobin([['test-tank', 0, 2], ['test-schuetze', 1.5, 1.5]]);
-    wirke(s, 'q', VORN, 0.5);
+    const s = mitRobin([['test-tank', 0, 2], ['test-schuetze', 3, 0]]);
+    wirke(s, 'q', VORN, 0.4);
+    s.einheit(0)!.bereitAb.q = 0;
+    wirke(s, 'q', { x: 5, z: 0 }, 0.5);
+    expect(s.stand.spaeter).toHaveLength(2);
     s.einheit(0)!.gefallen = s.stand.takt;
     s.einheit(1)!.gefallen = s.stand.takt;
     s.einheit(0)!.belebt = s.einheit(1)!.belebt = true;

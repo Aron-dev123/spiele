@@ -349,13 +349,14 @@ export const REZEPTE = {
   strobo: { dauer: 0.6, spitze: 0.44, fassungen: 2, bauen: (k, z) => k.rauschen({ lang: 0.05, f: 5200, laut: 1, halb: 0.008 }).ton({ lang: 0.5, f: [[0, 3200 + z() * 300], [0.5, 900]], laut: 0.35, halb: 0.09 }).ton({ lang: 0.3, f: [[0, 420], [0.28, 90]], laut: 0.7, halb: 0.07, teile: [1, 0.5, 0.4, 0.3] }).hall(0.35) },
 
   // Robin
-  einschenken: {
-    dauer: 0.62, spitze: 0.46, fassungen: 2, bauen: (k, z) => {
-      // Schwung, drei Gläser stoßen an, dann schwappt es
-      wischen(k, 480, 1700 + z() * 300, 0.2, 0.8);
-      for (let i = 0; i < 3; i++) k.metall({ ab: 0.09 + i * 0.05 + z() * 0.015, lang: 0.4, f: 1900 + z() * 900, laut: 0.45, halb: 0.06, verhaeltnis: [1, 2.32, 4.25, 6.63] });
-      for (let i = 0; i < 5; i++) k.ton({ ab: 0.14 + i * 0.05, lang: 0.07, f: [[0, 380 + z() * 160], [0.06, 720 + z() * 200]], laut: 0.35, an: 0.01, halb: 0.025 });
-      return k.rauschen({ ab: 0.12, lang: 0.35, f: [[0, 2600], [0.35, 900]], laut: 0.4, an: 0.03, halb: 0.08 });
+  pokalwurf: { dauer: 0.5, spitze: 0.42, fassungen: 2, bauen: (k, z) => wischen(k, 380, 1500 + z() * 250, 0.26, 0.9).metall({ ab: 0.03, lang: 0.4, f: 720 + z() * 60, laut: 0.25, halb: 0.09, verhaeltnis: [1, 2.02, 3.1] }) },
+  pokaltreffer: {
+    dauer: 0.95, spitze: 0.52, fassungen: 3, bauen: (k, z) => {
+      // Blech auf Kopf, dann scheppert der Pokal über den Boden und läuft aus
+      const f = 520 + z() * 60;
+      aufschlag(k, 110, 0.8);
+      for (const [ab, laut] of [[0, 1], [0.27, 0.4], [0.41, 0.28], [0.5, 0.18]]) k.metall({ ab, lang: 0.5, f: f * (1 + ab * 0.3), laut, halb: 0.1, verhaeltnis: [1, 1.52, 2.38, 3.9, 5.2] }).rauschen({ ab, lang: 0.03, f: 3000, laut: laut * 0.5, halb: 0.006 });
+      return k.rauschen({ ab: 0.03, lang: 0.4, f: [[0, 2300], [0.4, 700]], laut: 0.4, an: 0.02, halb: 0.09 });
     },
   },
   glasschlag: { dauer: 0.45, spitze: 0.4, fassungen: 3, bauen: (k, z) => k.metall({ lang: 0.42, f: 1350 + z() * 350, laut: 0.7, halb: 0.055, verhaeltnis: [1, 2.32, 4.25, 6.63] }).rauschen({ lang: 0.04, f: 3400, laut: 0.5, halb: 0.007 }).rauschen({ ab: 0.04, lang: 0.3, f: [[0, 2400], [0.3, 800]], laut: 0.4, an: 0.02, halb: 0.06 }) },
@@ -455,12 +456,12 @@ export const istSchleife = (name: Klangname): boolean => !!(REZEPTE[name] as Rez
 export const GESCHOSSTON: Record<string, readonly [Klangname, Klangname]> = {
   funke: ['zauber', 'zischen'], reaktion: ['tippen', 'plopp'], feuerball: ['feuer', 'explosion'], frost: ['frost', 'frost'], bolzen: ['sehne', 'treffer'], 'bolzen-gross': ['sehne', 'wucht'],
   buero: ['kuli', 'klacken'], splitter: ['sehne', 'treffer'], tennisball: ['ballschlag', 'balltreffer'], ass: ['ass', 'asstreffer'], aufschlag: ['aufschlagen', 'asstreffer'], ramme: ['wucht', 'wucht'], kette: ['kette', 'treffer'], jonglierball: ['ballwurf', 'ballklaps'], vokabelkarte: ['karte', 'vokabel'], hand: ['griff', 'treffer'],
-  squashball: ['squashschlag', 'balltreffer'], bandenball: ['squashschlag', 'squashtreffer'], 'spielkarte-20ab': ['austeilen', 'kartenklatsch'],
+  pokal: ['pokalwurf', 'pokaltreffer'], squashball: ['squashschlag', 'balltreffer'], bandenball: ['squashschlag', 'squashtreffer'], 'spielkarte-20ab': ['austeilen', 'kartenklatsch'],
   spielkarte: ['kartenwurf', 'kartentreffer'], herzbube: ['herzwurf', 'herztreffer'], wettkarte: ['kartenwurf', 'pokern'], riegel: ['papier', 'kleben'], tabelle: ['tabelle', 'fehlerton'], seil: ['lasso', 'griff'], klebeband: ['klebeband', 'kleben'],
 };
 /** Klang je Welle einer Fläche. Bei `stau` übernimmt der Motor. */
 export const FLAECHENTON: Record<string, Klangname | null> = {
-  hieb: 'wucht', wirbel: 'schwung', glut: 'explosion', sterne: 'stern', erde: 'erde', fels: 'fels', stau: null, spanisch: 'welle', tanzflaeche: 'techno', stroboskop: 'strobo', shots: 'einschenken', bauchlandung: 'bauchlandung',
+  hieb: 'wucht', wirbel: 'schwung', glut: 'explosion', sterne: 'stern', erde: 'erde', fels: 'fels', stau: null, spanisch: 'welle', tanzflaeche: 'techno', stroboskop: 'strobo', bauchlandung: 'bauchlandung',
   maehen: 'motorsense', rakete: 'explosion', rauswurf: 'tuer', knoedel: 'knoedel', laubwind: 'sprung', halteverbot: 'strafzettel', drop: 'drop', luftstoss: 'puste', nass: 'platsch', putzen: 'wischen', blitzlicht: 'blitzlicht', anruf: 'klingeln', spiegelglatze: 'glanz', zielband: 'zieleinlauf',
   schweisspfuetze: 'platsch', bilanz: 'bilanz', flachwitz: 'pointe', matchball: 'matchballfall', stuhlkreis: 'filzstift',
 };
