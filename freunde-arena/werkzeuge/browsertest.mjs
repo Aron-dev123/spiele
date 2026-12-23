@@ -191,7 +191,7 @@ gruppe('Kampf bedienen', async ({ seite, pruefe, warte, figur, bildpunkt, klick,
   await seite.click('.riege button:has-text("Aron")');
   await pruefe('Auswahl erklärt alle fünf Fähigkeiten', async () => {
     await seite.hover('.faehigkeiten button:last-child');
-    return (await seite.$$('.faehigkeiten button')).length === 5 && (await seite.textContent('.erklaerung strong')) === 'Sternenregen';
+    return (await seite.$$('.faehigkeiten button')).length === 5 && (await seite.textContent('.erklaerung strong')) === '¡Solo español!';
   });
   await starten(false);
   await pruefe('Countdown läuft, vorher zählt keine Fähigkeit', async () => {
@@ -307,6 +307,98 @@ gruppe('Kampf bedienen', async ({ seite, pruefe, warte, figur, bildpunkt, klick,
     await seite.keyboard.press('Escape');
     await warte(() => !window.arena.simulation && document.querySelector('.menue.offen'));
     return (await seite.evaluate(() => window.arena.darsteller.size)) === 0;
+  });
+});
+gruppe('Aron', async ({ seite, pruefe, warte, figur, bildpunkt, klick, starten, stellen }) => {
+  const gespielt = (name) => warte((n) => window.arena.ton.gespielt[n] > 0, name);
+  const auf = async (taste, x, z) => {
+    const p = await bildpunkt(x, z);
+    await seite.mouse.move(p.x, p.y);
+    await seite.keyboard.press(taste);
+  };
+  await seite.click('.riege button:has-text("Aron")');
+  await pruefe('Championseite zeigt Titel, Fähigkeiten, Geschichte, Stärke und Schwäche', async () => {
+    const titel = await seite.textContent('.vorstellung .titel');
+    await seite.click('.reiter button:has-text("Über Aron")');
+    const person = await seite.innerText('.person');
+    await seite.click('.reiter button:has-text("Fähigkeiten")');
+    return titel === 'Magier auf Pump' && /Stärke[\s\S]+Schwäche/.test(person) && (await seite.isVisible('.erklaerung')) && !(await seite.isVisible('.person'));
+  });
+  await pruefe('Testfiguren haben keine Championseite', async () => {
+    await seite.click('.riege button:has-text("Kev")');
+    const offen = await seite.isVisible('.reiter');
+    await seite.click('.riege button:has-text("Aron")');
+    return !offen && (await seite.isVisible('.reiter'));
+  });
+  await pruefe('im Menü sagt er etwas und raucht', () => warte(() => document.querySelector('.menue .spruch:not([hidden])')?.textContent.length > 5
+    && window.arena.figur.rauchOrt(window.arena.kamera.mitte.clone())));
+  await pruefe('mehrfaches Wechseln lässt keinen Grafikspeicher liegen', async () => {
+    const wechseln = () => seite.evaluate(async () => {
+      for (const id of ['robin', 'aron', 'robin', 'aron', 'robin', 'aron']) {
+        window.arena.championWaehlen(id);
+        await new Promise((f) => requestAnimationFrame(() => requestAnimationFrame(f)));
+      }
+      const { geometries, textures } = window.arena.renderer.info.memory;
+      return [geometries, textures];
+    });
+    const [a, b] = [await wechseln(), await wechseln()];
+    if (b[0] > a[0] || b[1] > a[1]) throw new Error(`vorher ${a}, nachher ${b}`);
+    return `${b[0]} Formen, ${b[1]} Texturen`;
+  });
+
+  await starten();
+  await pruefe('Ton ist nach dem ersten Klick bereit', () => warte(() => window.arena.ton.bereit));
+  await stellen(0, -2, 0);
+  await stellen(2, 2, 0, { leben: 3000, mana: 300 });
+  await stellen(3, 3.4, 1.6, { leben: 3000 });
+  await pruefe('Q trifft, der Gegner bekommt eine Vokabel und Aron merkt sich ein Wort', async () => {
+    await auf('q', 2, 0);
+    await warte(() => window.arena.simulation.einheit(0).vorrat === 1);
+    await warte(() => document.querySelector('.ueberkopf .vokabel')?.textContent.includes('='));
+    await warte(() => [...document.querySelectorAll('.faehigkeit > small')].some((x) => !x.hidden && x.textContent === '1'));
+    await gespielt('vokabel');
+  });
+  await pruefe('W klaut Mana und gibt einen Schild', async () => {
+    await seite.evaluate(() => { window.arena.simulation.einheit(0).mana = 200; });
+    const vorher = await seite.evaluate(() => window.arena.simulation.einheit(2).mana);
+    await auf('w', 2, 0);
+    await warte((v) => window.arena.simulation.einheit(2).mana < v - 40, vorher);
+    await gespielt('muenzen');
+    return (await figur()).zustaende.some((z) => z.art === 'schild');
+  });
+  await pruefe('R spricht den Kreis, am Ende kreisen Fragezeichen und der Vorrat ist weg', async () => {
+    await seite.waitForTimeout(500);
+    await auf('r', 2.4, 0.6);
+    await warte(() => document.querySelector('.spruch.laut')?.textContent === '¡Solo español!');
+    await warte(() => window.arena.simulation.einheit(2).zustaende.some((z) => z.art === 'betaeubt'));
+    await gespielt('ole');
+    return (await figur()).vorrat === 0;
+  });
+  await pruefe('E fährt im Kart und stellt Leitkegel auf', async () => {
+    await stellen(0, -2, 0);
+    await seite.keyboard.press('e');
+    await klick(-6, -2);
+    await warte(() => window.arena.simulation.stand.flaechen.filter((f) => f.taste === 'e').length >= 2);
+    await gespielt('motor');
+    await warte(() => !window.arena.simulation.einheit(0).spur);
+  });
+  await pruefe('steht er still, macht er Pause und das Symbol leuchtet', async () => {
+    await seite.keyboard.press('s');
+    await warte(() => document.querySelector('.faehigkeit.passiv.aktiv'));
+    await gespielt('pause');
+  });
+  await pruefe('M schaltet den Ton aus und wieder an', async () => {
+    const an = () => seite.evaluate(() => window.arena.einstellungen.ton);
+    await seite.keyboard.press('m');
+    const aus = await an();
+    await seite.keyboard.press('m');
+    return aus === false && (await an()) === true;
+  });
+  await pruefe('Lautstärke lässt sich einstellen und bleibt gespeichert', async () => {
+    await seite.keyboard.press('Escape');
+    await seite.fill('.zeile:has-text("Lautstärke") input', '0.3');
+    await seite.keyboard.press('Escape');
+    return seite.evaluate(() => window.arena.einstellungen.lautstaerke === 0.3 && Object.values(localStorage).some((x) => x.includes('"lautstaerke":0.3')));
   });
 });
 gruppe('Ganze Kämpfe', async ({ seite, pruefe }) => {

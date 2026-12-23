@@ -68,6 +68,8 @@ export class Spiel {
   private readonly ton: Ton;
   private readonly rauchuhr = new Map<FigurAnsicht, number>();
   private spruch = { nr: 0, rest: 0 };
+  /** Läuft durch die Wörter der Ultimate, damit keines doppelt zu sehen ist. */
+  private wortNr = 0;
   /** Große Figur im Menü. */
   private figur!: FigurAnsicht;
   private menuefleck!: THREE.Mesh;
@@ -520,7 +522,7 @@ export class Spiel {
           break;
         case 'gesammelt': {
           const w = championNach(e!.champion).woerter?.gesammelt;
-          if (w && ziel!.sichtbar) this.ueberkopf.wort(ziel!.ort.x, 2.3, ziel!.ort.z, w[Math.floor(Math.random() * w.length)], 'wort vokabel');
+          if (w && ziel!.sichtbar) this.ueberkopf.wort(ziel!.ort.x, 3.5, ziel!.ort.z, w[Math.floor(Math.random() * w.length)], 'wort vokabel');
           const voll = faehigkeit(e!, 'q').bausteine.some((b) => b.art === 'geschoss' && b.treffer.some((t) => t.art === 'sammeln' && t.hoechstens === x.vorrat));
           this.ausrufe.sagen(d!, e!.champion, voll ? 'voll' : 'q');
           break;
@@ -528,7 +530,7 @@ export class Spiel {
         case 'manaraub':
           this.effekte.muenzen.werfen(ziel!.ort, x.einheit, x.menge >= 1 ? 9 : 1);
           this.ton.spielen(x.menge >= 1 ? 'muenzen' : 'leer', { ort: ziel!.ort, verzug: 0.06 });
-          if (x.menge >= 1 && d!.sichtbar) this.ueberkopf.wort(d!.ort.x, 2, d!.ort.z, `+${Math.round(x.menge)} Mana`, 'mana');
+          if (x.menge >= 1 && d!.sichtbar) this.ueberkopf.wort(d!.ort.x + 1.3, 1.2, d!.ort.z, `+${Math.round(x.menge)} Mana`, 'mana');
           this.ausrufe.sagen(d!, e!.champion, x.menge >= 1 ? 'w' : 'leer');
           break;
         case 'pauseBeginnt':
@@ -583,11 +585,13 @@ export class Spiel {
     if (!spanisch) return;
     // Mit jeder Welle steigen ein paar spanische Wörter auf
     const w = championNach(sim.einheit(x.einheit)!.champion).woerter!.flaeche;
-    const ab = Math.floor(Math.random() * w.length);
-    for (let i = 0; i < (x.uebrig ? 4 : 6); i++) {
-      const winkel = (i / 5 + Math.random() * 0.2) * Math.PI * 2;
-      const r = d.form.radius * (0.35 + Math.random() * 0.55);
-      this.ueberkopf.wort(x.x + Math.cos(winkel) * r, 0.7 + Math.random() * 0.8, x.z + Math.sin(winkel) * r, w[(ab + i) % w.length], `wort ${['rot', '', 'blau'][i % 3]}`);
+    const anzahl = x.uebrig ? 3 : 4;
+    for (let i = 0; i < anzahl; i++) {
+      // Goldener Winkel: Aufeinanderfolgende Wörter liegen immer weit auseinander
+      const winkel = this.wortNr * 2.4;
+      // Am Rand der Fläche, damit Schadenszahlen in der Mitte lesbar bleiben
+      const r = d.form.radius * (0.7 + Math.random() * 0.35);
+      this.ueberkopf.wort(x.x + Math.cos(winkel) * r, 0.7 + Math.random() * 0.8, x.z + Math.sin(winkel) * r, w[this.wortNr++ % w.length], `wort ${['rot', '', 'blau'][i % 3]}`);
     }
   }
 
@@ -600,8 +604,8 @@ export class Spiel {
     blase.hidden = !sprueche.length || this.spruch.rest <= 0;
     if (blase.hidden) return;
     blase.textContent = sprueche[this.spruch.nr % sprueche.length];
-    const p = this.merk.set(0.15, 2.5, 0).project(k);
-    blase.style.transform = `translate(${(((p.x + 1) / 2) * window.innerWidth).toFixed(1)}px, ${(((1 - p.y) / 2) * window.innerHeight).toFixed(1)}px) translate(-50%, -100%)`;
+    const p = this.merk.set(0.15, 2.66, 0).project(k);
+    blase.style.translate = `calc(${(((p.x + 1) / 2) * window.innerWidth).toFixed(1)}px - 50%) calc(${(((1 - p.y) / 2) * window.innerHeight).toFixed(1)}px - 100%)`;
   }
 
   private menuebild(dt: number): void {

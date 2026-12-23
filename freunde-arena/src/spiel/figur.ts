@@ -305,6 +305,8 @@ export class FigurAnsicht {
   entsorgen(): void {
     this.mischer.stopAllAction();
     this.wurzel.removeFromParent();
+    // Jedes Skelett hat eine eigene kleine Textur auf der Grafikkarte
+    this.wurzel.traverse((o) => o instanceof THREE.SkinnedMesh && o.skeleton.dispose());
     this.bau.texturen.forEach((t) => t.dispose());
     this.bau.stoffe.forEach((m) => m.dispose());
     this.silhouette.dispose();

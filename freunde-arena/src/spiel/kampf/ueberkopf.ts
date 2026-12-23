@@ -139,7 +139,8 @@ export class Ueberkopf {
         continue;
       }
       const p = this.aufBild(s.d.ort.x, 2.75 + s.d.ansicht.wurzel.position.y * 0.8, s.d.ort.z, kamera);
-      s.e.style.transform = `translate(${p.x.toFixed(1)}px, ${(p.y - 44).toFixed(1)}px) translate(-50%, -100%)`;
+      // `translate` statt `transform`: Sonst verschiebt das Aufploppen die Blase quer über den Bildschirm
+      s.e.style.translate = `calc(${p.x.toFixed(1)}px - 50%) calc(${(p.y - 44).toFixed(1)}px - 100%)`;
       s.e.style.opacity = Math.min(1, s.rest / 0.2).toFixed(2);
     }
     for (const t of this.texte) {

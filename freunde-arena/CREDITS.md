@@ -11,7 +11,7 @@ Alle Modelle stammen von Kay Lousberg (KayKit, https://kaylousberg.com) und steh
 | `figur-magier.glb` | Mage.glb | Adventurers 1.0 |
 | `figur-schurke.glb` | Rogue.glb | Adventurers 1.0 |
 | `figur-kapuze.glb` | Rogue_Hooded.glb | Adventurers 1.0 |
-| `animationen.glb` | vier Animationen aus Knight.glb | Adventurers 1.0 |
+| `animationen.glb` | 31 Animationen aus Knight.glb | Adventurers 1.0 |
 | `kulisse.glb`: Mauern, Brüstung, Säulen, Felsen, Fackeln, Banner, Fässer, Kisten | gleichnamige Teile | [Dungeon Remastered 1.0](https://github.com/KayKit-Game-Assets/KayKit-Dungeon-Remastered-1.0) |
 | `kulisse.glb`: Herbstbäume, toter Baum, Laterne | gleichnamige Teile | [Halloween Bits 1.0](https://github.com/KayKit-Game-Assets/KayKit-Halloween-Bits-1.0) |
 | `kulisse.glb`: grüne Bäume, graue Steine | gleichnamige Teile | [Medieval Hexagon Pack 1.0](https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0) |
@@ -33,4 +33,6 @@ Die vollständigen Lizenztexte der Schriften und von Three.js hängt `npm run bu
 
 ## Selbst gemacht
 
-Boden, Gebüsch, Laub, Effekte, Mauszeiger und Symbol sind im Programm selbst erzeugt. Töne gibt es noch nicht.
+Boden, Gebüsch, Laub, Effekte, Mauszeiger und Symbole sind im Programm selbst erzeugt. Dasselbe gilt für alle Töne: Sie werden beim Start berechnet (`src/spiel/ton/`), es gibt keine Tondateien.
+
+Arons Kappe, Haare, Bart, Jacke, Bücher, Kart, Karteikarte, Hand, Münzen und Leitkegel sind ebenfalls im Programm gebaut. Körper und Bewegungen darunter stammen von der KayKit-Figur `Mage.glb`.

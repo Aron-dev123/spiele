@@ -132,6 +132,7 @@ export class Klang {
     let [stimmhaft, zischt] = [0, 0];
     const f = [500, 1500, 2500];
     let nr = 0;
+    let vorher = 0;
     return this.schreiben(o.ab ?? 0, summe, (t) => {
       while (nr < o.laute.length - 1 && t >= grenzen[nr + 1]) nr++;
       const l = o.laute[nr];
@@ -140,12 +141,13 @@ export class Klang {
       stimmhaft += (l.stimme - stimmhaft) * 0.0025;
       zischt += (l.zischen - zischt) * 0.004;
       phase = (phase + (wert(o.hoehe, t) * (1 + 0.012 * Math.sin(TAU * 5.8 * t))) / RATE) % 1;
-      // Glottispuls: schnelles Schließen gibt Obertöne
-      const puls = phase < 0.6 ? Math.sin((Math.PI * phase) / 0.6) ** 2 : 0;
-      const quelle = (puls - 0.3) * stimmhaft + (this.zufall() - 0.5) * 0.05 * stimmhaft;
-      const s = resonanzen[0].schritt(quelle, f[0], 6).band * 1.3 + resonanzen[1].schritt(quelle, f[1], 9).band * 1.5
-        + resonanzen[2].schritt(quelle, f[2], 11).band * 1.1 + quelle * 0.12
-        + zisch.schritt(this.zufall() * 2 - 1, l.f[2] * 1.9, 1.6).band * zischt * 0.5;
+      // Die Stimmbänder öffnen sich langsam und schließen schnell. Erst das Schließen gibt Obertöne
+      const puls = phase < 0.45 ? (1 - Math.cos((Math.PI * phase) / 0.45)) / 2 : phase < 0.58 ? Math.cos((Math.PI * (phase - 0.45)) / 0.26) : 0;
+      const quelle = ((puls - vorher) * 14 + (this.zufall() - 0.5) * 0.06) * stimmhaft;
+      vorher = puls;
+      const s = resonanzen[0].schritt(quelle, f[0], 6).band * 1.2 - resonanzen[1].schritt(quelle, f[1], 9).band * 1.5
+        + resonanzen[2].schritt(quelle, f[2], 11).band * 1.3
+        + zisch.schritt(this.zufall() * 2 - 1, l.f[2] * 1.9, 1.6).band * zischt * 0.09;
       return s * o.laut * Math.min(1, t / 0.01, (summe - t) / 0.03);
     });
   }

@@ -44,7 +44,7 @@ export const REZEPTE = {
   // Allgemeiner Kampf
   schritt: { dauer: 0.11, spitze: 0.13, fassungen: 4, bauen: (k, z) => k.rauschen({ lang: 0.1, f: 420 + z() * 220, art: 'tief', laut: 0.9, halb: 0.014 }).rauschen({ ab: 0.012, lang: 0.08, f: 2600 + z() * 900, laut: 0.18, halb: 0.02 }) },
   schwung: { dauer: 0.24, spitze: 0.3, fassungen: 3, bauen: (k, z) => wischen(k, 420 + z() * 120, 1500 + z() * 500, 0.22) },
-  treffer: { dauer: 0.3, spitze: 0.5, fassungen: 3, bauen: (k, z) => aufschlag(k, 95 + z() * 28).rauschen({ lang: 0.05, f: 2900 + z() * 800, laut: 0.45, halb: 0.008 }).saettigen(2) },
+  treffer: { dauer: 0.3, spitze: 0.6, fassungen: 3, bauen: (k, z) => aufschlag(k, 95 + z() * 28).rauschen({ lang: 0.05, f: 2900 + z() * 800, laut: 0.45, halb: 0.008 }).saettigen(2) },
   wucht: { dauer: 0.55, spitze: 0.72, fassungen: 2, bauen: (k, z) => aufschlag(k, 62 + z() * 10, 1.3).ton({ lang: 0.5, f: [[0, 130], [0.09, 52], [0.5, 38]], laut: 1, halb: 0.13 }).rauschen({ lang: 0.35, f: [[0, 2400], [0.3, 300]], art: 'tief', laut: 0.6, halb: 0.05 }).saettigen(2.4) },
   sehne: { dauer: 0.4, spitze: 0.36, fassungen: 3, bauen: (k, z) => k.saite({ lang: 0.36, f: 128 + z() * 22, laut: 0.9, dumpf: 0.6 }).rauschen({ ab: 0.01, lang: 0.16, f: [[0, 3200], [0.16, 1100]], laut: 0.5, halb: 0.03 }) },
   zauber: { dauer: 0.42, spitze: 0.34, fassungen: 3, bauen: (k, z) => k.ton({ lang: 0.36, f: [[0, 340 + z() * 60], [0.12, 780 + z() * 80], [0.36, 540]], laut: 0.6, an: 0.012, halb: 0.09, teile: [1, 0.35, 0.18] }).rauschen({ lang: 0.36, f: [[0, 900], [0.1, 3400], [0.36, 1300]], laut: 0.5, an: 0.02, halb: 0.07, guete: 2 }).hall(0.3) },
@@ -59,7 +59,7 @@ export const REZEPTE = {
   staerkung: { dauer: 0.75, spitze: 0.4, bauen: (k) => { [0, 4, 7, 12].forEach((h, i) => k.ton({ ab: i * 0.055, lang: 0.5, f: note(h - 5), laut: 0.5, an: 0.01, halb: 0.12, teile: [1, 0.3, 0.12] })); return k.hall(0.35); } },
   sprung: { dauer: 0.36, spitze: 0.34, fassungen: 2, bauen: (k, z) => wischen(k, 260, 1050 + z() * 240, 0.34) },
   gefallen: { dauer: 0.9, spitze: 0.6, bauen: (k) => aufschlag(k, 70, 1).ton({ ab: 0.03, lang: 0.8, f: [[0, 330], [0.75, 98]], laut: 0.55, an: 0.02, halb: 0.2, teile: [1, 0.5, 0.35, 0.2] }).hall(0.3) },
-  belebt: { dauer: 1.1, spitze: 0.45, bauen: (k) => { [0, 3, 7, 10, 15].forEach((h, i) => k.ton({ ab: i * 0.075, lang: 0.7, f: note(h), laut: 0.45, an: 0.015, halb: 0.16, teile: [1, 0.25, 0.1] })); return k.rauschen({ lang: 0.8, f: [[0, 900], [0.8, 4200]], laut: 0.2, an: 0.25, halb: 0.16 }).hall(0.4); } },
+  belebt: { dauer: 1.1, spitze: 0.36, bauen: (k) => { [0, 3, 7, 10, 15].forEach((h, i) => k.ton({ ab: i * 0.075, lang: 0.7, f: note(h), laut: 0.45, an: 0.015, halb: 0.16, teile: [1, 0.25, 0.1] })); return k.rauschen({ lang: 0.8, f: [[0, 900], [0.8, 4200]], laut: 0.2, an: 0.25, halb: 0.16 }).hall(0.4); } },
 
   // Aron
   schnippen: { dauer: 0.2, spitze: 0.3, fassungen: 3, bauen: (k, z) => k.ton({ lang: 0.04, f: [[0, 1700 + z() * 300], [0.02, 900]], laut: 0.7, halb: 0.006 }).rauschen({ ab: 0.01, lang: 0.17, f: [[0, 2200], [0.08, 3800], [0.17, 2400]], laut: 0.45, an: 0.02, halb: 0.035 }) },
@@ -72,7 +72,7 @@ export const REZEPTE = {
   },
   vokabel: { dauer: 0.6, spitze: 0.5, fassungen: 3, bauen: (k, z) => k.rauschen({ lang: 0.09, f: 1900 + z() * 500, laut: 1, halb: 0.012, guete: 0.8 }).ton({ lang: 0.1, f: [[0, 210], [0.05, 120]], laut: 0.7, halb: 0.02 }).metall({ ab: 0.05, lang: 0.5, f: note(15 + Math.floor(z() * 3) * 2), laut: 0.42, halb: 0.09, verhaeltnis: [1, 2, 3.01] }).hall(0.2) },
   griff: { dauer: 0.34, spitze: 0.4, fassungen: 2, bauen: (k, z) => k.ton({ lang: 0.3, f: [[0, 190], [0.12, 460 + z() * 60], [0.3, 330]], laut: 0.5, an: 0.01, halb: 0.08, teile: [1, 0.6, 0.3, 0.15] }).rauschen({ lang: 0.26, f: [[0, 700], [0.12, 2100], [0.26, 900]], laut: 0.6, an: 0.03, halb: 0.06 }) },
-  muenzen: { dauer: 0.95, spitze: 0.48, fassungen: 3, bauen: (k, z) => { for (let i = 0; i < 9; i++) muenze(k, 0.02 + i * 0.058 + z() * 0.03, 2300 + z() * 1700, 0.55 - i * 0.025); return k.hall(0.15); } },
+  muenzen: { dauer: 0.95, spitze: 0.34, fassungen: 3, bauen: (k, z) => { for (let i = 0; i < 9; i++) muenze(k, 0.02 + i * 0.058 + z() * 0.03, 2300 + z() * 1700, 0.55 - i * 0.025); return k.hall(0.15); } },
   leer: { dauer: 0.5, spitze: 0.34, bauen: (k) => muenze(k, 0, 1500, 0.4).ton({ ab: 0.12, lang: 0.34, f: [[0, 240], [0.3, 150]], laut: 0.8, an: 0.02, halb: 0.12, teile: [1, 0.7, 0.5, 0.3] }) },
   hupe: { dauer: 0.62, spitze: 0.42, bauen: (k) => { for (const [ab, lang] of [[0, 0.13], [0.2, 0.36]]) for (const f of [311, 392]) k.ton({ ab, lang, f: [[0, f], [lang * 0.8, f], [lang, f * 0.9]], laut: 0.5, an: 0.012, halb: 0.6, teile: [0.6, 1, 0.8, 0.6, 0.35, 0.2] }); return k; } },
   motor: {

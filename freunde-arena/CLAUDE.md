@@ -22,10 +22,10 @@
 | `npm install` | einmalig nach dem Herunterladen |
 | `npm start` | Spiel im Browser starten (Adresse http://localhost:5180) |
 | `npm test` | Regeltests, etwa 2 Sekunden |
-| `npm run balance -- 400` | lässt Computer gegeneinander kämpfen (hier 400 Kämpfe je Paarung) und zeigt Siegquoten je Klasse |
+| `npm run balance -- 400` | lässt Computer gegeneinander kämpfen (hier 400 Kämpfe je Paarung) und zeigt Siegquoten je Klasse. Mit `-- 400 aron` kämpft Aron anstelle seiner Testklasse |
 | `npm run check` | Typprüfung, auch dass die Regeln ohne Browser auskommen |
 | `npm run build` | baut `dist/Freunde-Arena.html`, läuft per Doppelklick |
-| `npm run browsertest` | spielt die gebaute Datei im Browser durch, knapp 2 Minuten, immer drei Fenster gleichzeitig. Mit `-- kamera` nur eine Gruppe. Braucht das Passwort in der Umgebungsvariable `ARENA_PASSWORT` |
+| `npm run browsertest` | spielt die gebaute Datei im Browser durch, gut 2 Minuten, immer drei Fenster gleichzeitig. Mit `-- kamera` nur eine Gruppe. Braucht das Passwort in der Umgebungsvariable `ARENA_PASSWORT` |
 | `npm run veroeffentlichen` | baut das Spiel und legt es als `freunde-arena.html` in den Hauptordner, von wo die Webseite es ausliefert. Lädt nichts hoch |
 | `npm run passwort -- neuespasswort` | rechnet den Prüfwert für `src/spiel/zugang.ts` aus |
 | `npm run modelle -- <ordner>` | baut `src/modelle/*.glb` aus den KayKit-Originalen neu |
@@ -39,7 +39,7 @@
   - `computer.ts`: Computerspieler. Er sieht nur, was sein Team sieht, und schickt dieselben Befehle wie ein Mensch
   - `navigation.ts`: Wegfindung von Mauerecke zu Mauerecke mit A*-Suche
   - `karte.ts`, `geometrie.ts`, `zufall.ts`
-- `src/daten/`: Champions (je eine Datei) und Karten, mit Prüfung in `typen.ts`. `faehigkeiten.ts` beschreibt die Bausteine (Geschoss, Fläche, Sprung, Selbst, Partner), aus denen jede Fähigkeit zusammengesetzt ist, `testklassen/` die vier geliehenen Klassen. Status `testfigur`, `vorschlag` oder `freigegeben`.
+- `src/daten/`: Champions (je eine Datei) und Karten, mit Prüfung in `typen.ts`. `faehigkeiten.ts` beschreibt die Bausteine (Geschoss, Fläche, Sprung, Spur, Selbst, Partner), aus denen jede Fähigkeit zusammengesetzt ist, `testklassen/` die vier geliehenen Klassen. `aron.ts` ist die Vorlage für einen fertigen Champion, mit `ausrufe` (Sprüche im Kampf) und `woerter`. Status `testfigur`, `vorschlag` oder `freigegeben`.
 - `src/spiel/`: Darstellung und Bedienung mit Three.js. Liest den Spielstand und schickt Befehle, ändert ihn aber nie direkt.
   - `spiel.ts`: Ablauf je Bild, weiche Bewegung zwischen zwei Takten, übersetzt Ereignisse in Bilder
   - `kampf/`: alles, was man im Kampf sieht. `darsteller.ts` (eine Figur mit Ring, Schild, Sternen), `effekte.ts` (Flächen, Einschläge), `geschosse.ts`, `flaechen.ts` (Bodenzeichen, Zielanzeige), `funken.ts` (alle Partikel in einem Zeichenaufruf), `ueberkopf.ts` (Lebensbalken, Zahlen)
@@ -47,6 +47,9 @@
   - `figur.ts`: Umfärben, Bewegungen mit gemessenem Trefferzeitpunkt, Umriss, Silhouette hinter Mauern, Animationen
   - `welt/boden.ts`: Boden wird beim Laden einmal auf der Grafikkarte gemalt
   - `welt/kulisse.ts`, `welt/gebuesch.ts`, `welt/stimmung.ts`, `effekte.ts`, `kamera.ts`, `eingabe.ts`, `oberflaeche/`
+  - `aussehen/`: eigene Figuren. `index.ts` sucht je Champion die passende heraus (Liste `EIGENE`), `aron.ts` ist die erste. `form.ts` und `teile.ts` helfen beim Bauen, `stoffe.ts` bei Farben und Mustern. Alles hängt am KayKit-Skelett, damit die Animationen passen
+  - `kampf/requisiten.ts` (Karte, Hand, Münzen, Leitkegel, Schriftkreis), `kampf/ausrufe.ts` (wer wann etwas sagt)
+  - `ton/`: `bausteine.ts` (Klangerzeugung samt Stimme), `klaenge.ts` (Rezepte und Zuordnung zu Geschossen und Flächen), `ton.ts` (Abspielen im Raum). Test-Hilfe: `window.arena.ton.gespielt`
   - `zugang.ts`: Passwortabfrage beim Start, im Entwicklungsmodus (`npm start`) abgeschaltet
 - `werkzeuge/`: Modelle verkleinern, Browsertest, Bauhilfe.
 
@@ -54,10 +57,12 @@ Bezeichner und Kommentare sind deutsch. Maße in Metern, x nach rechts, z zur Ka
 
 ## Fallstricke
 
+- Sprechblasen über `translate` setzen, nicht über `transform`. Sonst fliegen sie beim Aufploppen quer über den Bildschirm.
+- `FigurAnsicht.entsorgen()` muss auch das Skelett freigeben, jedes hat eine eigene Textur.
 - `freunde-arena.html` im Hauptordner ist eine gebaute Kopie. Nie von Hand ändern, sondern `npm run veroeffentlichen` laufen lassen.
 - Die Passwortabfrage hält nur zufällige Besucher ab. Der Quelltext ist öffentlich, also gehört nichts Geheimes ins Spiel.
 - Mauern: `teile` bestimmt nur das Aussehen und muss zusammen so lang sein wie `laenge`. Der Browsertest vergleicht sichtbare Mauern mit den Sperrflächen.
-- Neue Bild- oder Symbolnamen in den Championdaten brauchen eine Zeichnung in `geschosse.ts` (`STILE`), `effekte.ts` (`FLAECHENBILDER`) oder `symbole.ts`. Ein Test prüft das.
+- Neue Bild- oder Symbolnamen in den Championdaten brauchen eine Zeichnung in `geschosse.ts` (`STILE`), `effekte.ts` (`FLAECHENBILDER`) oder `symbole.ts` und einen Klang in `ton/klaenge.ts`. Tests prüfen das.
 - Durchsichtige Effekte erst in den Farbraum umrechnen, dann abblenden. Andersherum bekommen weiche Ränder helle Höfe.
 - Versteckte Gegner dürfen sich nirgends verraten: Balken, Staub und bewegte Blätter nur für sichtbare Figuren.
 - Zeichenreihenfolge: Welt 0, Silhouette 1, Figur 2, Gebüsch 3. Wer sie ändert, sieht Figuren durch sich selbst hindurch.

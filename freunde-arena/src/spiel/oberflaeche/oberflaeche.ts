@@ -164,7 +164,7 @@ export class Oberflaeche {
       nochmal, el('button', { type: 'button', class: 'neben', onclick: () => this.ziele.zurAuswahl() }, 'Zur Auswahl'),
     ]));
     this.fenster.classList.add('offen');
-    nochmal.focus();
+    nochmal.focus({ preventScroll: true });
   }
 
   private auffrischen(): void {
@@ -255,7 +255,7 @@ export class Oberflaeche {
         pause && el('button', { type: 'button', class: 'neben', onclick: () => this.ziele.zurAuswahl() }, 'Zur Auswahl')));
     this.fenster.replaceChildren(inhalt);
     this.fenster.classList.add('offen');
-    inhalt.querySelector<HTMLButtonElement>('.haupt')!.focus();
+    inhalt.querySelector<HTMLButtonElement>('.haupt')!.focus({ preventScroll: true });
   }
 
   /** Fängt die nächste Taste ab, solange eine Belegung geändert wird. */
