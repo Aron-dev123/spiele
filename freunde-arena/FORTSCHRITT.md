@@ -4,7 +4,7 @@
 
 **Etappe 4 (ganzes Match) ist fertig gebaut und wartet auf das Okay des Nutzers.** Etappe 1 bis 3 sind abgenommen, ebenso Aron, Adi Hü und Robin (23.12.2026). Auf der Webseite steht noch der Stand vor Etappe 4.
 
-Geprüft mit 311 Regel-, Daten- und Klangtests und @@PRUEFUNGEN@@ Prüfungen im Browser (Chromium), darunter ein ganzes Match von der ersten Runde bis zum Endstand.
+Geprüft mit 311 Regel-, Daten- und Klangtests und 110 Prüfungen im Browser (Chromium), darunter ein ganzes Match von der ersten Runde bis zum Endstand.
 
 - Ablauf: Championauswahl, auf Wunsch mit Partner, dann Runden aus Vorbereitung, Kampf und Rundenergebnis, bis ein Team übrig ist. Es laufen immer zwei Kämpfe gleichzeitig. Wer früher fertig ist, schaut beim anderen zu. Bei drei Teams setzt reihum eines aus.
 - „Nur ein Kampf“ im Menü startet weiterhin den einzelnen Testkampf ohne Shop.

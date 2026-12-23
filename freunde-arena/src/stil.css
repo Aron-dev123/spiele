@@ -365,7 +365,7 @@ button { font: 800 17px/1.1 var(--schrift); color: var(--knochen); border: 0; ba
 button:disabled { opacity: 0.45; cursor: default; }
 .vorbereitung.zuschauend .unten { display: none; }
 
-@media (max-height: 800px) {
+@media (max-height: 880px) {
   .gast:not(.heute) p { display: none; }
   .vorbereitung { grid-template-columns: minmax(0, 1fr) 356px; column-gap: 18px; padding-top: 8px; row-gap: 6px; }
   .vorbereitung header h2 { font-size: 38px; }

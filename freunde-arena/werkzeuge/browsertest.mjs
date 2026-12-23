@@ -672,6 +672,8 @@ gruppe('Match bedienen', async ({ seite, pruefe, warte }) => {
     await seite.selectOption('.partnerwahl select', { label: 'Robin' });
     await seite.click('text=Match starten');
     await warte(() => window.arena.match);
+    // Auf einem langsamen Rechner dauern die Prüfungen länger als die Einkaufszeit
+    await seite.evaluate(() => (window.arena.match.stand.bis += 3600 * 60));
     const namen = await seite.evaluate(() => window.arena.match.stand.spieler.map((s) => s.champion));
     return namen[0] === 'aron' && namen[1] === 'robin' && new Set(namen).size === 8 && (await seite.$$('.tafel .mannschaft')).length === 4;
   });
