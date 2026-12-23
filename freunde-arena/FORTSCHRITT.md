@@ -2,9 +2,9 @@
 
 ## Stand
 
-**Etappe 5 (alle 14 Freunde) läuft.** Etappe 1 bis 4 sind abgenommen, ebenso Aron, Adi Hü, Robin, Kusi, Janik und Janko (23.12.2026). Bastü ist eingebaut und geprüft, sein Okay steht noch aus. Der Stand mit Janko und Bastü steht auf Wunsch des Nutzers mit Passwort und BETA auf der Webseite. Die Fähigkeiten aller übrigen Freunde sind freigegeben. Als Nächstes kommt Cedi, dafür fehlen noch die Bilder. Bis zum Einbau spielen die anderen mit Testfiguren.
+**Etappe 5 (alle 14 Freunde) läuft.** Etappe 1 bis 4 sind abgenommen, ebenso Aron, Adi Hü, Robin, Kusi, Janik und Janko (23.12.2026). Bastü und Cedi sind eingebaut und geprüft, ihr Okay steht noch aus. Beide stehen auf Wunsch des Nutzers mit Passwort und BETA auf der Webseite. Die Fähigkeiten aller übrigen Freunde sind freigegeben. Als Nächstes kommen Julian, Tim München, Chiggi, Heiko, Kev und Joel, dafür fehlen noch die Bilder. Bis zum Einbau spielen die anderen mit Testfiguren.
 
-Geprüft mit 508 Regel-, Daten- und Klangtests und 179 Prüfungen im Browser (Chromium), darunter ein ganzes Match von der ersten Runde bis zum Endstand.
+Geprüft mit 550 Regel-, Daten- und Klangtests und 190 Prüfungen im Browser (Chromium), darunter ein ganzes Match von der ersten Runde bis zum Endstand.
 
 - Ablauf: Championauswahl, auf Wunsch mit Partner, dann Runden aus Vorbereitung, Kampf und Rundenergebnis, bis ein Team übrig ist. Es laufen immer zwei Kämpfe gleichzeitig. Wer früher fertig ist, schaut beim anderen zu. Bei drei Teams setzt reihum eines aus.
 - Festzelt vor Runde 2 und 8: Drei Gaststars stehen zur Wahl, alle laufen auf eines der drei Felder, dann wird jemand gezogen. Der Gast auf seinem Feld bleibt bis zum Ende des Matchs. Zwölf Gaststars, alle erfunden. Fünf greifen in den Kampf ein, sieben ändern eine Regel für alle.
@@ -16,7 +16,7 @@ Geprüft mit 508 Regel-, Daten- und Klangtests und 179 Prüfungen im Browser (Ch
 - Husch schlägt mit goldenem Blitz am Start und am Ziel ein.
 - Zwölf Grundwerte stehen im Kampf links in der Leiste und im Shop unter der Figur, Kills, Tode und Vorlagen oben rechts.
 - „Nur ein Kampf“ im Menü startet weiterhin den einzelnen Testkampf ohne Shop. Die Karte lässt sich daneben aussuchen.
-- 123 Klänge. Geprüft sind nur Messwerte, gehört hat sie noch niemand.
+- 135 Klänge. Geprüft sind nur Messwerte, gehört hat sie noch niemand.
 
 Noch nicht dabei: Musik, Schwierigkeitsstufen, Übungsmodus, Einführung, Pings (alles Etappe 6).
 
@@ -29,7 +29,7 @@ Noch nicht dabei: Musik, Schwierigkeitsstufen, Übungsmodus, Einführung, Pings 
 - [x] `NEUER_CHAMPION.md` geschrieben, Tests und Messungen hängen nicht mehr an den Testfiguren der Freunde
 - [x] Vorschläge für zehn weitere Freunde sind freigegeben (23.12.2026)
 - [x] Freigabe des Vorschlags für Joel, seine E heißt „Umsetzen“
-- [ ] Bilder je Person vom Nutzer, danach Einbau in Dreiergruppen. Bilder von Kusi, Janik, Janko und Bastü sind da, als Nächstes fehlt Cedi. Danach Julian, Tim München, Chiggi, Heiko, Kev und Joel
+- [ ] Bilder je Person vom Nutzer, danach Einbau in Dreiergruppen. Bilder von Kusi, Janik, Janko, Bastü und Cedi sind da. Es fehlen Julian, Tim München, Chiggi, Heiko, Kev und Joel
 - [x] Okay für Kusi (23.12.2026)
 - [x] Okay für Arons neues Outfit (Wunsch vom 23.12.2026): Karate-Anzug mit Stirnband, keine Cap, Jonglierbälle statt Bierkrug
 - [x] Aron wirft beim normalen Angriff Jonglierbälle statt Kippen zu schnippen (Wunsch vom 23.12.2026)
@@ -39,17 +39,30 @@ Noch nicht dabei: Musik, Schwierigkeitsstufen, Übungsmodus, Einführung, Pings 
 - [x] Okay für Janko (23.12.2026)
 - [x] Okay für `main` mit Janko und Bastü, sobald Bastü fertig ist (Nutzer, 23.12.2026)
 - [ ] Okay für Bastü: Aussehen und Spielgefühl
+- [x] Okay für `main` mit Cedi nach einer Testrunde (Nutzer, 23.12.2026)
+- [ ] Okay für Cedi: Aussehen und Spielgefühl
 - [ ] Adi Hü ist im Match zu schwach, wenn der Computer ihn spielt: etwa 34 % gewonnene Kämpfe. Gehört in den Feinabgleich von Etappe 6
 - [x] Okay für `main`: Das Spiel steht seit dem 23.12.2026 auf Wunsch des Nutzers auf der Webseite, mit Passwort und als BETA gekennzeichnet
 - [ ] Janik ist bei „Nur ein Kampf“ zu stark: 93 % gewonnene Kämpfe, im Match 47 %. Gehört in den Feinabgleich von Etappe 6
 - [ ] Feinabgleich gehört in Etappe 6. Siegquoten der Computer stehen unten
-- [ ] Figuren in Etappe 6 mit acht Champions messen. Gezeichnete Dreiecke samt Umriss: Aron 26.000, Adi 50.000 (Ultimate 38.000), Robin 50.000, Janko 86.000, Bastü 111.000, Testfigur 16.000. Janko und Bastü sind damit die schwersten, bei Bastü machen die einzelnen Haarsträhnen viel aus
+- [ ] Figuren in Etappe 6 mit acht Champions messen. Gezeichnete Dreiecke samt Umriss: Aron 26.000, Adi 50.000 (Ultimate 38.000), Robin 50.000, Janko 86.000, Bastü 111.000, Cedi 122.000, Testfigur 16.000. Cedi, Bastü und Janko sind damit die schwersten, bei Bastü und Cedi machen die einzelnen Haarsträhnen viel aus
 - [x] Start beschleunigt (23.12.2026): Die Porträts brauchten zu lange, weil die Grafikprogramme für jede Figur neu übersetzt wurden. In der Testumgebung dauert der Start jetzt 6 statt 17 Sekunden
-- [ ] In Etappe 6 prüfen, ob beim Rundenwechsel dasselbe passiert
+- [x] Beim Rundenwechsel passierte dasselbe: Je Runde wurden rund 20 Grafikprogramme neu übersetzt, das stockte. Seit der Testrunde vom 23.12.2026 bleiben sie im Speicher
 - [ ] Edge und Firefox sind nicht getestet, nur Chromium (Grundlage von Chrome und Edge)
 - [ ] Partnerinnen als Gaststars kommen erst später (Nutzer, 23.12.2026)
 
 Geklärt: Angriffsbewegung bleibt A mit Linksklick. Die Bilder kamen im Chat und dienen nur als Vorlage.
+
+## Testrunde vom 23.12.2026
+
+Auf Wunsch des Nutzers nach Cedis Einbau. Knapp 400 ganze Matches mit zufälligen Befehlen von bis zu acht Plätzen, dazu 40.000 Bilder mit zufälligen Klicks und Tasten auf der echten Oberfläche und alle Ansichten in bis zu 17 Fenstergrößen.
+
+- Behoben: Endete ein Kampf, während jemand über eine Mauer flog, stand die Figur bis zum Rundenende in der Mauer.
+- Behoben: Zu jedem Rundenbeginn stockte das Bild, weil Grafikprogramme neu übersetzt wurden, bei Geschossen sogar mitten im Kampf.
+- Behoben: Auf kleinen Laptops (etwa 1366 × 768) war die Championreihe im Menü unten abgeschnitten, bei langen Texten sogar auf größeren Bildschirmen.
+- Nicht gefunden: Abstürze, Fehlermeldungen, unmögliche Werte, hängende Fähigkeiten, Matches ohne Ende.
+
+Die drei behobenen Fehler haben jetzt eigene Prüfungen.
 
 ## Etappen
 
@@ -96,6 +109,9 @@ Geklärt: Angriffsbewegung bleibt A mit Linksklick. Die Bilder kamen im Chat und
 | Bastüs Überstunden | kosten nie das letzte Leben. Ohne Partner im Umkreis von 10 m wirken W und E auf ihn selbst | sonst wären beide Tasten im Einzelkampf tot |
 | Bastüs Jahresabschluss | die laufende Summe steht über seinem Kopf und am Knopf, gezählt werden höchstens 1600 Schaden | man soll sehen, worauf man spielt. Ohne Grenze entscheidet eine lange Runde allein |
 | Bastüs Überstunden ohne schnelleren Angriff | die geplanten 20 % Angriffstempo für den Partner sind gestrichen | doppelt so schnelle Abklingzeiten reichen, beides zusammen war zu stark |
+| Cedis Trikot und Schal | weißes Trikot mit schwarz-rot-goldenem Winkel, Schal grün-weiß gestreift, beides ohne Wappen, Sterne, Streifen und Schrift | keine Marken und Vereinszeichen im Spiel |
+| Cedis Witze | ein Witz je W, danach sagt ein Getroffener etwas dazu | der Witz ist die Fähigkeit, also muss man ihn immer lesen können |
+| Cedis Punktestand | steht links neben dem Lebensbalken des Gegners | rechts sitzen schon andere Zeichen |
 | Janiks Startnummer | 42 und sein Name, kein Veranstalter | keine Marken im Spiel. 42 steht für den Marathon |
 | Robins Tabelle | heißt im Spiel nur „Pivot-Tabelle“ | kein Programmname, die Formelfehler versteht trotzdem jeder |
 | Shop | ein Regal je Klasse, dazu „Für dich“, „Schuhe“ und „Alle“ (ohne Schuhe) | Wunsch des Nutzers. Blass ist nur, was einem Champion gar nichts bringt, etwa Mana ohne Mana |
@@ -253,6 +269,20 @@ Leben 1760, Laufen 4,25 m/s, Angriff 60, Zaubermacht 60, 0,78 Angriffe pro Sekun
 | Jahresabschluss (R) | 5 s lang wird der Schaden von beiden gezählt, höchstens 1600. Dann heilen beide 156 Leben und ein Viertel der Summe, Gegner in 5 m Umkreis bekommen genauso viel Schaden und sind 1,5 s um 40 % langsamer | 60 s |
 
 Gemessen in 152 Matches zwischen Computern: 52 % der Kämpfe gewonnen. In Runde 1 und 2 sind es 39 %, weil sein Ultimate noch fehlt, danach 55 bis 57 %. Zum Vergleich in denselben Matches: Janik 58 %, Janko 53 %, Robin 52 %, Kusi 50 %, Aron 47 %, Adi Hü 38 %. Im Einzelkampf mit den Testklassen gewinnt er 77 %, das ist zu viel und gehört wie bei Janik in den Feinabgleich von Etappe 6. Je Kampf setzt er Q gut viermal, W und E je dreimal und R einmal ein und wird siebenmal überredet.
+
+### Cedi
+
+Leben 1480, Laufen 4,2 m/s, Angriff 76, 0,95 Angriffe pro Sekunde, Rüstung 26, Magieschutz 28, Reichweite 6,1 m. Kein Mana.
+
+| Fähigkeit | Wirkung | Abklingzeit |
+|---|---|---|
+| 15, 30, 40, Spiel! | jeder vierte Ball auf denselben Gegner ist ein Ass: 40 Schaden und 75 % des Angriffs zusätzlich. Der Stand verfällt nach 6 s ohne Treffer | keine |
+| Aufschlag (Q) | 140 Schaden, fliegt 14 m weit durch alle Gegner | 7 s |
+| Flachwitz (W) | im Kegel bis 6 m: 77 Schaden, 1,2 s festgehalten, danach 2 s um 30 % langsamer | 12 s |
+| Pasta-Pause (E) | heilt 90 Leben und 5 % des vollen Lebens, 4 s lang 40 % schnellere Schläge | 14 s |
+| Matchball (R) | bis 10 m weit, drei Aufpralle im Abstand von 4,2 m, jeder 187 Schaden in 2,4 m Umkreis und 1 s um 40 % langsamer | 55 s |
+
+Gemessen in 152 Matches zwischen Computern: 51 % der Kämpfe gewonnen, in jedem Abschnitt des Matchs zwischen 49 und 55 %. Zum Vergleich in denselben Matches: Janik 57 %, Bastü 55 %, Robin 50 %, Kusi 50 %, Aron 47 %, Janko 47 %, Adi Hü 36 %. Im Einzelkampf mit den Testklassen 68 %.
 
 ### Match
 

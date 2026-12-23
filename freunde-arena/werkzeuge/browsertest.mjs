@@ -163,6 +163,30 @@ gruppe('Menü und Laufen', async ({ seite, pruefe, warte, figur, versetzen, klic
     await seite.click('.riege button:has-text("Tim München Master")');
     return (await seite.textContent('.vorstellung h2')) === 'Tim München Master';
   });
+  await pruefe('das Menü passt auch auf kleinen Laptops ganz ins Fenster, mit jedem Text', async () => {
+    const vorher = seite.viewportSize();
+    const knapp = [];
+    for (const [width, height] of [[1024, 600], [1280, 585], [1366, 650], [1366, 768], [1536, 730], [1920, 950]]) {
+      await seite.setViewportSize({ width, height });
+      knapp.push(...await seite.evaluate(() => {
+        const l = [];
+        const rand = (s) => document.querySelector(s).getBoundingClientRect();
+        for (const knopf of document.querySelectorAll('.riege button')) {
+          knopf.click();
+          const seiten = [...document.querySelectorAll('.faehigkeiten button:not(.umziehen)'), ...(document.querySelector('.reiter').hidden ? [] : [document.querySelectorAll('.reiter button')[1]])];
+          for (const k of seiten) {
+            k.click();
+            if (rand('.riege').bottom > innerHeight + 1 || rand('.vorstellung').bottom > rand('.riege').top + 1 || rand('.vorstellung').top < rand('.menue h1').bottom - 1) l.push(`${innerWidth}x${innerHeight} ${knopf.textContent} ${k.textContent}`);
+          }
+          document.querySelector('.reiter button').click();
+        }
+        return l;
+      }));
+    }
+    await seite.setViewportSize(vorher);
+    await seite.click('.riege button:has-text("Tim München Master")');
+    if (knapp.length) throw new Error(`${knapp.length} zu groß: ${knapp.slice(0, 4).join('; ')}`);
+  });
 
   await starten();
   await pruefe('Rechtsklick läuft genau zum angeklickten Punkt', async () => {
@@ -1237,6 +1261,154 @@ gruppe('Bastü', async ({ seite, pruefe, warte, bildpunkt, starten, stellen }) =
   });
 });
 
+gruppe('Cedi', async ({ seite, pruefe, warte, bildpunkt, starten, stellen }) => {
+  const gespielt = (name) => warte((n) => window.arena.ton.gespielt[n] > 0, name);
+  const auf = async (taste, x, z) => {
+    const p = await bildpunkt(x, z);
+    await seite.mouse.move(p.x, p.y);
+    await seite.keyboard.press(taste);
+  };
+  const hat = (id, art) => warte(([i, a]) => window.arena.simulation.einheit(i).zustaende.some((z) => z.art === a), [id, art]);
+  const frei = { zustaende: [], bereitAb: { q: 0, w: 0, e: 0, r: 0 } };
+  const frisch = (x = -1.5, mehr = {}) => stellen(0, x, 0, { ...frei, ...mehr });
+  const figur = (id) => seite.evaluate((i) => structuredClone(window.arena.simulation.einheit(i)), id);
+  /** Steht irgendwo in der Anzeige ein Text, auf den das Muster passt? */
+  const steht = (wo, muster) => warte(([w, m]) => [...document.querySelectorAll(w)].some((n) => !n.hidden && new RegExp(m).test(n.textContent)), [wo, muster]);
+
+  await pruefe('Aussehen lässt sich oft wechseln, ohne dass Grafikspeicher liegen bleibt', async () => {
+    const [vorher, nachher] = await seite.evaluate(async () => {
+      const { arena } = window;
+      const messen = () => ({ ...arena.renderer.info.memory });
+      let anfang = null;
+      for (const id of ['joel', 'cedi', 'joel', 'cedi', 'joel', 'cedi']) {
+        arena.championWaehlen(id);
+        for (let i = 0; i < 3; i++) await new Promise((f) => requestAnimationFrame(f));
+        if (id === 'cedi') anfang ??= messen();
+      }
+      return [anfang, messen()];
+    });
+    if (nachher.geometries > vorher.geometries + 2 || nachher.textures > vorher.textures + 2) throw new Error(`Formen ${vorher.geometries} → ${nachher.geometries}, Texturen ${vorher.textures} → ${nachher.textures}`);
+  });
+  await seite.click('.riege button:has-text("Cedi")');
+  await pruefe('Championseite zeigt Titel und alle fünf Fähigkeiten', async () => {
+    const namen = [];
+    for (const k of await seite.$$('.faehigkeiten button')) {
+      await k.hover();
+      namen.push(await seite.textContent('.erklaerung strong'));
+    }
+    return (await seite.textContent('.vorstellung .titel')) === 'Der Flachwitz mit Aufschlag'
+      && namen.join() === '15, 30, 40, Spiel!,Aufschlag,Flachwitz,Pasta-Pause,Matchball';
+  });
+  await starten();
+  await warte(() => window.arena.ton.bereit);
+  await stellen(2, 3.5, 0, { leben: 6000, werte: { ...(await figur(2)).werte, leben: 6000 } });
+  await pruefe('zählt die Bälle mit: 15, 30, 40, dann fliegt ein Ass', async () => {
+    await frisch(-1.5);
+    await seite.evaluate(() => {
+      const { arena } = window;
+      window.staende = [];
+      const beobachten = () => {
+        const n = [...document.querySelectorAll('.balkenkopf .punkte')].find((x) => !x.hidden);
+        const text = n?.textContent ?? '';
+        if (window.staende.at(-1) !== text) window.staende.push(text);
+        window.feld ??= [];
+        const p = document.querySelector('.leiste .passiv');
+        if (text === '40' && p.classList.contains('aktiv') && p.textContent.includes('40')) window.feld.push(1);
+        if (window.staende.length < 12) requestAnimationFrame(beobachten);
+      };
+      beobachten();
+      arena.befehle.push({ art: 'angreifen', einheit: 0, ziel: 2 });
+    });
+    await gespielt('asstreffer');
+    await steht('.ueberkopf > *', '^Spiel!$');
+    await seite.keyboard.press('s');
+    const [staende, feld, toene] = await seite.evaluate(() => [window.staende.filter(Boolean).slice(0, 3).join(), window.feld.length, window.arena.ton.gespielt]);
+    return staende === '15,30,40' && feld > 0 && toene.ballschlag >= 3 && toene.ass >= 1 && toene.punkt >= 3;
+  });
+  await pruefe('der Punktestand verfällt nach sechs Sekunden', async () => {
+    await stellen(2, 3.5, 0, { zustaende: [] });
+    await frisch(-1.5);
+    await seite.evaluate(() => {
+      const { stand } = window.arena.simulation;
+      window.arena.simulation.einheit(2).zustaende.push({ art: 'angezaehlt', bis: stand.takt + 70, staerke: 2, von: 0 });
+    });
+    await steht('.balkenkopf .punkte', '^30$');
+    await warte(() => [...document.querySelectorAll('.balkenkopf .punkte')].every((n) => n.hidden));
+  });
+  await pruefe('Q fliegt weit und durch beide Gegner', async () => {
+    await stellen(2, 2, 0, frei);
+    await stellen(3, 6, 0, frei);
+    await frisch(-3);
+    const [a, b] = [await figur(2), await figur(3)];
+    await auf('q', 4, 0);
+    await gespielt('aufschlagen');
+    await warte(([x, y]) => window.arena.simulation.einheit(2).leben < x && window.arena.simulation.einheit(3).leben < y, [a.leben, b.leben]);
+    await stellen(3, 14, -10);
+  });
+  await pruefe('W erzählt einen Witz, der Gegner bleibt stehen, ein Strohballen rollt, dann kommt die Antwort', async () => {
+    await stellen(2, 1.5, 0, frei);
+    await frisch(-1.5);
+    await auf('w', 1.5, 0);
+    await gespielt('pointe');
+    await steht('.spruch', 'Faxen|Pony|Wanderine|Nuschel|Jäger|Güter');
+    await hat(2, 'verwurzelt');
+    await warte(() => { const d = window.arena.darsteller.get(2); return d.fessel.visible && d.rollt; });
+    await steht('.spruch', '^(Oh nein …|Der war schlecht\\.|Hä\\?|Bitte nicht noch einen\\.|Aua\\.|Ich lach später\\.)$');
+    await warte(() => !window.arena.simulation.einheit(2).zustaende.some((z) => z.art === 'verwurzelt'));
+    await hat(2, 'verlangsamt');
+    await warte(() => !window.arena.darsteller.get(2).fessel.visible);
+  });
+  await pruefe('E heilt und macht seine Schläge schneller, in der Hand ist solange der Teller', async () => {
+    await stellen(2, 6, -4, frei);
+    await frisch(-1.5, { leben: 500 });
+    const gesehen = seite.evaluate(async () => {
+      const f = window.arena.darsteller.get(0).ansicht.wurzel;
+      const [teller, schlaeger] = ['Teller', 'Schlaeger'].map((n) => f.getObjectByName(n));
+      for (let i = 0; i < 400; i++) {
+        if (teller.visible && !schlaeger.visible) return true;
+        await new Promise((r) => requestAnimationFrame(r));
+      }
+      return false;
+    });
+    await seite.keyboard.press('e');
+    await gespielt('schluerfen');
+    await hat(0, 'angriffstempo');
+    const { leben } = await figur(0);
+    await warte(() => { const f = window.arena.darsteller.get(0).ansicht.wurzel; return f.getObjectByName('Schlaeger').visible && !f.getObjectByName('Teller').visible; });
+    return (await gesehen) && leben > 640 && `+${Math.round(leben - 500)} Leben`;
+  });
+  await pruefe('R zeigt beim Zielen drei Kreise, der Ball schlägt dreimal auf und trifft jeden einmal', async () => {
+    await stellen(2, 1.5, 0, frei);
+    await stellen(3, 6, 0, frei);
+    await frisch(-4);
+    const p = await bildpunkt(1.5, 0);
+    await seite.mouse.move(p.x, p.y);
+    await seite.keyboard.down('r');
+    await warte(() => { const z = window.arena.zielanzeige; return z.form.visible && z.weitere.every((n) => n.visible); });
+    const vorher = [await figur(2), await figur(3)];
+    await seite.evaluate(() => {
+      const { effekte } = window.arena;
+      const welle = effekte.welle.bind(effekte);
+      window.aufprall = [];
+      effekte.welle = (stand, w, uebrig) => {
+        if (w.taste === 'r' && w.einheit === 0) window.aufprall.push(Number(w.x.toFixed(1)));
+        return welle(stand, w, uebrig);
+      };
+    });
+    await seite.keyboard.up('r');
+    await gespielt('matchballhoch');
+    await warte(() => window.arena.effekte.matchball.gruppe.children.some((n) => n.visible));
+    await warte(() => window.aufprall.length === 3);
+    await gespielt('matchballfall');
+    const nachher = [await figur(2), await figur(3)];
+    await warte(() => window.arena.effekte.matchball.gruppe.children.every((n) => !n.visible));
+    const orte = await seite.evaluate(() => window.aufprall);
+    const verlust = nachher.map((e, i) => Math.round(vorher[i].leben - e.leben));
+    await stellen(3, 14, -10);
+    return Math.abs(orte[1] - orte[0] - 4.2) < 0.3 && Math.abs(orte[2] - orte[1] - 4.2) < 0.3 && verlust.every((v) => v > 90 && v < 200) && `Aufprall bei x ${orte.join(' | ')}, Schaden ${verlust.join(' und ')}`;
+  });
+});
+
 gruppe('Ganze Kämpfe', async ({ seite, pruefe }) => {
   await pruefe('vierzehn Kämpfe laufen mit jeder Klasse ohne Fehler bis zum Ergebnis', () => seite.evaluate(async () => {
     const { arena } = window;
@@ -1505,7 +1677,7 @@ gruppe('Ganzes Match', async ({ seite, pruefe }) => {
     await seite.waitForTimeout(400);
     await seite.screenshot({ path: path.join(bilder, 'endstand.png') });
   });
-  await pruefe('mehrere Matches hintereinander füllen den Grafikspeicher nicht', () => seite.evaluate(async () => {
+  await pruefe('mehrere Matches hintereinander füllen den Grafikspeicher nicht und übersetzen nichts neu', () => seite.evaluate(async () => {
     const { arena } = window;
     const { memory } = arena.renderer.info;
     arena.renderer.setAnimationLoop(null);
@@ -1518,11 +1690,12 @@ gruppe('Ganzes Match', async ({ seite, pruefe }) => {
       for (let k = 0; k < 4; k++) arena.bild((t += 33));
       arena.beenden();
       arena.bild((t += 33));
-      stand.push([memory.geometries, memory.textures]);
+      stand.push([memory.geometries, memory.textures, Math.max(...arena.renderer.info.programs.map((p) => p.id))]);
       await new Promise((f) => setTimeout(f));
     }
     arena.laufen();
     const [a, b] = [stand[1], stand[3]];
+    if (b[2] > a[2]) throw new Error(`${b[2] - a[2]} Grafikprogramme neu übersetzt, das stockt beim Rundenbeginn`);
     if (b[0] > a[0] || b[1] > a[1]) throw new Error(`Formen ${a[0]} → ${b[0]}, Texturen ${a[1]} → ${b[1]}`);
     return `${b[0]} Formen, ${b[1]} Texturen`;
   }));

@@ -113,6 +113,8 @@ export class Oberflaeche {
     window.addEventListener('keydown', (e) => this.tasteFuerBelegung(e), true);
     this.zeige('menue');
     this.championZeigen(einstellungen.champion);
+    window.addEventListener('resize', () => this.einpassen());
+    void document.fonts.ready.then(() => this.einpassen());
   }
 
   zeige(teil: 'menue' | 'vorbereitung' | 'wahl' | 'spiel', zuschauen = false): void {
@@ -131,6 +133,7 @@ export class Oberflaeche {
     const c = championNach(id);
     this.ziele.verwandeln(verwandelt);
     this.name.textContent = c.name;
+    this.name.classList.toggle('lang', c.name.length > 9);
     const wunsch = this.einstellungen.partner;
     this.partner.replaceChildren(el('option', { value: '' }, 'Zufällig'), ...CHAMPIONS.filter((x) => x.id !== id).map((x) => el('option', { value: x.id }, x.name)));
     this.partner.value = wunsch && wunsch !== id ? wunsch : '';
@@ -149,6 +152,7 @@ export class Oberflaeche {
       this.personenseite.hidden = !person;
       this.faehigkeitenseite.hidden = person;
       [...this.reiter.children].forEach((k, i) => k.setAttribute('aria-selected', String(person === (i === 1))));
+      this.einpassen();
     };
     this.reiter.replaceChildren(
       el('button', { type: 'button', role: 'tab', onclick: () => blaettern('faehigkeiten') }, 'Fähigkeiten'),
@@ -165,6 +169,7 @@ export class Oberflaeche {
       const f = eintraege[i];
       this.erklaerung.replaceChildren(el('strong', {}, f.name), el('em', {}, f.zeile), el('span', {}, f.text));
       [...this.faehigkeiten.children].forEach((k, n) => k.classList.toggle('aktiv', n === i));
+      this.einpassen();
     };
     this.faehigkeiten.replaceChildren(...eintraege.map((f, i) =>
       el('button', { type: 'button', ariaLabel: `${f.taste}: ${f.name}`, onmouseenter: () => zeigen(i), onfocus: () => zeigen(i), onclick: () => zeigen(i) },
@@ -178,6 +183,14 @@ export class Oberflaeche {
       this.faehigkeiten.append(knopf);
     }
     zeigen(verwandelt ? TASTEN.findIndex((t) => kampf.verwandelt![t]) + 1 : 1);
+  }
+
+  /** Verkleinert den Text im Menü so weit, dass die Championreihe auch in niedrigen Fenstern ganz zu sehen ist. */
+  private einpassen(): void {
+    for (let mass = 1; mass > 0.75; mass -= 0.04) {
+      this.menue.style.setProperty('--mass', mass.toFixed(2));
+      if (this.menue.scrollHeight <= this.menue.clientHeight) return;
+    }
   }
 
   hinweisZeigen(text: string, sekunden: number): void {

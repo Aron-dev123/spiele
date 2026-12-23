@@ -49,6 +49,8 @@ Bei Janko sind Locken, Brauen, Bart, Nase, Nasenring, Ohrringe, Karoshirt, Stric
 
 Bei Bastü sind Haare, Brauen, Schnauzer, Bart, Stirnband, Ketten, Streifenhemd, Shirt, Jeans-Shorts, Uhr, Kugelschreiber, Taschenrechner, Stempel, Belege, Büroklammern, Radierer, Schweißtropfen, Pfütze und Kontenblatt im Programm gebaut oder gezeichnet. Gesicht, Hände und Schuhe stammen aus `Knight.glb` und `Barbarian.glb`. Marken kommen nicht vor.
 
+Bei Cedi sind Haare, Brauen, Schnauzer, Bartschatten, Schal, Trikot, Shorts, Socken, Tennisschläger, Tennisbälle, Teller mit Spaghetti, Gabel und Strohballen im Programm gebaut oder gezeichnet. Gesicht, Hände und Schuhe stammen aus `Knight.glb` und `Barbarian.glb`. Trikot, Schal und Schläger sind erfunden, Wappen, Vereine und Marken kommen nicht vor.
+
 Bei Adi Hü sind Rumpf, Arme, Haare, Schnurrbart, Brille, Kleidung, Tattoo, Riegel und Spielkarten im Programm gebaut oder gezeichnet. Gesicht, Hände und Beine stammen aus `Knight.glb` und `Barbarian.glb`, die Verpackung der Riegel ist erfunden.
 
 Die zwölf Gaststars sind erfundene Personen. Körper und Köpfe stammen aus `Knight.glb`, `Mage.glb`, `Barbarian.glb`, `Rogue.glb` und `Rogue_Hooded.glb`, umgefärbt. Frisur, Mützen, Brillen, Schürze, Laubbläser, Block, Kopfhörer und Schallplatte sind im Programm gebaut, ebenso Pflanzen, Knödel, Klohäuschen und alle Symbole für Items und Augments.

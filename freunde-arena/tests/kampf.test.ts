@@ -334,6 +334,23 @@ describe('Stürzen, Beleben und Ende', () => {
   });
 });
 
+describe('Kampfende', () => {
+  it('lässt niemanden in einer Mauer stehen, der gerade darüber fliegt', () => {
+    const s = kampf([[0, 'tank', -3.6, 6.6], [2, 'magier', 8, -8]]);
+    s.einheit(0)!.verschiebung = {
+      eigen: false, von: { x: -3.6, z: 6.6 }, nach: { x: -3.6, z: 9.8 }, beginn: 0, ende: 40, taste: null, nr: 0, verwandelt: false, getroffen: [], werfer: null, hoch: 2.4, portal: false,
+    };
+    while (s.navigation.istFrei(s.einheit(0)!)) s.schritt([]);
+    expect(s.einheit(0)!.verschiebung).not.toBeNull();
+    s.einheit(1)!.leben = 0;
+    s.einheit(1)!.gefallen = s.stand.takt;
+    s.schritt([]);
+    expect(s.stand.kampf.phase).toBe('vorbei');
+    expect(s.navigation.istFrei(s.einheit(0)!)).toBe(true);
+    expect(abstand(s.einheit(0)!, { x: -3.6, z: 8.2 })).toBeLessThan(1.5);
+  });
+});
+
 describe('Computerspieler', () => {
   const start: [number, K, number, number][] = [[0, 'magier', -16, -1.3], [1, 'tank', -16, 1.3], [2, 'schuetze', 16, 1.3], [3, 'kaempfer', 16, -1.3]];
 

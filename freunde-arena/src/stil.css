@@ -55,7 +55,8 @@ button { font: 800 17px/1.1 var(--schrift); color: var(--knochen); border: 0; ba
 .menue.offen { pointer-events: auto; }
 .menue h1 { font-size: clamp(30px, 3vw, 44px); color: var(--glut); }
 .vorstellung { align-self: center; max-width: min(540px, 46vw); }
-.vorstellung h2 { font-size: clamp(56px, 8.4vw, 132px); text-wrap: balance; margin-left: -0.03em; text-shadow: 0 3px 0 rgb(28 20 34 / 0.55); }
+.vorstellung h2 { font-size: clamp(56px, min(8.4vw, 12.4vh), 132px); text-wrap: balance; margin-left: -0.03em; text-shadow: 0 3px 0 rgb(28 20 34 / 0.55); }
+.vorstellung h2.lang { font-size: clamp(34px, min(5.4vw, 7.6vh), 84px); }
 .vorstellung p { max-width: 38ch; font-size: 19px; }
 .vorstellung .marke { display: inline-block; margin: 16px 0 14px; padding: 3px 11px 4px; border-radius: 5px; background: var(--moos); color: var(--tinte); font-weight: 800; font-size: 15px; }
 .riege { display: grid; grid-template-columns: repeat(14, minmax(0, 1fr)); gap: clamp(5px, 0.6vw, 11px); padding: 22px 0 clamp(14px, 2.6vh, 28px); max-width: 1560px; }
@@ -72,8 +73,10 @@ button { font: 800 17px/1.1 var(--schrift); color: var(--knochen); border: 0; ba
 .reiter button { padding: 4px 0 8px; margin-bottom: -2px; border-bottom: 4px solid transparent; font-size: 18px; color: var(--staub); }
 .reiter button:hover { color: var(--knochen); }
 .reiter button[aria-selected='true'] { color: var(--knochen); border-color: var(--glut); }
-.person { min-height: 12.4em; max-width: 46ch; }
-.vorstellung .person p { max-width: none; }
+/* `--mass` rechnet `einpassen` in oberflaeche.ts aus */
+.person, .erklaerung { font-size: calc(var(--text, 19px) * var(--mass, 1)); }
+.person { min-height: 12.4em; max-width: 470px; line-height: 1.3; }
+.vorstellung .person p { max-width: none; font-size: inherit; line-height: inherit; }
 .person dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; margin-top: 12px; }
 .person dt { font-weight: 800; color: var(--moos); }
 .menue .spruch { pointer-events: none; }
@@ -85,7 +88,7 @@ button { font: 800 17px/1.1 var(--schrift); color: var(--knochen); border: 0; ba
 .faehigkeiten button.umziehen { width: auto; align-self: center; margin-left: 9px; padding: 9px 14px 11px; font-size: 16px; background: var(--platte); box-shadow: inset 0 0 0 2px rgb(244 234 216 / 0.3); }
 .faehigkeiten button.umziehen:hover { background: var(--platte-hell); }
 .faehigkeiten button.umziehen[aria-pressed='true'] { background: var(--knochen); color: var(--tinte); }
-.erklaerung { margin-top: 20px; min-height: 6.6em; max-width: 46ch; display: grid; align-content: start; }
+.erklaerung { margin-top: 20px; min-height: 6.6em; max-width: 470px; display: grid; align-content: start; }
 .erklaerung strong { font-size: 21px; line-height: 1.2; }
 .erklaerung em, .tipp em { font-style: normal; color: var(--moos); font-size: 15px; font-weight: 800; }
 .vorstellung .knoepfe { margin-top: 14px; }
@@ -545,28 +548,51 @@ fieldset.zeile legend { float: left; padding: 0; }
 @media (max-width: 1240px), (max-height: 860px) {
   .hilfe { display: none; }
 }
-@media (max-height: 760px) {
-  .vorstellung h2 { font-size: clamp(44px, 11vh, 80px); }
+/* Das Menü muss auch auf kleinen Laptops ganz ins Fenster passen, mit der Championreihe unten */
+@media (max-height: 900px) {
+  .vorstellung h2 { font-size: clamp(44px, 10.4vh, 80px); }
   .vorstellung p.marke { margin: 8px 0; }
-  .erklaerung { margin-top: 16px; min-height: 5.6em; font-size: 16px; }
-  .vorstellung p, .person dl { font-size: 16px; }
-  .person { min-height: 10.8em; }
+  .erklaerung { margin-top: 16px; min-height: 5.6em; }
+  .person { min-height: 0; max-width: min(600px, 46vw); }
   .reiter { margin-bottom: 10px; }
+}
+@media (max-height: 820px) {
+  .menue { --text: 16px; }
   .menue h1 { font-size: 26px; }
+  .vorstellung .knoepfe { zoom: 0.9; margin-top: 12px; }
+  .riege { padding: 16px 0 14px; }
+}
+@media (max-height: 760px) {
   .fenster { padding: 18px 30px 20px; }
   .fenster h2 { font-size: 38px; }
   .fenster .zeile { min-height: 39px; }
   .fenster h3 { margin-top: 12px; }
   .fenster .knoepfe { margin-top: 16px; }
 }
-@media (max-height: 640px) {
+@media (max-height: 780px) {
+  .riege img { aspect-ratio: 1 / 0.84; object-position: 50% 12%; }
+  .riege span { min-height: 2.4em; padding: 3px 2px 5px; }
+}
+@media (max-height: 700px) {
+  .menue { --text: 15px; padding-top: 14px; }
+  .menue h1 { font-size: 23px; }
   .vorstellung h2 { font-size: 40px; }
+  .vorstellung h2.lang { font-size: 34px; }
   .vorstellung .titel { font-size: 21px; margin-top: 2px; }
-  .vorstellung p.marke { margin: 5px 0; padding: 1px 9px 3px; }
-  .erklaerung { margin-top: 12px; }
-  .vorstellung p, .person dl { font-size: 15px; line-height: 1.25; }
-  .person { min-height: 0; }
-  .riege { padding-top: 14px; }
+  .vorstellung p.marke { margin: 5px 0; padding: 1px 9px 3px; font-size: 14px; }
+  .erklaerung { margin-top: 12px; line-height: 1.25; }
+  .person { line-height: 1.25; }
+  .person dl { margin-top: 7px; }
+  .faehigkeiten button { width: 50px; }
+  .vorstellung .knoepfe { zoom: 0.84; margin-top: 10px; }
+  .riege { padding: 12px 0 9px; }
+}
+@media (max-height: 610px) {
+  .vorstellung h2 { font-size: 34px; }
+  .vorstellung .titel { font-size: 18px; }
+  .faehigkeiten button { width: 44px; }
+  .erklaerung { margin-top: 10px; min-height: 5em; }
+  .riege img { aspect-ratio: 1 / 0.72; }
 }
 @media (max-width: 760px) {
   .riege { grid-template-columns: repeat(7, minmax(0, 1fr)); }

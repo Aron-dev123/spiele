@@ -521,6 +521,8 @@ export class Simulation {
     this.stand.attrappen = [];
     for (const e of einheiten) loslassen(this, e);
     for (const e of einheiten) {
+      // Wer gerade fliegt, bliebe sonst bis zum Rundenende in der Mauer stehen, über die er wollte
+      if (e.verschiebung) Object.assign(e, this.navigation.naechsterFreierPunkt(e));
       Object.assign(e, { weg: [], auftrag: 'nichts', angriffsziel: null, handlung: null, vormerkung: null, verschiebung: null, zustaende: [], spur: null, runde: null, faehrte: null });
     }
     this.ereignisse.push({ art: 'kampfVorbei', sieger: kampf.sieger });

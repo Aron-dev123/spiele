@@ -30,6 +30,7 @@ import { Ueberkopf } from './kampf/ueberkopf';
 import type { Modelle } from './modelle';
 import { Oberflaeche } from './oberflaeche/oberflaeche';
 import { portraetsMachen } from './portraets';
+import { Programmhalter } from './programme';
 import { Welt } from './szene';
 import { FLAECHENTON, GESCHOSSTON, type Klangname } from './ton/klaenge';
 import { Ton } from './ton/ton';
@@ -95,6 +96,7 @@ export class Spiel {
   private readonly ausrufe = new Ausrufe(this.ueberkopf);
   private readonly ton: Ton;
   private readonly rauchuhr = new Map<FigurAnsicht, number>();
+  private readonly programme: Programmhalter;
   private spruch = { nr: 0, rest: 0 };
   /** Zeigt das Menü die Figur gerade so, wie sie in der Ultimate aussieht? */
   private menueVerwandelt = false;
@@ -132,6 +134,7 @@ export class Spiel {
   ) {
     this.einstellungen = einstellungen;
     this.ton = new Ton(einstellungen);
+    this.programme = new Programmhalter(renderer);
     const portraets = portraetsMachen(renderer, modelle);
     this.welt = new Welt(renderer, modelle, karteNach(MENUEKARTE));
     this.saal = new Saalbild(modelle);
@@ -533,6 +536,7 @@ export class Spiel {
     if (this.match) this.oberflaeche.match.aktualisieren(this.match, this.kampfNr, this.blick.zuschauen);
     this.ton.aufraeumen();
     this.renderer.render(this.welt.szene, this.kamera.kamera);
+    this.programme.pruefen();
     this.messen(beginn);
   }
 

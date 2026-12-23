@@ -1,6 +1,6 @@
 # Einen neuen Champion einbauen
 
-Anleitung für alle, die am Programm arbeiten. Vorlagen sind `aron.ts` (Magier), `adi-hue.ts` (Puls und Verwandlung), `robin.ts` (Packen und Werfen), `meggl.ts` (Doppelgänger, jeder vierte Schlag) `j.ts` (Janik: gelaufene Meter, Wette, Schlussrunde), `janko.ts` (Support: hilft dem Partner, spürt Versteckte auf) und `bastue.ts` (Support: übernimmt Schaden, sammelt Schaden für eine Abrechnung).
+Anleitung für alle, die am Programm arbeiten. Vorlagen sind `aron.ts` (Magier), `adi-hue.ts` (Puls und Verwandlung), `robin.ts` (Packen und Werfen), `meggl.ts` (Doppelgänger, jeder vierte Schlag) `j.ts` (Janik: gelaufene Meter, Wette, Schlussrunde), `janko.ts` (Support: hilft dem Partner, spürt Versteckte auf), `bastue.ts` (Support: übernimmt Schaden, sammelt Schaden für eine Abrechnung) und `cedi.ts` (Schütze: zählt Treffer je Gegner, Ball mit mehreren Aufprallen).
 
 Ein neuer Freund braucht eine Datendatei, eine Figur und höchstens einen neuen Baustein. Der Kern der Regeln bleibt, wie er ist.
 
@@ -29,7 +29,7 @@ Die Datei gibt es schon als Testfigur. `testfigur(...)` durch ein vollständiges
 | `kampf.faehigkeiten` | Q, W, E, R als Listen aus Bausteinen |
 | `figur` | Grundfigur und Farbton. Der Farbton färbt auch den Hintergrund des Porträts |
 
-Die Bausteine stehen mit Erklärung in `src/daten/faehigkeiten.ts`: `geschoss`, `flaeche`, `sprung`, `packen`, `spur`, `versetzen`, `attrappe`, `runde`, `wittern`, `abschluss`, `selbst` und `partner`. Ihre Wirkungen sind Schaden, Zustand, Brand, Zerlegen, Sammeln, Manaraub, Heilung, Abkühlen, Reinigen, Puls, Stoß, Später, Wette und Opfern.
+Die Bausteine stehen mit Erklärung in `src/daten/faehigkeiten.ts`: `geschoss`, `flaeche`, `sprung`, `packen`, `spur`, `versetzen`, `attrappe`, `runde`, `wittern`, `abschluss`, `huepfer`, `selbst` und `partner`. Ihre Wirkungen sind Schaden, Zustand, Brand, Zerlegen, Sammeln, Manaraub, Heilung, Abkühlen, Reinigen, Puls, Stoß, Später, Wette und Opfern.
 
 `computer` nicht vergessen: `zweck` und `weite` sagen dem Computer, wann er die Fähigkeit benutzt.
 
@@ -63,6 +63,7 @@ Liefert ein `Aussehen` mit `bauen` und `animationen` und wird in `aussehen/index
 - Wer keine Haare oder Mütze hat, braucht eine eigene Kuppel wie Janik (`kuppel` und `gesichtsform` in `janik.ts`). Am Rand müssen beide Teile dieselbe Lichtrichtung haben, sonst sieht man die Naht.
 - Das Grundgesicht hat eigene Brauen, Augen und eine kleine Nase. Wer andere bekommt, nimmt die alten weg oder glättet sie wie `gesicht` in `janko.ts`, sonst schauen sie hervor.
 - Kurze Hosen und nackte Beine gibt es fertig in `beine.ts`.
+- Bewegungen, die es bei KayKit nicht gibt, lassen sich als Folge von Schlüsselbildern bauen: `ABLAUF` und `haltungBei` in `cedi.ts`.
 - Teile, die nur zeitweise zu sehen sind, kommen in `wechselteile`.
 - Erkennbar wird jemand aus der Spielkamera über Frisur, Bart, Kopfbedeckung, Farben und den Gegenstand in der Hand. Kleine Einzelheiten sieht man dort nicht.
 - Von allen Seiten ansehen, auch in hoher Auflösung, beim Laufen, Schlagen, Fallen und Jubeln.
@@ -70,7 +71,7 @@ Liefert ein `Aussehen` mit `bauen` und `animationen` und wird in `aussehen/index
 ## 6. Prüfen
 
 1. Tests nach dem Muster von `tests/robin.test.ts`: jede Fähigkeit, die Passive, und ob der Computer die Fähigkeiten benutzt. Als Gegner die Testchampions nehmen (`test-magier`, `test-kaempfer`, `test-schuetze`, `test-tank`, jeweils auch mit `-2`), nie einen Freund. Dessen Fähigkeiten ändern sich noch.
-2. `npm run check` und `npm test`
+2. `npm run check` und `npm test`. `tests/durcheinander.test.ts` nimmt jeden freigegebenen Champion von selbst auf und spielt mit ihm ein ganzes Match voller Zufallsbefehle.
 3. Eigene Gruppe im Browsertest, nach dem Muster der Gruppe „Robin“. Danach den Browsertest ganz laufen lassen.
 4. `npm run balance -- 400 <id>` vergleicht mit den Testklassen, `npm run matches -- 120 <id>` misst ganze Matches. Ziel sind 45 bis 55 % gewonnene Kämpfe.
 
