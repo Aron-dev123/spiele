@@ -1,17 +1,31 @@
 import { CHAMPIONS } from '../daten/champions';
+import { ALLE_TASTEN } from '../daten/faehigkeiten';
 
 export const AKTIONEN = {
   q: 'Fähigkeit 1',
   w: 'Fähigkeit 2',
   e: 'Fähigkeit 3',
   r: 'Ultimate',
+  d: 'Husch',
+  f: 'Fersengeld',
+  '1': 'Item 1',
+  '2': 'Item 2',
+  '3': 'Item 3',
+  '4': 'Item 4',
+  '5': 'Item 5',
+  '6': 'Item 6',
   angriffsbewegung: 'Angriffsbewegung',
   stopp: 'Stehen bleiben',
   zentrieren: 'Kamera auf Champion',
   kameraWechsel: 'Kamera fest oder frei',
   stumm: 'Ton an oder aus',
+  uebersicht: 'Alle Teams zeigen (halten)',
 } as const;
 export type Aktion = keyof typeof AKTIONEN;
+/** Reihenfolge in den Einstellungen. Ohne sie stünden die Zahlen vorn. */
+export const AKTIONSREIHE: readonly Aktion[] = [
+  ...ALLE_TASTEN, 'angriffsbewegung', 'stopp', 'zentrieren', 'kameraWechsel', 'stumm', 'uebersicht',
+];
 export const GRAFIKSTUFEN = { niedrig: 'Niedrig', mittel: 'Mittel', hoch: 'Hoch' } as const;
 export type Grafikstufe = keyof typeof GRAFIKSTUFEN;
 
@@ -35,6 +49,8 @@ export interface Einstellungen {
   lautstaerke: number;
   tasten: Record<Aktion, string>;
   champion: string;
+  /** Wunschpartner im Match, null für einen zufälligen. */
+  partner: string | null;
 }
 
 export const STANDARD: Einstellungen = {
@@ -49,8 +65,11 @@ export const STANDARD: Einstellungen = {
   laufweg: false,
   ton: true,
   lautstaerke: 0.7,
-  tasten: { q: 'Q', w: 'W', e: 'E', r: 'R', angriffsbewegung: 'A', stopp: 'S', zentrieren: 'Leertaste', kameraWechsel: 'Y', stumm: 'M' },
+  tasten: {
+    q: 'Q', w: 'W', e: 'E', r: 'R', d: 'D', f: 'F', '1': '1', '2': '2', '3': '3', '4': '4', '5': '5', '6': '6', uebersicht: 'Tab', angriffsbewegung: 'A', stopp: 'S', zentrieren: 'Leertaste', kameraWechsel: 'Y', stumm: 'M',
+  },
   champion: CHAMPIONS[0].id,
+  partner: null,
 };
 
 const SPEICHERORT = 'freunde-arena-einstellungen';
@@ -72,7 +91,8 @@ export function einstellungenLaden(): Einstellungen {
   if (typeof roh.kameraTempo === 'number') e.kameraTempo = Math.min(2, Math.max(0.5, roh.kameraTempo));
   if (typeof roh.lautstaerke === 'number') e.lautstaerke = Math.min(1, Math.max(0, roh.lautstaerke));
   if (CHAMPIONS.some((c) => c.id === roh.champion)) e.champion = roh.champion!;
-  for (const a of Object.keys(AKTIONEN) as Aktion[]) {
+  if (CHAMPIONS.some((c) => c.id === roh.partner)) e.partner = roh.partner!;
+  for (const a of AKTIONSREIHE) {
     const t = roh.tasten?.[a];
     // Über tasteBelegen, damit alte Einstellungen nicht mit neuen Tasten zusammenstoßen
     if (typeof t === 'string' && t) tasteBelegen(e, a, t);
@@ -90,7 +110,7 @@ export function einstellungenSpeichern(e: Einstellungen): void {
 
 /** Legt eine Taste fest. War sie schon vergeben, tauschen die beiden Aktionen. */
 export function tasteBelegen(e: Einstellungen, aktion: Aktion, taste: string): void {
-  const andere = (Object.keys(AKTIONEN) as Aktion[]).find((a) => a !== aktion && e.tasten[a] === taste);
+  const andere = AKTIONSREIHE.find((a) => a !== aktion && e.tasten[a] === taste);
   if (andere) e.tasten[andere] = e.tasten[aktion];
   e.tasten[aktion] = taste;
 }

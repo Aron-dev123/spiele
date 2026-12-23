@@ -2,14 +2,18 @@ import { CHAMPIONS, championNach } from '../../daten/champions';
 import { KLASSEN, TASTEN } from '../../daten/faehigkeiten';
 import type { Spielstand } from '../../regeln/typen';
 import {
-  AKTIONEN, AUSLOESEN, type Aktion, type Ausloesen, type Einstellungen, GRAFIKSTUFEN, type Grafikstufe, STANDARD, einstellungenSpeichern,
+  AKTIONEN, AKTIONSREIHE, AUSLOESEN, type Aktion, type Ausloesen, type Einstellungen, GRAFIKSTUFEN, type Grafikstufe, STANDARD, einstellungenSpeichern,
   tasteBelegen, tastenname,
 } from '../einstellungen';
 import { el } from './dom';
 import { Kampfanzeige, beschreibung, ergebnis, symbolbild } from './kampfanzeige';
+import { type MatchZiele, Matchanzeige } from './matchanzeige';
 
 export interface OberflaechenZiele {
   championWaehlen(id: string): void;
+  /** Ganzes Match mit vier Teams. */
+  matchStarten(): void;
+  /** Ein einzelner Kampf ohne Einkauf. */
   starten(): void;
   weiterspielen(): void;
   zurAuswahl(): void;
@@ -18,6 +22,7 @@ export interface OberflaechenZiele {
   verwandeln(an: boolean): void;
   /** Spielt einen Klang, damit man die Lautstärke hört. */
   tonProbe(): void;
+  match: MatchZiele;
 }
 
 const FARBE = (farbton: number) => `hsl(${farbton} 62% 58%)`;
@@ -32,6 +37,8 @@ export class Oberflaeche {
   private readonly hinweis = el('p', { class: 'hinweis' });
   private readonly kacheln = new Map<string, HTMLButtonElement>();
   readonly kampf: Kampfanzeige;
+  readonly match: Matchanzeige;
+  private readonly partner = el('select', { ariaLabel: 'Partner im Match' });
   private readonly klasse = el('p', { class: 'marke' });
   private readonly titel = el('p', { class: 'titel' });
   private readonly reiter = el('div', { class: 'reiter', role: 'tablist' });
@@ -53,8 +60,10 @@ export class Oberflaeche {
     private readonly portraets: Map<string, string>,
     private readonly ziele: OberflaechenZiele,
     ueberkopf: HTMLElement,
+    ich: number,
   ) {
     this.kampf = new Kampfanzeige(portraets);
+    this.match = new Matchanzeige(portraets, ich, ziele.match);
     const riege = el('nav', { class: 'riege', ariaLabel: 'Champion wählen' });
     for (const c of CHAMPIONS) {
       const k = el('button', { type: 'button', style: `--ton: ${FARBE(c.figur.farbton)}`, onclick: () => ziele.championWaehlen(c.id) },
@@ -70,7 +79,9 @@ export class Oberflaeche {
       el('div', { class: 'vorstellung' },
         this.name, this.titel, this.klasse, this.reiter, this.faehigkeitenseite, this.personenseite,
         el('div', { class: 'knoepfe' },
-          el('button', { type: 'button', class: 'haupt', onclick: () => ziele.starten() }, 'Kampf starten'),
+          el('button', { type: 'button', class: 'haupt', onclick: () => ziele.matchStarten() }, 'Match starten'),
+          el('label', { class: 'partnerwahl' }, 'Partner', this.partner),
+          el('button', { type: 'button', class: 'neben', title: 'Zwei gegen zwei, ohne Shop und Runden', onclick: () => ziele.starten() }, 'Nur ein Kampf'),
           el('button', { type: 'button', class: 'neben', onclick: () => this.einstellungenZeigen(false) }, 'Einstellungen'))),
       riege, this.menuespruch);
 
@@ -78,18 +89,25 @@ export class Oberflaeche {
       ueberkopf, this.kampf.wurzel, this.hilfe, this.bildrate, this.hinweis,
       el('button', { type: 'button', class: 'neben menueknopf', onclick: () => this.einstellungenZeigen(true) }, 'Menü ', el('kbd', {}, 'Esc')));
     this.fenster = el('div', { class: 'schleier' });
-    wurzel.append(this.menue, this.anzeige, this.fenster);
+    wurzel.append(this.menue, this.anzeige, this.match.wurzel, this.fenster);
+    this.partner.onchange = () => {
+      einstellungen.partner = this.partner.value || null;
+      einstellungenSpeichern(einstellungen);
+    };
 
     window.addEventListener('keydown', (e) => this.tasteFuerBelegung(e), true);
     this.zeige('menue');
     this.championZeigen(einstellungen.champion);
   }
 
-  zeige(teil: 'menue' | 'spiel'): void {
+  zeige(teil: 'menue' | 'vorbereitung' | 'spiel', zuschauen = false): void {
+    this.anzeige.classList.toggle('zuschauend', zuschauen);
+    this.hinweisVerbergen();
     this.menue.classList.toggle('offen', teil === 'menue');
     this.menue.inert = teil !== 'menue';
-    this.anzeige.classList.toggle('offen', teil === 'spiel');
-    this.anzeige.inert = teil !== 'spiel';
+    this.anzeige.classList.toggle('offen', teil !== 'menue');
+    this.anzeige.inert = teil === 'menue';
+    this.anzeige.dataset.teil = teil;
     this.fensterSchliessen();
     this.auffrischen();
   }
@@ -98,6 +116,9 @@ export class Oberflaeche {
     const c = championNach(id);
     this.ziele.verwandeln(verwandelt);
     this.name.textContent = c.name;
+    const wunsch = this.einstellungen.partner;
+    this.partner.replaceChildren(el('option', { value: '' }, 'Zufällig'), ...CHAMPIONS.filter((x) => x.id !== id).map((x) => el('option', { value: x.id }, x.name)));
+    this.partner.value = wunsch && wunsch !== id ? wunsch : '';
     for (const [k, b] of this.kacheln) b.setAttribute('aria-pressed', String(k === id));
     const { kampf } = c;
     const fertig = c.status !== 'testfigur';
@@ -187,11 +208,14 @@ export class Oberflaeche {
     this.hilfe.replaceChildren(
       zeile('Rechtsklick', 'Laufen oder Gegner angreifen'),
       zeile(`${t.q} ${t.w} ${t.e} ${t.r}`, 'Fähigkeiten zum Mauszeiger'),
+      zeile(`${t.d} ${t.f}`, 'Husch und Fersengeld'),
+      zeile(`${t['1']} bis ${t['6']}`, 'Items benutzen'),
       zeile(t.stopp, 'Stehen bleiben'),
       zeile(`${t.angriffsbewegung} + Linksklick`, 'Angriffsbewegung'),
       zeile(t.zentrieren, 'Kamera auf Champion'),
       zeile(t.kameraWechsel, 'Kamera fest oder frei'),
-      zeile(t.stumm, 'Ton an oder aus'));
+      zeile(t.stumm, 'Ton an oder aus'),
+      zeile(t.uebersicht, 'Alle Teams zeigen'));
   }
 
   private geaendert(): void {
@@ -246,7 +270,7 @@ export class Oberflaeche {
           el('h3', {}, 'Fähigkeiten'),
           auswahl('Auslösen', 'ausloesen', AUSLOESEN, e.ausloesen, (w: Ausloesen) => (e.ausloesen = w)),
           el('h3', {}, 'Tasten'),
-          ...(Object.keys(AKTIONEN) as Aktion[]).map((a) => {
+          ...AKTIONSREIHE.map((a) => {
             const knopf = el('button', { type: 'button', class: 'taste', ariaLabel: `${AKTIONEN[a]}: Taste ändern` }, e.tasten[a]);
             knopf.onclick = () => {
               if (this.belegt) this.belegt.knopf.textContent = e.tasten[this.belegt.aktion];
@@ -256,8 +280,8 @@ export class Oberflaeche {
             return el('div', { class: 'zeile' }, el('span', {}, AKTIONEN[a]), knopf);
           }),
           el('button', { type: 'button', class: 'neben klein', onclick: () => {
-            const champion = e.champion;
-            Object.assign(e, structuredClone(STANDARD), { champion });
+            const { champion, partner } = e;
+            Object.assign(e, structuredClone(STANDARD), { champion, partner });
             this.geaendert();
             this.einstellungenZeigen(this.pause);
           } }, 'Alles auf Standard'))),

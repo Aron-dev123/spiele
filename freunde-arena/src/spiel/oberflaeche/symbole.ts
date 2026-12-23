@@ -1,3 +1,5 @@
+import { AUSRUESTUNG } from './symbole-ausruestung';
+
 /**
  * Selbst gezeichnete Symbole für Fähigkeiten, 48 × 48 Punkte. `H` steht für die
  * helle Zeichenfarbe, `A` für die Akzentfarbe der Klasse.
@@ -6,6 +8,7 @@ const STERN = (x: number, y: number, r: number) =>
   `<path fill="H" d="M${x} ${y - r}l${r * 0.28} ${r * 0.72} ${r * 0.72} ${r * 0.28}-${r * 0.72} ${r * 0.28}-${r * 0.28} ${r * 0.72}-${r * 0.28}-${r * 0.72}-${r * 0.72}-${r * 0.28} ${r * 0.72}-${r * 0.28}z"/>`;
 
 const ZEICHNUNGEN: Record<string, string> = {
+  ...AUSRUESTUNG,
   feuerball: '<path d="M8 40c4-11 9-16 15-19" stroke="A" stroke-width="5"/><path d="M16 42c2-7 6-11 11-14" stroke="H" stroke-width="3"/><circle cx="31" cy="18" r="10" fill="A"/><circle cx="32" cy="17" r="5.5" fill="H"/>',
   glutkreis: '<ellipse cx="24" cy="36" rx="18" ry="7" stroke="A" stroke-width="3"/><path fill="A" d="M24 6c7 8 10 13 10 19a10 10 0 0 1-20 0c0-4 2-7 4-9 1 3 2 4 4 5 0-6 0-10 2-15z"/><path fill="H" d="M24 21c3 4 5 6 5 9a5 5 0 0 1-10 0c0-3 3-5 5-9z"/>',
   frost: '<g stroke="H" stroke-width="3"><path d="M24 6v36M8.400 15l31.200 18M39.600 15 8.400 33"/><path d="m19 9 5 5 5-5M19 39l5-5 5 5M8 22l6-2-1-6M40 26l-6 2 1 6M40 22l-6-2 1-6M8 26l6 2-1 6" stroke="A" stroke-width="2.500"/></g>',
@@ -45,16 +48,22 @@ const ZEICHNUNGEN: Record<string, string> = {
   fels: '<path fill="H" d="M4 40 19 11l9 14 5-7 11 22z"/><path fill="A" d="M19 11l9 14-7 15H4z" opacity=".75"/>',
 };
 
-export const FARBTON_KLASSE: Record<string, number> = { magier: 22, kaempfer: 4, schuetze: 146, tank: 42, assassine: 285, unterstuetzer: 200 };
+/** Farbton und Sättigung des Hintergrunds je Klasse, Itemgruppe und Seltenheit. */
+const TOENE: Record<string, readonly [number, number]> = {
+  magier: [22, 1], kaempfer: [4, 1], schuetze: [146, 1], tank: [42, 1], assassine: [285, 1], unterstuetzer: [200, 1],
+  angriff: [12, 1], macht: [262, 1], schutz: [88, 0.9], helfer: [186, 1], silber: [214, 0.4], gold: [43, 1.35], prismatisch: [312, 1.25], zauber: [224, 1.1], shop: [30, 0.7],
+};
 
+/** `klasse`: Klasse, Itemgruppe oder Seltenheit, sie bestimmt die Farben. */
 export function symbol(name: string, klasse: string): string {
   const z = ZEICHNUNGEN[name];
   if (!z) throw new Error(`Das Symbol „${name}“ fehlt.`);
-  const ton = FARBTON_KLASSE[klasse] ?? 0;
-  const innen = z.replace(/"H"/g, '"#fff4de"').replace(/"A"/g, `"hsl(${ton} 85% 62%)"`).replace(/"F"/g, `"hsl(${ton} 45% 18%)"`)
+  const [ton, satt] = TOENE[klasse] ?? [0, 1];
+  const hsl = (s: number, l: number) => `"hsl(${ton} ${Math.min(100, s * satt)}% ${l}%)"`;
+  const innen = z.replace(/"H"/g, '"#fff4de"').replace(/"A"/g, hsl(85, 62)).replace(/"F"/g, hsl(45, 18))
     // Flächen und Linien schließen sich je Form aus: ohne Angabe nichts füllen
     .replace(/<(path|circle|ellipse|rect)(?![^>]*fill=)/g, '<$1 fill="none"');
-  return `<svg viewBox="0 0 48 48" aria-hidden="true" stroke-linecap="round" stroke-linejoin="round"><rect width="48" height="48" fill="hsl(${ton} 38% 20%)"/><circle cx="24" cy="24" r="21" fill="hsl(${ton} 42% 27%)"/>${innen}</svg>`;
+  return `<svg viewBox="0 0 48 48" aria-hidden="true" stroke-linecap="round" stroke-linejoin="round"><rect width="48" height="48" fill=${hsl(38, 20)}/><circle cx="24" cy="24" r="21" fill=${hsl(42, 27)}/>${innen}</svg>`;
 }
 
 /** Für den Test: Zu jedem Namen muss es eine Zeichnung geben. */

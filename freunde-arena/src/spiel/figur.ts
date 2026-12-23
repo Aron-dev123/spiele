@@ -1,7 +1,6 @@
 import * as THREE from 'three';
-import type { ChampionDaten } from '../daten/champions';
 import type { Bewegung } from '../daten/faehigkeiten';
-import { type Animationssatz, type Koerper, type Lage, aussehenVon } from './aussehen';
+import { type Animationssatz, type Koerper, type Lage, type Vorbild, aussehenVon } from './aussehen';
 import { durchscheinend, sichtSetzen } from './aussehen/stoffe';
 import type { Modelle } from './modelle';
 
@@ -117,7 +116,7 @@ export class FigurAnsicht {
   private siegtGerade = false;
   private pausenUhr = 0;
 
-  constructor(modelle: Modelle, champion: ChampionDaten) {
+  constructor(modelle: Modelle, champion: Vorbild) {
     const aussehen = aussehenVon(champion);
     this.satz = aussehen.animationen;
     this.sitz = aussehen.sitz ?? { y: 0, z: 0 };
@@ -206,6 +205,11 @@ export class FigurAnsicht {
     if (!this.bewegung || this.bewegung.aktion.time >= this.bewegung.kontakt) return;
     this.bewegung = null;
     this.spielen(this.stand, 0.12);
+  }
+
+  /** Blendet nur den Körper aus, alles an der Figur bleibt stehen. */
+  verstecken(an: boolean): void {
+    this.koerper.visible = !an;
   }
 
   /** Kurzes Aufleuchten bei einem Treffer. */

@@ -1,11 +1,15 @@
 import * as THREE from 'three';
 import { CHAMPIONS, championNach } from '../daten/champions';
 import { karteNach } from '../daten/karten';
-import type { Ausloesetaste, Taste } from '../daten/faehigkeiten';
+import type { Ausloesetaste } from '../daten/faehigkeiten';
+import { gastNach } from '../daten/gaeste';
+import { itemNach, paketNach } from '../daten/items';
+import { pflanzeNach } from '../daten/pflanzen';
 import type { Punkt } from '../regeln/geometrie';
-import { bezahlbar, faehigkeit, flaechenDaten, hat, lebt, pulsdaten, sichtbarFuer } from '../regeln/kampf';
+import { aufTaste, bezahlbar, faehigkeit, flaechenDaten, hat, lebt, pulsdaten, sichtbarFuer } from '../regeln/kampf';
+import { Match, type Matchbefehl, type Matchereignis, matchBelegung } from '../regeln/match';
 import { Simulation } from '../regeln/simulation';
-import { type Befehl, type Einheit, type Ereignis, type Platzbelegung, type Spielstand, TAKT } from '../regeln/typen';
+import { type Einheit, type Ereignis, type Platzbelegung, type Spielstand, TAKT } from '../regeln/typen';
 import { Klickmarken, Staub, Weglinie, fussfleck } from './effekte';
 import { Eingabe } from './eingabe';
 import { type Einstellungen, type Grafikstufe, einstellungenSpeichern } from './einstellungen';
@@ -14,6 +18,7 @@ import { SpielKamera } from './kamera';
 import { Ausrufe } from './kampf/ausrufe';
 import { Darsteller } from './kampf/darsteller';
 import { Kampfeffekte } from './kampf/effekte';
+import { Kartenbilder } from './kampf/kartenbilder';
 import type { Seite } from './kampf/farben';
 import { Zielanzeige } from './kampf/flaechen';
 import { Ueberkopf } from './kampf/ueberkopf';
@@ -21,14 +26,16 @@ import type { Modelle } from './modelle';
 import { Oberflaeche } from './oberflaeche/oberflaeche';
 import { portraetsMachen } from './portraets';
 import { Welt } from './szene';
-import { FLAECHENTON, GESCHOSSTON } from './ton/klaenge';
+import { FLAECHENTON, GESCHOSSTON, type Klangname } from './ton/klaenge';
 import { Ton } from './ton/ton';
 
 const KARTE = 'herbsthof';
-/** Die eigene Figur ist immer Einheit 0. */
+/** Die eigene Figur hat immer die Id 0: im Match als Platz, im einzelnen Kampf als erste der Liste. */
 const ICH = 0;
+/** Klang, wenn ein Gaststar loslegt. */
+const GASTTON: Record<string, Klangname | undefined> = { 'frau-streng': 'pfiff', 'hausmeister-schorsch': 'laubblaeser', 'oma-hilde': 'ernten' };
 const VORLAUF = 3;
-/** Sekunden zwischen dem letzten Sturz und der Ergebnistafel. */
+/** Sekunden zwischen dem letzten Sturz und der Ergebnistafel oder dem Wechsel zum anderen Kampf. */
 const ERGEBNIS_NACH = 2.4;
 /** Sekunden, die ein Spruch im Menü stehen bleibt. */
 const SPRUCHZEIT = 7;
@@ -52,13 +59,19 @@ function belegungAuslosen(ich: string): Platzbelegung[] {
 export class Spiel {
   readonly einstellungen: Einstellungen;
   readonly kamera: SpielKamera;
+  /** Der gezeigte Kampf. Im Match läuft daneben meist noch ein zweiter. */
   simulation: Simulation | null = null;
+  /** Das laufende Match, null im Menü und im einzelnen Kampf. */
+  match: Match | null = null;
+  private kampfNr: number | null = null;
+  /** Aus wessen Sicht der Kampf gezeigt wird. Beim Zuschauen ist es nicht das eigene Team. */
+  private blick = { id: ICH, team: 0, zuschauen: false };
   pausiert = false;
   readonly messwerte = { bilderProSekunde: 0, rechenzeitMs: 0 };
   private readonly welt: Welt;
   private readonly oberflaeche: Oberflaeche;
   private readonly eingabe: Eingabe;
-  private readonly befehle: Befehl[] = [];
+  private readonly befehle: Matchbefehl[] = [];
   private readonly marken = new Klickmarken();
   private readonly staub = new Staub();
   private readonly weglinie = new Weglinie();
@@ -66,6 +79,7 @@ export class Spiel {
   private readonly merk = new THREE.Vector3();
   private readonly darsteller = new Map<number, Darsteller>();
   private readonly effekte = new Kampfeffekte();
+  private readonly kartenbilder: Kartenbilder;
   private readonly zielanzeige = new Zielanzeige();
   private readonly ueberkopf = new Ueberkopf();
   private readonly ausrufe = new Ausrufe(this.ueberkopf);
@@ -104,11 +118,13 @@ export class Spiel {
     const portraets = portraetsMachen(renderer, modelle);
     this.welt = new Welt(renderer, modelle, karte);
     this.kamera = new SpielKamera({ x: 17, z: 13 });
+    this.kartenbilder = new Kartenbilder(modelle, karte, this.effekte.funken, this.effekte.wellen);
     this.welt.szene.add(
-      this.marken.gruppe, this.staub.netz, this.weglinie.linie, this.effekte.gruppe, this.zielanzeige.gruppe,
+      this.marken.gruppe, this.staub.netz, this.weglinie.linie, this.effekte.gruppe, this.kartenbilder.gruppe, this.zielanzeige.gruppe,
     );
     this.oberflaeche = new Oberflaeche(wurzel, einstellungen, portraets, {
       championWaehlen: (id) => this.championWaehlen(id),
+      matchStarten: () => this.matchStarten(),
       starten: () => this.starten(),
       weiterspielen: () => this.pause(false),
       zurAuswahl: () => this.beenden(),
@@ -120,7 +136,15 @@ export class Spiel {
         this.ton.spielen(an ? 'verwandeln' : 'papier', { hoehe: 1, laut: 0.7 });
       },
       tonProbe: () => this.ton.spielen('vokabel'),
-    }, this.ueberkopf.wurzel);
+      match: {
+        befehl: (b) => this.befehle.push(b),
+        neuesMatch: () => this.matchStarten(),
+        hauptmenue: () => this.beenden(),
+        zumEndstand: () => this.zumEndstand(),
+      },
+    }, this.ueberkopf.wurzel, ICH);
+    this.oberflaeche.match.beiKlang = (was) => this.ton.spielen(was, { hoehe: 1, laut: 0.7 });
+    this.oberflaeche.match.uebersichtVon = () => this.match;
     this.eingabe = new Eingabe(renderer.domElement, einstellungen, {
       bewegen: (gehalten) => this.klick('bewegen', gehalten),
       angriffsbewegung: () => this.klick('angriffsbewegung', false),
@@ -129,12 +153,21 @@ export class Spiel {
         if (ziel) this.befehle.push({ art: 'faehigkeit', einheit: ICH, taste, ziel });
         this.oberflaeche.hinweisVerbergen();
       },
+      belegt: (taste) => {
+        const ich = this.blick.zuschauen ? null : this.simulation?.einheit(ICH);
+        return !!ich && !!aufTaste(ich, taste);
+      },
+      uebersicht: (an) => {
+        if (this.match || !an) this.oberflaeche.match.blaettern(an, this.match ?? undefined);
+      },
       brauchtZiel: (taste) => {
         const f = faehigkeit(this.simulation!.einheit(ICH)!, taste);
         return f.reichweite > 0 || f.bausteine.some((b) =>
-          b.art === 'geschoss' || b.art === 'sprung' || (b.art === 'flaeche' && b.form.art === 'kegel'));
+          b.art === 'geschoss' || b.art === 'versetzen' || b.art === 'sprung' || (b.art === 'flaeche' && b.form.art === 'kegel'));
       },
-      stopp: () => this.befehle.push({ art: 'stopp', einheit: ICH }),
+      stopp: () => {
+        if (!this.blick.zuschauen) this.befehle.push({ art: 'stopp', einheit: ICH });
+      },
       kameraWechsel: () => this.kameraWechseln(),
       stumm: () => this.tonWechseln(),
       zoomen: (s) => this.kamera.zoomen(s),
@@ -204,14 +237,69 @@ export class Spiel {
     this.spruch = { nr: this.spruch.nr + 1, rest: SPRUCHZEIT };
   }
 
+  /** Ein einzelner Kampf ohne Einkauf und Runden. */
   starten(): void {
     this.aufraeumen();
-    const sim = Simulation.neu({
+    this.match = null;
+    this.kampfZeigen(Simulation.neu({
       startwert: Math.floor(Math.random() * 2 ** 31), karte: KARTE, vorlauf: VORLAUF,
       belegung: belegungAuslosen(this.einstellungen.champion),
-    });
+    }));
+    const t = this.einstellungen.tasten;
+    this.oberflaeche.hinweisZeigen(`Rechtsklick: laufen und angreifen. ${t.q}, ${t.w}, ${t.e}, ${t.r}: Fähigkeiten`, 7);
+  }
+
+  /** `startwert` nur für Tests, sonst ist jedes Match anders. */
+  matchStarten(startwert = Math.floor(Math.random() * 2 ** 31)): void {
+    this.aufraeumen();
+    const { champion, partner } = this.einstellungen;
+    this.match = Match.neu({ startwert, karte: KARTE, belegung: matchBelegung(startwert, champion, partner) });
+    this.oberflaeche.match.aufbauen(this.match);
+    this.vorbereitungZeigen();
+  }
+
+  /** Einkauf zwischen den Kämpfen: Die eigene Figur steht wie im Menü da. */
+  private vorbereitungZeigen(): void {
+    this.aufraeumen();
+    this.oberflaeche.match.schliessen();
+    this.figur.wurzel.visible = true;
+    this.oberflaeche.zeige('vorbereitung');
+  }
+
+  /** Zeigt einen Kampf des Matchs. Ist das eigene Team nicht dabei, wird zugeschaut. */
+  private matchkampfZeigen(nr: number): void {
+    const m = this.match!;
+    this.aufraeumen();
+    this.kampfNr = nr;
+    this.kampfZeigen(m.kaempfe[nr]);
+    if (this.blick.zuschauen) return;
+    const { runde } = m.stand;
+    const t = this.einstellungen.tasten;
+    const { gast } = m.kaempfe[nr].stand.ereignisse;
+    if (gast) this.oberflaeche.kampf.gastZeigen(gastNach(gast), null, 11);
+    if (runde === 1) this.oberflaeche.hinweisZeigen(`${t.q}, ${t.w}, ${t.e}: Fähigkeiten. ${t.d}: Husch. ${t.f}: Fersengeld. Die Ultimate auf ${t.r} kommt in Runde 3.`, 8);
+    if (runde === 3) this.oberflaeche.hinweisZeigen(`Ab jetzt hast du deine Ultimate auf ${t.r}.`, 5);
+  }
+
+  private zumEndstand(): void {
+    this.oberflaeche.hinweisZeigen('Der Rest wird ausgerechnet …', 9);
+    // Erst den Hinweis zeichnen lassen, das Rechnen hält das Bild kurz an
+    setTimeout(() => {
+      if (!this.match) return;
+      this.match.zuEnde();
+      this.oberflaeche.hinweisVerbergen();
+      this.aufraeumen();
+      this.figur.wurzel.visible = true;
+      this.oberflaeche.zeige('vorbereitung');
+      this.oberflaeche.match.endstand(this.match);
+    }, 60);
+  }
+
+  private kampfZeigen(sim: Simulation): void {
     this.simulation = sim;
-    const ich = sim.einheit(ICH)!;
+    const dabei = sim.einheit(ICH);
+    const ich = dabei ?? sim.stand.einheiten[0];
+    this.blick = { id: ich.id, team: ich.team, zuschauen: !dabei };
     const seite = (e: Einheit): Seite => (e.id === ICH ? 'ich' : e.team === ich.team ? 'partner' : 'feind');
     for (const e of sim.stand.einheiten) {
       const d = new Darsteller(this.modelle, e.id, e.champion, seite(e));
@@ -221,17 +309,17 @@ export class Spiel {
       this.welt.szene.add(d.ansicht.wurzel);
     }
     this.ueberkopf.aufbauen(sim.stand.einheiten, seite);
-    this.oberflaeche.kampf.aufbauen(sim.stand, ICH, this.einstellungen);
+    this.kartenbilder.aufbauen(sim.stand.ereignisse);
+    this.kamera.kamera.clearViewOffset();
+    this.oberflaeche.kampf.aufbauen(sim.stand, ich.id, this.einstellungen, { zuschauen: !dabei, match: !!this.match });
     this.figur.wurzel.visible = false;
     this.einstellungenAnwenden();
     // Schattierer jetzt übersetzen, damit der erste Zauber nicht ruckelt
     this.renderer.compile(this.welt.szene, this.kamera.kamera);
     this.kamera.zentrieren(ich);
-    this.oberflaeche.zeige('spiel');
+    this.oberflaeche.zeige('spiel', !dabei);
     (document.activeElement as HTMLElement | null)?.blur();
     this.eingabe.aktiv = true;
-    const t = this.einstellungen.tasten;
-    this.oberflaeche.hinweisZeigen(`Rechtsklick: laufen und angreifen. ${t.q}, ${t.w}, ${t.e}, ${t.r}: Fähigkeiten`, 7);
   }
 
   /** Entfernt alles, was zum letzten Kampf gehört. */
@@ -239,6 +327,7 @@ export class Spiel {
     for (const d of this.darsteller.values()) d.entsorgen();
     this.darsteller.clear();
     this.effekte.leeren();
+    this.kartenbilder.leeren();
     this.ausrufe.leeren();
     this.rauchuhr.clear();
     this.zielanzeige.verbergen();
@@ -247,6 +336,7 @@ export class Spiel {
     this.eingabe.aktiv = false;
     this.eingabe.loslassen();
     this.simulation = null;
+    this.kampfNr = null;
     this.unterMaus = null;
     this.pausiert = this.ergebnisOffen = false;
     this.rest = this.vorbeiSeit = 0;
@@ -255,6 +345,9 @@ export class Spiel {
 
   private beenden(): void {
     this.aufraeumen();
+    this.match = null;
+    this.oberflaeche.match.schliessen();
+    this.kamera.kamera.clearViewOffset();
     this.oberflaeche.championZeigen(this.einstellungen.champion);
     this.figur.wurzel.visible = true;
     this.oberflaeche.zeige('menue');
@@ -269,11 +362,13 @@ export class Spiel {
   }
 
   private escape(): void {
-    if (this.ergebnisOffen) this.beenden();
+    const laeuft = !!this.simulation || !!this.match;
+    if (this.ergebnisOffen || (this.match?.stand.phase === 'ende' && !this.oberflaeche.fensterOffen)) this.beenden();
+    else if (this.oberflaeche.match.uebersichtOffen) this.oberflaeche.match.blaettern(false);
     else if (this.oberflaeche.fensterOffen) {
-      if (this.simulation) this.pause(false);
+      if (laeuft) this.pause(false);
       else this.oberflaeche.fensterSchliessen();
-    } else if (this.simulation) this.oberflaeche.einstellungenZeigen(true);
+    } else if (laeuft) this.oberflaeche.einstellungenZeigen(true);
   }
 
   private tonWechseln(): void {
@@ -291,6 +386,7 @@ export class Spiel {
 
   /** Gegner unter dem Mauszeiger: Gemessen wird am Bildschirm, von den Füßen bis zum Kopf. */
   private gegnerSuchen(): number | null {
+    if (this.blick.zuschauen) return null;
     const { x, y } = this.eingabe.maus;
     const k = this.kamera.kamera;
     const ich = this.simulation!.einheit(ICH)!;
@@ -315,7 +411,7 @@ export class Spiel {
   }
 
   private klick(art: 'bewegen' | 'angriffsbewegung', gehalten: boolean): void {
-    if (!this.simulation || (gehalten && this.klickAufGegner)) return;
+    if (!this.simulation || this.blick.zuschauen || (gehalten && this.klickAufGegner)) return;
     const gegner = gehalten ? null : this.gegnerSuchen();
     this.klickAufGegner = gegner !== null;
     this.oberflaeche.hinweisVerbergen();
@@ -335,35 +431,99 @@ export class Spiel {
     const beginn = performance.now();
     const dt = Math.min(0.1, Math.max(0, (zeit - this.letzte) / 1000));
     this.letzte = zeit;
-    this.pausiert = !!this.simulation && this.oberflaeche.fensterOffen;
-    if (this.simulation) this.eingabe.aktiv = !this.pausiert;
-    if (this.simulation) this.spielbild(this.simulation, this.pausiert ? 0 : dt, zeit);
+    this.pausiert = (!!this.simulation || !!this.match) && this.oberflaeche.fensterOffen;
+    if (this.simulation) this.eingabe.aktiv = !this.pausiert && !this.oberflaeche.match.ergebnisOffen;
+    const lauf = this.pausiert ? 0 : dt;
+    if (this.simulation && lauf > 0) this.eingabe.aktualisieren(zeit);
+    this.takten(lauf);
+    if (this.simulation) this.spielbild(this.simulation, lauf);
     else this.menuebild(dt);
+    if (this.match) this.oberflaeche.match.aktualisieren(this.match, this.kampfNr, this.blick.zuschauen);
     this.ton.aufraeumen();
     this.renderer.render(this.welt.szene, this.kamera.kamera);
     this.messen(beginn);
   }
 
-  private spielbild(sim: Simulation, dt: number, zeit: number): void {
-    const { stand } = sim;
-    const ich = sim.einheit(ICH)!;
-    if (dt > 0) this.eingabe.aktualisieren(zeit);
+  /** Rechnet Match oder Kampf so viele Takte weiter, wie Zeit vergangen ist. */
+  private takten(dt: number): void {
+    if (!this.simulation && !this.match) return;
     this.rest += dt;
     while (this.rest >= TAKT) {
-      for (const e of stand.einheiten) this.darsteller.get(e.id)!.merken(e);
-      this.ereignisseZeigen(sim, sim.schritt(this.befehle.splice(0)));
       this.rest -= TAKT;
+      const sim = this.simulation;
+      const befehle = this.befehle.splice(0);
+      if (sim) for (const e of sim.stand.einheiten) this.darsteller.get(e.id)!.merken(e);
+      if (!this.match) {
+        if (sim) this.ereignisseZeigen(sim, sim.schritt(befehle.filter((b) => 'einheit' in b)));
+        continue;
+      }
+      const m = this.match.schritt(befehle);
+      if (sim && this.kampfNr !== null && m.kampf[this.kampfNr]) this.ereignisseZeigen(sim, m.kampf[this.kampfNr]);
+      this.matchereignisseZeigen(this.match, m.match);
     }
+  }
+
+  /** Seitenwechsel und Klänge zum Ablauf des Matchs. */
+  private matchereignisseZeigen(m: Match, ereignisse: Matchereignis[]): void {
+    const zeige = this.oberflaeche.match;
+    for (const x of ereignisse) {
+      if ('platz' in x && x.platz !== ICH) continue;
+      switch (x.art) {
+        case 'phase':
+          if (x.phase === 'vorbereitung') this.vorbereitungZeigen();
+          else if (x.phase === 'kampf') this.matchkampfZeigen(m.kampfVon(m.spieler(ICH).team) ?? 0);
+          else {
+            this.oberflaeche.hinweisVerbergen();
+            if (x.phase === 'ergebnis') zeige.rundenergebnis(m);
+            else zeige.endstand(m);
+          }
+          if (x.phase !== 'kampf') this.eingabe.loslassen();
+          break;
+        case 'gekauft': {
+          if (x.zufaellig) {
+            const paket = m.spieler(ICH).pakete.includes(x.was);
+            this.oberflaeche.hinweisZeigen(paket ? `Wertepaket: ${paketNach(x.was).name}` : `Du bekommst: ${itemNach(x.was).name}`, 3);
+            if (!paket) this.figur.jubeln();
+          }
+          this.ton.spielen(x.zufaellig ? 'los' : 'kauf', { hoehe: 1 });
+          break;
+        }
+        case 'verkauft':
+          this.ton.spielen('muenzen', { hoehe: 1, laut: 0.8 });
+          break;
+        case 'zurueckgenommen':
+        case 'gewuerfelt':
+          this.ton.spielen('wuerfeln', { hoehe: 1 });
+          break;
+        case 'augment':
+          this.ton.spielen('augment', { hoehe: 1 });
+          this.figur.jubeln();
+          break;
+        case 'kaufAbgelehnt':
+          this.ton.spielen('abgelehnt');
+          this.oberflaeche.hinweisZeigen({ gold: 'Dafür reicht dein Gold nicht.', voll: 'Dein Rucksack ist voll.', doppelt: 'Das hast du schon.' }[x.grund], 1.8);
+          break;
+        case 'gewonnen':
+          this.ton.spielen(x.team === m.spieler(ICH).team ? 'sieg' : 'niederlage', { hoehe: 1 });
+          break;
+      }
+    }
+  }
+
+  private spielbild(sim: Simulation, dt: number): void {
+    const { stand } = sim;
+    const { zuschauen, team } = this.blick;
+    const ich = sim.einheit(this.blick.id)!;
     const anteil = this.rest / TAKT;
     const umriss = THREE.MathUtils.clamp(this.kamera.entfernung * 0.00185, 0.018, 0.045);
     const buesche = new Set<string | null>();
     for (const e of stand.einheiten) {
       const d = this.darsteller.get(e.id)!;
       const fuhr = d.rast;
-      d.sichtbar = sichtbarFuer(stand, ich.team, e);
+      d.sichtbar = zuschauen || sichtbarFuer(stand, team, e);
       d.aktualisieren(dt, e, anteil, stand);
       d.ansicht.umriss = umriss;
-      if (e.team === ich.team && lebt(e)) buesche.add(e.busch);
+      if ((zuschauen || e.team === team) && lebt(e)) buesche.add(e.busch);
       if (dt > 0) this.vollgasZeigen(d, e, fuhr);
       if (dt > 0 && hat(e, 'verwirrt') && d.sichtbar && lebt(e)) this.verwirrungZeigen(d, stand, e, dt);
       if (e.verschiebung?.eigen && !d.rast && d.sichtbar && dt > 0) {
@@ -381,21 +541,23 @@ export class Spiel {
       if (dt > 0) this.pulsZeigen(d, e, dt);
       if (e.spur && d.sichtbar && dt > 0) this.spurZeigen(d, e, dt);
     }
-    const ichOrt = this.darsteller.get(ICH)!.ort;
-    this.weglinie.zeichnen(ichOrt, this.einstellungen.laufweg ? ich.weg : []);
+    const ichOrt = this.darsteller.get(ich.id)!.ort;
+    this.weglinie.zeichnen(ichOrt, this.einstellungen.laufweg && !zuschauen ? ich.weg : []);
     this.kameraFuehren(sim, dt);
     this.ton.hoererSetzen(this.kamera.mitte);
     this.ausrufe.aktualisieren(dt);
 
     const maus = this.unterMausPruefen(stand.kampf.phase !== 'vorbei');
-    const zielt = lebt(ich) ? this.eingabe.zielt : null;
+    const zielt = lebt(ich) && !zuschauen ? this.eingabe.zielt : null;
     if (zielt && maus) {
       const f = faehigkeit(ich, zielt);
       this.zielanzeige.zeigen(f, ichOrt, maus, stand.takt >= ich.bereitAb[zielt] && bezahlbar(ich, f) && !hat(ich, 'ausgerastet'), !!ich.traegt);
     } else this.zielanzeige.verbergen();
-    this.effekte.aktualisieren(stand, ich.team, anteil, dt, (id) => this.darsteller.get(id)!.ort);
+    this.effekte.aktualisieren(stand, team, anteil, dt, (id) => this.darsteller.get(id)!.ort);
     this.ueberkopf.aktualisieren(dt, stand.einheiten, this.darsteller, this.kamera.kamera);
-    this.oberflaeche.kampf.aktualisieren(stand, ICH, zielt);
+    this.kartenbilder.aktualisieren(stand, dt, anteil);
+    this.oberflaeche.kampf.draussen(!zuschauen && lebt(ich) && stand.kampf.phase === 'laeuft' && Kartenbilder.draussen(stand, ich));
+    this.oberflaeche.kampf.aktualisieren(stand, ich.id, zielt);
     this.marken.aktualisieren(dt);
     this.staub.aktualisieren(dt, this.kamera.kamera);
     const zuSehen = [...this.darsteller.values()].filter((d) => d.sichtbar).map((d) => d.ort);
@@ -403,7 +565,12 @@ export class Spiel {
 
     if (stand.kampf.phase !== 'vorbei' || this.ergebnisOffen) return;
     this.vorbeiSeit += dt;
-    if (this.vorbeiSeit > ERGEBNIS_NACH) {
+    if (this.vorbeiSeit <= ERGEBNIS_NACH) return;
+    if (this.match) {
+      // Der andere Kampf läuft noch: hinüberschauen
+      const andere = this.match.stand.phase === 'kampf' ? this.match.kaempfe.findIndex((k) => k.stand.kampf.phase !== 'vorbei') : -1;
+      if (andere >= 0) this.matchkampfZeigen(andere);
+    } else {
       this.ergebnisOffen = true;
       this.eingabe.loslassen();
       this.oberflaeche.ergebnisZeigen(stand, ICH);
@@ -484,11 +651,11 @@ export class Spiel {
 
   /** Feste Kamera folgt der eigenen Figur; liegt sie am Boden, nach kurzer Zeit dem Partner. */
   private kameraFuehren(sim: Simulation, dt: number): void {
-    const ich = sim.einheit(ICH)!;
+    const ich = sim.einheit(this.blick.id)!;
     if (this.einstellungen.kameraFest || this.eingabe.zentrieren) {
-      const partner = sim.stand.einheiten.find((e) => e.team === ich.team && e.id !== ICH);
+      const partner = sim.stand.einheiten.find((e) => e.team === ich.team && e.id !== ich.id);
       const lange = ich.gefallen !== null && sim.stand.takt - ich.gefallen > 80;
-      this.kamera.zentrieren(this.darsteller.get(lange && partner && lebt(partner) ? partner.id : ICH)!.ort);
+      this.kamera.zentrieren(this.darsteller.get(lange && partner && lebt(partner) ? partner.id : ich.id)!.ort);
     } else if (dt > 0) {
       const r = this.eingabe.kameraRichtung();
       const v = dt * 17 * this.einstellungen.kameraTempo;
@@ -512,7 +679,8 @@ export class Spiel {
     const { funken, geschosse, wellen } = this.effekte;
     const { stand } = sim;
     for (const x of ereignisse) {
-      const e = 'einheit' in x ? sim.einheit(x.einheit)! : null;
+      // Hinter Schaden und Flächen kann auch der Ring oder ein Gaststar stecken, dann gibt es keine Figur dazu
+      const e = 'einheit' in x ? sim.einheit(x.einheit) ?? null : null;
       const d = e && this.darsteller.get(e.id)!;
       const ziel = 'ziel' in x && typeof x.ziel === 'number' ? this.darsteller.get(x.ziel)! : null;
       switch (x.art) {
@@ -553,7 +721,7 @@ export class Spiel {
           break;
         case 'abgelehnt':
           if (x.einheit === ICH) {
-            this.oberflaeche.kampf.abgelehnt(x.taste as Taste, x.grund);
+            this.oberflaeche.kampf.abgelehnt(x.taste, x.grund);
             this.ton.spielen('abgelehnt');
           }
           break;
@@ -607,26 +775,32 @@ export class Spiel {
           if (x.bild === 'riegel') this.effekte.papier.platzen(x, 1, PAPIER, 12, 0.7);
           geschosse.einschlagen(x.bild, x.x, x.z);
           if (GESCHOSSTON[x.bild]) this.ton.spielen(GESCHOSSTON[x.bild][1], { ort: x, laut: x.bild === 'glut' || x.bild === 'funke' ? 0.7 : 1 });
-          if (x.bild === 'kette') geschosse.ketteSpannen(x.einheit, x.ziel, 0.35);
+          if (x.bild === 'kette' || x.bild === 'seil') geschosse.ketteSpannen(x.einheit, x.ziel, 0.35, x.bild);
+          if (x.bild === 'klebeband') ziel!.geklebt = true;
           if (x.bild === 'ramme') this.kamera.wackeln(0.25);
           break;
         case 'welle': {
           const staerke = this.effekte.welle(stand, x, x.uebrig);
+          if (x.gast) {
+            const { form, bild } = gastNach(x.gast).flaeche;
+            if (bild === 'laubwind' && form.art === 'kegel') this.kartenbilder.stuermen(x, form.grad);
+          }
           if (staerke) this.kamera.wackeln(staerke);
           this.wellenton(sim, x);
           break;
         }
         case 'schaden':
           ziel!.ansicht.aufblitzen(Math.min(1, 0.45 + x.menge / 250));
-          if (this.einstellungen.schadenszahlen && (x.einheit === ICH || x.ziel === ICH)) {
-            this.ueberkopf.schaden(ziel!, x.menge, x.typ, x.ziel === ICH);
+          if (this.einstellungen.schadenszahlen && (this.blick.zuschauen || x.einheit === ICH || x.ziel === ICH)) {
+            this.ueberkopf.schaden(ziel!, x.menge, x.typ, x.ziel === ICH, x.kritisch);
           }
           break;
         case 'heilung':
           if (this.einstellungen.schadenszahlen && x.ziel === ICH) this.ueberkopf.heilung(ziel!, x.menge);
           break;
         case 'zustand':
-          this.ueberkopf.zustand(ziel!, x.zustand);
+          if (x.zustand === 'betaeubt' && hat(sim.einheit(x.ziel)!, 'unverwundbar')) this.ueberkopf.hinweis(ziel!, 'Besetzt!');
+          else this.ueberkopf.zustand(ziel!, x.zustand);
           if (x.zustand === 'verwandelt' && ziel!.sichtbar) {
             this.effekte.papier.platzen(ziel!.ort, 1.1, FETZEN, 46, 1.2);
             this.ton.spielen('verwandeln', { ort: ziel!.ort, hoehe: 1 });
@@ -699,13 +873,76 @@ export class Spiel {
           this.ton.spielen('belebt', { ort: e! });
           this.ausrufe.sagen(d!, e!.champion, 'belebt');
           break;
+        case 'versetzt':
+          this.versetztZeigen(d!, x, sichtbarFuer(stand, this.blick.team, e!) || this.blick.zuschauen);
+          break;
+        case 'ausgeloest':
+          if (!d!.sichtbar) break;
+          wellen.zeigen(x, x.radius, x.farbe, 0.35);
+          funken.streuen(x.x, 0.6, x.z, 10, { farbe: x.farbe, tempo: 2.5, hoch: 2, groesse: 0.28, dauer: 0.4, streuung: Math.min(0.9, x.radius * 0.5) });
+          this.ton.spielen('ausgeloest', { ort: x, laut: x.einheit === ICH ? 0.8 : 0.45 });
+          break;
+        case 'trotzt':
+          wellen.zeigen(e!, 2.4, 0xffd23a, 0.6);
+          funken.streuen(e!.x, 0.3, e!.z, 30, { farbe: 0xffd860, tempo: 3, hoch: 5, schwere: 7, groesse: 0.36, dauer: 0.7, streuung: 0.6 });
+          this.ueberkopf.hinweis(d!, 'Trotz!');
+          this.ton.spielen('trotz', { ort: e! });
+          break;
+        case 'ringNaht':
+          this.oberflaeche.hinweisZeigen('Sperrstunde! Gleich wird der Hof kleiner. Violett tut weh.', 5);
+          this.ton.spielen('sperrstunde', { hoehe: 1 });
+          break;
+        case 'ringBeginnt':
+          this.ton.spielen('erde', { hoehe: 0.7, laut: 0.8 });
+          break;
+        case 'gewachsen': {
+          const p = stand.pflanzen.find((q) => q.id === x.pflanze);
+          if (p) funken.streuen(p.x, 0.1, p.z, 12, { farbe: pflanzeNach(p.art).farbe, tempo: 1.4, hoch: 2.5, groesse: 0.28, dauer: 0.6, streuung: 0.5 });
+          break;
+        }
+        case 'geerntet': {
+          const p = pflanzeNach(x.pflanze);
+          wellen.zeigen(x, 1.4, p.farbe, 0.4);
+          funken.streuen(x.x, 0.6, x.z, 22, { farbe: p.farbe, tempo: 3.4, hoch: 4, schwere: 8, groesse: 0.3, dauer: 0.7, streuung: 0.4 });
+          this.ton.spielen('ernten', { ort: x });
+          if (d!.sichtbar) this.ueberkopf.hinweis(d!, p.name);
+          break;
+        }
+        case 'gastTritt': {
+          const g = gastNach(x.gast);
+          this.kartenbilder.gastTritt(stand);
+          this.oberflaeche.kampf.gastZeigen(g, g.sprueche[Math.floor(stand.takt / 60) % g.sprueche.length], 3.2);
+          const klang = GASTTON[g.id];
+          if (klang) this.ton.spielen(klang, { hoehe: 1, laut: 0.8 });
+          break;
+        }
         case 'kampfVorbei':
-          this.ton.spielen(x.sieger === sim.einheit(ICH)!.team ? 'sieg' : 'niederlage', { verzug: 0.35, hoehe: 1 });
+          if (!this.blick.zuschauen) this.ton.spielen(x.sieger === this.blick.team ? 'sieg' : 'niederlage', { verzug: 0.35, hoehe: 1 });
           for (const u of stand.einheiten) if (u.team === x.sieger && lebt(u)) this.ausrufe.sagen(this.darsteller.get(u.id)!, u.champion, 'sieg');
           this.eingabe.loslassen();
           break;
       }
     }
+  }
+
+  /** Husch: ein Wölkchen am alten Ort, ein heller Streifen, ein Wölkchen am neuen. */
+  private versetztZeigen(d: Darsteller, x: Extract<Ereignis, { art: 'versetzt' }>, zuSehen: boolean): void {
+    const { funken, wellen } = this.effekte;
+    const wolke = (ort: { x: number; z: number }) => {
+      wellen.zeigen(ort, 1.3, 0x9ad0ff, 0.35);
+      funken.streuen(ort.x, 0.8, ort.z, 12, { farbe: 0xbfe2ff, leuchten: 0.5, tempo: 2.4, hoch: 1, schwere: 0, groesse: 0.6, dauer: 0.5, streuung: 0.4 });
+    };
+    const vorher = { x: x.vonX, z: x.vonZ };
+    if (d.sichtbar) {
+      wolke(vorher);
+      this.ton.spielen('husch', { ort: vorher });
+    }
+    // Wer ins Gebüsch huscht, verrät sich nicht durch die Spur
+    if (d.sichtbar && zuSehen) {
+      for (let i = 1; i < 8; i++) funken.streuen(vorher.x + ((x.x - vorher.x) * i) / 8, 1, vorher.z + ((x.z - vorher.z) * i) / 8, 2, { farbe: 0x8accff, tempo: 0.5, schwere: 0, groesse: 0.45, dauer: 0.3 });
+    }
+    if (zuSehen) wolke(x);
+    d.vorher = { x: x.x, z: x.z };
   }
 
   /** Rauchwolke an der Stelle, an der sich jemand tarnt. Danach verrät nichts mehr, wohin er geht. */
@@ -735,6 +972,7 @@ export class Spiel {
       this.staub.aufwirbeln(e, { x: e.blickX, z: e.blickZ }, 6, 1.3);
       this.ausrufe.sagen(d, e.champion, 'e');
     }
+    if (bausteine.some((b) => b.art === 'selbst' && b.wirkungen.some((w) => w.art === 'zustand' && w.zustand === 'unverwundbar'))) this.ton.spielen('tuer', { ort: e });
     if (bausteine.some((b) => b.art === 'flaeche' && b.bild === 'spanisch')) {
       this.ton.spielen('solo', { ort: e, hoehe: 1 });
       this.ton.spielen('gebrabbel', { ort: e, verzug: 1.2, laut: 0.8 });
@@ -782,12 +1020,21 @@ export class Spiel {
     const k = this.kamera.kamera;
     const breit = k.aspect > 1.2;
     const w = Math.sin(this.menueZeit * 0.12) * 0.08;
-    // Auf breiten Bildschirmen steht die Figur rechts neben dem Text
-    const seite = breit ? -1.55 : 0;
-    k.position.set(seite + Math.sin(w) * 8.4, 2.5, Math.cos(w) * 8.4);
-    k.lookAt(seite, breit ? 0.95 : 0.4, 0);
+    if (this.match) {
+      // In der Vorbereitung steht die Figur an der freien Stelle neben dem Shop
+      const r = this.oberflaeche.match.buehne.getBoundingClientRect();
+      const weit = THREE.MathUtils.clamp((3 * window.innerHeight) / Math.max(1, r.height) / (2 * Math.tan((k.fov * Math.PI) / 360)), 8, 21);
+      k.setViewOffset(window.innerWidth, window.innerHeight, window.innerWidth / 2 - (r.left + r.width / 2), window.innerHeight / 2 - (r.top + r.height / 2), window.innerWidth, window.innerHeight);
+      k.position.set(Math.sin(w) * weit, 1.25 + weit * 0.16, Math.cos(w) * weit);
+      k.lookAt(0, 1.25, 0);
+    } else {
+      // Auf breiten Bildschirmen steht die Figur rechts neben dem Text
+      const seite = breit ? -1.55 : 0;
+      k.position.set(seite + Math.sin(w) * 8.4, 2.5, Math.cos(w) * 8.4);
+      k.lookAt(seite, breit ? 0.95 : 0.4, 0);
+    }
     k.updateMatrixWorld();
-    this.menuespruchZeigen(dt, k);
+    if (!this.match) this.menuespruchZeigen(dt, k);
     this.figur.umriss = 0.02;
     this.staub.aktualisieren(dt, k);
     this.marken.aktualisieren(1);

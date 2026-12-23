@@ -1,3 +1,4 @@
+import type { ChampionDaten } from '../champions';
 import type { FlaechenDaten, Wirkung } from '../faehigkeiten';
 
 /**
@@ -8,7 +9,8 @@ export interface GastDaten {
   id: string;
   name: string;
   titel: string;
-  symbol: string;
+  /** Woraus die Figur am Rand gebaut ist, wie bei den Champions. */
+  figur: ChampionDaten['figur'];
   /** Die Regel in einem Satz, so steht sie auch im Spiel. */
   regel: string;
   sprueche: string[];
@@ -28,28 +30,28 @@ const wellen = (treffer: Wirkung[], form: FlaechenDaten['form'], bild: string, v
 
 export const GAESTE: readonly GastDaten[] = [
   {
-    id: 'oma-hilde', name: 'Oma Hilde', titel: 'Du isst ja gar nichts', symbol: 'oma', gut: true,
+    id: 'oma-hilde', name: 'Oma Hilde', titel: 'Du isst ja gar nichts', figur: { grundfigur: 'magier', zubehoer: ['Mage_Cape'], farbton: 330 }, gut: true,
     regel: 'Wo ein Knödel landet, wird man satt: Er heilt jeden im Kreis, macht aber kurz träge.',
     sprueche: ['Iss, Kind!', 'Nachschlag kommt!', 'Du bist ganz dünn geworden!', 'Der Teller wird leer gemacht!'],
     erst: 7, alle: 9, ort: 'verstreut', anzahl: 2,
     flaeche: wellen([{ art: 'heilung', menge: 0, anteil: 0.12 }, { art: 'zustand', zustand: 'verlangsamt', dauer: 1.2, staerke: 0.3 }], { art: 'kreis', radius: 1.7 }, 'knoedel', 1.6),
   },
   {
-    id: 'hausmeister-schorsch', name: 'Hausmeister Schorsch', titel: 'Herr über das Laub', symbol: 'hausmeister', gut: false,
+    id: 'hausmeister-schorsch', name: 'Hausmeister Schorsch', titel: 'Herr über das Laub', figur: { grundfigur: 'barbar', zubehoer: [], farbton: 90 }, gut: false,
     regel: 'Sein Laubbläser fegt quer über den Hof und bläst jeden weg, der im Streifen steht.',
     sprueche: ['Des Laub muss weg!', 'Runter vom Rasen!', 'Hier wird gefegt!', 'Um zehn ist Ruhe!'],
     erst: 6, alle: 8, ort: 'wind',
     flaeche: wellen([{ art: 'schaden', typ: 'magie', grund: 0, zielleben: 0.05 }, { art: 'stoss', richtung: 'weg', weite: 6.5, dauer: 0.6, hoch: 0.6 }], { art: 'kegel', radius: 34, grad: 15 }, 'laubwind', 1.7),
   },
   {
-    id: 'frau-streng', name: 'Frau Streng', titel: 'Ordnung muss sein', symbol: 'ordnungsamt', gut: false,
+    id: 'frau-streng', name: 'Frau Streng', titel: 'Ordnung muss sein', figur: { grundfigur: 'schurke', zubehoer: [], farbton: 220 }, gut: false,
     regel: 'Wenn sie pfeift, herrscht Halteverbot: Wer nicht sofort aus seinem Kreis läuft, bekommt einen Strafzettel und bleibt kurz stehen.',
     sprueche: ['Hier ist Halteverbot!', 'Das macht 35 Euro!', 'Ihr Kennzeichen, bitte!', 'Weitergehen!'],
     erst: 8, alle: 9, ort: 'figuren',
     flaeche: wellen([{ art: 'schaden', typ: 'magie', grund: 0, zielleben: 0.09 }, { art: 'zustand', zustand: 'verwurzelt', dauer: 0.8 }], { art: 'kreis', radius: 1.5 }, 'halteverbot', 1.3),
   },
   {
-    id: 'dj-bassbert', name: 'DJ Bassbert', titel: 'Gleich kommt der Drop', symbol: 'dj', gut: true,
+    id: 'dj-bassbert', name: 'DJ Bassbert', titel: 'Gleich kommt der Drop', figur: { grundfigur: 'schurke', zubehoer: ['Rogue_Cape'], farbton: 285 }, gut: true,
     regel: 'Wer beim Drop im bunten Kreis steht, läuft und schlägt sechs Sekunden schneller und macht mehr Schaden.',
     sprueche: ['Hände hoch!', 'Wartet auf den Drop!', 'Lauter geht immer!', 'Und jetzt alle!'],
     erst: 9, alle: 12, ort: 'treffpunkt',

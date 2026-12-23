@@ -278,27 +278,26 @@ describe('Einkaufen', () => {
 });
 
 describe('Ganzes Match', () => {
-  it('läuft mit Computern bis zu einem Sieger und bleibt dabei in den Regeln', () => {
-    for (let startwert = 20; startwert < 24; startwert++) {
-      const m = neu(startwert);
-      while (m.stand.phase !== 'ende' && m.stand.takt < 60 * 3600) {
-        m.schritt([]);
-        if (m.stand.takt % 97) continue;
-        for (const s of m.stand.spieler) {
-          expect(s.gold).toBeGreaterThanOrEqual(0);
-          expect(s.items.length).toBeLessThanOrEqual(6);
-          expect(new Set(s.items).size).toBe(s.items.length);
-        }
+  // Jedes Match als eigener Test: vier am Stück dauern auf einem beschäftigten Rechner zu lange
+  it.each([20, 21, 22, 23])('läuft mit Computern bis zu einem Sieger und bleibt dabei in den Regeln (Startwert %i)', (startwert) => {
+    const m = neu(startwert);
+    while (m.stand.phase !== 'ende' && m.stand.takt < 60 * 3600) {
+      m.schritt([]);
+      if (m.stand.takt % 97) continue;
+      for (const s of m.stand.spieler) {
+        expect(s.gold).toBeGreaterThanOrEqual(0);
+        expect(s.items.length).toBeLessThanOrEqual(6);
+        expect(new Set(s.items).size).toBe(s.items.length);
       }
-      expect(m.stand.teams.map((t) => t.platzierung).sort()).toEqual([1, 2, 3, 4]);
-      expect(m.stand.runde).toBeGreaterThanOrEqual(8);
-      expect(m.stand.runde).toBeLessThanOrEqual(16);
-      const sieger = m.stand.teams.find((t) => t.platzierung === 1)!;
-      for (const s of m.stand.spieler.filter((x) => x.team === sieger.nr)) {
-        expect(s.augments).toHaveLength(AUGMENTRUNDEN.filter((r) => r <= m.stand.runde).length);
-        expect(s.items.length).toBeGreaterThanOrEqual(5);
-        expect(s.statistik.schaden).toBeGreaterThan(1000);
-      }
+    }
+    expect(m.stand.teams.map((t) => t.platzierung).sort()).toEqual([1, 2, 3, 4]);
+    expect(m.stand.runde).toBeGreaterThanOrEqual(8);
+    expect(m.stand.runde).toBeLessThanOrEqual(16);
+    const sieger = m.stand.teams.find((t) => t.platzierung === 1)!;
+    for (const s of m.stand.spieler.filter((x) => x.team === sieger.nr)) {
+      expect(s.augments).toHaveLength(AUGMENTRUNDEN.filter((r) => r <= m.stand.runde).length);
+      expect(s.items.length).toBeGreaterThanOrEqual(5);
+      expect(s.statistik.schaden).toBeGreaterThan(1000);
     }
   });
 

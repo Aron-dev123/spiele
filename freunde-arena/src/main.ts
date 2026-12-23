@@ -3,7 +3,10 @@ import '@fontsource/alegreya-sans/latin-500.css';
 import '@fontsource/alegreya-sans/latin-800.css';
 import './stil.css';
 import * as THREE from 'three';
+import { alleAugmentsPruefen } from './daten/augments';
 import { alleChampionsPruefen } from './daten/champions';
+import { alleGaestePruefen } from './daten/gaeste';
+import { alleItemsPruefen } from './daten/items';
 import { GRAFIKSTUFEN, type Grafikstufe, einstellungenLaden } from './spiel/einstellungen';
 import { modelleLaden } from './spiel/modelle';
 import { Spiel } from './spiel/spiel';
@@ -13,7 +16,7 @@ const laden = document.querySelector<HTMLElement>('#laden')!;
 
 async function los(): Promise<void> {
   await zugangAbwarten(laden);
-  const fehler = alleChampionsPruefen();
+  const fehler = [...alleChampionsPruefen(), ...alleItemsPruefen(), ...alleAugmentsPruefen(), ...alleGaestePruefen()];
   if (fehler.length) throw new Error(fehler.join('\n'));
   const einstellungen = einstellungenLaden();
   // ?grafik=niedrig in der Adresse erzwingt eine Stufe, falls das Bild gar nicht erst läuft

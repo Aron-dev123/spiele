@@ -107,6 +107,96 @@ export const REQUISITEN = {
     gefaerbt(new THREE.CylinderGeometry(0.095, 0.13, 0.14, 14).translate(0, 0.31, 0), 0xfff4e4, 0.95),
     gefaerbt(new THREE.CylinderGeometry(0.035, 0.095, 0.24, 14).translate(0, 0.5, 0), 0xff6a24, 0.95),
   ]),
+  /** Rolle Klebeband, das Ende steht ab. */
+  kleberolle: () => buendeln([
+    gefaerbt(new THREE.TorusGeometry(0.2, 0.085, 10, 22).scale(1, 1, 1.5), 0xc6ccd8, 0.75), gefaerbt(new THREE.CylinderGeometry(0.135, 0.135, 0.24, 18, 1, true).rotateX(Math.PI / 2), 0x8a5a34, 1),
+    kasten(0.2, 0.02, 0.22, 0.2, 0.25, 0, 0xdfe4ee, 0.006).rotateZ(0.2),
+  ]),
+  /** Haken am Ende des Abschleppseils. */
+  haken: () => buendeln([
+    gefaerbt(new THREE.TorusGeometry(0.17, 0.05, 8, 18, Math.PI * 1.45).rotateZ(-0.6).rotateY(Math.PI / 2).translate(0, 0, 0.16), 0xb8bcc8, 0.75), gefaerbt(new THREE.CylinderGeometry(0.07, 0.07, 0.22, 10).rotateX(Math.PI / 2).translate(0, 0, -0.1), 0xff7a28, 0.9),
+  ]),
+  /** Klohäuschen mit Herz in der Tür, groß genug für eine Figur. Vorn ist +z. */
+  klohaeuschen: () => buendeln([
+    kasten(1.72, 0.14, 1.72, 0, 0.07, 0, 0x4a3426, 0.03), kasten(1.5, 2.5, 1.5, 0, 1.35, 0, 0xa8743e, 0.04),
+    ...[-0.5, -0.17, 0.17, 0.5].flatMap((x) => [kasten(0.03, 2.4, 0.04, x, 1.35, 0.745, 0x7a5028, 0.006), kasten(0.03, 2.4, 0.04, x, 1.35, -0.745, 0x7a5028, 0.006), kasten(0.04, 2.4, 0.03, 0.745, 1.35, x, 0x7a5028, 0.006), kasten(0.04, 2.4, 0.03, -0.745, 1.35, x, 0x7a5028, 0.006)]),
+    kasten(0.98, 2.05, 0.06, 0, 1.2, 0.76, 0xc08a4c, 0.03),
+    gefaerbt(new THREE.ExtrudeGeometry(herzform(0.42), { depth: 0.03, bevelEnabled: false, curveSegments: 6 }).translate(0, 1.72, 0.785), 0x2a1a14, 1), kasten(0.08, 0.2, 0.08, 0.36, 1.15, 0.81, 0xd8b050, 0.02),
+    kasten(1.95, 0.13, 1.15, 0, 2.86, 0.46, 0x7a3a2a, 0.03), kasten(1.95, 0.13, 1.15, 0, 2.86, -0.46, 0x7a3a2a, 0.03), kasten(1.95, 0.16, 0.3, 0, 2.95, 0, 0x8f4632, 0.04),
+  ]),
+  /** Parkkralle, hält nach einem Strafzettel fest. */
+  parkkralle: () => buendeln([
+    gefaerbt(new THREE.TorusGeometry(0.62, 0.11, 10, 28).rotateX(Math.PI / 2).translate(0, 0.14, 0), 0xf6c21c, 0.75), kasten(0.4, 0.36, 0.34, 0, 0.22, 0.66, 0xf6c21c, 0.06), kasten(0.18, 0.16, 0.06, 0, 0.22, 0.84, 0x2c2a34, 0.03),
+    ...[-1, 1].map((s) => kasten(0.16, 0.5, 0.2, s * 0.62, 0.28, 0, 0xe02a2a, 0.05)),
+  ]),
+  /** Streifen Klebeband kreuz und quer über den Füßen. */
+  klebestreifen: () => buendeln([0, 1.05, 2.1].flatMap((w, i) => [
+    gefaerbt(new THREE.CylinderGeometry(0.44, 0.6, 0.15, 20, 1, true).translate(0, 0.16 + i * 0.13, 0).rotateY(w).rotateZ((i - 1) * 0.16), [0xc6ccd8, 0xdfe4ee, 0xaeb6c6][i], 0.8),
+    kasten(1.7, 0.03, 0.2, 0, 0.03 + i * 0.012, 0, [0xc6ccd8, 0xdfe4ee, 0xaeb6c6][i], 0.01).rotateY(w),
+  ])),
+  knoedel: () => {
+    const g = new THREE.SphereGeometry(0.62, 26, 18);
+    const p = g.getAttribute('position');
+    const v = new THREE.Vector3();
+    for (let i = 0; i < p.count; i++) {
+      v.fromBufferAttribute(p, i);
+      const beule = 1 + 0.035 * Math.sin(v.x * 11) * Math.sin(v.y * 9 + 1) * Math.sin(v.z * 10);
+      p.setXYZ(i, v.x * beule, v.y * beule, v.z * beule);
+    }
+    g.computeVertexNormals();
+    const gruen = Array.from({ length: 16 }, (_, i) => {
+      const [a, b] = [i * 2.4, Math.acos(1 - (2 * (i + 0.5)) / 16)];
+      return kasten(0.09, 0.03, 0.07, 0, 0.63, 0, 0x6a9a3a, 0.008).rotateX(b).rotateY(a);
+    });
+    return buendeln([gefaerbt(g, 0xf2dfae, 0.78), ...gruen]);
+  },
+  /** Halteverbotsschild auf einem Pfosten. */
+  halteverbot: () => {
+    const rund = (r: number, z: number, farbe: number) => gefaerbt(new THREE.CylinderGeometry(r, r, 0.04, 26).rotateX(Math.PI / 2).translate(0, 1.75, z), farbe, 1);
+    return buendeln([
+      gefaerbt(new THREE.CylinderGeometry(0.05, 0.05, 1.8, 10).translate(0, 0.9, 0), 0xb0b4c0, 0.8), gefaerbt(new THREE.CylinderGeometry(0.24, 0.3, 0.12, 14).translate(0, 0.06, 0), 0x3a3844, 0.8),
+      rund(0.5, 0.03, 0xf4f4f4), rund(0.47, 0.045, 0xd8262c), rund(0.36, 0.06, 0x2a56b8), ...[1, -1].map((s) => gefaerbt(new THREE.BoxGeometry(0.72, 0.1, 0.03).rotateZ((s * Math.PI) / 4).translate(0, 1.75, 0.075), 0xd8262c, 1)),
+    ]);
+  },
+  /** Lautsprecherturm des DJs. */
+  lautsprecher: () => buendeln([0, 1].flatMap((i) => {
+    const y = 0.42 + i * 0.84;
+    const teller = (r: number, h: number, z: number, farbe: number) => gefaerbt(new THREE.CylinderGeometry(r, r, 0.05, 22).rotateX(Math.PI / 2).translate(0, y + h, z), farbe, 1);
+    return [kasten(0.86, 0.82, 0.64, 0, y, 0, 0x2a2438, 0.05), teller(0.3, -0.08, 0.31, [0xff4ac8, 0x20e0d0][i]), teller(0.25, -0.08, 0.325, 0x15121c), teller(0.1, -0.08, 0.34, 0x8a7aa8), teller(0.1, 0.28, 0.31, [0x20e0d0, 0xff4ac8][i])];
+  })),
+  bierkiste: () => buendeln([
+    kasten(1.7, 0.95, 1.2, 0, 0.47, 0, 0xc8501e, 0.05), kasten(1.76, 0.12, 1.26, 0, 0.9, 0, 0xe06a2a, 0.04), kasten(0.62, 0.16, 0.05, 0, 0.6, 0.6, 0x4a2010, 0.03),
+    ...[-0.5, 0.5].map((x) => kasten(0.5, 0.3, 0.04, x, 0.28, 0.6, 0xe88a4a, 0.03)),
+  ]),
+  /** Runde Erde mit Steinen. Hier wachsen die Pflanzen. */
+  beet: () => buendeln([
+    gefaerbt(new THREE.CylinderGeometry(0.72, 0.82, 0.07, 24).translate(0, 0.03, 0), 0x5a4030, 0.9),
+    ...Array.from({ length: 11 }, (_, i) => {
+      const w = (i / 11) * Math.PI * 2;
+      return gefaerbt(new THREE.DodecahedronGeometry(0.15 + (i % 3) * 0.03).scale(1.2, 0.7, 0.9).rotateY(i).translate(Math.cos(w) * 0.85, 0.06, Math.sin(w) * 0.85), [0x9a948e, 0x86807c, 0xaaa39a][i % 3], 0.75);
+    }),
+  ]),
+  /** Busch voller Brezeln. */
+  brezelstrauch: () => {
+    const brezel = () => {
+      const bogen = new THREE.CatmullRomCurve3([[-0.03, -0.2], [0.13, 0.02], [0.27, 0.16], [0.17, 0.27], [0, 0.12], [-0.17, 0.27], [-0.27, 0.16], [-0.13, 0.02], [0.03, -0.2]].map(([x, y], i) => new THREE.Vector3(x, y, i === 1 ? 0.03 : i === 7 ? -0.03 : 0)));
+      const unten = new THREE.CatmullRomCurve3([[0.27, 0.16], [0.3, -0.04], [0.16, -0.2], [0, -0.23], [-0.16, -0.2], [-0.3, -0.04], [-0.27, 0.16]].map(([x, y]) => new THREE.Vector3(x, y, 0)));
+      return buendeln([gefaerbt(new THREE.TubeGeometry(bogen, 30, 0.05, 7), 0xd8883a, 0.85), gefaerbt(new THREE.TubeGeometry(unten, 26, 0.075, 7), 0xc8742c, 0.9),
+        ...[-0.14, 0, 0.14].map((x) => kasten(0.03, 0.03, 0.03, x, -0.2 + Math.abs(x) * 0.2, 0.06, 0xffffff, 0.004))]);
+    };
+    return buendeln([
+      ...[[0, 0.55, 0, 0.52], [0.36, 0.36, 0.14, 0.36], [-0.36, 0.38, 0.1, 0.37], [0.04, 0.34, 0.38, 0.33], [0, 0.4, -0.34, 0.36]].map(([x, y, z, r], i) => gefaerbt(new THREE.IcosahedronGeometry(r, 1).rotateY(i).translate(x, y, z), [0x5fae4a, 0x4f9a42, 0x6cbc54][i % 3], 0.6)),
+      ...[[0.02, 0.98, 0.3, -0.95, 0], [0.6, 0.62, 0.34, -0.9, 0.35], [-0.58, 0.64, 0.32, -0.9, -0.35], [0.02, 0.46, 0.76, -0.8, 0]].map(([x, y, z, kipp, seite]) => brezel().scale(1.25, 1.25, 1.25).rotateX(kipp).rotateY(seite).translate(x, y, z)),
+    ]);
+  },
+  /** Staude mit einer dampfenden Tasse als Blüte. */
+  kaffeekraut: () => buendeln([
+    ...Array.from({ length: 9 }, (_, i) => gefaerbt(new THREE.SphereGeometry(0.3, 10, 6).scale(0.42, 0.14, 1.15).translate(0, 0, 0.36).rotateX(-0.35 - (i % 3) * 0.2).rotateY((i / 9) * Math.PI * 2).translate(0, 0.14 + (i % 3) * 0.1, 0), [0x3f8a4a, 0x54a050, 0x357a44][i % 3], 0.7)),
+    ...Array.from({ length: 7 }, (_, i) => gefaerbt(new THREE.SphereGeometry(0.075, 8, 6).translate(Math.cos(i * 0.9) * 0.36, 0.34 + (i % 2) * 0.12, Math.sin(i * 0.9) * 0.36), 0xd8302a, 0.7)),
+    gefaerbt(new THREE.CylinderGeometry(0.06, 0.08, 0.6, 8).translate(0, 0.35, 0), 0x6a8a3a, 0.8), gefaerbt(new THREE.CylinderGeometry(0.38, 0.3, 0.05, 20).translate(0, 0.68, 0), 0xf6f2ea, 0.85),
+    gefaerbt(new THREE.CylinderGeometry(0.27, 0.19, 0.3, 20).translate(0, 0.85, 0), 0xfffaf0, 0.8), gefaerbt(new THREE.CylinderGeometry(0.235, 0.235, 0.02, 20).translate(0, 1.0, 0), 0x5a3018, 1),
+    gefaerbt(new THREE.TorusGeometry(0.1, 0.032, 6, 14).translate(0.29, 0.86, 0), 0xfffaf0, 0.85),
+  ]),
 } as const;
 export type Requisit = keyof typeof REQUISITEN;
 

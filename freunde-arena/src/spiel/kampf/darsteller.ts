@@ -37,6 +37,12 @@ const schokopfuetze = mergeGeometries([
 ]);
 const schokostoff = new THREE.MeshPhongMaterial({ color: 0x5c2f16, specular: 0xffd9b0, shininess: 55, emissive: 0x1c0c04 });
 
+type Fesselart = 'eis' | 'schokolade' | 'klebeband' | 'parkkralle';
+const FESSELN: Record<Fesselart, () => [THREE.BufferGeometry, THREE.Material]> = {
+  eis: () => [eiskranz, eisstoff], schokolade: () => [schokopfuetze, schokostoff],
+  klebeband: () => [requisit('klebestreifen'), requisitenstoff], parkkralle: () => [requisit('parkkralle'), requisitenstoff],
+};
+
 /** So hoch und so weit vorn liegt, wer auf den Arm genommen wurde. */
 const ARM = { hoch: 0.92, vorn: 0.66 };
 
@@ -54,6 +60,8 @@ export class Darsteller {
   verwandelt = false;
   /** Fährt gerade mit Vollgas. Damit fällt das Ende der Fahrt auf. */
   rast = false;
+  /** Klebt gerade an einem Streifen Klebeband fest. */
+  geklebt = false;
   /** Zählt bis zum nächsten Fehlertext, solange die Figur verwirrt ist. */
   fehleruhr = 0;
   /** Zuletzt gezeichneter Abstand vom eigenen Ort, solange die Figur getragen wird. */
@@ -75,13 +83,15 @@ export class Darsteller {
       }`,
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
   });
-  /** Woran eine Figur gerade festhängt: Eis oder Schokolade. */
+  /** Woran eine Figur gerade festhängt, siehe `FESSELN`. */
   private readonly fessel = new THREE.Mesh<THREE.BufferGeometry, THREE.Material>(eiskranz, eisstoff);
   private readonly huelle = new THREE.Mesh(blase, this.blasenstoff);
   /** Dreht sich gegen die Figur, damit Zettel immer zur Kamera zeigen. */
   private readonly aufrecht = new THREE.Group();
   private readonly bon = new THREE.Mesh(requisit('rechnung'), requisitenstoff);
   private readonly tabelle = new THREE.Mesh(requisit('tabelle'), requisitenstoff);
+  private readonly klo = new THREE.Mesh(requisit('klohaeuschen'), requisitenstoff);
+  private kloSeit = 0;
 
   constructor(modelle: Modelle, readonly id: number, champion: string, readonly seite: Seite) {
     this.ansicht = new FigurAnsicht(modelle, championNach(champion));
@@ -98,12 +108,13 @@ export class Darsteller {
     this.huelle.position.y = 1.15;
     this.huelle.renderOrder = 5;
     this.huelle.visible = false;
-    this.ansicht.wurzel.add(this.ring.netz, this.fleck, this.sterne, this.huelle, this.fessel, this.aufrecht, this.tabelle);
+    this.ansicht.wurzel.add(this.ring.netz, this.fleck, this.sterne, this.huelle, this.fessel, this.aufrecht, this.tabelle, this.klo);
+    this.klo.castShadow = true;
     this.aufrecht.add(this.bon);
     // Klebt ihm vor der Nase, die Zahlen zeigen zu ihm und nach außen
     this.tabelle.position.set(0, 1.7, 0.74);
     this.tabelle.scale.setScalar(1.25);
-    for (const m of [this.bon, this.tabelle]) {
+    for (const m of [this.bon, this.tabelle, this.klo]) {
       m.renderOrder = VOR_FIGUREN;
       m.visible = false;
     }
@@ -157,7 +168,19 @@ export class Darsteller {
       verwandelt: hat(e, 'verwandelt'), ausgerastet: hat(e, 'ausgerastet'), getarnt: hat(e, 'getarnt'), puls: pulsdaten(e) ? e.mana / e.werte.mana : 0,
     });
     const geblendet = hat(e, 'geblendet');
-    this.sterne.visible = (betaeubt || geblendet) && lebt(e);
+    // Im Klohäuschen kann niemand etwas tun, ihm aber auch niemand etwas
+    const imKlo = betaeubt && hat(e, 'unverwundbar') && lebt(e);
+    this.kloSeit = imKlo ? this.kloSeit + dt : 0;
+    this.klo.visible = imKlo;
+    this.ansicht.verstecken(this.kloSeit > 0.12);
+    if (imKlo) {
+      const gross = Math.min(1, this.kloSeit / 0.14);
+      this.klo.scale.set(1, gross * (1 + 0.12 * Math.max(0, Math.sin(this.kloSeit * 18)) * Math.exp(-this.kloSeit * 9)), 1);
+      // Die Tür zeigt immer schräg zur Kamera
+      this.klo.rotation.y = 0.3 - this.ansicht.wurzel.rotation.y;
+      this.klo.rotation.z = Math.sin(this.kloSeit * 21) * 0.05 * Math.exp(-((this.kloSeit % 0.9) * 6));
+    }
+    this.sterne.visible = (betaeubt || geblendet) && lebt(e) && !imKlo;
     // Gaststars stehen nicht in der Liste der Einheiten
     const urheber = (art: Zustandsart) => {
       const von = stand.einheiten.find((u) => u.id === e.zustaende.find((z) => z.art === art)!.von);
@@ -176,10 +199,10 @@ export class Darsteller {
     // Eiszacken schießen schnell aus dem Boden und schrumpfen langsam weg, Schokolade ebenso
     const fest = hat(e, 'verwurzelt');
     if (fest) {
-      const schoko = urheber('verwurzelt')?.fesselzeichen === 'schokolade';
-      this.fessel.geometry = schoko ? schokopfuetze : eiskranz;
-      this.fessel.material = schoko ? schokostoff : eisstoff;
-    }
+      const von = urheber('verwurzelt');
+      const art: Fesselart = this.geklebt ? 'klebeband' : !von ? 'parkkralle' : von.fesselzeichen === 'schokolade' ? 'schokolade' : 'eis';
+      [this.fessel.geometry, this.fessel.material] = FESSELN[art]();
+    } else this.geklebt = false;
     const gross = this.fessel.scale.y + ((fest ? 1 : 0) - this.fessel.scale.y) * (1 - Math.exp(-dt * (fest ? 22 : 7)));
     this.fessel.scale.setScalar(Math.max(0.01, gross));
     this.fessel.visible = gross > 0.03;
@@ -197,11 +220,15 @@ export class Darsteller {
       this.bon.rotation.set(-0.35, 0, Math.sin(this.zeit * (6 + reif * 16)) * (0.04 + reif * 0.07));
     }
     const abwehr = hat(e, 'abwehr');
-    const soll = schild(e) > 0 ? 1 : abwehr ? 0.8 : 0;
+    const trotzt = hat(e, 'unverwundbar') && !imKlo;
+    const soll = schild(e) > 0 || trotzt ? 1 : abwehr ? 0.8 : 0;
     this.schildMenge += (soll - this.schildMenge) * (1 - Math.exp(-dt * 12));
     this.huelle.visible = this.schildMenge > 0.02;
     this.blasenstoff.uniforms.uAlpha.value = this.schildMenge * (0.85 + Math.sin(this.zeit * 6) * 0.12);
-    this.blasenstoff.uniforms.uFarbe.value.set(schild(e) > 0 ? 0xbfe4ff : 0xffc860);
+    this.blasenstoff.uniforms.uFarbe.value.set(trotzt ? 0xffd23a : schild(e) > 0 ? 0xbfe4ff : 0xffc860);
+    // Manche Augments machen größer oder kleiner
+    const s = this.ansicht.wurzel.scale;
+    s.setScalar(s.x + (e.groesse - s.x) * (1 - Math.exp(-dt * 10)));
   }
 
   entsorgen(): void {

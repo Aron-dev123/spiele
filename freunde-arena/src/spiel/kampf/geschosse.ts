@@ -39,6 +39,8 @@ export const STILE: Record<string, Stil> = {
   herzbube: { form: 'herzbube', farbe: 0xff3a40, kern: 0xffffff, groesse: 1.4, schein: 2.8, flach: 3, spur: { farbe: 0xff4048, tempo: 0.6, groesse: 0.5, dauer: 0.42, schwere: -0.5, streuung: 0.28 }, einschlag: { anzahl: 40, farbe: 0xff4a50, tempo: 8, groesse: 0.5, dauer: 0.55 } },
   riegel: { form: 'riegel', farbe: 0xffa850, kern: 0xffffff, groesse: 1.15, schein: 1.2, taumeln: 1.8, spur: { farbe: 0xffb060, tempo: 0.3, groesse: 0.26, dauer: 0.3, schwere: 1, streuung: 0.15 }, einschlag: { anzahl: 22, farbe: 0x6a3a1c, leuchten: 0, tempo: 4.5, hoch: 2, groesse: 0.34, dauer: 0.6, schwere: 9 } },
   tabelle: { form: 'tabelle', farbe: 0x9cc8ff, kern: 0xffffff, groesse: 1.25, schein: 1.1, geneigt: 0.95, spur: { farbe: 0xdfe8ff, leuchten: 0.3, tempo: 0.4, groesse: 0.24, dauer: 0.35, schwere: 0, streuung: 0.35 }, einschlag: { anzahl: 22, farbe: 0xffffff, leuchten: 0.25, tempo: 4.5, hoch: 1.5, groesse: 0.26, dauer: 0.7, schwere: 5 } },
+  seil: { form: 'haken', farbe: 0xffa860, kern: 0xffffff, groesse: 1.3, schein: 0.8, einschlag: { anzahl: 12, farbe: 0xffc080, tempo: 5, groesse: 0.28, dauer: 0.3 } },
+  klebeband: { form: 'kleberolle', farbe: 0xd8e0f0, kern: 0xffffff, groesse: 1.3, schein: 0.9, taumeln: 1.6, spur: { farbe: 0xdfe4ee, leuchten: 0.2, tempo: 0.2, groesse: 0.24, dauer: 0.4, schwere: 0.5, streuung: 0.06 }, einschlag: { anzahl: 14, farbe: 0xdfe4ee, leuchten: 0.2, tempo: 4, groesse: 0.28, dauer: 0.35 } },
   kette: { form: 'bolzen', farbe: 0xd8d4e0, kern: 0xffffff, groesse: 0.55, schein: 0.6, einschlag: { anzahl: 12, farbe: 0xffe9b0, tempo: 5, groesse: 0.28, dauer: 0.3 } },
 };
 const HOEHE = 1.05;
@@ -47,6 +49,8 @@ const bolzen = new THREE.ConeGeometry(0.11, 1, 6).rotateX(Math.PI / 2);
 const glied = new THREE.TorusGeometry(0.12, 0.04, 5, 8);
 const aermel = new THREE.CylinderGeometry(0.15, 0.2, 1, 12, 1, true).rotateX(Math.PI / 2);
 const RUECKZUG = 0.22;
+/** Geschosse, die an einer Kette oder einem Seil hängen, mit der Farbe der Glieder. */
+const GLIEDER: Record<string, THREE.Color | undefined> = { kette: new THREE.Color(0xb8b4c4), seil: new THREE.Color(0xff8a3a) };
 
 interface Bild { wurzel: THREE.Group; koerper: THREE.Object3D; stil: Stil; stoff: THREE.Material[]; uhr: number; arm?: THREE.Mesh }
 
@@ -56,9 +60,9 @@ export class Geschossbilder {
   private readonly bilder = new Map<number, Bild>();
   /** Arme, die nach dem Treffer zurückschnellen. */
   private readonly rueckzuege: { bild: Bild; von: number; x: number; z: number; alter: number }[] = [];
-  private readonly ketten = new THREE.InstancedMesh(glied, new THREE.MeshLambertMaterial({ color: 0xb8b4c4 }), 60);
+  private readonly ketten = new THREE.InstancedMesh(glied, new THREE.MeshLambertMaterial({ color: 0xffffff }), 60);
   private readonly werfer = new Map<number, number>();
-  private readonly schleppen: { von: number; ziel: number; rest: number }[] = [];
+  private readonly schleppen: { von: number; ziel: number; rest: number; farbe: THREE.Color }[] = [];
   private readonly schein = new THREE.SpriteMaterial({ map: lichtfleck(), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true });
 
   /** Meldet jedes neue Geschoss einmal, Fächer zählen als eins. */
@@ -73,8 +77,8 @@ export class Geschossbilder {
   }
 
   /** Lässt die Kette nach dem Treffer gespannt, solange das Ziel herangezogen wird. */
-  ketteSpannen(von: number, ziel: number, dauer: number): void {
-    this.schleppen.push({ von, ziel, rest: dauer });
+  ketteSpannen(von: number, ziel: number, dauer: number, bild: string): void {
+    this.schleppen.push({ von, ziel, rest: dauer, farbe: GLIEDER[bild]! });
   }
 
   leeren(): void {
@@ -158,7 +162,7 @@ export class Geschossbilder {
     const da = new Set<number>();
     const m = new THREE.Matrix4();
     let glieder = 0;
-    const ketteLegen = (a: Punkt, b: Punkt) => {
+    const ketteLegen = (a: Punkt, b: Punkt, farbe: THREE.Color) => {
       const l = Math.hypot(b.x - a.x, b.z - a.z);
       const w = Math.atan2(b.x - a.x, b.z - a.z);
       for (let d = 0.5; d < l && glieder < 60; d += 0.21, glieder++) {
@@ -166,6 +170,7 @@ export class Geschossbilder {
         m.makeRotationFromEuler(new THREE.Euler(0, w, glieder % 2 ? Math.PI / 2 : 0, 'YXZ'))
           .setPosition(a.x + (b.x - a.x) * t, HOEHE - Math.sin(t * Math.PI) * 0.12, a.z + (b.z - a.z) * t);
         this.ketten.setMatrixAt(glieder, m);
+        this.ketten.setColorAt(glieder, farbe);
       }
     };
     for (const g of geschosse) {
@@ -192,7 +197,8 @@ export class Geschossbilder {
         b.uhr = 0;
         this.funken.streuen(x, HOEHE, z, g.bild === 'ramme' ? 4 : 1, b.stil.spur);
       }
-      if (g.bild === 'kette') ketteLegen(ortVon(g.von), { x, z });
+      const farbe = GLIEDER[g.bild];
+      if (farbe) ketteLegen(ortVon(g.von), { x, z }, farbe);
     }
     for (const [id, b] of [...this.bilder]) {
       if (da.has(id)) continue;
@@ -220,10 +226,11 @@ export class Geschossbilder {
     for (let i = this.schleppen.length - 1; i >= 0; i--) {
       const s = this.schleppen[i];
       if ((s.rest -= dt) <= 0) this.schleppen.splice(i, 1);
-      else ketteLegen(ortVon(s.von), ortVon(s.ziel));
+      else ketteLegen(ortVon(s.von), ortVon(s.ziel), s.farbe);
     }
     this.ketten.count = glieder;
     this.ketten.instanceMatrix.needsUpdate = true;
+    if (this.ketten.instanceColor) this.ketten.instanceColor.needsUpdate = true;
   }
 
   einschlagen(bild: string, x: number, z: number): void {

@@ -141,6 +141,10 @@ export class Zielanzeige {
         this.reichweite.visible = true;
         formen(this.reichweite, { art: 'kreis', radius: f.reichweite }, von, r, 0.04);
       }
+    } else if (b.art === 'versetzen') {
+      formen(this.form, { art: 'kreis', radius: 0.6 }, begrenzt(von, maus, b.weite, r), r, 0.06);
+      this.reichweite.visible = true;
+      formen(this.reichweite, { art: 'kreis', radius: b.weite }, von, r, 0.04);
     } else if (b.art === 'geschoss' && b.faecher) {
       formen(this.form, { art: 'kegel', radius: b.reichweite, grad: b.faecher + 6 }, von, r, 0.06);
     } else if (b.art === 'geschoss' || b.art === 'sprung') {
@@ -197,6 +201,10 @@ export class Wellenbilder {
       this.gruppe.add(netz);
       this.teile.push({ netz, alter: 1, dauer: 1 });
     }
+  }
+
+  leeren(): void {
+    for (const t of this.teile) t.netz.visible = false;
   }
 
   zeigen(ort: Punkt, radius: number, farbe: number, dauer: number, o: { hoehe?: number; hiebGrad?: number; lichtGrad?: number; richtung?: Punkt } = {}): void {

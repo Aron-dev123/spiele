@@ -4,6 +4,7 @@ import type { ChampionDaten } from '../../daten/champions';
 import type { Modelle } from '../modelle';
 import { adiHue } from './adi-hue';
 import { aron } from './aron';
+import { GASTFIGUREN } from './gaeste';
 import { robin } from './robin';
 import { textureUmfaerben, toonStoff } from './stoffe';
 
@@ -82,13 +83,16 @@ export interface Aussehen {
   sitz?: { y: number; z: number };
 }
 
-/** Champions mit eigenem Aussehen. Alle anderen sind umgefärbte Grundfiguren. */
-const EIGENE: Record<string, Aussehen> = { aron, 'adi-hue': adiHue, robin };
+/** Was man über eine Figur wissen muss, um sie zu bauen. Gaststars haben keine Kampfdaten. */
+export type Vorbild = Pick<ChampionDaten, 'id' | 'figur'> & Partial<Pick<ChampionDaten, 'kampf'>>;
 
-function grundfigur(champion: ChampionDaten): Aussehen {
+/** Champions und Gaststars mit eigenem Aussehen. Alle anderen sind umgefärbte Grundfiguren. */
+const EIGENE: Record<string, Aussehen> = { aron, 'adi-hue': adiHue, robin, ...GASTFIGUREN };
+
+function grundfigur(champion: Vorbild): Aussehen {
   const { grundfigur: name, farbton, zubehoer } = champion.figur;
   return {
-    animationen: { steht: champion.kampf.angriffsbewegungen.includes('hieb') ? '2H_Melee_Idle' : 'Idle' },
+    animationen: { steht: champion.kampf?.angriffsbewegungen.includes('hieb') ? '2H_Melee_Idle' : 'Idle' },
     bauen: (modelle) => {
       const modell = SkeletonUtils.clone(modelle.figuren[name].scene);
       const netze: THREE.Mesh[] = [];
@@ -106,4 +110,4 @@ function grundfigur(champion: ChampionDaten): Aussehen {
   };
 }
 
-export const aussehenVon = (champion: ChampionDaten): Aussehen => EIGENE[champion.id] ?? grundfigur(champion);
+export const aussehenVon = (champion: Vorbild): Aussehen => EIGENE[champion.id] ?? grundfigur(champion);

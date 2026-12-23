@@ -72,6 +72,11 @@ export class Ueberkopf {
     return { x: ((this.v.x + 1) / 2) * window.innerWidth, y: ((1 - this.v.y) / 2) * window.innerHeight };
   }
 
+  /** Knapp über dem Kopf, auch wenn die Figur gerade springt oder ein Riese ist. */
+  private ueberFigur({ ort, ansicht: { wurzel } }: Darsteller, kamera: THREE.Camera): { x: number; y: number } {
+    return this.aufBild(ort.x, 2.75 * wurzel.scale.y + wurzel.position.y * 0.8, ort.z, kamera);
+  }
+
   private schreiben(d: Darsteller, text: string, art: string): void {
     const t = this.texte[this.naechster++ % this.texte.length];
     Object.assign(t, { x: d.ort.x, y: 1.7, z: d.ort.z, alter: 0, seite: (this.naechster % 2 ? 1 : -1) * (26 + Math.random() * 26) });
@@ -106,8 +111,8 @@ export class Ueberkopf {
     t.e.className = art;
   }
 
-  schaden(d: Darsteller, menge: number, typ: 'koerper' | 'magie', selbst: boolean): void {
-    if (d.sichtbar && menge >= 1) this.schreiben(d, String(Math.round(menge)), `${typ}${selbst ? ' selbst' : ''}${menge > 140 ? ' gross' : ''}`);
+  schaden(d: Darsteller, menge: number, typ: 'koerper' | 'magie', selbst: boolean, kritisch = false): void {
+    if (d.sichtbar && menge >= 1) this.schreiben(d, `${Math.round(menge)}${kritisch ? '!' : ''}`, `${typ}${selbst ? ' selbst' : ''}${kritisch ? ' kritisch' : ''}${menge > 140 ? ' gross' : ''}`);
   }
 
   heilung(d: Darsteller, menge: number): void {
@@ -136,7 +141,7 @@ export class Ueberkopf {
       if (e.werte.mana) b.mana.style.transform = `scaleX(${e.mana / e.werte.mana})`;
       if (pulsdaten(e)) b.mana.style.background = pulsfarbe(e);
       if (!zeigen) continue;
-      const p = this.aufBild(d.ort.x, 2.75 + d.ansicht.wurzel.position.y * 0.8, d.ort.z, kamera);
+      const p = this.ueberFigur(d, kamera);
       b.wurzel.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px) translate(-50%, -100%)`;
     }
     for (const [id, s] of this.sprueche) {
@@ -146,7 +151,7 @@ export class Ueberkopf {
         this.sprueche.delete(id);
         continue;
       }
-      const p = this.aufBild(s.d.ort.x, 2.75 + s.d.ansicht.wurzel.position.y * 0.8, s.d.ort.z, kamera);
+      const p = this.ueberFigur(s.d, kamera);
       // `translate` statt `transform`: Sonst verschiebt das Aufploppen die Blase quer über den Bildschirm
       s.e.style.translate = `calc(${p.x.toFixed(1)}px - 50%) calc(${(p.y - 44).toFixed(1)}px - 100%)`;
       s.e.style.opacity = Math.min(1, s.rest / 0.2).toFixed(2);

@@ -15,6 +15,8 @@ export interface Funkenart {
   dauer?: number;
   /** Zufälliger Abstand vom Ursprung. */
   streuung?: number;
+  /** Zusätzliches Tempo in eine Richtung. */
+  wind?: { x: number; z: number };
 }
 
 /** Alle Funken, Flammen und Staubkörner in einem einzigen Zeichenaufruf. */
@@ -77,8 +79,16 @@ export class Funken {
         vz: Math.sin(w) * Math.cos(steigung) * v, schwere: art.schwere ?? 5, leuchten: art.leuchten ?? 1,
         groesse: groesse * (0.6 + Math.random() * 0.7), alter: 0, dauer: dauer * (0.7 + Math.random() * 0.6),
       });
+      if (art.wind) {
+        t.vx += art.wind.x;
+        t.vz += art.wind.z;
+      }
       t.farbe.set(art.farbe);
     }
+  }
+
+  leeren(): void {
+    for (const t of this.teile) t.alter = 1;
   }
 
   aktualisieren(dt: number): void {

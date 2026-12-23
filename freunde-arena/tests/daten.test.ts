@@ -1,8 +1,14 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { AUGMENTS, alleAugmentsPruefen } from '../src/daten/augments';
 import { CHAMPIONS, alleChampionsPruefen, championNach } from '../src/daten/champions';
 import { championPruefen } from '../src/daten/champions/typen';
+import type { Baustein } from '../src/daten/faehigkeiten';
+import { GAESTE, alleGaestePruefen } from '../src/daten/gaeste';
+import { ITEMS, alleItemsPruefen } from '../src/daten/items';
+import { ZAUBER } from '../src/daten/zauber';
+import { GASTFIGUREN } from '../src/spiel/aussehen/gaeste';
 import { FLAECHENTON, GESCHOSSTON } from '../src/spiel/ton/klaenge';
 import { FLAECHENBILDER } from '../src/spiel/kampf/effekte';
 import { STILE } from '../src/spiel/kampf/geschosse';
@@ -32,6 +38,37 @@ describe('Championdateien', () => {
   });
 });
 
+/** Hat jeder Baustein der Fähigkeit sein Bild und seinen Klang? */
+function bausteineGezeichnet(woher: string, bausteine: readonly Baustein[]): void {
+  const flaecheDa = (bild: string) => {
+    expect(FLAECHENBILDER, woher).toContain(bild);
+    expect(Object.keys(FLAECHENTON), woher).toContain(bild);
+  };
+  for (const b of bausteine) {
+    if (b.art === 'geschoss') for (const bild of [b.bild, ...(b.trumpf ? [b.trumpf.bild] : [])]) for (const o of [STILE, GESCHOSSTON]) expect(Object.keys(o), woher).toContain(bild);
+    const flaeche = b.art === 'flaeche' ? b : b.art === 'sprung' ? b.landung : b.art === 'spur' ? b.flaeche : b.art === 'packen' ? b.wurf.landung : undefined;
+    if (flaeche) flaecheDa(flaeche.bild);
+  }
+}
+
+describe('Items, Augments und Gaststars', () => {
+  it('sind fehlerfrei', () => expect([...alleItemsPruefen(), ...alleAugmentsPruefen(), ...alleGaestePruefen()]).toEqual([]));
+
+  it('haben Symbole, Bilder und Klänge', () => {
+    for (const t of [...ITEMS, ...AUGMENTS]) expect(SYMBOLNAMEN, t.name).toContain(t.symbol);
+    for (const i of ITEMS) if (i.aktiv) bausteineGezeichnet(i.name, i.aktiv.bausteine);
+    for (const z of Object.values(ZAUBER)) {
+      expect(SYMBOLNAMEN, z.name).toContain(z.symbol);
+      bausteineGezeichnet(z.name, z.bausteine);
+    }
+    for (const g of GAESTE) {
+      expect(Object.keys(GASTFIGUREN), g.name).toContain(g.id);
+      expect(FLAECHENBILDER, g.name).toContain(g.flaeche.bild);
+      expect(Object.keys(FLAECHENTON), g.name).toContain(g.flaeche.bild);
+    }
+  });
+});
+
 describe('Bilder zu den Fähigkeiten', () => {
   it('gibt es für jedes Symbol, jedes Geschoss und jede Fläche', () => {
     for (const { name, kampf } of CHAMPIONS) {
@@ -39,14 +76,7 @@ describe('Bilder zu den Fähigkeiten', () => {
       if (kampf.angriffsbild) expect(Object.keys(STILE), name).toContain(kampf.angriffsbild);
       for (const [t, f] of [...Object.entries(kampf.faehigkeiten), ...Object.entries(kampf.verwandelt ?? {})]) {
         expect(SYMBOLNAMEN, `${name} ${t}`).toContain(f.symbol);
-        for (const b of f.bausteine) {
-          if (b.art === 'geschoss') expect(Object.keys(STILE), `${name} ${t}`).toContain(b.bild);
-          if (b.art === 'geschoss') expect(Object.keys(GESCHOSSTON), `${name} ${t}`).toContain(b.bild);
-          if (b.art === 'geschoss' && b.trumpf) for (const o of [STILE, GESCHOSSTON]) expect(Object.keys(o), `${name} ${t}`).toContain(b.trumpf.bild);
-          const flaeche = b.art === 'flaeche' ? b : b.art === 'sprung' ? b.landung : b.art === 'spur' ? b.flaeche : b.art === 'packen' ? b.wurf.landung : undefined;
-          if (flaeche) expect(FLAECHENBILDER, `${name} ${t}`).toContain(flaeche.bild);
-          if (flaeche) expect(Object.keys(FLAECHENTON), `${name} ${t}`).toContain(flaeche.bild);
-        }
+        bausteineGezeichnet(`${name} ${t}`, f.bausteine);
       }
     }
   });

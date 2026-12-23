@@ -12,7 +12,9 @@ import { NEON, Papierfetzen, Tanzboden } from './tanzflaeche';
 const sternform = new THREE.OctahedronGeometry(0.24);
 const FALLZEIT = 0.42;
 /** Alle Flächenbilder, die `welle` zeichnen kann. */
-export const FLAECHENBILDER = ['hieb', 'wirbel', 'glut', 'sterne', 'erde', 'fels', 'stau', 'spanisch', 'tanzflaeche', 'stroboskop', 'shots', 'bauchlandung'];
+export const FLAECHENBILDER = ['hieb', 'wirbel', 'glut', 'sterne', 'erde', 'fels', 'stau', 'spanisch', 'tanzflaeche', 'stroboskop', 'shots', 'bauchlandung', 'maehen', 'rakete', 'rauswurf', 'knoedel', 'laubwind', 'halteverbot', 'drop'];
+/** Freundliche Farbe für Flächen, in die man hineinlaufen will. */
+const GUTE_FLAECHE: Record<string, number> = { knoedel: 0x8affa0, drop: 0xff6ae0 };
 /** Rot, Weiß, Blau: Jede Welle hat ihre eigene Farbe. */
 const FAHNE = [0xff4a40, 0xffffff, 0x6a9cff];
 
@@ -45,6 +47,8 @@ export class Kampfeffekte {
   }
 
   leeren(): void {
+    this.funken.leeren();
+    this.wellen.leeren();
     this.geschosse.leeren();
     this.flaechen.beginnen();
     this.flaechen.beenden();
@@ -88,8 +92,9 @@ export class Kampfeffekte {
     this.tanzboden.beginnen();
     for (const f of stand.flaechen) {
       const d = flaechenDaten(stand, f);
-      const feind = f.team !== meinTeam;
-      const farbe = feind ? TEAMFARBEN.feind : TEAMFARBEN.partner;
+      // Gaststars gehören zu keinem Team, bei ihnen zählt nur, ob die Fläche nützt
+      const feind = f.gast ? !GUTE_FLAECHE[d.bild] : f.team !== meinTeam;
+      const farbe = GUTE_FLAECHE[d.bild] ?? (feind ? TEAMFARBEN.feind : TEAMFARBEN.partner);
       const ort = d.mitgehend ? ortVon(f.von) : f;
       const dauer = Math.max(1, f.naechsteWelle - f.beginn);
       // Nur die erste Welle füllt den Kreis, danach bleibt er als Warnung stehen
@@ -223,6 +228,38 @@ export class Kampfeffekte {
         this.funken.streuen(w.x, 0.1, w.z, 40, { farbe: 0xb8a888, leuchten: 0.05, tempo: 6, hoch: 1.5, schwere: 1, groesse: 1, dauer: 0.7, streuung: r * 0.35 });
         this.funken.streuen(w.x, 0.4, w.z, 18, { farbe: 0xffe25a, tempo: 5, hoch: 5, schwere: 11, groesse: 0.4, dauer: 0.7, streuung: r * 0.3 });
         return 0.42;
+      case 'maehen':
+        this.wellen.zeigen(w, r, 0xb8ff6a, 0.32, { hoehe: 0.5, hiebGrad: 340 });
+        this.funken.streuen(w.x, 0.2, w.z, 34, { farbe: 0x6aa83a, leuchten: 0, tempo: 6, hoch: 3, schwere: 9, groesse: 0.26, dauer: 0.6, streuung: r * 0.7 });
+        return 0.1;
+      case 'rakete':
+        this.wellen.zeigen(w, r, 0xffb050, 0.45);
+        this.funken.streuen(w.x, 0.3, w.z, 34, { farbe: 0xff7a24, tempo: 7, hoch: 3, schwere: 6, groesse: 0.55, dauer: 0.5, streuung: r * 0.3 });
+        this.funken.streuen(w.x, 0.2, w.z, 22, { farbe: 0xcac2be, leuchten: 0.05, tempo: 4.5, hoch: 0.8, schwere: -0.3, groesse: 1.2, dauer: 1, streuung: r * 0.4 });
+        return 0.28;
+      case 'rauswurf':
+        this.wellen.zeigen(w, r, 0xffe0a0, 0.4);
+        this.wellen.zeigen(w, r * 0.7, 0xffffff, 0.3, { hoehe: 1 });
+        this.funken.streuen(w.x, 0.6, w.z, 30, { farbe: 0xffd890, tempo: 11, hoch: 0.5, schwere: 2, groesse: 0.36, dauer: 0.4, streuung: 0.5 });
+        return 0.2;
+      case 'knoedel':
+        this.wellen.zeigen(w, r, 0x9affb0, 0.5);
+        this.funken.streuen(w.x, 0.2, w.z, 22, { farbe: 0x8a4a22, leuchten: 0, tempo: 5, hoch: 4, schwere: 13, groesse: 0.3, dauer: 0.7, streuung: 0.5 });
+        this.funken.streuen(w.x, 0.3, w.z, 10, { farbe: 0xcfc6b8, leuchten: 0.02, tempo: 0.8, hoch: 2, schwere: -0.4, groesse: 0.7, dauer: 1, streuung: 0.6 });
+        return 0.12;
+      case 'laubwind':
+        // Das Laub selbst malt `Kartenbilder.stuermen`
+        return 0.18;
+      case 'halteverbot':
+        this.wellen.zeigen(w, r, 0xff5a4a, 0.35);
+        this.papier.platzen(w, 0.9, [0xfffdf4, 0xf6c21c], 8, 0.5);
+        return 0.06;
+      case 'drop':
+        NEON.forEach((farbe, i) => {
+          this.wellen.zeigen(w, r * (1.25 - i * 0.12), farbe, 0.6 + i * 0.08);
+          this.funken.streuen(w.x, 0.4, w.z, 16, { farbe, tempo: 6, hoch: 6, schwere: 8, groesse: 0.4, dauer: 0.9, streuung: r * 0.5 });
+        });
+        return 0.35;
       default:
         throw new Error(`Flächenbild „${d.bild}“ gibt es nicht.`);
     }

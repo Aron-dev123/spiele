@@ -1,11 +1,12 @@
 import * as THREE from 'three';
 import { CHAMPIONS } from '../daten/champions';
+import { GAESTE } from '../daten/gaeste';
 import { FigurAnsicht, RUHE } from './figur';
 import type { Modelle } from './modelle';
 
 /**
  * Fotografiert jede 3D-Figur einmal. Später lassen sich hier gemalte Bilder
- * einsetzen: Es zählt nur die Bildadresse je Champion-Id.
+ * einsetzen: Es zählt nur die Bildadresse je Champion- oder Gaststar-Id.
  */
 export function portraetsMachen(renderer: THREE.WebGLRenderer, modelle: Modelle): Map<string, string> {
   const breite = 240;
@@ -22,7 +23,7 @@ export function portraetsMachen(renderer: THREE.WebGLRenderer, modelle: Modelle)
   c.width = breite;
   c.height = hoehe;
   const g = c.getContext('2d')!;
-  for (const champion of CHAMPIONS) {
+  for (const champion of [...CHAMPIONS, ...GAESTE]) {
     const szene = new THREE.Scene();
     szene.background = new THREE.Color().setHSL(champion.figur.farbton / 360, 0.3, 0.2);
     const sonne = new THREE.DirectionalLight(0xfff0d8, 3.2);
