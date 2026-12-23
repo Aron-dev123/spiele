@@ -3,7 +3,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { championNach } from '../../daten/champions';
 import type { Ausloesetaste, Zustandsart } from '../../daten/faehigkeiten';
 import type { Punkt } from '../../regeln/geometrie';
-import { faehigkeit, hat, laufTempo, lebt, machtPause, pulsdaten, schild } from '../../regeln/kampf';
+import { assBereit, faehigkeit, hat, laufTempo, lebt, machtPause, pulsdaten, schild } from '../../regeln/kampf';
 import type { Einheit, Spielstand } from '../../regeln/typen';
 import { Standring, fussfleck } from '../effekte';
 import { FigurAnsicht } from '../figur';
@@ -222,7 +222,8 @@ export class Darsteller {
       wirbelt: hat(e, 'unaufhaltsam') && !v, verlangsamt: hat(e, 'verlangsamt'),
       pause: kaempft && machtPause(stand, e), faehrt: e.spur !== null || this.rast || steigtEin, rast: this.rast,
       traegt: e.traegt !== null, getragen, verwirrt, fliegt: geworfen && lebt(e) ? t : null, siegt: stand.kampf.phase === 'vorbei' && stand.kampf.sieger === e.team,
-      verwandelt: hat(e, 'verwandelt'), ausgerastet: hat(e, 'ausgerastet'), getarnt: hat(e, 'getarnt'), puls: pulsdaten(e) ? e.mana / e.werte.mana : 0, arbeitet: false, rechnet: !!e.abschluss,
+      verwandelt: hat(e, 'verwandelt'), ausgerastet: hat(e, 'ausgerastet'), getarnt: hat(e, 'getarnt'), puls: pulsdaten(e) ? e.mana / e.werte.mana : 0, arbeitet: false, rechnet: !!e.abschluss, ass: assBereit(e),
+      moderiert: stand.flaechen.some((f) => f.von === e.id && faehigkeit(e, f.taste, f.verwandelt).bewegung === 'vortragen'),
     });
     const geblendet = hat(e, 'geblendet');
     // Im Klohäuschen kann niemand etwas tun, ihm aber auch niemand etwas

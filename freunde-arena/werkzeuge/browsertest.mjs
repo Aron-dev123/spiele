@@ -1423,6 +1423,26 @@ gruppe('Julian', async ({ seite, pruefe, warte, bildpunkt, starten, stellen }) =
   const figur = (id) => seite.evaluate((i) => structuredClone(window.arena.simulation.einheit(i)), id);
   const steht = (wo, muster) => warte(([w, m]) => [...document.querySelectorAll(w)].some((n) => !n.hidden && new RegExp(m).test(n.textContent)), [wo, muster]);
 
+  /** Welche seiner Sachen gerade zu sehen sind. */
+  const sieht = (id, zeigen, nicht) => warte(([i, a, b]) => {
+    const da = (name) => window.arena.darsteller.get(i).ansicht.wurzel.getObjectByName(name).visible;
+    return a.every(da) && !b.some(da);
+  }, [id, zeigen, nicht]);
+
+  await pruefe('Aussehen lässt sich oft wechseln, ohne dass Grafikspeicher liegen bleibt', async () => {
+    const [vorher, nachher] = await seite.evaluate(async () => {
+      const { arena } = window;
+      const messen = () => ({ ...arena.renderer.info.memory });
+      let anfang = null;
+      for (const id of ['joel', 'julian', 'joel', 'julian', 'joel', 'julian']) {
+        arena.championWaehlen(id);
+        for (let i = 0; i < 3; i++) await new Promise((f) => requestAnimationFrame(f));
+        if (id === 'julian') anfang ??= messen();
+      }
+      return [anfang, messen()];
+    });
+    if (nachher.geometries > vorher.geometries + 2 || nachher.textures > vorher.textures + 2) throw new Error(`Formen ${vorher.geometries} → ${nachher.geometries}, Texturen ${vorher.textures} → ${nachher.textures}`);
+  });
   await seite.click('.riege button:has-text("Julian")');
   await pruefe('Championseite zeigt Titel und alle fünf Fähigkeiten', async () => {
     const namen = [];
@@ -1436,11 +1456,13 @@ gruppe('Julian', async ({ seite, pruefe, warte, bildpunkt, starten, stellen }) =
   await starten('herbsthof');
   await warte(() => window.arena.ton.bereit);
   await stellen(2, 3.5, 0, { leben: 6000, werte: { ...(await figur(2)).werte, leben: 6000 } });
-  await pruefe('W trifft aus der Nähe mit allen drei Karten und betäubt', async () => {
+  await pruefe('W trifft aus der Nähe mit allen drei Karten und betäubt, danach ist seine Hand leer', async () => {
     await stellen(2, 0.2, 0, frei);
     await frisch(-1.2);
+    await sieht(0, ['Karten', 'Schlaeger', 'Brille am Shirt'], ['Brille']);
     await auf('w', 1, 0);
     await gespielt('austeilen');
+    await sieht(0, [], ['Karten']);
     await hat(2, 'betaeubt');
     await steht('.ueberkopf > *', '^Alle drei!$');
     await gespielt('alledrei');
@@ -1452,13 +1474,14 @@ gruppe('Julian', async ({ seite, pruefe, warte, bildpunkt, starten, stellen }) =
     await hat(2, 'verlangsamt');
     return !(await figur(2)).zustaende.some((z) => z.art === 'betaeubt');
   });
-  await pruefe('nach drei Fähigkeiten steckt das Ass im Ärmel, die vierte kostet nichts', async () => {
+  await pruefe('nach drei Fähigkeiten steckt das Ass im Ärmel, er setzt die Brille auf, die vierte kostet nichts', async () => {
     await stellen(2, 3.5, 0, frei);
     await frisch(-1.5, { ...passiv(2), mana: 300 });
     await steht('.leiste .passiv', '2');
     await auf('q', 3.5, 0);
     await gespielt('assbereit');
     await steht('.leiste .passiv.aktiv', 'Ass');
+    await sieht(0, ['Brille', 'Ass'], ['Brille am Shirt']);
     await seite.evaluate(() => { const e = window.arena.simulation.einheit(0); e.mana = 5; e.bereitAb.q = 0; });
     const leer = await seite.evaluate(() => document.querySelectorAll('.leiste .mana-fehlt').length);
     await auf('q', 3.5, 0);

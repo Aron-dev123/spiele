@@ -9,6 +9,7 @@ import { cedi } from './cedi';
 import { GASTFIGUREN } from './gaeste';
 import { janik } from './janik';
 import { janko } from './janko';
+import { julian } from './julian';
 import { kusi } from './kusi';
 import { robin } from './robin';
 import { textureUmfaerben, toonStoff } from './stoffe';
@@ -51,11 +52,15 @@ export interface Lage {
   arbeitet: boolean;
   /** Sein Jahresabschluss läuft und rechnet Schaden zusammen. */
   rechnet: boolean;
+  /** Die nächste Fähigkeit ist gezinkt, das Ass steckt griffbereit im Ärmel. */
+  ass: boolean;
+  /** Sein Workshop läuft noch. */
+  moderiert: boolean;
 }
 export const RUHE: Lage = {
   laeuft: false, tempo: 0, imBusch: false, gefallen: false, wirbelt: false, betaeubt: false, ausgerutscht: false, verlangsamt: false, pause: false, faehrt: false, rast: false, traegt: false,
   getragen: false, verwirrt: false, fliegt: null, siegt: false,
-  verwandelt: false, ausgerastet: false, getarnt: false, puls: 0, arbeitet: false, rechnet: false,
+  verwandelt: false, ausgerastet: false, getarnt: false, puls: 0, arbeitet: false, rechnet: false, ass: false, moderiert: false,
 };
 
 /** Fertig zusammengesetzte Figur, bevor Umriss und Silhouette dazukommen. */
@@ -100,7 +105,7 @@ export interface Aussehen {
 export type Vorbild = Pick<ChampionDaten, 'id' | 'figur'> & Partial<Pick<ChampionDaten, 'kampf'>>;
 
 /** Champions und Gaststars mit eigenem Aussehen. Alle anderen sind umgefärbte Grundfiguren. */
-const EIGENE: Record<string, Aussehen> = { aron, 'adi-hue': adiHue, robin, meggl: kusi, j: janik, janko, bastue, cedi, ...GASTFIGUREN };
+const EIGENE: Record<string, Aussehen> = { aron, 'adi-hue': adiHue, robin, meggl: kusi, j: janik, janko, bastue, cedi, julian, ...GASTFIGUREN };
 
 function grundfigur(champion: Vorbild): Aussehen {
   const { grundfigur: name, farbton, zubehoer } = champion.figur;

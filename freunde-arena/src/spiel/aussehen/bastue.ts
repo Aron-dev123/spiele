@@ -6,7 +6,7 @@ import { V, quader, rohr } from './bauteile';
 import { bein, fussgewicht, schuh } from './beine';
 import { KOPFMITTE, type Kopfform, RAD, aufKopf, buendeln, gefaerbt, gitter, rundum, schale, straehne } from './form';
 import type { Aussehen, Koerper, Lage } from './index';
-import { type Profil, arm, armdicke, armgewicht, beingewicht, rumpfForm, rumpfgewicht, umfangVon, zusatzFuer } from './koerper';
+import { type Profil, arm, armdicke, armgewicht, beingewicht, rumpfForm, rumpfgewicht, umfangVon, umlegekragen, zusatzFuer } from './koerper';
 import { gesichtsteile, haaransatz, kopfformen, nase, ohr } from './kopf';
 import { shirt } from './robin-stoffe';
 import { farbfelder, toonStoff } from './stoffe';
@@ -184,26 +184,9 @@ const hemd = (): THREE.BufferGeometry => {
     return { ort: V(Math.sin(w) * (b + weit), y + seite * 0.045 * THREE.MathUtils.smoothstep(v, 0.8, 1), Math.cos(w) * (t + weit)), farbe: v > 0.97 ? new THREE.Color(0.86, 0.84, 0.8) : WEISS };
   }), 2.3);
 };
-/** Umgeschlagener Kragen: im Nacken schmal, vorn zwei breite Aufschläge mit Spitze. */
+/** Auf dem Kragen laufen die Streifen quer. */
 const kragen = (): THREE.BufferGeometry[] => [-1, 1].flatMap((s) => {
-  const punkt = (a: number, quer: number): THREE.Vector3 => {
-    const vorn = THREE.MathUtils.smoothstep(a, 0.3, 0.44);
-    // Im Nacken: ein Band um den Hals, das nach außen fällt
-    const w = (180 - 136 * Math.min(1, a / 0.44)) * RAD;
-    const hals = V(s * Math.sin(w) * (0.235 + quer * 0.095), 1.262 - quer * 0.055 - 0.02 * Math.min(1, a / 0.44), Math.cos(w) * (0.195 + quer * 0.085));
-    // Vorn liegt der Aufschlag flach auf der Brust
-    const k = Math.max(0, (a - 0.36) / 0.64);
-    const y = 1.235 - 0.42 * k;
-    const spitze = 0.36 * Math.min(1, k * 5) * (k < 0.52 ? 0.8 + k * 0.75 : Math.max(0, 1.19 - (k - 0.52) * 2.5));
-    const v = offen(y) * RAD - 0.02 + quer * spitze;
-    const yq = y + quer * (0.05 - 0.05 * k);
-    const [b, t] = umfang(yq);
-    const weit = 0.044 + 0.016 * Math.sin(quer * Math.PI);
-    return hals.lerp(V(s * Math.sin(v) * (b + weit), yq, Math.cos(v) * (t + weit)), vorn);
-  };
-  const flach = gitter(40, 5, (u, v) => ({ ort: punkt(u, v), farbe: WEISS }));
-  // Dunkle Kante, damit sich der Aufschlag vom Hemd abhebt
-  const kante = gitter(40, 1, (u, v) => ({ ort: punkt(u, 1 + v * 0.035).add(V(0, -v * 0.004, -v * 0.012)), farbe: new THREE.Color(0.42, 0.4, 0.4) }));
+  const { flach, kante } = umlegekragen(s, umfang, offen, 0.044);
   return [uvSetzen(flach, 0.13, true), uvSetzen(kante, 0.01, true)];
 });
 /** Weiter kurzer Ärmel, die Streifen laufen am Arm entlang. */

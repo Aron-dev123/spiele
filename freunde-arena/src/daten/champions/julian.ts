@@ -3,7 +3,7 @@ import type { ChampionDaten } from './typen';
 export const julian: ChampionDaten = {
   id: 'julian',
   name: 'Julian',
-  status: 'vorschlag',
+  status: 'freigegeben',
   titel: 'Das Schlitzohr am Kartentisch',
   geschichte:
     'Wenn Julian mischt, hebt der ganze Tisch sofort ab, und trotzdem hat er am Ende die besten Karten. '
@@ -97,8 +97,8 @@ export const julian: ChampionDaten = {
     },
   },
   figur: {
-    grundfigur: 'magier',
-    zubehoer: ['2H_Staff', 'Mage_Hat', 'Mage_Cape'],
+    grundfigur: 'barbar',
+    zubehoer: [],
     farbton: 101,
   },
 };

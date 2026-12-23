@@ -4,7 +4,8 @@ import type { Modelle } from '../modelle';
 import { V, quader, rohr, tennisball } from './bauteile';
 import { bein, fussgewicht, schuh } from './beine';
 import { trikot } from './cedi-stoffe';
-import { type Kopfform, aufKopf, buendeln, gefaerbt, gitter, rundum, schale } from './form';
+import { type Kopfform, aufKopf, buendeln, gefaerbt, gitter, rundum, schale, strang } from './form';
+import { type Ablauf, type Haltung, armdrehung, ausrichten, haltungBei, mischen } from './haltung';
 import type { Aussehen, Koerper, Lage } from './index';
 import { type Profil, arm, armdicke, armgewicht, beingewicht, rumpfForm, rumpfgewicht, umfangVon, zusatzFuer } from './koerper';
 import { gesichtsteile, haaransatz, kopfformen, nase, ohr } from './kopf';
@@ -22,24 +23,6 @@ const SCHUHE = { sohle: 0xffffff, streifen: GRUEN, oben: 0xfafaf6, dunkel: 0xc9d
 // ---------- Kopf ----------
 
 const ansatz = haaransatz([[0, 33], [26, 34], [46, 26], [60, 10], [71, -5], [79, -8], [88, 10], [104, 12], [116, -6], [136, -26], [180, -31]]);
-
-/** Haarsträhne entlang mehrerer Punkte auf dem Kopf, zum Ende hin spitz. */
-function strang(orte: THREE.Vector3[], breit: number, farbe: number): THREE.BufferGeometry {
-  const kurve = new THREE.CatmullRomCurve3(orte);
-  const [N, R] = [16, 6];
-  const g = new THREE.TubeGeometry(kurve, N, breit, R);
-  const p = g.getAttribute('position');
-  const v = new THREE.Vector3();
-  for (let i = 0; i < p.count; i++) {
-    const t = Math.floor(i / (R + 1)) / N;
-    const m = kurve.getPointAt(t);
-    const dick = Math.min(1, 0.45 + t * 3) * Math.max(0.05, 1 - Math.max(0, (t - 0.45) / 0.55) ** 1.7);
-    v.fromBufferAttribute(p, i).sub(m).multiplyScalar(dick).add(m);
-    p.setXYZ(i, v.x, v.y, v.z);
-  }
-  g.computeVertexNormals();
-  return gefaerbt(g, farbe, 0.78);
-}
 
 /** Dunkles, dichtes Haar mit Mittelscheitel. Links und rechts fällt es wie ein Vorhang in die Stirn. */
 const haare = (schaedel: Kopfform): THREE.BufferGeometry[] => {
@@ -302,21 +285,12 @@ const gabelform = einmal(() => buendeln([
   gefaerbt(new THREE.SphereGeometry(0.03, 8, 6).scale(1, 0.6, 1).translate(0.012, 0.325, 0.012), 0xc8321e),
 ]));
 
-type Winkel = readonly [number, number, number];
-/** Haltung zu einem Zeitpunkt. Arme als Drehung von Ober- und Unterarm, der Schläger als Drehung gegenüber dem Körper. */
-interface Haltung {
-  rechts: readonly [Winkel, Winkel];
-  links: readonly [Winkel, Winkel];
-  schlaeger: Winkel;
-  brust: Winkel;
-  kopf: Winkel;
-}
 const RUHIG: Haltung = {
   rechts: [[0, -0.62, -0.95], [0, -0.82, 0.62]], links: [[0, -0.35, -1.05], [0, -0.7, 0.25]], schlaeger: [1.42, -0.42, 0], brust: [0, 0, 0], kopf: [0.1, 0.06, 0],
 };
 const LAUFEN: Haltung = { ...RUHIG, rechts: [[0, -0.3, -1], [0, -0.95, 0.35]], schlaeger: [0.75, -0.2, 0.25], kopf: [0, 0, 0] };
 /** Schlüsselbilder je Bewegung. 0 ist der Anfang, 1 der Moment, in dem der Ball getroffen wird. */
-const ABLAUF: Record<string, readonly (readonly [number, Haltung])[]> = {
+const ABLAUF: Record<string, Ablauf> = {
   vorhand: [
     [0, RUHIG],
     [0.5, { rechts: [[0, 0.6, -0.3], [0, -0.2, 0.25]], links: [[0, -1.1, -0.25], [0, -0.3, 0.1]], schlaeger: [0, -0.95, 1.2], brust: [0, -0.62, 0], kopf: [0, 0.5, 0] }],
@@ -363,21 +337,6 @@ const ABLAUF: Record<string, readonly (readonly [number, Haltung])[]> = {
   ],
 };
 const SCHLAG = new Set(['vorhand', 'rueckhand', 'aufschlag', 'matchball']);
-
-/** Haltung zwischen zwei Schlüsselbildern. */
-function mischen(a: Haltung, b: Haltung, t: number): Haltung {
-  const w = (x: Winkel, y: Winkel): Winkel => [0, 1, 2].map((i) => x[i] + (y[i] - x[i]) * t) as unknown as Winkel;
-  const arme = (x: Haltung['rechts'], y: Haltung['rechts']) => [w(x[0], y[0]), w(x[1], y[1])] as const;
-  return { rechts: arme(a.rechts, b.rechts), links: arme(a.links, b.links), schlaeger: w(a.schlaeger, b.schlaeger), brust: w(a.brust, b.brust), kopf: w(a.kopf, b.kopf) };
-}
-function haltungBei(ablauf: readonly (readonly [number, Haltung])[], f: number): Haltung {
-  let i = 1;
-  while (i < ablauf.length - 1 && f > ablauf[i][0]) i++;
-  const [[a, von], [b, nach]] = [ablauf[i - 1], ablauf[i]];
-  const t = THREE.MathUtils.clamp((f - a) / (b - a), 0, 1);
-  // Auf den Treffer zu wird der Arm immer schneller, danach läuft er aus
-  return mischen(von, nach, b === 1 ? t ** 1.8 : a === 1 ? 1 - (1 - t) ** 1.8 : t * t * (3 - 2 * t));
-}
 
 function bauen(modelle: Modelle): Koerper {
   const modell = SkeletonUtils.clone(modelle.figuren.barbar.scene);
@@ -426,18 +385,7 @@ function bauen(modelle: Modelle): Koerper {
   const zusatz = zusatzFuer(modell, skelett);
   const [armL, armR] = (['l', 'r'] as const).map((s) => ({ oben: zusatz(`upperarm${s}`), unten: zusatz(`lowerarm${s}`) }));
   const [brust, genick] = [zusatz('chest'), zusatz('head')];
-  const [handlage, rumpflage, d, soll] = [0, 1, 2, 3].map(() => new THREE.Quaternion());
-  const winkel = new THREE.Euler();
   const ort = new THREE.Vector3();
-  const drehung = (s: number, [x, y, z]: Winkel) => d.setFromEuler(winkel.set(x, y * s, z * s, 'YXZ'));
-  /** Dreht einen Gegenstand in der Hand gegenüber dem Körper, egal wie die Hand steht. */
-  const ausrichten = (ding: THREE.Object3D, [x, y, z]: Winkel, anteil = 1) => {
-    ding.parent!.updateWorldMatrix(true, false);
-    ding.parent!.getWorldQuaternion(handlage);
-    modell.getWorldQuaternion(rumpflage);
-    soll.copy(handlage.invert()).multiply(rumpflage).multiply(d.setFromEuler(winkel.set(x, y, z, 'YXZ')));
-    ding.quaternion.identity().slerp(soll, anteil);
-  };
 
   let jetzt = RUHIG;
   let zeit = Math.random() * 10;
@@ -471,21 +419,21 @@ function bauen(modelle: Modelle): Koerper {
       const lauf = l.laeuft ? Math.sin(zeit * 11) * 0.1 : Math.sin(zeit * 2.2) * 0.02;
       const [ro, ru] = jetzt.rechts;
       const [lo, lu] = jetzt.links;
-      armR.oben.stellen(drehung(-1, [ro[0], ro[1] + lauf, ro[2]]), arme);
-      armR.unten.stellen(drehung(-1, [ru[0], ru[1], ru[2] + stups * 0.13]), arme);
+      armR.oben.stellen(armdrehung(-1, [ro[0], ro[1] + lauf, ro[2]]), arme);
+      armR.unten.stellen(armdrehung(-1, [ru[0], ru[1], ru[2] + stups * 0.13]), arme);
       // Beim Laufen und Stehen schwingt der linke Arm frei mit
       const links = arme * (ablauf ? 1 : l.laeuft ? 0.15 : 0.7);
-      armL.oben.stellen(drehung(1, lo), links);
-      armL.unten.stellen(drehung(1, lu), links);
+      armL.oben.stellen(armdrehung(1, lo), links);
+      armL.unten.stellen(armdrehung(1, lu), links);
       brust.drehen(jetzt.brust[0] * stark.wach, jetzt.brust[1] * stark.wach, jetzt.brust[2] * stark.wach);
       const lachen = handlung === 'flachwitz' && fortschritt > 1.2 ? Math.sin(zeit * 26) * 0.06 : 0;
       genick.drehen((jetzt.kopf[0] + lachen) * stark.wach, jetzt.kopf[1] * stark.wach, jetzt.kopf[2] * stark.wach);
 
       const [sx, sy, sz] = jetzt.schlaeger;
-      ausrichten(schlaeger, [sx - stups * 0.1, sy, sz], Math.max(arme, l.siegt ? 0 : arme));
-      if (gabel.visible) ausrichten(gabel, [sx, sy, sz]);
+      ausrichten(modell, schlaeger, [sx - stups * 0.1, sy, sz], Math.max(arme, l.siegt ? 0 : arme));
+      if (gabel.visible) ausrichten(modell, gabel, [sx, sy, sz]);
       if (teller.visible) {
-        ausrichten(teller, [0, 0, 0]);
+        ausrichten(modell, teller, [0, 0, 0]);
         teller.position.set(-0.05, 0.07, 0.1).applyQuaternion(teller.quaternion);
       }
       if (!ball.visible) return;

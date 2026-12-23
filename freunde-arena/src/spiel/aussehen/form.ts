@@ -165,3 +165,20 @@ export function straehne(von: THREE.Vector3, nach: THREE.Vector3, breit: number,
   g.computeVertexNormals();
   return gefaerbt(g, farbe, 0.8);
 }
+
+/** Haarsträhne entlang mehrerer Punkte auf dem Kopf, zum Ende hin spitz. Kurze Strähnen kommen mit weniger Feldern aus. */
+export function strang(orte: THREE.Vector3[], breit: number, farbe: number, [N, R]: [laengs: number, rund: number] = [16, 6]): THREE.BufferGeometry {
+  const kurve = new THREE.CatmullRomCurve3(orte);
+  const g = new THREE.TubeGeometry(kurve, N, breit, R);
+  const p = g.getAttribute('position');
+  const v = new THREE.Vector3();
+  for (let i = 0; i < p.count; i++) {
+    const t = Math.floor(i / (R + 1)) / N;
+    const m = kurve.getPointAt(t);
+    const dick = Math.min(1, 0.45 + t * 3) * Math.max(0.05, 1 - Math.max(0, (t - 0.45) / 0.55) ** 1.7);
+    v.fromBufferAttribute(p, i).sub(m).multiplyScalar(dick).add(m);
+    p.setXYZ(i, v.x, v.y, v.z);
+  }
+  g.computeVertexNormals();
+  return gefaerbt(g, farbe, 0.78);
+}

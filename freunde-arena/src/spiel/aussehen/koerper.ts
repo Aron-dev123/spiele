@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { V } from './bauteile';
-import { rundum } from './form';
+import { RAD, gitter, rundum } from './form';
 import type { Gewichte } from './teile';
 
 /** Körperformen und Gelenke, die sich alle eigenen Figuren teilen. Gebaut in der Grundhaltung mit ausgestreckten Armen. */
@@ -40,6 +40,33 @@ export const rumpfgewicht: Gewichte = ({ y }) => {
   const huefte = 1 - THREE.MathUtils.smoothstep(y, 0.46, 0.68);
   return [['chest', brust], ['hips', huefte * (1 - brust)], ['spine', (1 - huefte) * (1 - brust)]];
 };
+
+/**
+ * Umgeschlagener Hemdkragen: im Nacken schmal, vorn zwei breite Aufschläge mit Spitze. `offen` sagt, wo das
+ * Hemd vorn aufhört, in Grad neben der Mitte. `ab` ist der Abstand vom Körper, damit der Aufschlag auf dem Stoff liegt.
+ */
+export function umlegekragen(s: number, umfang: (y: number) => [number, number], offen: (y: number) => number, ab: number): { flach: THREE.BufferGeometry; kante: THREE.BufferGeometry } {
+  const punkt = (a: number, quer: number): THREE.Vector3 => {
+    const vorn = THREE.MathUtils.smoothstep(a, 0.3, 0.44);
+    // Im Nacken: ein Band um den Hals, das nach außen fällt
+    const w = (180 - 136 * Math.min(1, a / 0.44)) * RAD;
+    const hals = V(s * Math.sin(w) * (0.235 + quer * 0.095), 1.262 - quer * 0.055 - 0.02 * Math.min(1, a / 0.44), Math.cos(w) * (0.195 + quer * 0.085));
+    // Vorn liegt der Aufschlag flach auf der Brust
+    const k = Math.max(0, (a - 0.36) / 0.64);
+    const y = 1.235 - 0.42 * k;
+    const spitze = 0.36 * Math.min(1, k * 5) * (k < 0.52 ? 0.8 + k * 0.75 : Math.max(0, 1.19 - (k - 0.52) * 2.5));
+    const v = offen(y) * RAD - 0.02 + quer * spitze;
+    const yq = y + quer * (0.05 - 0.05 * k);
+    const [b, t] = umfang(yq);
+    const weit = ab + 0.016 * Math.sin(quer * Math.PI);
+    return hals.lerp(V(s * Math.sin(v) * (b + weit), yq, Math.cos(v) * (t + weit)), vorn);
+  };
+  return {
+    flach: gitter(40, 5, (u, v) => ({ ort: punkt(u, v), farbe: WEISS })),
+    // Dunkle Kante, damit sich der Aufschlag vom Hemd abhebt
+    kante: gitter(40, 1, (u, v) => ({ ort: punkt(u, 1 + v * 0.035).add(V(0, -v * 0.004, -v * 0.012)), farbe: new THREE.Color(0.42, 0.4, 0.4) })),
+  };
+}
 
 /** Umfang des Arms: Abstand von der Körpermitte, Halbmesser. */
 const ARM: [number, number][] = [[0.13, 0.06], [0.17, 0.115], [0.23, 0.142], [0.3, 0.132], [0.36, 0.134], [0.43, 0.108], [0.5, 0.106], [0.56, 0.116], [0.66, 0.098], [0.74, 0.082], [0.82, 0.08]];
