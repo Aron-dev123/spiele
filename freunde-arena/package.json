@@ -1,0 +1,32 @@
+{
+  "name": "freunde-arena",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "start": "vite --open",
+    "build": "npm run -s check && vite build && node werkzeuge/datei-ablegen.mjs",
+    "test": "vitest run",
+    "browsertest": "node werkzeuge/browsertest.mjs",
+    "check": "tsc --noEmit && tsc --noEmit -p src/regeln/tsconfig.json",
+    "modelle": "node werkzeuge/modelle-bauen.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/grenze-gotisch": "^5.3.1",
+    "@fontsource/alegreya-sans": "^5.3.1",
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "@gltf-transform/core": "^4.5.1",
+    "@gltf-transform/extensions": "^4.5.1",
+    "@gltf-transform/functions": "^4.5.1",
+    "@types/node": "^22.20.8",
+    "@types/three": "^0.188.0",
+    "meshoptimizer": "^1.3.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5",
+    "vite-plugin-singlefile": "^2.3.4",
+    "vitest": "^5.1.2"
+  }
+}

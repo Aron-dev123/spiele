@@ -1,0 +1,141 @@
+import { type Aktion, type Einstellungen, tastenname } from './einstellungen';
+
+export interface EingabeZiele {
+  /** Rechtsklick auf den Boden; `gehalten` bei gedrückter Taste nach dem ersten Klick. */
+  bewegen(gehalten: boolean): void;
+  angriffsbewegung(): void;
+  stopp(): void;
+  kameraWechsel(): void;
+  zoomen(schritte: number): void;
+  ziehen(dx: number, dy: number): void;
+  menue(): void;
+}
+
+/** Übersetzt Maus und Tastatur in Spielaktionen. Ändert den Spielstand nie selbst. */
+export class Eingabe {
+  /** Mausposition von -1 bis 1, y nach oben. */
+  readonly maus = { x: 0, y: 0 };
+  /** Mausposition in Bildpunkten, null außerhalb des Fensters. */
+  zeiger: { x: number; y: number } | null = null;
+  zentrieren = false;
+  aktiv = false;
+  private angriffBereit = false;
+  private rechtsSeit = -1;
+  private zieht = false;
+  private readonly pfeile = new Set<string>();
+
+  constructor(
+    private readonly flaeche: HTMLElement,
+    private readonly einstellungen: Einstellungen,
+    private readonly ziele: EingabeZiele,
+  ) {
+    window.addEventListener('contextmenu', (e) => e.preventDefault());
+    window.addEventListener('pointermove', (e) => {
+      if (this.zieht && this.zeiger) ziele.ziehen(e.clientX - this.zeiger.x, e.clientY - this.zeiger.y);
+      this.zeigerSetzen(e);
+    });
+    document.documentElement.addEventListener('pointerleave', () => (this.zeiger = null));
+    flaeche.addEventListener('pointerdown', (e) => this.druecken(e));
+    window.addEventListener('pointerup', (e) => {
+      if (e.button === 2) this.rechtsSeit = -1;
+      if (e.button === 1) this.zieht = false;
+    });
+    flaeche.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      if (this.aktiv) ziele.zoomen(Math.sign(e.deltaY) * Math.min(2, Math.max(0.35, Math.abs(e.deltaY) / 100)));
+    }, { passive: false });
+    window.addEventListener('keydown', (e) => this.taste(e, true));
+    window.addEventListener('keyup', (e) => this.taste(e, false));
+    window.addEventListener('blur', () => this.loslassen());
+  }
+
+  loslassen(): void {
+    this.rechtsSeit = -1;
+    this.zieht = false;
+    this.zentrieren = false;
+    this.pfeile.clear();
+    this.angriffVormerken(false);
+  }
+
+  private zeigerSetzen(e: PointerEvent): void {
+    this.zeiger = { x: e.clientX, y: e.clientY };
+    this.maus.x = (e.clientX / window.innerWidth) * 2 - 1;
+    this.maus.y = 1 - (e.clientY / window.innerHeight) * 2;
+  }
+
+  private angriffVormerken(an: boolean): void {
+    this.angriffBereit = an;
+    this.flaeche.classList.toggle('zielt', an);
+  }
+
+  private druecken(e: PointerEvent): void {
+    if (!this.aktiv) return;
+    this.zeigerSetzen(e);
+    if (e.button === 2) {
+      this.angriffVormerken(false);
+      this.rechtsSeit = performance.now();
+      this.ziele.bewegen(false);
+    } else if (e.button === 0 && this.angriffBereit) {
+      this.angriffVormerken(false);
+      this.ziele.angriffsbewegung();
+    } else if (e.button === 1) {
+      e.preventDefault();
+      this.zieht = true;
+    }
+  }
+
+  private taste(e: KeyboardEvent, unten: boolean): void {
+    if (!unten) {
+      this.pfeile.delete(e.code);
+      if (tastenname(e) === this.einstellungen.tasten.zentrieren) this.zentrieren = false;
+      return;
+    }
+    if (e.code === 'Escape' && !e.repeat) {
+      if (this.angriffBereit) this.angriffVormerken(false);
+      else this.ziele.menue();
+      return;
+    }
+    if (!this.aktiv || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.code.startsWith('Arrow')) {
+      this.pfeile.add(e.code);
+      e.preventDefault();
+    }
+    const name = tastenname(e);
+    const aktion = (Object.keys(this.einstellungen.tasten) as Aktion[]).find((a) => this.einstellungen.tasten[a] === name);
+    if (!aktion) return;
+    e.preventDefault();
+    if (e.repeat) return;
+    if (aktion === 'angriffsbewegung') this.angriffVormerken(true);
+    else if (aktion === 'stopp') {
+      this.rechtsSeit = -1;
+      this.ziele.stopp();
+    } else if (aktion === 'zentrieren') this.zentrieren = true;
+    else this.ziele.kameraWechsel();
+  }
+
+  /** Je Bild aufrufen: Bei gehaltener rechter Maustaste folgt die Figur dem Zeiger. */
+  aktualisieren(jetzt: number): void {
+    if (this.aktiv && this.rechtsSeit >= 0 && jetzt - this.rechtsSeit > 130) {
+      this.rechtsSeit = jetzt - 60;
+      this.ziele.bewegen(true);
+    }
+  }
+
+  /** Richtung der freien Kamera durch Bildrand und Pfeiltasten, je Achse -1, 0 oder 1. */
+  kameraRichtung(): { x: number; z: number } {
+    let x = 0;
+    let z = 0;
+    const rand = 14;
+    if (this.einstellungen.randScrollen && this.zeiger && !this.zieht) {
+      if (this.zeiger.x < rand) x--;
+      if (this.zeiger.x > window.innerWidth - rand) x++;
+      if (this.zeiger.y < rand) z--;
+      if (this.zeiger.y > window.innerHeight - rand) z++;
+    }
+    if (this.pfeile.has('ArrowLeft')) x--;
+    if (this.pfeile.has('ArrowRight')) x++;
+    if (this.pfeile.has('ArrowUp')) z--;
+    if (this.pfeile.has('ArrowDown')) z++;
+    return { x: Math.sign(x), z: Math.sign(z) };
+  }
+}

@@ -1,0 +1,36 @@
+# Quellen und Lizenzen
+
+## Modelle und Animationen
+
+Alle Modelle stammen von Kay Lousberg (KayKit, https://kaylousberg.com) und stehen unter CC0 1.0. Sie dürfen ohne Bedingungen benutzt, verändert und weitergegeben werden. Die Lizenzdatei jedes Pakets wurde vor der Übernahme geprüft.
+
+| Datei in `src/modelle/` | Original | Paket |
+|---|---|---|
+| `figur-ritter.glb` | Knight.glb | [Adventurers 1.0](https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0) |
+| `figur-barbar.glb` | Barbarian.glb | Adventurers 1.0 |
+| `figur-magier.glb` | Mage.glb | Adventurers 1.0 |
+| `figur-schurke.glb` | Rogue.glb | Adventurers 1.0 |
+| `figur-kapuze.glb` | Rogue_Hooded.glb | Adventurers 1.0 |
+| `animationen.glb` | vier Animationen aus Knight.glb | Adventurers 1.0 |
+| `kulisse.glb`: Mauern, Brüstung, Säulen, Felsen, Fackeln, Banner, Fässer, Kisten | gleichnamige Teile | [Dungeon Remastered 1.0](https://github.com/KayKit-Game-Assets/KayKit-Dungeon-Remastered-1.0) |
+| `kulisse.glb`: Herbstbäume, toter Baum, Laterne | gleichnamige Teile | [Halloween Bits 1.0](https://github.com/KayKit-Game-Assets/KayKit-Halloween-Bits-1.0) |
+| `kulisse.glb`: grüne Bäume, graue Steine | gleichnamige Teile | [Medieval Hexagon Pack 1.0](https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0) |
+
+Welche Teile genau verwendet werden, steht in `werkzeuge/modelle-bauen.mjs`. Änderungen: nicht benutzte Animationen entfernt, Teile zusammengefasst, Farben im Spiel angepasst.
+
+## Schriften
+
+| Schrift | Urheber | Lizenz |
+|---|---|---|
+| Grenze Gotisch | The Grenze Gotisch Project Authors, https://github.com/Omnibus-Type/Grenze-Gotisch | SIL Open Font License 1.1 |
+| Alegreya Sans | The Alegreya Sans Project Authors, https://github.com/huertatipografica/Alegreya-Sans | SIL Open Font License 1.1 |
+
+## Programmbibliothek
+
+Three.js, © three.js authors, https://threejs.org, MIT-Lizenz.
+
+Die vollständigen Lizenztexte der Schriften und von Three.js hängt `npm run build` an die fertige Spieldatei an.
+
+## Selbst gemacht
+
+Boden, Gebüsch, Laub, Effekte, Mauszeiger und Symbol sind im Programm selbst erzeugt. Töne gibt es noch nicht.

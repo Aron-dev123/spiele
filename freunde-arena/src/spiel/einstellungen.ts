@@ -1,0 +1,90 @@
+import { CHAMPIONS } from '../daten/champions';
+
+export const AKTIONEN = {
+  angriffsbewegung: 'Angriffsbewegung',
+  stopp: 'Stehen bleiben',
+  zentrieren: 'Kamera auf Champion',
+  kameraWechsel: 'Kamera fest oder frei',
+} as const;
+export type Aktion = keyof typeof AKTIONEN;
+export const GRAFIKSTUFEN = { niedrig: 'Niedrig', mittel: 'Mittel', hoch: 'Hoch' } as const;
+export type Grafikstufe = keyof typeof GRAFIKSTUFEN;
+
+export interface Einstellungen {
+  grafik: Grafikstufe;
+  kameraFest: boolean;
+  randScrollen: boolean;
+  /** Faktor von 0.5 bis 2. */
+  kameraTempo: number;
+  bildrate: boolean;
+  tastenhilfe: boolean;
+  laufweg: boolean;
+  tasten: Record<Aktion, string>;
+  champion: string;
+}
+
+export const STANDARD: Einstellungen = {
+  grafik: 'mittel',
+  kameraFest: true,
+  randScrollen: true,
+  kameraTempo: 1,
+  bildrate: true,
+  tastenhilfe: true,
+  laufweg: false,
+  tasten: { angriffsbewegung: 'A', stopp: 'S', zentrieren: 'Leertaste', kameraWechsel: 'Y' },
+  champion: CHAMPIONS[0].id,
+};
+
+const SPEICHERORT = 'freunde-arena-einstellungen';
+
+/** Liest gespeicherte Einstellungen. Unbekannte oder kaputte Werte fallen auf den Standard zurück. */
+export function einstellungenLaden(): Einstellungen {
+  const e = structuredClone(STANDARD);
+  let roh: Partial<Einstellungen> = {};
+  try {
+    roh = JSON.parse(localStorage.getItem(SPEICHERORT) ?? '{}') ?? {};
+  } catch {
+    // Speicher gesperrt oder beschädigt: Standardwerte benutzen
+  }
+  if (roh.grafik && roh.grafik in GRAFIKSTUFEN) e.grafik = roh.grafik;
+  for (const k of ['kameraFest', 'randScrollen', 'bildrate', 'tastenhilfe', 'laufweg'] as const) {
+    if (typeof roh[k] === 'boolean') e[k] = roh[k];
+  }
+  if (typeof roh.kameraTempo === 'number') e.kameraTempo = Math.min(2, Math.max(0.5, roh.kameraTempo));
+  if (CHAMPIONS.some((c) => c.id === roh.champion)) e.champion = roh.champion!;
+  for (const a of Object.keys(AKTIONEN) as Aktion[]) {
+    const t = roh.tasten?.[a];
+    if (typeof t === 'string' && t) e.tasten[a] = t;
+  }
+  return e;
+}
+
+export function einstellungenSpeichern(e: Einstellungen): void {
+  try {
+    localStorage.setItem(SPEICHERORT, JSON.stringify(e));
+  } catch {
+    // Ohne Speicher gelten die Einstellungen nur bis zum Schließen
+  }
+}
+
+/** Legt eine Taste fest. War sie schon vergeben, tauschen die beiden Aktionen. */
+export function tasteBelegen(e: Einstellungen, aktion: Aktion, taste: string): void {
+  const andere = (Object.keys(AKTIONEN) as Aktion[]).find((a) => a !== aktion && e.tasten[a] === taste);
+  if (andere) e.tasten[andere] = e.tasten[aktion];
+  e.tasten[aktion] = taste;
+}
+
+const NAMEN: Record<string, string> = {
+  Space: 'Leertaste', Escape: 'Esc', Tab: 'Tab', Enter: 'Eingabe', Backspace: 'Rücktaste',
+  ShiftLeft: 'Umschalt', ShiftRight: 'Umschalt', ControlLeft: 'Strg', ControlRight: 'Strg', AltLeft: 'Alt',
+  ArrowUp: 'Pfeil hoch', ArrowDown: 'Pfeil runter', ArrowLeft: 'Pfeil links', ArrowRight: 'Pfeil rechts',
+};
+
+/**
+ * Name der gedrückten Taste. Bei Buchstaben zählt der Aufdruck, damit Y und Z
+ * auf deutschen Tastaturen stimmen, bei allen anderen die Lage der Taste.
+ */
+export function tastenname(e: Pick<KeyboardEvent, 'key' | 'code'>): string {
+  if (/^[a-zäöüß]$/i.test(e.key)) return e.key.toUpperCase();
+  return NAMEN[e.code] ?? e.code.replace(/^Digit/, '').replace(/^Numpad/, 'Num ');
+}
