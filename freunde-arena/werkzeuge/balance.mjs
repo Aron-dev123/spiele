@@ -15,6 +15,7 @@ const paarungen = [];
 const dauern = [];
 let belebt = 0;
 let ohneEnde = 0;
+let erstesTeam = 0;
 for (const [team, gegner] of [
   [['magier', 'kaempfer'], ['schuetze', 'tank']],
   [['magier', 'schuetze'], ['kaempfer', 'tank']],
@@ -37,6 +38,7 @@ for (const [team, gegner] of [
       continue;
     }
     dauern.push(s.stand.takt / 60);
+    if (s.stand.kampf.sieger === 0) erstesTeam++;
     s.stand.einheiten.forEach((e, n) => {
       const g = gesamt[klassen[n]];
       const sieg = e.team === s.stand.kampf.sieger;
@@ -58,4 +60,5 @@ for (const [k, g] of Object.entries(gesamt)) {
 }
 const q = (p) => dauern[Math.floor(dauern.length * p)].toFixed(0);
 console.log(`\nKampfdauer: meist ${q(0.1)} bis ${q(0.9)} s, Mitte ${q(0.5)} s. Wiederbelebungen je Kampf: ${(belebt / dauern.length).toFixed(2)}. Ohne Ende: ${ohneEnde}`);
+console.log(`Team auf den ersten Plätzen gewinnt ${((erstesTeam / dauern.length) * 100).toFixed(1)} % (fair wären 50 %)`);
 await vite.close();

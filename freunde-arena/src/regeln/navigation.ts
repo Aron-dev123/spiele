@@ -11,6 +11,12 @@ import { type KartenDaten, umriss } from './karte';
  * liefert den wirklich kürzesten Weg ohne Zickzack.
  */
 const LUFT = 0.01;
+/**
+ * Wer weniger als diesen Abstand zur Mauer hat, wird für die Wegsuche auf den
+ * Rand gerückt. Sonst kann ein winziger Rechenfehler dafür sorgen, dass jede
+ * Verbindung von hier aus als versperrt gilt und die Figur festhängt.
+ */
+const SICHERHEIT = 1e-5;
 
 export class Navigation {
   readonly radius: number;
@@ -57,12 +63,12 @@ export class Navigation {
     for (let i = 0; i < v.punkte.length; i++) f(v.punkte[i], v.punkte[(i + 1) % v.punkte.length]);
   }
 
-  /** Kann hier eine Figur stehen? */
-  istFrei(p: Punkt): boolean {
+  /** Kann hier eine Figur stehen? `luft` ist der verlangte Abstand zur Mauer. */
+  istFrei(p: Punkt, luft = -1e-6): boolean {
     if (tiefeAussen(this.grenze, p) > 1e-6) return false;
     for (const v of this.gesperrt) {
       if (p.x <= v.minX || p.x >= v.maxX || p.z <= v.minZ || p.z >= v.maxZ) continue;
-      if (tiefeAussen(v, p) < -1e-6) return false;
+      if (tiefeAussen(v, p) < luft) return false;
     }
     return true;
   }
@@ -73,13 +79,13 @@ export class Navigation {
   }
 
   /** Nächstgelegener Punkt, an dem eine Figur stehen kann. */
-  naechsterFreierPunkt(p: Punkt): Punkt {
-    if (this.istFrei(p)) return { x: p.x, z: p.z };
+  naechsterFreierPunkt(p: Punkt, luft?: number): Punkt {
+    if (this.istFrei(p, luft)) return { x: p.x, z: p.z };
     let bester: Punkt | null = null;
     let weite = Infinity;
     const pruefen = (q: Punkt) => {
       const d = abstand(p, q);
-      if (d < weite && this.istFrei(q)) {
+      if (d < weite && this.istFrei(q, luft)) {
         weite = d;
         bester = q;
       }
@@ -97,8 +103,8 @@ export class Navigation {
    * einer Mauer wird auf den nächsten freien Punkt gelegt.
    */
   findeWeg(vonRoh: Punkt, nachRoh: Punkt): Punkt[] {
-    const von = this.naechsterFreierPunkt(vonRoh);
-    const nach = this.naechsterFreierPunkt(nachRoh);
+    const von = this.naechsterFreierPunkt(vonRoh, SICHERHEIT);
+    const nach = this.naechsterFreierPunkt(nachRoh, SICHERHEIT);
     // Steht die Figur nach einem Stoß in einer Mauer, geht es zuerst hinaus.
     const hinaus = abstand(vonRoh, von) > 1e-4 ? [von] : [];
     if (abstand(von, nach) < 1e-4) return hinaus;

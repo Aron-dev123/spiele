@@ -2,33 +2,37 @@
 
 ## Stand
 
-**Etappe 1 (Grundlage) ist vom Nutzer abgenommen (23.12.2026).** Tempo, Kameraabstand und Blickwinkel passen, auf seinem Rechner läuft das Spiel mit 60 Bildern pro Sekunde.
+**Etappe 2 (Kampf) ist fertig und wartet auf das Okay des Nutzers (23.12.2026).** Etappe 1 ist abgenommen.
 
-Fertig und geprüft (28 Regeltests, 23 Prüfungen im Browser mit Chromium):
+Geprüft mit 63 Regeltests und 44 Prüfungen im Browser (Chromium), darunter zwölf ganze Kämpfe bis zum Ergebnis.
 
-- Startet per Doppelklick aus einer einzigen Datei, `dist/Freunde-Arena.html`.
-- Auswahl mit allen 13 Freunden. Alle sind Testfiguren: Aussehen und Farben sind Platzhalter ohne Bezug zur Person.
-- Karte „Herbsthof“ mit Mauern, Säulen, Felsen und vier Gebüschen, für beide Seiten gleich.
-- Laufen per Rechtsklick (auch gehalten), Stopp, Angriffsbewegung (läuft bisher nur, Gegner gibt es ab Etappe 2).
-- Kürzeste Wege um Mauern. Klicks in eine Mauer führen an ihren Rand.
-- Kamera fest oder frei, Zoom, Zentrieren.
-- Pause, drei Grafikstufen, änderbare Tasten, gespeicherte Einstellungen.
-- Passwortabfrage beim Start und eine Karte auf der Startseite `index.html` (Spiel 07, weil Nummer 06 auf dem Zweig `claude/stuggi-kart` vergeben ist).
+- 2 gegen 2: du und ein Computerpartner gegen zwei Computergegner. Jede der vier Testklassen (Magier, Kämpfer, Schütze, Tank) ist genau einmal dabei, die drei anderen Freunde werden ausgelost.
+- Normale Angriffe mit Ausholen, dazu Q, W, E, R und eine passive Fähigkeit je Klasse. Leben, Mana, Abklingzeiten.
+- Drei Auslösearten: beim Loslassen mit Zielanzeige (Standard), sofort, mit Linksklick.
+- Betäubt, festgehalten, verlangsamt, Schild, Stoß und Heranziehen, Sprünge, unaufhaltsam.
+- Gebüsch versteckt. Wer daraus angreift, ist eine Sekunde lang zu sehen.
+- Wiederbeleben: drei Sekunden ungestört im Kreis des Partners stehen, jedes weitere Mal 1,5 Sekunden länger.
+- Lebensbalken, Schadenszahlen, Fähigkeitenleiste mit Hinweistexten, Countdown und Ergebnis mit Statistik.
+- Startet weiter per Doppelklick aus einer Datei.
+
+Noch nicht dabei: Ton (Etappe 3), Zusatzzauber auf D und F, Items, Runden (Etappe 4).
 
 ## Offen
 
-- [ ] Angriffsbewegung: Soll A allein sofort zum Mauszeiger loslaufen oder erst A mit Linksklick wie im Auftrag? Ab Etappe 2 wird unterwegs angegriffen
-- [ ] Edge und Firefox sind nicht getestet, nur Chromium (Grundlage von Chrome und Edge)
+- [ ] Okay für Etappe 2
+- [ ] Freigabe der Vorschläge für Aron, Adi Hü und Robin, vor Etappe 3
 - [ ] Okay für `main`: Erst danach ist das Spiel auf der Webseite zu sehen. Bis dahin liegt es auf dem Arbeitszweig
-- [ ] Fotos: hochladen oder nur beschreiben?
-- [ ] Angaben zu den Freunden (`Freunde.md` ist noch leer)
+- [ ] Feinabgleich der Klassen gehört in Etappe 6. Stand jetzt gewinnen Computer mit Magier 48 %, Kämpfer 57 %, Schütze 38 %, Tank 57 % ihrer Kämpfe
+- [ ] Edge und Firefox sind nicht getestet, nur Chromium (Grundlage von Chrome und Edge)
 - [ ] Fünfte Etappe: 13 Freunde auf sechs Klassen, eine Klasse bekommt also drei
+
+Geklärt: Angriffsbewegung bleibt A mit Linksklick. Fotos werden nicht hochgeladen, Beschreibungen reichen. Reihenfolge der ersten drei: Aron, Adi Hü, Robin, alle drei vor Etappe 5.
 
 ## Etappen
 
 1. Grundlage: abgenommen
-2. Kampf mit vier Testklassen, 2 gegen 2
-3. Stilprobe: ein Freund in Endqualität
+2. Kampf mit vier Testklassen, 2 gegen 2: wartet auf Okay
+3. Stilprobe: Aron in Endqualität
 4. Ganzes Match
 5. Alle 13 Freunde, dazu `NEUER_CHAMPION.md`
 6. Feinschliff
@@ -47,11 +51,24 @@ Fertig und geprüft (28 Regeltests, 23 Prüfungen im Browser mit Chromium):
 | Wegfindung | Ecke zu Ecke statt Raster | wirklich kürzeste Wege, kein Zickzack |
 | Anzahl Freunde | 13 statt 12 | Liste des Nutzers |
 | Mauerhöhe | 1,6 m, dazu Silhouette hinter Mauern | bei 2,1 m verschwanden Figuren dahinter |
+| Fähigkeiten | aus Bausteinen in Datendateien zusammengesetzt | neue Champions brauchen meist keinen neuen Spielcode, Computer und Anzeige verstehen sie sofort |
+| Teamfarben | eigene Figur gelbgrün, Partner blau, Gegner orangerot, Gegnerflächen gestreift | auch bei Rot-Grün-Schwäche zu unterscheiden |
+| Kampfgegner | drei zufällige Freunde mit den drei anderen Klassen | jeder Testkampf zeigt alle vier Klassen |
 | Langsame Rechner | Auflösung sinkt von selbst bis auf 60 %, wenn die Bildrate unter 52 bleibt | Ziel sind 60 Bilder pro Sekunde |
 
 ## Startwerte
 
-- Laufgeschwindigkeit aller Testfiguren: 4,2 m pro Sekunde
+| Klasse | Leben | Laufen (m/s) | Angriff | Rüstung | Magieschutz | Reichweite (m) |
+|---|---|---|---|---|---|---|
+| Magier | 1340 | 4,1 | 50 (Zaubermacht 90) | 24 | 32 | 5,5 |
+| Kämpfer | 1680 | 4,3 | 74 | 42 | 36 | 1,8 |
+| Schütze | 1440 | 4,2 | 78 | 24 | 28 | 6,2 |
+| Tank | 1920 | 4,15 | 60 | 58 | 44 | 1,9 |
+
+- Laufgeschwindigkeit vorher für alle 4,2
+- Kampfdauer zwischen Computern: meist 23 bis 35 Sekunden, ohne Zeitlimit (das kommt mit der Feuerzone in Etappe 4)
+- Wiederbelebt mit 45 % Leben, Radius 1,7 m
+- Fähigkeiten dürfen bis 0,4 s vor Ablauf der Abklingzeit gedrückt werden
 - Figurenradius: 0,55 m
 - Karte: 37 × 29 m, einmal quer laufen dauert knapp 9 Sekunden
 - Kamera: Neigung 56°, Abstand 11 bis 26 m, Start bei 19 m

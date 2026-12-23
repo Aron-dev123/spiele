@@ -3,6 +3,10 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { CHAMPIONS, alleChampionsPruefen, championNach } from '../src/daten/champions';
 import { championPruefen } from '../src/daten/champions/typen';
+import { TASTEN } from '../src/daten/faehigkeiten';
+import { FLAECHENBILDER } from '../src/spiel/kampf/effekte';
+import { STILE } from '../src/spiel/kampf/geschosse';
+import { SYMBOLNAMEN } from '../src/spiel/oberflaeche/symbole';
 import { naechsteZahl, zufallAusStartwert } from '../src/regeln/zufall';
 
 describe('Championdateien', () => {
@@ -25,6 +29,24 @@ describe('Championdateien', () => {
     expect(text).toContain('kostet mehr Mana');
     expect(text).toContain('titel');
     expect(text).toContain('drei Sprüche');
+  });
+});
+
+describe('Bilder zu den Fähigkeiten', () => {
+  it('gibt es für jedes Symbol, jedes Geschoss und jede Fläche', () => {
+    for (const { name, kampf } of CHAMPIONS) {
+      expect(SYMBOLNAMEN, name).toContain(kampf.passive.symbol);
+      if (kampf.angriffsbild) expect(Object.keys(STILE), name).toContain(kampf.angriffsbild);
+      for (const t of TASTEN) {
+        const f = kampf.faehigkeiten[t];
+        expect(SYMBOLNAMEN, `${name} ${t}`).toContain(f.symbol);
+        for (const b of f.bausteine) {
+          if (b.art === 'geschoss') expect(Object.keys(STILE), `${name} ${t}`).toContain(b.bild);
+          const flaeche = b.art === 'flaeche' ? b : b.art === 'sprung' ? b.landung : undefined;
+          if (flaeche) expect(FLAECHENBILDER, `${name} ${t}`).toContain(flaeche.bild);
+        }
+      }
+    }
   });
 });
 

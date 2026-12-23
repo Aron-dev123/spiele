@@ -24,9 +24,14 @@ fs.mkdirSync(bilder, { recursive: true });
 const browser = await playwright.chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const zaehler = { fehler: 0 };
 
+const gruppen = [];
+/** Meldet eine Prüfgruppe an. Laufen tun sie erst ganz unten, immer drei gleichzeitig. */
+const gruppe = (titel, pruefungen, grob = true) => {
+  if (!process.argv[2] || titel.toLowerCase().includes(process.argv[2].toLowerCase())) gruppen.push([titel, pruefungen, grob]);
+};
+
 /** Öffnet das Spiel in einem eigenen Fenster und führt eine Prüfgruppe aus. */
-async function gruppe(titel, pruefungen, grob = true) {
-  if (process.argv[2] && !titel.toLowerCase().includes(process.argv[2].toLowerCase())) return;
+async function gruppeLaufen(titel, pruefungen, grob) {
   const zeilen = [titel];
   const kontext = await browser.newContext({ viewport: { width: 1000, height: 600 } });
   const seite = await kontext.newPage();
@@ -60,13 +65,31 @@ async function gruppe(titel, pruefungen, grob = true) {
   const klick = async (x, z, button = 'right') => {
     const p = await bildpunkt(x, z);
     await seite.mouse.click(p.x, p.y, { button });
+    // Erst weiter, wenn der Klick sicher verrechnet ist: Unter Last kann das eine halbe Sekunde dauern
+    const takt = await seite.evaluate(() => window.arena.simulation.stand.takt);
+    await warte((t) => window.arena.simulation.stand.takt > t, takt);
   };
   const angekommen = () => warte(() => window.arena.simulation.einheit(0).weg.length === 0);
-  const starten = async () => {
-    await seite.click('text=Herbsthof betreten');
+  /** Startet einen Kampf. Mit `allein` stehen die anderen drei untätig in der Ecke und der Countdown entfällt. */
+  const starten = async (allein = true) => {
+    await seite.click('text=Kampf starten');
     await warte(() => window.arena.simulation);
+    if (allein) {
+      await seite.evaluate(() => {
+        const { stand, navigation } = window.arena.simulation;
+        stand.kampf.beginn = stand.takt;
+        for (const e of stand.einheiten.slice(1)) {
+          Object.assign(e, navigation.naechsterFreierPunkt({ x: 11 + e.id * 1.5, z: -10 }), { steuerung: 'mensch', ruheBis: 1e9, weg: [], auftrag: 'nichts' });
+        }
+      });
+      await warte(() => window.arena.simulation.stand.kampf.phase === 'laeuft');
+    }
     await seite.waitForTimeout(400);
   };
+  /** Stellt eine Figur um, ohne dass sie von selbst angreift. */
+  const stellen = (id, x, z, werte = {}) => seite.evaluate(([i, a, b, w]) => {
+    Object.assign(window.arena.simulation.einheit(i), { x: a, z: b, weg: [], auftrag: 'nichts', angriffsziel: null, ruheBis: 1e9, ...w });
+  }, [id, x, z, werte]).then(() => seite.waitForTimeout(400));
 
   const adresse = `file://${datei}?grafik=niedrig`;
   await seite.goto(adresse);
@@ -79,11 +102,11 @@ async function gruppe(titel, pruefungen, grob = true) {
   if (!passwort) throw new Error('Bitte das Passwort in der Umgebungsvariable ARENA_PASSWORT angeben.');
   await seite.fill('#passwort', passwort);
   await seite.keyboard.press('Enter');
-  await warte(() => window.arena || document.querySelector('#laden.fehler'), null, 40000);
+  await warte(() => window.arena || document.querySelector('#laden.fehler'), null, 60000);
 
   // Reine Bedienprüfungen zeichnen in grober Auflösung, das spart auf Rechnern ohne Grafikkarte viel Zeit
   if (grob) await seite.evaluate(() => window.arena?.renderer.setPixelRatio(0.3));
-  await pruefungen({ seite, pruefe, warte, figur, versetzen, klick, angekommen, starten, adresse });
+  await pruefungen({ seite, pruefe, warte, figur, versetzen, bildpunkt, klick, angekommen, starten, stellen, adresse });
   await pruefe('keine Fehler oder Warnungen in der Konsole', async () => {
     if (meldungen.length) throw new Error(meldungen.join(' | ').slice(0, 400));
   });
@@ -91,193 +114,356 @@ async function gruppe(titel, pruefungen, grob = true) {
   console.log(zeilen.join('\n'));
 }
 
-await Promise.all([
-  gruppe('Menü und Laufen', async ({ seite, pruefe, warte, figur, versetzen, klick, angekommen, starten }) => {
-    await pruefe('lädt ohne Fehlermeldung', async () => !(await seite.$('#laden.fehler')));
-    await pruefe('zeigt alle 13 Champions', async () => (await seite.$$('.riege button')).length === 13);
-    await pruefe('wechselt den Champion', async () => {
-      await seite.click('.riege button:has-text("Tim München Master")');
-      return (await seite.textContent('.vorstellung h2')) === 'Tim München Master';
-    });
-
-    await starten();
-    await pruefe('Rechtsklick läuft genau zum angeklickten Punkt', async () => {
-      await versetzen(0, 0);
-      await klick(3, -2);
-      await warte(() => window.arena.simulation.einheit(0).weg.length > 0);
-      await angekommen();
-      const e = await figur();
-      const d = Math.hypot(e.x - 3, e.z + 2);
-      return d < 0.05 && `${(d * 100).toFixed(1)} cm daneben`;
-    });
-    await pruefe('Klick auf eine Mauer führt an ihren Rand', async () => {
-      await versetzen(-3.6, 3);
-      await klick(-3.6, 8.2);
-      await angekommen();
-      const e = await figur();
-      return Math.abs(Math.abs(e.z - 8.2) - 1.06) < 0.03;
-    });
-    await pruefe('gehaltene rechte Maustaste zieht die Figur hinterher', async () => {
-      await versetzen(0, 0);
-      await seite.mouse.move(500, 120);
-      await seite.mouse.down({ button: 'right' });
-      await seite.waitForTimeout(900);
-      await seite.mouse.move(850, 300);
-      await seite.waitForTimeout(1200);
-      const e = await figur();
-      await seite.mouse.up({ button: 'right' });
-      return e.blickX > 0.8 && e.weg.length > 0;
-    });
-    await pruefe('S hält sofort an', async () => {
-      await seite.keyboard.press('s');
-      await seite.waitForTimeout(300);
-      const a = await figur();
-      await seite.waitForTimeout(400);
-      const b = await figur();
-      return a.weg.length === 0 && a.x === b.x;
-    });
-    await pruefe('A mit Linksklick löst Angriffsbewegung aus, Linksklick allein nichts', async () => {
-      await versetzen(0, 0);
-      await klick(2, 3, 'left');
-      await seite.waitForTimeout(300);
-      if ((await figur()).weg.length) return false;
-      await seite.keyboard.press('a');
-      await klick(4, -2, 'left');
-      await warte(() => window.arena.simulation.einheit(0).auftrag === 'angriffsbewegung');
-    });
-    await pruefe('Browsermenü bei Rechtsklick ist aus', () => seite.evaluate(() => {
-      const e = new MouseEvent('contextmenu', { bubbles: true, cancelable: true });
-      document.querySelector('#bild').dispatchEvent(e);
-      return e.defaultPrevented;
-    }));
-    await pruefe('Figur läuft nach dem Betreten eines Gebüschs verdeckt', async () => {
-      await versetzen(-1, 5);
-      await klick(-4.6, 6.3);
-      await angekommen();
-      return (await figur()).busch === 'winkel-a';
-    });
-  }),
-  gruppe('Kamera', async ({ seite, pruefe, versetzen, starten }) => {
-    await starten();
-    await pruefe('feste Kamera folgt der Figur', async () => {
-      await versetzen(8, 0);
-      return seite.evaluate(() => Math.abs(window.arena.kamera.mitte.x - 8) < 0.1);
-    });
-    await pruefe('Mausrad zoomt innerhalb der Grenzen', async () => {
-      await seite.mouse.move(500, 300);
-      for (let i = 0; i < 30; i++) await seite.mouse.wheel(0, 200);
-      await seite.waitForTimeout(1500);
-      const fern = await seite.evaluate(() => window.arena.kamera.entfernung);
-      for (let i = 0; i < 40; i++) await seite.mouse.wheel(0, -200);
-      await seite.waitForTimeout(1500);
-      const nah = await seite.evaluate(() => window.arena.kamera.entfernung);
-      for (let i = 0; i < 4; i++) await seite.mouse.wheel(0, 200);
-      return fern > 25 && fern <= 26 && nah < 12 && nah >= 11;
-    });
-    await pruefe('freie Kamera wandert am Bildrand, Leertaste holt sie zurück', async () => {
-      await seite.keyboard.press('y');
-      await seite.mouse.move(3, 300);
-      await seite.waitForTimeout(700);
-      const x = await seite.evaluate(() => window.arena.kamera.mitte.x);
-      await seite.mouse.move(500, 300);
-      await seite.keyboard.down('Space');
-      await seite.waitForTimeout(400);
-      const zurueck = await seite.evaluate(() => window.arena.kamera.mitte.x);
-      await seite.keyboard.up('Space');
-      await seite.keyboard.press('y');
-      return x < 6 && Math.abs(zurueck - 8) < 0.1;
-    });
-  }),
-  gruppe('Pause und Einstellungen', async ({ seite, pruefe, warte, figur, versetzen, klick, starten, adresse }) => {
+gruppe('Menü und Laufen', async ({ seite, pruefe, warte, figur, versetzen, klick, angekommen, starten }) => {
+  await pruefe('lädt ohne Fehlermeldung', async () => !(await seite.$('#laden.fehler')));
+  await pruefe('zeigt alle 13 Champions', async () => (await seite.$$('.riege button')).length === 13);
+  await pruefe('wechselt den Champion', async () => {
     await seite.click('.riege button:has-text("Tim München Master")');
-    await starten();
-    await pruefe('Esc hält das Spiel an, noch einmal Esc setzt es fort', async () => {
-      const takt = () => seite.evaluate(() => window.arena.simulation.stand.takt);
-      // Auf gezeichnete Bilder warten statt auf Zeit: Unter Last dauert ein Bild auch mal eine halbe Sekunde
-      const bilderAbwarten = (n) => seite.evaluate((anzahl) => new Promise((fertig) => {
-        const naechstes = () => (anzahl-- > 0 ? requestAnimationFrame(naechstes) : fertig());
-        naechstes();
-      }), n);
-      await seite.keyboard.press('Escape');
-      await warte(() => window.arena.pausiert);
-      const a = await takt();
-      await bilderAbwarten(5);
-      await seite.waitForTimeout(500);
-      const b = await takt();
-      await seite.keyboard.press('Escape');
-      await warte((vorher) => window.arena.simulation.stand.takt > vorher, b);
-      return a === b;
+    return (await seite.textContent('.vorstellung h2')) === 'Tim München Master';
+  });
+
+  await starten();
+  await pruefe('Rechtsklick läuft genau zum angeklickten Punkt', async () => {
+    await versetzen(0, 0);
+    await klick(3, -2);
+    await warte(() => window.arena.simulation.einheit(0).weg.length > 0);
+    await angekommen();
+    const e = await figur();
+    const d = Math.hypot(e.x - 3, e.z + 2);
+    return d < 0.05 && `${(d * 100).toFixed(1)} cm daneben`;
+  });
+  await pruefe('Klick auf eine Mauer führt an ihren Rand', async () => {
+    await versetzen(-3.6, 3);
+    await klick(-3.6, 8.2);
+    await angekommen();
+    const e = await figur();
+    return Math.abs(Math.abs(e.z - 8.2) - 1.06) < 0.03;
+  });
+  await pruefe('Rechtsklick auf ein Fähigkeitssymbol läuft zum Boden dahinter', async () => {
+    await versetzen(0, 0);
+    await seite.click('.faehigkeit.ultimate', { button: 'right' });
+    await warte(() => window.arena.simulation.einheit(0).weg.length > 0);
+    await angekommen();
+    const e = await figur();
+    return e.z > 3 && `${e.z.toFixed(1)} m gelaufen`;
+  });
+  await pruefe('gehaltene rechte Maustaste zieht die Figur hinterher', async () => {
+    await versetzen(0, 0);
+    await seite.mouse.move(500, 120);
+    await seite.mouse.down({ button: 'right' });
+    await seite.waitForTimeout(900);
+    await seite.mouse.move(850, 300);
+    await seite.waitForTimeout(1200);
+    const e = await figur();
+    await seite.mouse.up({ button: 'right' });
+    return e.blickX > 0.8 && e.weg.length > 0;
+  });
+  await pruefe('S hält sofort an', async () => {
+    await seite.keyboard.press('s');
+    await seite.waitForTimeout(300);
+    const a = await figur();
+    await seite.waitForTimeout(400);
+    const b = await figur();
+    return a.weg.length === 0 && a.x === b.x;
+  });
+  await pruefe('A mit Linksklick löst Angriffsbewegung aus, Linksklick allein nichts', async () => {
+    await versetzen(0, 0);
+    await klick(2, 3, 'left');
+    await seite.waitForTimeout(300);
+    if ((await figur()).weg.length) return false;
+    await seite.keyboard.press('a');
+    await klick(4, -2, 'left');
+    await warte(() => window.arena.simulation.einheit(0).auftrag === 'angriffsbewegung');
+  });
+  await pruefe('Browsermenü bei Rechtsklick ist aus', () => seite.evaluate(() => {
+    const e = new MouseEvent('contextmenu', { bubbles: true, cancelable: true });
+    document.querySelector('#bild').dispatchEvent(e);
+    return e.defaultPrevented;
+  }));
+  await pruefe('Figur läuft nach dem Betreten eines Gebüschs verdeckt', async () => {
+    await versetzen(-1, 5);
+    await klick(-4.6, 6.3);
+    await angekommen();
+    return (await figur()).busch === 'winkel-a';
+  });
+});
+gruppe('Kampf bedienen', async ({ seite, pruefe, warte, figur, bildpunkt, klick, starten, stellen }) => {
+  await seite.click('.riege button:has-text("Aron")');
+  await pruefe('Auswahl erklärt alle fünf Fähigkeiten', async () => {
+    await seite.hover('.faehigkeiten button:last-child');
+    return (await seite.$$('.faehigkeiten button')).length === 5 && (await seite.textContent('.erklaerung strong')) === 'Sternenregen';
+  });
+  await starten(false);
+  await pruefe('Countdown läuft, vorher zählt keine Fähigkeit', async () => {
+    await seite.keyboard.press('q');
+    const s = await seite.evaluate(() => ({ phase: window.arena.simulation.stand.kampf.phase, q: window.arena.simulation.einheit(0).bereitAb.q }));
+    return s.phase === 'vorbereitung' && s.q === 0 && /^[123]$/.test(await seite.textContent('.ansage'));
+  });
+  await pruefe('jede der vier Klassen ist einmal dabei, zwei je Team', async () => {
+    const l = await seite.$$eval('.karte', (k) => k.map((x) => x.className));
+    return l.filter((x) => x.includes('feind')).length === 2 && l.length === 4;
+  });
+  // Ab hier stehen die anderen still
+  await seite.evaluate(() => {
+    const { stand } = window.arena.simulation;
+    for (const e of stand.einheiten.slice(1)) Object.assign(e, { steuerung: 'mensch', ruheBis: 1e9 });
+    stand.kampf.beginn = stand.takt;
+  });
+  await warte(() => window.arena.simulation.stand.kampf.phase === 'laeuft');
+  await stellen(1, -8, -3);
+  await stellen(3, 9, 3);
+  await stellen(0, -2, 0);
+  const vorne = { leben: 3000, werte: { ...(await seite.evaluate(() => window.arena.simulation.einheit(2).werte)), leben: 3000 } };
+  await stellen(2, 2, 0, vorne);
+  const gegnerleben = () => seite.evaluate(() => window.arena.simulation.einheit(2).leben);
+
+  await pruefe('Rechtsklick auf einen Gegner greift ihn an', async () => {
+    const p = await bildpunkt(2, -0.4);
+    await seite.mouse.click(p.x, p.y, { button: 'right' });
+    await warte(() => window.arena.simulation.einheit(0).angriffsziel === 2);
+    await warte(() => window.arena.simulation.einheit(2).leben < 3000);
+    await seite.keyboard.press('s');
+    return `${Math.round(3000 - (await gegnerleben()))} Schaden`;
+  });
+  await pruefe('Q halten zeigt die Richtung, Loslassen feuert und trifft', async () => {
+    await seite.waitForTimeout(700);
+    const p = await bildpunkt(2, 0);
+    await seite.mouse.move(p.x, p.y);
+    await seite.keyboard.down('q');
+    await warte(() => window.arena.zielanzeige.form.visible);
+    if ((await figur()).bereitAb.q > 0) return false;
+    const vorher = await gegnerleben();
+    await seite.keyboard.up('q');
+    await warte((v) => window.arena.simulation.einheit(2).leben < v, vorher);
+    return (await figur()).bereitAb.q > 0 && !(await seite.evaluate(() => window.arena.zielanzeige.form.visible));
+  });
+  await pruefe('gleich noch einmal Q meldet, dass die Fähigkeit nicht bereit ist', async () => {
+    await seite.keyboard.press('q');
+    await warte(() => document.querySelector('.meldung.offen')?.textContent === 'Noch nicht bereit');
+  });
+  await pruefe('Rechtsklick und Esc brechen das Zielen ab', async () => {
+    for (const abbruch of [() => seite.keyboard.press('Escape'), () => klick(-4, 2)]) {
+      await seite.keyboard.down('w');
+      await warte(() => window.arena.zielanzeige.form.visible);
+      await abbruch();
+      await warte(() => !window.arena.zielanzeige.form.visible);
+      await seite.keyboard.up('w');
+    }
+    await seite.waitForTimeout(300);
+    return (await figur()).bereitAb.w === 0 && !(await seite.evaluate(() => window.arena.pausiert));
+  });
+  await pruefe('Auslösen mit Linksklick und sofortiges Auslösen lassen sich einstellen', async () => {
+    const art = (a) => seite.evaluate((x) => { window.arena.einstellungen.ausloesen = x; }, a);
+    await stellen(0, -2, 0);
+    await art('klick');
+    await seite.keyboard.press('w');
+    await seite.waitForTimeout(400);
+    if ((await figur()).bereitAb.w > 0) return false;
+    await klick(1, 0, 'left');
+    await warte(() => window.arena.simulation.einheit(0).bereitAb.w > 0);
+    await seite.waitForTimeout(800);
+    await art('schnell');
+    await seite.keyboard.down('e');
+    await warte(() => window.arena.simulation.einheit(0).bereitAb.e > 0);
+    await seite.keyboard.up('e');
+    await art('loslassen');
+  });
+  await pruefe('A mit Linksklick greift unterwegs den nächsten Gegner an', async () => {
+    await stellen(0, -6, 0);
+    const vorher = await gegnerleben();
+    await seite.keyboard.press('a');
+    await klick(-1, 1.5, 'left');
+    await warte((v) => window.arena.simulation.einheit(2).leben < v, vorher);
+    await seite.keyboard.press('s');
+  });
+  await pruefe('Gegner im Gebüsch verschwindet samt Lebensbalken', async () => {
+    await stellen(0, 0, 0);
+    await stellen(2, -4.6, 6.3, { enttarntBis: 0 });
+    await warte(() => !window.arena.darsteller.get(2).sichtbar);
+    return (await seite.$$('.balkenkopf.feind[hidden]')).length === 1;
+  });
+  await pruefe('Partner wird im Kreis wiederbelebt', async () => {
+    await stellen(0, -7, -3);
+    await seite.evaluate(() => {
+      const { stand } = window.arena.simulation;
+      Object.assign(stand.einheiten[1], { leben: 0, gefallen: stand.takt });
     });
-    await pruefe('Taste ändern: Stopp liegt danach auf X und bleibt gespeichert', async () => {
-      await seite.keyboard.press('Escape');
-      await seite.click('button[aria-label="Stehen bleiben: Taste ändern"]');
-      await seite.keyboard.press('x');
-      await seite.screenshot({ path: path.join(bilder, 'einstellungen.png') });
-      await seite.click('text=Zur Auswahl');
-      await seite.goto(adresse);
-      await warte(() => window.arena, null, 40000);
-      await starten();
-      await versetzen(0, 0);
-      await klick(5, 0);
-      await warte(() => window.arena.simulation.einheit(0).weg.length > 0);
-      await seite.keyboard.press('s');
-      await seite.waitForTimeout(300);
-      const mitS = (await figur()).weg.length;
-      await seite.keyboard.press('x');
-      await seite.waitForTimeout(300);
-      return mitS > 0 && (await figur()).weg.length === 0 && (await figur()).champion === 'tim';
+    await warte(() => document.querySelector('.ansage').textContent.includes('Partner liegt am Boden'));
+    await warte(() => window.arena.simulation.einheit(1).gefallen === null, null, 20000);
+    return (await seite.evaluate(() => window.arena.simulation.einheit(1).leben)) > 0;
+  });
+  await pruefe('Sieg zeigt das Ergebnis, „Noch ein Kampf“ beginnt neu, Esc führt zur Auswahl', async () => {
+    const siegen = () => seite.evaluate(() => {
+      const { stand } = window.arena.simulation;
+      Object.assign(stand.kampf, { phase: 'laeuft', beginn: stand.takt });
+      for (const e of stand.einheiten) if (e.team) Object.assign(e, { leben: 0, gefallen: stand.takt });
     });
-  }),
-  gruppe('Karte und Grafik', async ({ seite, pruefe, starten }) => {
+    await siegen();
+    await warte(() => document.querySelector('.ergebnis h2')?.textContent === 'Sieg');
+    await seite.click('text=Noch ein Kampf');
+    await warte(() => window.arena.simulation?.stand.kampf.phase === 'vorbereitung' && !document.querySelector('.ergebnis'));
+    await siegen();
+    await warte(() => document.querySelector('.ergebnis'));
+    await seite.keyboard.press('Escape');
+    await warte(() => !window.arena.simulation && document.querySelector('.menue.offen'));
+    return (await seite.evaluate(() => window.arena.darsteller.size)) === 0;
+  });
+});
+gruppe('Ganze Kämpfe', async ({ seite, pruefe }) => {
+  await pruefe('zwölf Kämpfe laufen mit jeder Klasse ohne Fehler bis zum Ergebnis', () => seite.evaluate(async () => {
+    const { arena } = window;
+    const { renderer } = arena;
+    renderer.setAnimationLoop(null);
+    const zeichnen = renderer.render;
+    let t = performance.now();
+    let zeit = 0;
+    const siege = [];
+    for (const id of ['aron', 'robin', 'bastue', 'cedi', 'julian', 'meggl', 'joel', 'kev', 'j', 'heiko', 'chiggi', 'tim']) {
+      arena.championWaehlen(id);
+      arena.starten();
+      arena.simulation.steuerungSetzen(0, 'computer');
+      let n = 0;
+      while (!arena.ergebnisOffen) {
+        // Nur jedes 90. Bild wirklich zeichnen, alles andere läuft trotzdem durch
+        renderer.render = n % 90 ? () => {} : zeichnen;
+        arena.bild((t += 1000 / 30));
+        if (++n > 5400) throw new Error(`${id}: nach drei Minuten kein Ergebnis`);
+        if (n % 300 === 0) await new Promise((f) => setTimeout(f));
+      }
+      zeit += n / 30;
+      siege.push(document.querySelector('.ergebnis h2').textContent);
+      arena.beenden();
+    }
+    renderer.render = zeichnen;
+    arena.laufen();
+    return `${siege.filter((s) => s === 'Sieg').length} Siege, im Mittel ${Math.round(zeit / siege.length)} s`;
+  }));
+});
+gruppe('Kamera', async ({ seite, pruefe, versetzen, starten }) => {
+  await starten();
+  await pruefe('feste Kamera folgt der Figur', async () => {
+    await versetzen(8, 0);
+    return seite.evaluate(() => Math.abs(window.arena.kamera.mitte.x - 8) < 0.1);
+  });
+  await pruefe('Mausrad zoomt innerhalb der Grenzen', async () => {
+    await seite.mouse.move(500, 300);
+    for (let i = 0; i < 30; i++) await seite.mouse.wheel(0, 200);
+    await seite.waitForTimeout(1500);
+    const fern = await seite.evaluate(() => window.arena.kamera.entfernung);
+    for (let i = 0; i < 40; i++) await seite.mouse.wheel(0, -200);
+    await seite.waitForTimeout(1500);
+    const nah = await seite.evaluate(() => window.arena.kamera.entfernung);
+    for (let i = 0; i < 4; i++) await seite.mouse.wheel(0, 200);
+    return fern > 25 && fern <= 26 && nah < 12 && nah >= 11;
+  });
+  await pruefe('freie Kamera wandert am Bildrand, Leertaste holt sie zurück', async () => {
+    await seite.keyboard.press('y');
+    await seite.mouse.move(3, 300);
+    await seite.waitForTimeout(700);
+    const x = await seite.evaluate(() => window.arena.kamera.mitte.x);
+    await seite.mouse.move(500, 300);
+    await seite.keyboard.down('Space');
+    await seite.waitForTimeout(400);
+    const zurueck = await seite.evaluate(() => window.arena.kamera.mitte.x);
+    await seite.keyboard.up('Space');
+    await seite.keyboard.press('y');
+    return x < 6 && Math.abs(zurueck - 8) < 0.1;
+  });
+});
+gruppe('Pause und Einstellungen', async ({ seite, pruefe, warte, figur, versetzen, klick, starten, adresse }) => {
+  await seite.click('.riege button:has-text("Tim München Master")');
+  await starten();
+  await pruefe('Esc hält das Spiel an, noch einmal Esc setzt es fort', async () => {
+    const takt = () => seite.evaluate(() => window.arena.simulation.stand.takt);
+    // Auf gezeichnete Bilder warten statt auf Zeit: Unter Last dauert ein Bild auch mal eine halbe Sekunde
+    const bilderAbwarten = (n) => seite.evaluate((anzahl) => new Promise((fertig) => {
+      const naechstes = () => (anzahl-- > 0 ? requestAnimationFrame(naechstes) : fertig());
+      naechstes();
+    }), n);
+    await seite.keyboard.press('Escape');
+    await warte(() => window.arena.pausiert);
+    const a = await takt();
+    await bilderAbwarten(5);
+    await seite.waitForTimeout(500);
+    const b = await takt();
+    await seite.keyboard.press('Escape');
+    await warte((vorher) => window.arena.simulation.stand.takt > vorher, b);
+    return a === b;
+  });
+  await pruefe('Taste ändern: Stopp liegt danach auf X und bleibt gespeichert', async () => {
+    await seite.keyboard.press('Escape');
+    await seite.click('button[aria-label="Stehen bleiben: Taste ändern"]');
+    await seite.keyboard.press('x');
+    await seite.screenshot({ path: path.join(bilder, 'einstellungen.png') });
+    await seite.click('text=Zur Auswahl');
+    await seite.goto(adresse);
+    await warte(() => window.arena, null, 60000);
     await starten();
-    await pruefe('sichtbare Mauern decken sich mit den Sperrflächen', () => seite.evaluate(() => {
-      const { welt, simulation, kamera } = window.arena;
-      const netze = [];
-      welt.szene.traverse((o) => { if (o.isInstancedMesh && /^(wall|pillar|rubble)/.test(o.name)) netze.push(o); });
-      const strahl = new window.arena.THREE.Raycaster();
-      const V = kamera.mitte.constructor;
-      const falsch = [];
-      let geprueft = 0;
-      for (const h of simulation.karte.hindernisse) {
-        const w = (h.grad ?? 0) * Math.PI / 180;
-        const [l, t] = h.art === 'mauer' ? [h.laenge, 1] : h.art === 'saeule' ? [h.radius * 1.4, h.radius * 1.4] : [h.breite * 0.75, h.tiefe * 0.6];
-        const sichtbar = (u, v) => {
-          strahl.set(new V(h.x + u * Math.cos(w) + v * Math.sin(w), 20, h.z - u * Math.sin(w) + v * Math.cos(w)), new V(0, -1, 0));
-          const t = strahl.intersectObjects(netze, false)[0];
-          return t ? t.point.y : 0;
-        };
-        // Innen muss etwas stehen (mindestens Sockelhöhe), knapp außerhalb darf nichts mehr sein
-        const muss = (ort, y) => { geprueft++; if (y < 0.1) falsch.push(`${h.id} ${ort}: nichts zu sehen`); };
-        const darfNicht = (ort, y) => { geprueft++; if (y > 0.1) falsch.push(`${h.id} ${ort}: ${y.toFixed(2)} m hoch, aber begehbar`); };
-        for (let i = 0; i <= 10; i++) {
-          const a = i / 10 - 0.5;
-          muss(`längs ${i}`, sichtbar(a * (l - 0.4), 0));
-          if (h.art !== 'fels') muss(`quer ${i}`, sichtbar(0, a * (t - 0.3)));
-          if (h.art === 'mauer' && !h.id.startsWith('winkel')) {
-            darfNicht(`daneben ${i}`, sichtbar(a * l, 0.95));
-            darfNicht('am Ende', sichtbar(l / 2 + 0.3, 0));
-          }
+    await versetzen(0, 0);
+    await klick(5, 0);
+    await warte(() => window.arena.simulation.einheit(0).weg.length > 0);
+    await seite.keyboard.press('s');
+    await seite.waitForTimeout(300);
+    const mitS = (await figur()).weg.length;
+    await seite.keyboard.press('x');
+    await seite.waitForTimeout(300);
+    return mitS > 0 && (await figur()).weg.length === 0 && (await figur()).champion === 'tim';
+  });
+});
+gruppe('Karte und Grafik', async ({ seite, pruefe, starten }) => {
+  await starten();
+  await pruefe('sichtbare Mauern decken sich mit den Sperrflächen', () => seite.evaluate(() => {
+    const { welt, simulation, kamera } = window.arena;
+    const netze = [];
+    welt.szene.traverse((o) => { if (o.isInstancedMesh && /^(wall|pillar|rubble)/.test(o.name)) netze.push(o); });
+    const strahl = new window.arena.THREE.Raycaster();
+    const V = kamera.mitte.constructor;
+    const falsch = [];
+    let geprueft = 0;
+    for (const h of simulation.karte.hindernisse) {
+      const w = (h.grad ?? 0) * Math.PI / 180;
+      const [l, t] = h.art === 'mauer' ? [h.laenge, 1] : h.art === 'saeule' ? [h.radius * 1.4, h.radius * 1.4] : [h.breite * 0.75, h.tiefe * 0.6];
+      const sichtbar = (u, v) => {
+        strahl.set(new V(h.x + u * Math.cos(w) + v * Math.sin(w), 20, h.z - u * Math.sin(w) + v * Math.cos(w)), new V(0, -1, 0));
+        const t = strahl.intersectObjects(netze, false)[0];
+        return t ? t.point.y : 0;
+      };
+      // Innen muss etwas stehen (mindestens Sockelhöhe), knapp außerhalb darf nichts mehr sein
+      const muss = (ort, y) => { geprueft++; if (y < 0.1) falsch.push(`${h.id} ${ort}: nichts zu sehen`); };
+      const darfNicht = (ort, y) => { geprueft++; if (y > 0.1) falsch.push(`${h.id} ${ort}: ${y.toFixed(2)} m hoch, aber begehbar`); };
+      for (let i = 0; i <= 10; i++) {
+        const a = i / 10 - 0.5;
+        muss(`längs ${i}`, sichtbar(a * (l - 0.4), 0));
+        if (h.art !== 'fels') muss(`quer ${i}`, sichtbar(0, a * (t - 0.3)));
+        if (h.art === 'mauer' && !h.id.startsWith('winkel')) {
+          darfNicht(`daneben ${i}`, sichtbar(a * l, 0.95));
+          darfNicht('am Ende', sichtbar(l / 2 + 0.3, 0));
         }
       }
-      if (falsch.length) throw new Error(`${falsch.length} von ${geprueft}: ${falsch.slice(0, 6).join('; ')}`);
-      return `${geprueft} Stellen`;
-    }));
-    for (const stufe of ['mittel', 'hoch']) {
-      await pruefe(`Grafikstufe ${stufe} läuft`, async () => {
-        await seite.evaluate((s) => {
-          window.arena.einstellungen.grafik = s;
-          window.arena.einstellungenAnwenden();
-        }, stufe);
-        await seite.waitForTimeout(1200);
-        await seite.screenshot({ path: path.join(bilder, `spiel-${stufe}.png`) });
-        return seite.evaluate(() => {
-          const i = window.arena.renderer.info.render;
-          return `${i.calls} Zeichenaufrufe, ${Math.round(i.triangles / 1000)} Tausend Dreiecke`;
-        });
-      });
     }
-  }, false),
-]);
+    if (falsch.length) throw new Error(`${falsch.length} von ${geprueft}: ${falsch.slice(0, 6).join('; ')}`);
+    return `${geprueft} Stellen`;
+  }));
+  for (const stufe of ['mittel', 'hoch']) {
+    await pruefe(`Grafikstufe ${stufe} läuft`, async () => {
+      await seite.evaluate((s) => {
+        window.arena.einstellungen.grafik = s;
+        window.arena.einstellungenAnwenden();
+      }, stufe);
+      await seite.waitForTimeout(1200);
+      await seite.screenshot({ path: path.join(bilder, `spiel-${stufe}.png`) });
+      return seite.evaluate(() => {
+        const i = window.arena.renderer.info.render;
+        return `${i.calls} Zeichenaufrufe, ${Math.round(i.triangles / 1000)} Tausend Dreiecke`;
+      });
+    });
+  }
+}, false);
+
+const helfer = async () => {
+  for (let g = gruppen.shift(); g; g = gruppen.shift()) await gruppeLaufen(...g);
+};
+await Promise.all([helfer(), helfer(), helfer()]);
 await browser.close();
 console.log(zaehler.fehler ? `\n${zaehler.fehler} Prüfung(en) fehlgeschlagen` : '\nAlle Prüfungen bestanden');
 process.exit(zaehler.fehler ? 1 : 0);

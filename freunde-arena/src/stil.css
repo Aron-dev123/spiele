@@ -113,13 +113,15 @@ button { font: 800 17px/1.1 var(--schrift); color: var(--knochen); border: 0; ba
 .ueberkopf > .zustand { color: #fff4de; font-size: 18px; }
 
 /* Leiste mit Fähigkeiten */
-.leiste { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); display: flex; align-items: stretch; gap: 14px; padding: 12px 16px 12px 12px; border-radius: 12px; background: var(--platte); pointer-events: auto; }
+.leiste { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); display: flex; align-items: stretch; gap: 14px; padding: 12px 16px 12px 12px; border-radius: 12px; background: var(--platte); }
 .leiste .ich { width: 92px; display: flex; flex-direction: column; border-radius: 8px; overflow: hidden; background: var(--platte-hell); text-align: center; }
 .leiste .ich img { flex: 1; width: 100%; min-height: 0; height: 60px; object-fit: cover; object-position: 50% 22%; }
 .leiste .ich strong { padding: 4px 4px 6px; font-size: 14px; line-height: 1.05; }
 .leiste .mitte { display: grid; gap: 6px; }
 .leiste .reihe { display: flex; gap: 8px; margin-bottom: 3px; }
+/* Nur die Symbole fangen die Maus für den Hinweistext, Klicks reicht die Eingabe ans Spiel weiter */
 .faehigkeit { position: relative; width: 60px; height: 60px; }
+.anzeige.offen .faehigkeit { pointer-events: auto; }
 .faehigkeit .symbol { border-radius: 8px; box-shadow: 0 0 0 2px #17101c; }
 .faehigkeit.passiv { width: 44px; height: 44px; align-self: end; }
 .faehigkeit.passiv .symbol { border-radius: 50%; }
@@ -213,6 +215,11 @@ fieldset.zeile legend { float: left; padding: 0; }
   .vorstellung p.marke { margin: 8px 0; }
   .erklaerung { margin-top: 16px; min-height: 5.6em; font-size: 16px; }
   .menue h1 { font-size: 26px; }
+  .fenster { padding: 18px 30px 20px; }
+  .fenster h2 { font-size: 38px; }
+  .fenster .zeile { min-height: 39px; }
+  .fenster h3 { margin-top: 12px; }
+  .fenster .knoepfe { margin-top: 16px; }
 }
 @media (prefers-reduced-motion: reduce) {
   * { transition-duration: 0.01ms !important; }

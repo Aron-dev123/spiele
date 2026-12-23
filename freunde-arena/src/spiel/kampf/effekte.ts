@@ -10,6 +10,8 @@ import { Geschossbilder } from './geschosse';
 
 const sternform = new THREE.OctahedronGeometry(0.24);
 const FALLZEIT = 0.42;
+/** Alle Flächenbilder, die `welle` zeichnen kann. */
+export const FLAECHENBILDER = ['hieb', 'wirbel', 'glut', 'sterne', 'erde', 'fels'];
 
 /** Sammelt alle Kampfeffekte und übersetzt die Bildnamen aus den Championdaten. */
 export class Kampfeffekte {

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { KARTEN } from '../src/daten/karten';
 import { type Punkt, abstand, naechsterPunktAufStrecke, tiefeAussen, vieleck } from '../src/regeln/geometrie';
 import { type KartenDaten, TEIL_LAENGE, umriss } from '../src/regeln/karte';
+import { karteNach } from '../src/daten/karten';
 import { Navigation } from '../src/regeln/navigation';
 import { FIGUREN_RADIUS, navigationFuer } from '../src/regeln/simulation';
 import { naechsteZahl, zufallAusStartwert } from '../src/regeln/zufall';
@@ -156,5 +157,29 @@ describe.each(KARTEN.map((k) => [k.name, k] as const))('Karte %s', (_, karte) =>
       );
     }
     expect((performance.now() - t) / 2000).toBeLessThan(1);
+  });
+
+  it('findet auch dann einen Weg, wenn die Figur haarfein in einer Mauerkante steht', () => {
+    const n = navigationFuer(karteNach('herbsthof'));
+    const ziele = [{ x: -16, z: 2 }, { x: 16, z: -2 }, { x: 0, z: 0 }];
+    let geprueft = 0;
+    for (const v of n.gesperrt) {
+      v.punkte.forEach((a, i) => {
+        const b = v.punkte[(i + 1) % v.punkte.length];
+        for (const tiefe of [-5e-7, 0, 5e-7]) {
+          const p = {
+            x: (a.x + b.x) / 2 + v.normalen[i].x * tiefe,
+            z: (a.z + b.z) / 2 + v.normalen[i].z * tiefe,
+          };
+          if (!n.istFrei(p)) continue;
+          for (const z of ziele) {
+            geprueft++;
+            expect(n.findeWeg(p, z).length, `von ${p.x}, ${p.z}`).toBeGreaterThan(0);
+            expect(n.findeWeg(z, p).length, `nach ${p.x}, ${p.z}`).toBeGreaterThan(0);
+          }
+        }
+      });
+    }
+    expect(geprueft).toBeGreaterThan(200);
   });
 });
