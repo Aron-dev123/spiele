@@ -1,9 +1,14 @@
 import { championNach } from '../daten/champions';
-import type { Baustein, Faehigkeit, FlaechenDaten, Taste, Wirkung, Zustandsart } from '../daten/faehigkeiten';
+import type { Ausloesetaste, Baustein, Faehigkeit, FlaechenDaten, Taste, Wirkung, Zustandsart } from '../daten/faehigkeiten';
 import { FERNKAMPF_AB, TASTEN } from '../daten/faehigkeiten';
+import { gastNach } from '../daten/gaeste';
+import { itemFaehigkeit } from '../daten/items';
+import { ZAUBER } from '../daten/zauber';
+import { PARTNERNAEHE, STUFE, ausloesen, eigenheit } from './ausruestung';
 import { type Punkt, abstand, naechsterPunktAufStrecke } from './geometrie';
 import type { Navigation } from './navigation';
-import { type Einheit, type Ereignis, type Flaeche, type Herkunft, type Spielstand, TAKT, inTakten } from './typen';
+import { type Einheit, type Ereignis, type Flaeche, type Herkunft, NIEMAND, type Spielstand, TAKT, inTakten } from './typen';
+import { naechsteZahl } from './zufall';
 
 /** Was die Kampfregeln brauchen: den Spielstand, die Karte und einen Ort für Meldungen. */
 export interface Lauf {
@@ -20,18 +25,35 @@ const ANGRIFFSGESCHOSS_TEMPO = 17;
 /** Anteil der Zeit zwischen zwei Angriffen, der aufs Ausholen entfällt. */
 export const AUSHOLANTEIL = 0.27;
 
+/** Kritische Treffer machen so viel mehr. */
+const KRITISCH = 1.6;
+/** So viele Sekunden nach dem letzten Treffer zählt ein Sturz durch Ring oder Gaststar noch für den Gegner. */
+const VERFOLGT = 8;
+/** Bereit wird das in diesem Kampf nicht mehr. */
+export const GESPERRT = 1e9;
+/** Woher ein Schaden kommt. Umwelt ist der Ring oder ein Gaststar, dagegen hilft keine Rüstung. */
+type Quelle = 'angriff' | 'faehigkeit' | 'effekt' | 'umwelt';
+
 /** Wer verwirrt ist, torkelt etwas langsamer. */
 const IRRTEMPO = 0.8;
 
 export const lebt = (e: Einheit): boolean => e.gefallen === null;
 export const kampfdaten = (e: Einheit) => championNach(e.champion).kampf;
 export const hat = (e: Einheit, art: Zustandsart): boolean => e.zustaende.some((z) => z.art === art);
-/** Fähigkeit auf einer Taste. Verwandelte Figuren haben auf manchen Tasten eine andere. */
-export const faehigkeit = (e: Einheit, t: Taste, verwandelt = hat(e, 'verwandelt')): Faehigkeit => {
+const istTaste = (t: Ausloesetaste): t is Taste => (TASTEN as readonly string[]).includes(t);
+/** Was auf einer Taste liegt, bei leeren oder wirkungslosen Itemplätzen null. Verwandelte Figuren haben auf manchen Tasten eine andere Fähigkeit. */
+export function aufTaste(e: Einheit, t: Ausloesetaste, verwandelt = hat(e, 'verwandelt')): Faehigkeit | null {
+  if (t === 'd' || t === 'f') return ZAUBER[e.zauber[t]];
+  if (!istTaste(t)) return itemFaehigkeit(e.items[Number(t) - 1]);
   const k = kampfdaten(e);
   return (verwandelt && k.verwandelt?.[t]) || k.faehigkeiten[t];
-};
-const bausteinVon = <A extends Baustein['art']>(e: Einheit, h: { taste: Taste | null; nr: number; verwandelt: boolean }) =>
+}
+export const faehigkeit = (e: Einheit, t: Ausloesetaste, verwandelt?: boolean): Faehigkeit => aufTaste(e, t, verwandelt)!;
+
+/** Wartezeit in Sekunden. Eile verkürzt nur die eigenen Fähigkeiten, nicht Zauber und Items. */
+export const wartezeit = (e: Einheit, t: Ausloesetaste, f = faehigkeit(e, t)): number =>
+  (istTaste(t) ? f.abklingzeit / (1 + e.werte.eile + (t === 'r' ? e.werte.ultimateEile : 0)) : f.abklingzeit);
+const bausteinVon = <A extends Baustein['art']>(e: Einheit, h: { taste: Ausloesetaste | null; nr: number; verwandelt: boolean }) =>
   faehigkeit(e, h.taste!, h.verwandelt).bausteine[h.nr] as Extract<Baustein, { art: A }>;
 
 /** Betäubt, verwirrt oder auf fremdem Arm: Die Figur kann weder angreifen noch zaubern. */
@@ -111,9 +133,24 @@ export function sichtbarFuer(stand: Spielstand, team: number, ziel: Einheit): bo
 /** Rüstung 0 lässt alles durch, 100 die Hälfte, 200 ein Drittel. */
 export const nachAbwehr = (menge: number, abwehr: number): number => (menge * 100) / (100 + Math.max(0, abwehr));
 
-export function schadenZufuegen(l: Lauf, von: Einheit, ziel: Einheit, roh: number, typ: 'koerper' | 'magie'): void {
-  if (!lebt(ziel) || l.stand.kampf.phase === 'vorbei') return;
-  const menge = nachAbwehr(roh, typ === 'koerper' ? ziel.werte.ruestung : ziel.werte.widerstand) * (1 - staerke(ziel, 'abwehr'));
+/** Um diesen Faktor macht jemand gerade mehr Schaden als sonst. */
+function wucht(von: Einheit, ziel: Einheit): number {
+  const henker = eigenheit(von, 'henker');
+  return (1 + staerke(von, 'stark')) * (1 + (eigenheit(von, 'mehrSchaden') ?? 0)) * (henker && ziel.leben < ziel.werte.leben * henker.unter ? 1 + henker.mehr : 1);
+}
+
+export function schadenZufuegen(l: Lauf, von: Einheit | null, ziel: Einheit, roh: number, typ: 'koerper' | 'magie', quelle: Quelle = 'faehigkeit', kritisch = false): void {
+  if (!lebt(ziel) || l.stand.kampf.phase === 'vorbei' || hat(ziel, 'unverwundbar')) return;
+  let menge = roh;
+  if (von) {
+    if (quelle === 'faehigkeit' && von.werte.krit && eigenheit(von, 'kritischeFaehigkeiten') && naechsteZahl(l.stand.zufall) < von.werte.krit) {
+      kritisch = true;
+      menge *= KRITISCH;
+    }
+    const abwehr = (typ === 'koerper' ? ziel.werte.ruestung : ziel.werte.widerstand) * (1 - von.werte.durchschlag);
+    menge = nachAbwehr(menge * wucht(von, ziel), abwehr) * (1 - staerke(ziel, 'abwehr'));
+    ziel.verfolger = { von: von.id, bis: l.stand.takt + inTakten(VERFOLGT) };
+  }
   let rest = menge;
   for (const z of ziel.zustaende) {
     if (z.art !== 'schild') continue;
@@ -125,13 +162,31 @@ export function schadenZufuegen(l: Lauf, von: Einheit, ziel: Einheit, roh: numbe
   const verloren = Math.min(rest, ziel.leben);
   ziel.leben -= verloren;
   ziel.letzterSchaden = l.stand.takt;
-  von.statistik.schaden += menge;
+  if (von) von.statistik.schaden += menge;
   ziel.statistik.erlitten += verloren;
   pulsGeben(l, ziel, ((pulsdaten(ziel)?.jeLebensprozent ?? 0) * verloren * 100) / ziel.werte.leben);
-  l.ereignisse.push({ art: 'schaden', einheit: von.id, ziel: ziel.id, menge, typ, geblockt: menge - rest });
-  const p = kampfdaten(von).passive;
-  if (p.art === 'gesellschaft') heilen(l, von, von, (menge - rest + verloren) * p.jePerson * gesellschaft(l.stand, von));
-  if (ziel.leben <= 1e-6) stuerzen(l, ziel, von);
+  l.ereignisse.push({ art: 'schaden', einheit: von?.id ?? NIEMAND, ziel: ziel.id, menge, typ, geblockt: menge - rest, kritisch });
+  if (von) {
+    const p = kampfdaten(von).passive;
+    const angekommen = menge - rest + verloren;
+    if (p.art === 'gesellschaft') heilen(l, von, von, angekommen * p.jePerson * gesellschaft(l.stand, von));
+    const raub = quelle === 'angriff' ? von.werte.lebensraub : von.werte.sog;
+    if (raub) heilen(l, von, von, angekommen * raub);
+  }
+  if (ziel.leben > 1e-6) ausloesen(l, ziel, 'notfall', von);
+  else if (!trotzen(l, ziel)) stuerzen(l, ziel, von);
+}
+
+/** Wer einmal je Kampf nicht umfällt, steht hier unverwundbar wieder da. */
+function trotzen(l: Lauf, e: Einheit): boolean {
+  const t = eigenheit(e, 'trotz');
+  if (!t || e.trotzVerbraucht) return false;
+  e.trotzVerbraucht = true;
+  e.leben = e.werte.leben * t.leben;
+  e.zustaende = e.zustaende.filter((z) => !KONTROLLE.includes(z.art) || z.art === 'getragen');
+  zustandGeben(l, e, e, 'unverwundbar', t.dauer);
+  l.ereignisse.push({ art: 'trotzt', einheit: e.id });
+  return true;
 }
 
 /** So viele andere stehen gerade um die Figur herum, Freunde wie Gegner. Wen ihr Team nicht sieht, der zählt nicht mit. */
@@ -141,35 +196,45 @@ export function gesellschaft(stand: Spielstand, e: Einheit): number {
   return Math.min(p.hoechstens, stand.einheiten.filter((u) => u.id !== e.id && lebt(u) && abstand(u, e) <= p.radius && sichtbarFuer(stand, e.team, u)).length);
 }
 
-function stuerzen(l: Lauf, e: Einheit, durch: Einheit): void {
+function stuerzen(l: Lauf, e: Einheit, von: Einheit | null): void {
+  const { verfolger } = e;
+  const durch = von ?? l.stand.einheiten.find((u) => u.id === verfolger?.von && l.stand.takt <= verfolger.bis) ?? null;
   loslassen(l, e);
   Object.assign(e, {
     leben: 0, gefallen: l.stand.takt, belebung: 0, weg: [], auftrag: 'nichts', auftragsziel: null, angriffsziel: null,
     handlung: null, vormerkung: null, verschiebung: null, zustaende: [], spur: null, traegt: null,
   });
   if (pulsdaten(e)) e.mana = 0;
+  l.ereignisse.push({ art: 'gefallen', einheit: e.id, durch: durch?.id ?? NIEMAND });
+  if (!durch) return;
   durch.statistik.kills++;
-  l.ereignisse.push({ art: 'gefallen', einheit: e.id, durch: durch.id });
+  if (lebt(durch)) ausloesen(l, durch, 'kill', e);
 }
 
-export function heilen(l: Lauf, von: Einheit, ziel: Einheit, menge: number): void {
-  if (!lebt(ziel)) return;
+export function heilen(l: Lauf, von: Einheit | null, ziel: Einheit, menge: number, geteilt = false): void {
+  if (!lebt(ziel) || menge <= 0) return;
+  const mit = geteilt ? 0 : eigenheit(ziel, 'mitheilen');
+  if (mit) {
+    for (const p of l.stand.einheiten) if (p.team === ziel.team && p.id !== ziel.id && abstand(p, ziel) <= PARTNERNAEHE) heilen(l, ziel, p, menge * mit, true);
+  }
   const wirklich = Math.min(menge, ziel.werte.leben - ziel.leben);
   if (wirklich <= 0) return;
   ziel.leben += wirklich;
-  von.statistik.heilung += wirklich;
+  if (von) von.statistik.heilung += wirklich;
   l.ereignisse.push({ art: 'heilung', ziel: ziel.id, menge: wirklich });
 }
 
 const KONTROLLE: readonly Zustandsart[] = ['betaeubt', 'verwurzelt', 'verlangsamt', 'verwirrt', 'getragen'];
 
-export function zustandGeben(l: Lauf, von: Einheit, ziel: Einheit, art: Zustandsart, dauer: number, wert = 1): void {
+export function zustandGeben(l: Lauf, von: Einheit | null, ziel: Einheit, art: Zustandsart, dauer: number, wert = 1): void {
   if (!lebt(ziel)) return;
-  if (KONTROLLE.includes(art) && hat(ziel, 'unaufhaltsam')) return;
-  const bis = l.stand.takt + inTakten(dauer);
-  const gleich = ziel.zustaende.find((z) => z.art === art && z.von === von.id && art !== 'schild' && z.staerke === wert);
+  const fremd = KONTROLLE.includes(art) && von !== ziel;
+  if (fremd && (hat(ziel, 'unaufhaltsam') || hat(ziel, 'unverwundbar'))) return;
+  const wer = von?.id ?? NIEMAND;
+  const bis = l.stand.takt + inTakten(dauer * (fremd ? 1 - ziel.werte.zaehigkeit : 1));
+  const gleich = ziel.zustaende.find((z) => z.art === art && z.von === wer && art !== 'schild' && z.staerke === wert);
   if (gleich) gleich.bis = Math.max(gleich.bis, bis);
-  else ziel.zustaende.push({ art, bis, staerke: wert, von: von.id });
+  else ziel.zustaende.push({ art, bis, staerke: wert, von: wer });
   if (art === 'unaufhaltsam') ziel.zustaende = ziel.zustaende.filter((z) => !KONTROLLE.includes(z.art));
   // In der neuen Form sind die getauschten Fähigkeiten sofort bereit
   if (art === 'verwandelt') for (const t of TASTEN) if (kampfdaten(ziel).verwandelt?.[t]) ziel.bereitAb[t] = l.stand.takt;
@@ -194,12 +259,12 @@ export function richtungNach(a: Punkt, b: Punkt, ersatz: Punkt): Punkt {
   return d < 1e-6 ? { x: ersatz.x, z: ersatz.z } : { x: (b.x - a.x) / d, z: (b.z - a.z) / d };
 }
 
-function stossen(l: Lauf, von: Einheit, ziel: Einheit, w: Extract<Wirkung, { art: 'stoss' }>, ursprung: Punkt): void {
+function stossen(l: Lauf, von: Einheit | null, ziel: Einheit, w: Extract<Wirkung, { art: 'stoss' }>, ursprung: Punkt): void {
   // Wer auf dem Arm liegt, geht mit seinem Träger mit
-  if (!lebt(ziel) || hat(ziel, 'unaufhaltsam') || hat(ziel, 'getragen')) return;
-  const weg = richtungNach(ursprung, ziel, { x: von.blickX, z: von.blickZ });
-  let r = w.richtung === 'her' ? richtungNach(ziel, von, weg) : weg;
-  if (w.richtung === 'seite') {
+  if (!lebt(ziel) || hat(ziel, 'unaufhaltsam') || hat(ziel, 'unverwundbar') || hat(ziel, 'getragen')) return;
+  const weg = richtungNach(ursprung, ziel, { x: von?.blickX ?? 0, z: von?.blickZ ?? 1 });
+  let r = w.richtung === 'her' && von ? richtungNach(ziel, von, weg) : weg;
+  if (w.richtung === 'seite' && von) {
     // Quer zur Fahrt nach links oder rechts, je nachdem, wo das Ziel steht, und etwas mit nach vorn
     const seite = von.blickX * weg.z - von.blickZ * weg.x < 0 ? -1 : 1;
     const [x, z] = [-von.blickZ * seite + von.blickX * 0.55, von.blickX * seite + von.blickZ * 0.55];
@@ -207,7 +272,7 @@ function stossen(l: Lauf, von: Einheit, ziel: Einheit, w: Extract<Wirkung, { art
     r = { x: x / lang, z: z / lang };
   }
   // Beim Heranziehen bleibt eine Armlänge Abstand
-  const weite = w.richtung === 'her' ? Math.min(w.weite, abstand(von, ziel) - 1.3) : w.weite;
+  const weite = w.richtung === 'her' && von ? Math.min(w.weite, abstand(von, ziel) - 1.3) : w.weite;
   if (weite <= 0) return;
   const nach = w.richtung === 'her'
     ? l.navigation.naechsterFreierPunkt({ x: ziel.x + r.x * weite, z: ziel.z + r.z * weite })
@@ -235,7 +300,7 @@ export function loslassen(l: Lauf, e: Einheit): void {
 export function inGriffweite(l: Lauf, e: Einheit, b: Extract<Baustein, { art: 'packen' }>, r: Punkt): Einheit | null {
   const cos = Math.cos(((b.grad / 2) * Math.PI) / 180);
   return l.stand.einheiten
-    .filter((g) => g.team !== e.team && lebt(g) && !hat(g, 'getragen') && !hat(g, 'unaufhaltsam') && (g.verschiebung?.werfer ?? null) === null && sichtbarFuer(l.stand, e.team, g))
+    .filter((g) => g.team !== e.team && lebt(g) && !hat(g, 'getragen') && !hat(g, 'unaufhaltsam') && !hat(g, 'unverwundbar') && (g.verschiebung?.werfer ?? null) === null && sichtbarFuer(l.stand, e.team, g))
     .map((g) => ({ g, d: abstand(e, g), w: richtungNach(e, g, r) }))
     .filter(({ d, w }) => d <= b.weite + TREFFER_RADIUS * 0.6 && (d < 0.7 || w.x * r.x + w.z * r.z >= cos))
     .sort((a, c) => a.d - c.d)[0]?.g ?? null;
@@ -288,26 +353,44 @@ export function tragenSchritt(l: Lauf, e: Einheit): void {
 
 /**
  * Wendet eine Liste von Wirkungen an. `ursprung` bestimmt, von wo ein Stoß kommt,
- * `vorrat` ist der von der Fähigkeit verbrauchte Vorrat.
+ * `vorrat` ist der von der Fähigkeit verbrauchte Vorrat. Ohne `von` steckt ein Gaststar oder eine Pflanze dahinter.
  */
-export function wirken(l: Lauf, von: Einheit, ziel: Einheit, liste: readonly Wirkung[], ursprung: Punkt, vorrat = 0): void {
+export function wirken(
+  l: Lauf, von: Einheit | null, ziel: Einheit, liste: readonly Wirkung[], ursprung: Punkt, vorrat = 0, quelle: Quelle = von ? 'faehigkeit' : 'umwelt',
+): void {
+  // Feste Mengen wachsen mit der Stufe, sonst wären Fähigkeiten am Ende des Matchs wertlos
+  const stufe = von ? 1 + STUFE.faehigkeit * (von.stufe - 1) : 1;
   for (const w of liste) {
     if (!lebt(ziel)) return;
     switch (w.art) {
       case 'schaden':
-        schadenZufuegen(l, von, ziel, w.grund + (w.angriff ?? 0) * von.werte.angriff + (w.macht ?? 0) * von.werte.macht, w.typ);
+        schadenZufuegen(
+          l, von, ziel, w.grund * stufe + (w.angriff ?? 0) * (von?.werte.angriff ?? 0) + (w.macht ?? 0) * (von?.werte.macht ?? 0)
+            + (w.leben ?? 0) * (von?.werte.leben ?? 0) + (w.zielleben ?? 0) * ziel.werte.leben, w.typ, quelle,
+        );
         break;
       case 'heilung':
-        heilen(l, von, ziel, w.menge);
+        heilen(l, von, ziel, w.menge * stufe + (w.anteil ?? 0) * ziel.werte.leben);
         break;
-      case 'zustand':
-        zustandGeben(l, von, ziel, w.zustand, w.dauer + (w.jeVorrat ?? 0) * vorrat, w.staerke);
+      case 'abkuehlen':
+        for (const t of TASTEN) {
+          const anteil = t === 'r' ? w.ultimate ?? 0 : w.anteil;
+          const rest = ziel.bereitAb[t] - l.stand.takt;
+          if (rest > 0 && ziel.bereitAb[t] < GESPERRT) ziel.bereitAb[t] = l.stand.takt + Math.ceil(rest * (1 - anteil));
+        }
         break;
+      case 'zustand': {
+        const wert = w.zustand === 'schild' ? (w.staerke ?? 0) * stufe + (w.anteil ?? 0) * ziel.werte.leben : w.staerke;
+        zustandGeben(l, von, ziel, w.zustand, w.dauer + (w.jeVorrat ?? 0) * vorrat, wert);
+        break;
+      }
       case 'sammeln':
+        if (!von) break;
         von.vorrat = Math.min(w.hoechstens, von.vorrat + 1);
         l.ereignisse.push({ art: 'gesammelt', einheit: von.id, ziel: ziel.id, vorrat: von.vorrat });
         break;
       case 'manaraub': {
+        if (!von) break;
         // Ein Puls lässt sich nicht klauen
         const menge = pulsdaten(ziel) ? 0 : Math.min(w.menge, ziel.mana);
         ziel.mana -= menge;
@@ -316,12 +399,13 @@ export function wirken(l: Lauf, von: Einheit, ziel: Einheit, liste: readonly Wir
         break;
       }
       case 'puls':
-        pulsGeben(l, von, w.menge);
+        if (von) pulsGeben(l, von, w.menge);
         break;
       case 'stoss':
         stossen(l, von, ziel, w, ursprung);
         break;
       case 'spaeter':
+        if (!von) break;
         l.stand.spaeter.push({
           id: l.stand.naechsteId++, von: von.id, ziel: ziel.id, zeichen: w.zeichen, beginn: l.stand.takt, faellig: l.stand.takt + inTakten(w.nach), wirkungen: w.wirkungen,
         });
@@ -334,8 +418,10 @@ export function wirken(l: Lauf, von: Einheit, ziel: Einheit, liste: readonly Wir
 /** Treffer einer Fähigkeit bei einem Gegner, samt passiver Fähigkeit des Angreifers. */
 export function faehigkeitTrifft(l: Lauf, von: Einheit, ziel: Einheit, liste: readonly Wirkung[], ursprung: Punkt, vorrat = 0): void {
   if (!lebt(ziel)) return;
-  const immun = hat(ziel, 'unaufhaltsam');
+  const immun = hat(ziel, 'unaufhaltsam') || hat(ziel, 'unverwundbar');
   wirken(l, von, ziel, liste, ursprung, vorrat);
+  if (lebt(von)) ausloesen(l, von, 'faehigkeit', ziel);
+  if (lebt(ziel)) ausloesen(l, ziel, 'getroffen', von);
   const p = kampfdaten(von).passive;
   if (p.art === 'markieren') zustandGeben(l, von, ziel, 'markiert', p.dauer);
   const kontrolle = liste.some((w) => w.art === 'stoss' || (w.art === 'zustand' && ['betaeubt', 'verwurzelt', 'verwirrt'].includes(w.zustand)));
@@ -352,7 +438,8 @@ export function angriffTrifft(l: Lauf, von: Einheit, ziel: Einheit): void {
     return;
   }
   const p = kampfdaten(von).passive;
-  const wirkungen: Wirkung[] = [{ art: 'schaden', typ: 'koerper', grund: 0, angriff: 1 }];
+  const zusatz: Wirkung[] = [];
+  const kritisch = von.werte.krit > 0 && naechsteZahl(l.stand.zufall) < von.werte.krit;
   let verstaerkt = false;
   if (p.art === 'markieren') {
     const i = ziel.zustaende.findIndex((z) => z.art === 'markiert' && z.von === von.id);
@@ -372,13 +459,20 @@ export function angriffTrifft(l: Lauf, von: Einheit, ziel: Einheit): void {
     von.zustaende = von.zustaende.filter((z) => z.art !== p.zustand);
     von.zustaende.push({ art: p.zustand, bis: von.passiv.bis, staerke: p.jeStapel * von.passiv.zaehler, von: von.id });
   }
-  if (verstaerkt && 'bonus' in p) wirkungen.push(...p.bonus);
-  l.ereignisse.push({ art: 'angriffTrifft', einheit: von.id, ziel: ziel.id, verstaerkt });
-  wirken(l, von, ziel, wirkungen, von);
+  if (verstaerkt && 'bonus' in p) zusatz.push(...p.bonus);
+  l.ereignisse.push({ art: 'angriffTrifft', einheit: von.id, ziel: ziel.id, verstaerkt, kritisch });
+  const schlagen = (e: Einheit) => {
+    schadenZufuegen(l, von, e, von.werte.angriff * (kritisch ? KRITISCH : 1), 'koerper', 'angriff', kritisch);
+    wirken(l, von, e, zusatz, von, 0, 'angriff');
+  };
+  schlagen(ziel);
+  if (lebt(von)) ausloesen(l, von, 'angriff', ziel);
+  von.nachZauber = false;
+  if (lebt(ziel)) ausloesen(l, ziel, 'getroffen', von);
   if (p.art !== 'puls' || !hat(von, 'ausgerastet')) return;
   // Wer ausrastet, trifft alle, die in der Nähe stehen
   for (const e of l.stand.einheiten) {
-    if (e.team !== von.team && e.id !== ziel.id && lebt(e) && abstand(e, von) <= p.ausraster.radius) wirken(l, von, e, wirkungen, von);
+    if (e.team !== von.team && e.id !== ziel.id && lebt(e) && abstand(e, von) <= p.ausraster.radius) schlagen(e);
   }
 }
 
@@ -406,7 +500,7 @@ export function begrenzt(von: Punkt, ziel: Punkt, weite: number, blick: Punkt): 
 }
 
 /** Löst alle Bausteine einer Fähigkeit aus. */
-export function faehigkeitAusfuehren(l: Lauf, e: Einheit, taste: Taste, verwandelt: boolean, zielRoh: Punkt): void {
+export function faehigkeitAusfuehren(l: Lauf, e: Einheit, taste: Ausloesetaste, verwandelt: boolean, zielRoh: Punkt): void {
   const f = faehigkeit(e, taste, verwandelt);
   const blick = { x: e.blickX, z: e.blickZ };
   const ziel = f.reichweite > 0 ? begrenzt(e, zielRoh, f.reichweite, blick) : { x: zielRoh.x, z: zielRoh.z };
@@ -416,6 +510,10 @@ export function faehigkeitAusfuehren(l: Lauf, e: Einheit, taste: Taste, verwande
   const vorrat = f.verbrauchtVorrat ? e.vorrat : 0;
   if (f.verbrauchtVorrat) e.vorrat = 0;
   f.bausteine.forEach((b, nr) => bausteinAusfuehren(l, e, { taste, nr, verwandelt }, b, ziel, r, vorrat));
+  if (!istTaste(taste)) return;
+  e.nachZauber = true;
+  ausloesen(l, e, 'zauber');
+  if (taste === 'r') ausloesen(l, e, 'ultimate');
 }
 
 function bausteinAusfuehren(l: Lauf, e: Einheit, her: Herkunft, b: Baustein, ziel: Punkt, r: Punkt, vorrat: number): void {
@@ -445,6 +543,14 @@ function bausteinAusfuehren(l: Lauf, e: Einheit, her: Herkunft, b: Baustein, zie
     case 'packen':
       packen(l, e, her, b, r);
       return;
+    case 'versetzen': {
+      const nach = navigation.naechsterFreierPunkt(begrenzt(e, ziel, b.weite, r));
+      l.ereignisse.push({ art: 'versetzt', einheit: e.id, vonX: e.x, vonZ: e.z, x: nach.x, z: nach.z });
+      Object.assign(e, { x: nach.x, z: nach.z, blickX: r.x, blickZ: r.z, weg: [] });
+      if (e.auftrag === 'bewegen') Object.assign(e, { auftrag: 'nichts', auftragsziel: null });
+      ausloesen(l, e, 'husch');
+      return;
+    }
     case 'sprung': {
       const weite = b.ueberMauern ? Math.min(b.weite, abstand(e, ziel)) : b.bisZiel ? Math.min(b.weite, Math.max(2.5, abstand(e, ziel))) : b.weite;
       const nach = b.ueberMauern
@@ -474,7 +580,7 @@ function bausteinAusfuehren(l: Lauf, e: Einheit, her: Herkunft, b: Baustein, zie
 function flaecheLegen(l: Lauf, e: Einheit, { taste, nr, verwandelt }: Herkunft, d: FlaechenDaten, ort: Punkt, r: Punkt, vorrat = 0): void {
   const { stand } = l;
   stand.flaechen.push({
-    id: stand.naechsteId++, von: e.id, team: e.team, taste, nr, verwandelt, x: ort.x, z: ort.z, richtungX: r.x, richtungZ: r.z,
+    id: stand.naechsteId++, von: e.id, gast: null, team: e.team, taste, nr, verwandelt, x: ort.x, z: ort.z, richtungX: r.x, richtungZ: r.z,
     beginn: stand.takt, naechsteWelle: d.verzoegerung > 0 ? stand.takt + inTakten(d.verzoegerung) : stand.takt, wellen: d.wellen ?? 1, vorrat,
   });
 }
@@ -495,7 +601,8 @@ export function spurSchritt(l: Lauf, e: Einheit): void {
 }
 
 /** Daten zu einer Fläche im Spielstand. Flächen aus Sprüngen stehen unter `landung`. */
-export function flaechenDaten(stand: Spielstand, f: Herkunft & { von: number }): FlaechenDaten & { mitgehend: boolean } {
+export function flaechenDaten(stand: Spielstand, f: Herkunft & { von: number; gast: string | null }): FlaechenDaten & { mitgehend: boolean } {
+  if (f.gast) return { ...gastNach(f.gast).flaeche, mitgehend: false };
   const e = stand.einheiten.find((u) => u.id === f.von)!;
   const b = faehigkeit(e, f.taste, f.verwandelt).bausteine[f.nr];
   if (b.art === 'flaeche') return { ...b, mitgehend: b.ort === 'mitgehend' };
@@ -516,10 +623,10 @@ export function inForm(d: FlaechenDaten, f: Pick<Flaeche, 'x' | 'z' | 'richtungX
 export function flaechenSchritt(l: Lauf): void {
   const { stand } = l;
   stand.flaechen = stand.flaechen.filter((f) => {
-    const von = stand.einheiten.find((e) => e.id === f.von)!;
+    const von = stand.einheiten.find((e) => e.id === f.von) ?? null;
     const d = flaechenDaten(stand, f);
-    if ((d.mitgehend || d.nurLebend) && !lebt(von)) return false;
-    if (d.mitgehend) {
+    if ((d.mitgehend || d.nurLebend) && von && !lebt(von)) return false;
+    if (d.mitgehend && von) {
       f.x = von.x;
       f.z = von.z;
     }
@@ -527,10 +634,14 @@ export function flaechenSchritt(l: Lauf): void {
     f.wellen--;
     f.naechsteWelle += inTakten(d.abstand ?? 1);
     l.ereignisse.push({
-      art: 'welle', einheit: f.von, taste: f.taste, nr: f.nr, verwandelt: f.verwandelt, x: f.x, z: f.z, richtungX: f.richtungX, richtungZ: f.richtungZ, uebrig: f.wellen,
+      art: 'welle', einheit: f.von, taste: f.taste, nr: f.nr, verwandelt: f.verwandelt, x: f.x, z: f.z, richtungX: f.richtungX, richtungZ: f.richtungZ, uebrig: f.wellen, gast: f.gast,
     });
     for (const e of stand.einheiten) {
-      if (e.team === f.team || !lebt(e) || !inForm(d, f, e)) continue;
+      if (e.team === f.team || !lebt(e) || !inForm(d, f, e, TREFFER_RADIUS * 0.6 * e.groesse)) continue;
+      if (!von) {
+        wirken(l, null, e, d.treffer, f);
+        continue;
+      }
       faehigkeitTrifft(l, von, e, f.wellen === 0 && d.zuletzt ? [...d.treffer, ...d.zuletzt] : d.treffer, f, f.vorrat);
       if (d.jeTreffer) wirken(l, von, von, d.jeTreffer, von);
     }
@@ -579,7 +690,7 @@ export function geschosseSchritt(l: Lauf): void {
     const b = bausteinVon<'geschoss'>(von, g);
     const treffer = stand.einheiten
       .filter((e) => e.team !== g.team && lebt(e) && !g.getroffen.includes(e.id)
-        && abstand(naechsterPunktAufStrecke(start, g, e), e) <= g.radius + TREFFER_RADIUS)
+        && abstand(naechsterPunktAufStrecke(start, g, e), e) <= g.radius + TREFFER_RADIUS * e.groesse)
       .sort((a, c) => abstand(start, a) - abstand(start, c));
     for (const e of treffer) {
       for (const h of stand.geschosse) if (h.gruppe === g.gruppe) h.getroffen.push(e.id);

@@ -13,6 +13,13 @@ export type Klasse = keyof typeof KLASSEN;
 
 export const TASTEN = ['q', 'w', 'e', 'r'] as const;
 export type Taste = (typeof TASTEN)[number];
+/** D und F: kurzer Sprung und Tempo, bei allen Champions gleich. */
+export const ZAUBERTASTEN = ['d', 'f'] as const;
+/** Items mit eigener Taste, der Reihe nach wie im Inventar. */
+export const ITEMTASTEN = ['1', '2', '3', '4', '5', '6'] as const;
+/** Alles, was sich im Kampf auslösen lässt. */
+export const ALLE_TASTEN = [...TASTEN, ...ZAUBERTASTEN, ...ITEMTASTEN] as const;
+export type Ausloesetaste = (typeof ALLE_TASTEN)[number];
 
 export type Schadensart = 'koerper' | 'magie';
 
@@ -25,10 +32,11 @@ export type Schadensart = 'koerper' | 'magie';
  * verwandelt: Es gelten die Fähigkeiten aus `verwandelt` in den Kampfdaten.
  * verwirrt: läuft genau entgegengesetzt zum eigenen Ziel, kann weder angreifen noch zaubern.
  * getragen: Ein Gegner hält die Figur auf dem Arm, sie kann nichts tun.
+ * stark: macht mehr Schaden. unverwundbar: nimmt keinen Schaden.
  */
 export const ZUSTAENDE = [
   'betaeubt', 'verwurzelt', 'verlangsamt', 'schneller', 'schild', 'abwehr', 'unaufhaltsam', 'angriffstempo', 'markiert',
-  'geblendet', 'getarnt', 'ausgerastet', 'verwandelt', 'verwirrt', 'getragen',
+  'geblendet', 'getarnt', 'ausgerastet', 'verwandelt', 'verwirrt', 'getragen', 'stark', 'unverwundbar',
 ] as const;
 export type Zustandsart = (typeof ZUSTAENDE)[number];
 
@@ -37,9 +45,13 @@ export type Wirkung =
     art: 'schaden'; typ: Schadensart; grund: number;
     /** Zusätzlicher Schaden je Punkt Angriffskraft und Zauberkraft. */
     angriff?: number; macht?: number;
+    /** Zusätzlicher Schaden als Anteil am eigenen Leben und am Leben des Ziels. */
+    leben?: number; zielleben?: number;
   }
   | {
     art: 'zustand'; zustand: Zustandsart; dauer: number; staerke?: number;
+    /** Nur beim Schild: zusätzlich dieser Anteil vom Leben des Beschützten. */
+    anteil?: number;
     /** Zusätzliche Sekunden je Stück aus dem Vorrat, den die Fähigkeit verbraucht hat. */
     jeVorrat?: number;
   }
@@ -47,7 +59,10 @@ export type Wirkung =
   | { art: 'sammeln'; hoechstens: number }
   /** Nimmt dem Ziel Mana weg und gibt es der eigenen Figur. */
   | { art: 'manaraub'; menge: number }
-  | { art: 'heilung'; menge: number }
+  /** `anteil` kommt vom Leben des Geheilten dazu. */
+  | { art: 'heilung'; menge: number; anteil?: number }
+  /** Kürzt die laufenden Wartezeiten von Q, W und E um diesen Anteil, die der Ultimate um `ultimate`. */
+  | { art: 'abkuehlen'; anteil: number; ultimate?: number }
   /** Lässt den Puls der eigenen Figur steigen oder sinken. */
   | { art: 'puls'; menge: number }
   /** `seite` stößt quer zur Blickrichtung zur Seite. `hoch`: So viele Meter fliegt das Ziel dabei in die Luft, nur fürs Bild. */
@@ -117,6 +132,8 @@ export type Baustein =
   }
   /** Die Figur zieht eine Zeit lang Flächen hinter sich her, je `alleMeter` gelaufene Meter eine. */
   | { art: 'spur'; dauer: number; alleMeter: number; flaeche: FlaechenDaten }
+  /** Setzt die Figur sofort an den Zielpunkt, auch über Mauern hinweg. */
+  | { art: 'versetzen'; weite: number }
   | { art: 'selbst'; wirkungen: Wirkung[] }
   | { art: 'partner'; radius: number; wirkungen: Wirkung[] };
 
@@ -125,6 +142,12 @@ export type Bewegung =
   | 'schlag' | 'hieb' | 'wuchthieb' | 'armbrust' | 'zauber' | 'heben' | 'ritual' | 'wurf' | 'stampfen' | 'block' | 'rolle' | 'sprung' | 'wirbel'
   | 'karte' | 'schnippen' | 'griff' | 'rede' | 'faustRechts' | 'faustLinks' | 'haken' | 'tritt' | 'arme'
   | 'ausschenken' | 'vorhalten' | 'packen' | 'werfen' | 'krug';
+
+/**
+ * hilfe: heilt dich oder den Partner. notfall: rettet das eigene Leben. sprung: heran, wenn es für einen Kill reicht, sonst zur Flucht.
+ * tempo: hinterher oder davon. nachladen: wenn Q, W und E gerade verbraucht sind.
+ */
+export type Zweck = 'treffen' | 'umsich' | 'heran' | 'weg' | 'schutz' | 'tarnen' | 'hilfe' | 'notfall' | 'sprung' | 'tempo' | 'nachladen';
 
 export interface Faehigkeit {
   name: string;
@@ -144,7 +167,7 @@ export interface Faehigkeit {
   /** Setzt den gesammelten Vorrat ein und leert ihn. */
   verbrauchtVorrat?: boolean;
   /** Hinweis für Computerspieler, wozu und auf welche Entfernung sie die Fähigkeit benutzen. */
-  computer: { zweck: 'treffen' | 'umsich' | 'heran' | 'weg' | 'schutz' | 'tarnen'; weite: number };
+  computer: { zweck: Zweck; weite: number };
 }
 
 export type Passive = { name: string; symbol: string; text: string } & (
@@ -177,6 +200,17 @@ export type Passive = { name: string; symbol: string; text: string } & (
     ausraster: { dauer: number; radius: number; wirkungen: Wirkung[] };
   }
 );
+
+/** Werte im Kampf: Grundwerte des Champions samt Stufe, Items und Augments. */
+export interface Kampfwerte extends Werte {
+  eile: number;
+  ultimateEile: number;
+  krit: number;
+  lebensraub: number;
+  sog: number;
+  durchschlag: number;
+  zaehigkeit: number;
+}
 
 export interface Werte {
   leben: number;

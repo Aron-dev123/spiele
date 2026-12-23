@@ -27,7 +27,7 @@ export function symbolbild(name: string, klasse: string): HTMLElement {
 
 const GRUND: Record<Ablehnung, string> = {
   abklingzeit: 'Noch nicht bereit', mana: 'Zu wenig Mana', verwurzelt: 'Du wirst festgehalten', ausgerastet: 'Du bist auf hundertachtzig',
-  verwirrt: 'Du blickst gerade nicht durch', haendeVoll: 'Du hast die Hände voll',
+  verwirrt: 'Du blickst gerade nicht durch', haendeVoll: 'Du hast die Hände voll', gesperrt: 'In dieser Runde nicht mehr',
 };
 
 interface Knopf { f: Faehigkeit | null; wurzel: HTMLElement; bild: HTMLElement; tipp: HTMLElement; zeit: HTMLElement; schleier: HTMLElement; taste: HTMLElement; vorrat: HTMLElement; war: boolean }

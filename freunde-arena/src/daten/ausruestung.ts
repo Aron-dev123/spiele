@@ -1,0 +1,186 @@
+import type { Faehigkeit, Klasse, Wirkung } from './faehigkeiten';
+
+/**
+ * Items und Augments bestehen aus denselben Teilen: Werte, Auslöser („wenn das
+ * passiert, dann wirkt jenes“) und wenige Eigenheiten, die eine Regel ändern.
+ * Hier stehen nur Daten, gerechnet wird in `src/regeln/ausruestung.ts`.
+ */
+
+/** Zuschlag auf die Werte eines Champions. Anteile von 0 bis 1, alles andere in Punkten. */
+export interface Wertbonus {
+  leben?: number;
+  lebenAnteil?: number;
+  mana?: number;
+  manaProSekunde?: number;
+  angriff?: number;
+  macht?: number;
+  ruestung?: number;
+  widerstand?: number;
+  /** Anteil auf das eigene Angriffstempo. */
+  angriffstempo?: number;
+  /** Anteil auf das eigene Lauftempo. */
+  tempo?: number;
+  /** Fähigkeiten sind um diesen Anteil schneller wieder bereit. */
+  eile?: number;
+  /** Dasselbe nur für die Ultimate, kommt zur Eile dazu. */
+  ultimateEile?: number;
+  /** Chance, dass ein Angriff kritisch trifft. */
+  krit?: number;
+  /** So viel vom Schaden der Angriffe kommt als Leben zurück. */
+  lebensraub?: number;
+  /** Dasselbe für Fähigkeiten und Effekte. */
+  sog?: number;
+  /** Dieser Anteil der gegnerischen Rüstung und des Magieschutzes zählt nicht. */
+  durchschlag?: number;
+  /** Festhalten, Verlangsamen und Ähnliches dauert um diesen Anteil kürzer. */
+  zaehigkeit?: number;
+  /** Mehr Reichweite für Fernkämpfer, in Metern. */
+  reichweite?: number;
+  /** Mehr Reichweite für Nahkämpfer, in Metern. */
+  armlaenge?: number;
+}
+
+export const WERTNAMEN: Record<keyof Wertbonus, { name: string; anteil?: boolean; einheit?: string }> = {
+  leben: { name: 'Leben' }, lebenAnteil: { name: 'Leben', anteil: true }, mana: { name: 'Mana' }, manaProSekunde: { name: 'Mana pro Sekunde' },
+  angriff: { name: 'Angriff' }, macht: { name: 'Zaubermacht' }, ruestung: { name: 'Rüstung' }, widerstand: { name: 'Magieschutz' },
+  angriffstempo: { name: 'Angriffstempo', anteil: true }, tempo: { name: 'Lauftempo', anteil: true }, eile: { name: 'Eile', anteil: true },
+  ultimateEile: { name: 'Eile für die Ultimate', anteil: true }, krit: { name: 'Chance auf kritische Treffer', anteil: true },
+  lebensraub: { name: 'Lebensraub', anteil: true }, sog: { name: 'Heilung durch Fähigkeiten', anteil: true },
+  durchschlag: { name: 'Durchschlag', anteil: true }, zaehigkeit: { name: 'Zähigkeit', anteil: true },
+  reichweite: { name: 'Reichweite für Fernkämpfer', einheit: ' m' }, armlaenge: { name: 'Reichweite für Nahkämpfer', einheit: ' m' },
+};
+
+/** „+16 Angriff“, „+30 % Angriffstempo“ */
+export function wertzeilen(w: Wertbonus): string[] {
+  return (Object.entries(w) as [keyof Wertbonus, number][]).map(([k, v]) => {
+    const { name, anteil, einheit } = WERTNAMEN[k];
+    const betrag = String(anteil ? Math.round(Math.abs(v) * 100) : Math.abs(v)).replace('.', ',');
+    return `${v < 0 ? '−' : '+'}${betrag}${anteil ? ' %' : einheit ?? ''} ${name}`;
+  });
+}
+
+export type Anlass =
+  /** Eigener Angriff trifft. */
+  | 'angriff'
+  /** Eigene Fähigkeit trifft einen Gegner. */
+  | 'faehigkeit'
+  /** Eigene Fähigkeit (Q bis R) geht los. */
+  | 'zauber'
+  | 'ultimate'
+  /** Sprung auf D benutzt. */
+  | 'husch'
+  /** Angriff oder Fähigkeit eines Gegners hat getroffen. */
+  | 'getroffen'
+  | 'kill'
+  /** Vom Partner wiederbelebt. */
+  | 'belebt'
+  | 'kampfbeginn'
+  /** Das eigene Leben ist unter den Anteil `unter` gefallen. */
+  | 'notfall'
+  /** Alle `pause` Sekunden von selbst. */
+  | 'uhr';
+
+export interface Ausloeser {
+  wann: Anlass;
+  /** Nur jedes n-te Mal. */
+  jede?: number;
+  /** Mindestens so viele Sekunden bis zum nächsten Mal. */
+  pause?: number;
+  /** Nur beim ersten Angriff nach einer eigenen Fähigkeit. */
+  nachZauber?: boolean;
+  /** Anteil des eigenen Lebens für `notfall`. */
+  unter?: number;
+  /** Wirkung auf das getroffene Ziel, bei `getroffen` auf den Angreifer. */
+  aufZiel?: Wirkung[];
+  aufMich?: Wirkung[];
+  /** Wirkung auf den Partner im Umkreis von 7 Metern. */
+  aufPartner?: Wirkung[];
+  /** Wirkung auf alle Gegner um die eigene Figur. */
+  umMich?: { radius: number; wirkungen: Wirkung[] };
+  /** Wirkung auf alle anderen Gegner um das Ziel. */
+  umZiel?: { radius: number; wirkungen: Wirkung[] };
+  /** Farbe der sichtbaren Welle. Ohne Farbe bleibt der Effekt still. */
+  farbe?: number;
+}
+
+export interface Eigenheiten {
+  /** Größe der Figur, 1 ist normal. */
+  groesse?: number;
+  /** Einmal je Kampf statt zu fallen: so viele Sekunden unverwundbar, danach mit diesem Anteil Leben weiter. */
+  trotz?: { dauer: number; leben: number };
+  /** Mehr Schaden gegen Gegner, die unter diesem Anteil ihres Lebens sind. */
+  henker?: { unter: number; mehr: number };
+  /** Mehr Schaden, immer. */
+  mehrSchaden?: number;
+  /** Auch Fähigkeiten können kritisch treffen. */
+  kritischeFaehigkeiten?: boolean;
+  /** Anteil jeder eigenen Heilung, den der Partner auch bekommt. */
+  mitheilen?: number;
+  goldJeRunde?: number;
+  goldSofort?: number;
+  rabatt?: number;
+  /** Ersetzt den Zauber auf F. */
+  ersetztF?: ZauberId;
+  /** Bringt sofort ein zufälliges prismatisches Item. */
+  prismatischesItem?: boolean;
+}
+
+/** Wer etwas gebrauchen kann. Danach richten sich Angebote, Empfehlungen und Computerspieler. */
+export interface Eignung {
+  klassen?: Klasse[];
+  nurFern?: boolean;
+  nurNah?: boolean;
+  nurMana?: boolean;
+}
+
+interface Teil extends Eignung {
+  id: string;
+  name: string;
+  symbol: string;
+  /** Beschreibt die Wirkung, ohne die reinen Werte. */
+  text: string;
+  werte?: Wertbonus;
+  ausloeser?: Ausloeser[];
+  eigen?: Eigenheiten;
+}
+
+export const ITEMGRUPPEN = { angriff: 'Angriff', macht: 'Zaubermacht', schutz: 'Schutz', helfer: 'Tempo und Hilfe', prismatisch: 'Prismatisch' } as const;
+export type Itemgruppe = keyof typeof ITEMGRUPPEN;
+
+export interface ItemDaten extends Teil {
+  gruppe: Itemgruppe;
+  preis: number;
+  /** Lässt sich im Kampf mit den Tasten 1 bis 6 benutzen. */
+  aktiv?: Omit<Faehigkeit, 'name' | 'symbol' | 'kosten'>;
+}
+
+export const SELTENHEITEN = { silber: 'Silber', gold: 'Gold', prismatisch: 'Prismatisch' } as const;
+export type Seltenheit = keyof typeof SELTENHEITEN;
+
+export interface AugmentDaten extends Teil {
+  seltenheit: Seltenheit;
+}
+
+export type ZauberId = 'husch' | 'fersengeld' | 'runde' | 'tuersteher' | 'nachschlag';
+
+/** Prüft ein Item oder Augment und liefert alle Fehler als lesbare Sätze. */
+export function teilPruefen(t: ItemDaten | AugmentDaten): string[] {
+  const fehler: string[] = [];
+  const sagen = (s: string) => fehler.push(`${t.id || '(ohne Id)'}: ${s}`);
+  if (!/^[a-z][a-z0-9-]*$/.test(t.id)) sagen('Die Id darf nur Kleinbuchstaben, Ziffern und Bindestriche enthalten.');
+  if (!t.name.trim() || !t.symbol) sagen('Name oder Symbol fehlt.');
+  const wirkt = !!t.ausloeser?.length || !!t.eigen || ('aktiv' in t && !!t.aktiv);
+  if (wirkt && !t.text.trim()) sagen('Der Text zur Wirkung fehlt.');
+  if (!wirkt && !t.werte) sagen('Bewirkt nichts.');
+  for (const [k, v] of Object.entries(t.werte ?? {})) {
+    if (!(k in WERTNAMEN)) sagen(`Den Wert „${k}“ gibt es nicht.`);
+    else if (WERTNAMEN[k as keyof Wertbonus].anteil && Math.abs(v) > 0.6) sagen(`${k} ist mit ${v} zu hoch. Anteile gehen von 0 bis 0,6.`);
+  }
+  for (const a of t.ausloeser ?? []) {
+    if (a.wann === 'uhr' && !a.pause) sagen('Ein Auslöser nach der Uhr braucht eine Pause.');
+    if (a.wann === 'notfall' && !(a.unter && a.pause)) sagen('Ein Notfall braucht einen Anteil und eine Pause.');
+    if (!a.aufZiel && !a.aufMich && !a.aufPartner && !a.umMich && !a.umZiel) sagen('Ein Auslöser hat keine Wirkung.');
+  }
+  if ('preis' in t && !(t.preis >= 300 && t.preis <= 3000)) sagen(`Der Preis ${t.preis} liegt nicht zwischen 300 und 3000.`);
+  return fehler;
+}

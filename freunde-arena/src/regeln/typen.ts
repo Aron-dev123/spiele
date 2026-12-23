@@ -1,4 +1,6 @@
-import type { Taste, Werte, Wirkung, Zustandsart } from '../daten/faehigkeiten';
+import type { ZauberId } from '../daten/ausruestung';
+import type { Ausloesetaste, Kampfwerte, Wirkung, Zustandsart } from '../daten/faehigkeiten';
+import type { PflanzenId } from '../daten/pflanzen';
 import type { Punkt } from './geometrie';
 import type { ZufallsZustand } from './zufall';
 
@@ -15,7 +17,8 @@ export type Befehl =
   | { art: 'bewegen'; einheit: number; ziel: Punkt }
   | { art: 'angreifen'; einheit: number; ziel: number }
   | { art: 'angriffsbewegung'; einheit: number; ziel: Punkt }
-  | { art: 'faehigkeit'; einheit: number; taste: Taste; ziel: Punkt }
+  /** Fähigkeit, Zauber auf D oder F oder ein Item auf 1 bis 6. */
+  | { art: 'faehigkeit'; einheit: number; taste: Ausloesetaste; ziel: Punkt }
   | { art: 'stopp'; einheit: number };
 
 export type Steuerung = 'mensch' | 'computer';
@@ -31,7 +34,7 @@ export interface Zustand {
 
 /** Welcher Baustein welcher Fähigkeit etwas ausgelöst hat. `verwandelt` merkt sich die Form, in der das war. */
 export interface Herkunft {
-  taste: Taste;
+  taste: Ausloesetaste;
   nr: number;
   verwandelt: boolean;
 }
@@ -44,7 +47,7 @@ export interface Verschiebung {
   beginn: number;
   ende: number;
   /** Woher Treffer und Landung stammen, nur bei eigenen Sprüngen. */
-  taste: Taste | null;
+  taste: Ausloesetaste | null;
   nr: number;
   verwandelt: boolean;
   /** Wer auf dem Weg schon getroffen wurde. */
@@ -70,7 +73,7 @@ export interface Nachwirkung {
 /** Was die Figur gerade tut und wann es wirkt. */
 export type Handlung =
   | { art: 'angriff'; ziel: number; beginn: number; wirkt: number }
-  | { art: 'faehigkeit'; taste: Taste; verwandelt: boolean; ziel: Punkt; beginn: number; wirkt: number };
+  | { art: 'faehigkeit'; taste: Ausloesetaste; verwandelt: boolean; ziel: Punkt; beginn: number; wirkt: number };
 
 export interface Statistik {
   schaden: number;
@@ -79,7 +82,23 @@ export interface Statistik {
   kills: number;
 }
 
+/** Was eine Figur aus dem Match in den Kampf mitbringt. */
+export interface Ausstattung {
+  stufe: number;
+  items: string[];
+  augments: string[];
+  /** Ids der gekauften Wertepakete. */
+  pakete: string[];
+  /** So viele Takte dauert es noch, bis die Ultimate bereit ist. */
+  ultimateRest: number;
+  /** Ist der Sprung auf D in dieser Runde erlaubt? */
+  huschBereit: boolean;
+  /** Ab Runde 3 erlaubt. */
+  ultimateFrei: boolean;
+}
+
 export interface Einheit {
+  /** Im Match dieselbe Zahl wie der Platz, in einzelnen Kämpfen einfach durchgezählt. */
   id: number;
   /** Platz 0 bis 7 im Match. */
   platz: number;
@@ -95,7 +114,22 @@ export interface Einheit {
   weg: Punkt[];
   /** Ziel der Angriffsbewegung, damit es nach einem Kampf unterwegs weitergeht. */
   auftragsziel: Punkt | null;
-  werte: Werte;
+  stufe: number;
+  items: string[];
+  augments: string[];
+  zauber: { d: ZauberId; f: ZauberId };
+  /** Größe durch Augments, 1 ist normal. */
+  groesse: number;
+  /** Grundwerte samt Stufe, Items, Augments und Wertepaketen. */
+  werte: Kampfwerte;
+  /** Je Auslöser aus Items und Augments: wie oft er gezählt hat und ab welchem Takt er wieder darf. */
+  ausloeser: Record<string, { n: number; ab: number }>;
+  /** Seit der letzten eigenen Fähigkeit noch nicht wieder angegriffen. */
+  nachZauber: boolean;
+  /** Hat die Figur sich in diesem Kampf schon einmal geweigert umzufallen? */
+  trotzVerbraucht: boolean;
+  /** Welcher Gegner zuletzt getroffen hat und bis wann ihm ein Sturz durch Ring oder Gaststar angerechnet wird. */
+  verfolger: { von: number; bis: number } | null;
   leben: number;
   /** Mana oder Puls, je nach Champion. */
   mana: number;
@@ -108,9 +142,9 @@ export interface Einheit {
   /** Nach „Stopp“ greift die Figur kurz nicht von selbst an. */
   ruheBis: number;
   /** Takt, ab dem jede Fähigkeit wieder bereit ist. */
-  bereitAb: Record<Taste, number>;
+  bereitAb: Record<Ausloesetaste, number>;
   /** Kurz vor Ablauf gedrückte Fähigkeit: Sie startet, sobald es geht. */
-  vormerkung: { taste: Taste; ziel: Punkt; bis: number } | null;
+  vormerkung: { taste: Ausloesetaste; ziel: Punkt; bis: number } | null;
   /** Zähler der passiven Fähigkeit und Takt, bis zu dem er gilt. */
   passiv: { zaehler: number; bis: number };
   /** Gesammelte Stücke, die eine Fähigkeit später verbraucht. */
@@ -153,7 +187,7 @@ export interface Geschoss {
   rest: number;
   /** Ziel eines Angriffs, null bei Fähigkeiten. */
   verfolgt: number | null;
-  taste: Taste | null;
+  taste: Ausloesetaste | null;
   nr: number;
   verwandelt: boolean;
   trumpf: boolean;
@@ -162,10 +196,16 @@ export interface Geschoss {
   getroffen: number[];
 }
 
+/** Steht bei Schaden und Flächen anstelle einer Figur, wenn der Ring oder ein Gaststar dahintersteckt. */
+export const NIEMAND = -1;
+
 /** Eine wirkende oder angekündigte Fläche am Boden. */
 export interface Flaeche extends Herkunft {
   id: number;
+  /** Id der Figur oder `NIEMAND`. */
   von: number;
+  /** Id des Gaststars, von dem die Fläche stammt. Sie gilt dann für beide Teams. */
+  gast: string | null;
   team: number;
   x: number;
   z: number;
@@ -187,9 +227,25 @@ export interface Kampf {
   sieger: number | null;
 }
 
+/** Der Ring, der gegen Kampfende enger wird. Außerhalb verliert jeder Leben. */
+export interface Ring {
+  x: number;
+  z: number;
+  radius: number;
+}
+
+export interface Pflanze {
+  id: number;
+  /** Nummer des Beets in den Kartendaten. */
+  beet: number;
+  art: PflanzenId;
+  x: number;
+  z: number;
+}
+
 /** Vollständiger Spielstand: nur einfache Daten, lässt sich als JSON speichern und übertragen. */
 export interface Spielstand {
-  version: 5;
+  version: 6;
   takt: number;
   karte: string;
   zufall: ZufallsZustand;
@@ -199,9 +255,18 @@ export interface Spielstand {
   geschosse: Geschoss[];
   flaechen: Flaeche[];
   spaeter: Nachwirkung[];
+  /** Null, solange noch Platz auf der ganzen Karte ist oder der Kampf ohne Ring läuft. */
+  ring: Ring | null;
+  /** Mit Ring, Pflanzen und Gaststar? Tests und Messungen können ohne. */
+  ereignisse: { ring: boolean; pflanzen: boolean; gast: string | null };
+  pflanzen: Pflanze[];
+  /** Je Beet der Takt, in dem dort etwas wächst. */
+  beete: number[];
+  /** Takt, in dem der Gaststar das nächste Mal eingreift. */
+  gastAb: number;
 }
 
-export type Ablehnung = 'abklingzeit' | 'mana' | 'verwurzelt' | 'ausgerastet' | 'verwirrt' | 'haendeVoll';
+export type Ablehnung = 'abklingzeit' | 'mana' | 'verwurzelt' | 'ausgerastet' | 'verwirrt' | 'haendeVoll' | 'gesperrt';
 
 /** Meldungen eines Takts an Grafik und Ton. */
 export type Ereignis =
@@ -213,18 +278,19 @@ export type Ereignis =
   | { art: 'kampfVorbei'; sieger: number }
   /** `dauer` in Sekunden bis zum Treffer. */
   | { art: 'angriffBeginnt'; einheit: number; ziel: number; dauer: number }
-  | { art: 'angriffTrifft'; einheit: number; ziel: number; verstaerkt: boolean }
+  | { art: 'angriffTrifft'; einheit: number; ziel: number; verstaerkt: boolean; kritisch: boolean }
   /** Der Angreifer ist geblendet und trifft nicht. */
   | { art: 'daneben'; einheit: number; ziel: number }
-  | { art: 'faehigkeitBeginnt'; einheit: number; taste: Taste; verwandelt: boolean; dauer: number }
-  | { art: 'faehigkeitWirkt'; einheit: number; taste: Taste; verwandelt: boolean; ziel: Punkt }
+  | { art: 'faehigkeitBeginnt'; einheit: number; taste: Ausloesetaste; verwandelt: boolean; dauer: number }
+  | { art: 'faehigkeitWirkt'; einheit: number; taste: Ausloesetaste; verwandelt: boolean; ziel: Punkt }
   | { art: 'abgebrochen'; einheit: number }
-  | { art: 'abgelehnt'; einheit: number; taste: Taste; grund: Ablehnung }
-  | ({ art: 'welle'; einheit: number; x: number; z: number; richtungX: number; richtungZ: number; uebrig: number } & Herkunft)
+  | { art: 'abgelehnt'; einheit: number; taste: Ausloesetaste; grund: Ablehnung }
+  | ({ art: 'welle'; einheit: number; x: number; z: number; richtungX: number; richtungZ: number; uebrig: number; gast: string | null } & Herkunft)
   | { art: 'geschossTrifft'; einheit: number; ziel: number; bild: string; x: number; z: number }
   /** Ein Trumpf ist ausgeflogen, ohne jemanden zu treffen. */
   | { art: 'trumpfDaneben'; einheit: number; x: number; z: number }
-  | { art: 'schaden'; einheit: number; ziel: number; menge: number; typ: 'koerper' | 'magie'; geblockt: number }
+  /** `einheit` ist `NIEMAND`, wenn der Schaden vom Ring oder von einem Gaststar kommt. */
+  | { art: 'schaden'; einheit: number; ziel: number; menge: number; typ: 'koerper' | 'magie'; geblockt: number; kritisch: boolean }
   | { art: 'heilung'; ziel: number; menge: number }
   | { art: 'manaraub'; einheit: number; ziel: number; menge: number }
   | { art: 'gesammelt'; einheit: number; ziel: number; vorrat: number }
@@ -232,7 +298,7 @@ export type Ereignis =
   | { art: 'rastetAus'; einheit: number }
   | { art: 'zustand'; ziel: number; zustand: Zustandsart }
   /** Ein Gegner wurde auf dem Weg eines Sprungs oder einer Fahrt erwischt. */
-  | { art: 'sprungTrifft'; einheit: number; ziel: number; taste: Taste; verwandelt: boolean; x: number; z: number }
+  | { art: 'sprungTrifft'; einheit: number; ziel: number; taste: Ausloesetaste; verwandelt: boolean; x: number; z: number }
   /** Etwas wirkt erst in `dauer` Sekunden. */
   | { art: 'aufgetischt'; einheit: number; ziel: number; zeichen: string; dauer: number }
   | { art: 'faellig'; einheit: number; ziel: number; zeichen: string }
@@ -241,10 +307,23 @@ export type Ereignis =
   | { art: 'geworfen'; einheit: number; ziel: number; x: number; z: number }
   | { art: 'losgelassen'; einheit: number; ziel: number }
   | { art: 'gefallen'; einheit: number; durch: number }
-  | { art: 'belebt'; einheit: number; durch: number };
+  | { art: 'belebt'; einheit: number; durch: number }
+  /** Die Figur war sofort woanders. */
+  | { art: 'versetzt'; einheit: number; vonX: number; vonZ: number; x: number; z: number }
+  /** Ein Item oder Augment hat gewirkt. */
+  | { art: 'ausgeloest'; einheit: number; quelle: string; farbe: number; x: number; z: number; radius: number }
+  /** Statt zu fallen, steht die Figur unverwundbar da. */
+  | { art: 'trotzt'; einheit: number }
+  /** In fünf Sekunden wird der Ring enger. */
+  | { art: 'ringNaht' }
+  | { art: 'ringBeginnt' }
+  | { art: 'gewachsen'; pflanze: number }
+  | { art: 'geerntet'; einheit: number; pflanze: PflanzenId; x: number; z: number }
+  | { art: 'gastTritt'; gast: string };
 
 export interface Platzbelegung {
   platz: number;
   champion: string;
   steuerung: Steuerung;
+  ausstattung?: Partial<Ausstattung>;
 }

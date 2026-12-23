@@ -1,17 +1,19 @@
 import { championNach } from '../daten/champions';
-import { TASTEN, type Taste } from '../daten/faehigkeiten';
+import { ALLE_TASTEN, type Ausloesetaste } from '../daten/faehigkeiten';
 import { karteNach } from '../daten/karten';
+import { GRUNDAUSSTATTUNG, ausloesen, eigenheit, werteBerechnen } from './ausruestung';
 import { computerBefehle } from './computer';
 import { type Punkt, abstand } from './geometrie';
 import {
-  AUSHOLANTEIL, BELEBUNG, angriffAusfuehren, angriffsdauer, ausserGefecht, belebbar, bezahlbar, enttarnen, faehigkeit, faehigkeitAusfuehren, flaechenSchritt,
+  AUSHOLANTEIL, BELEBUNG, GESPERRT, angriffAusfuehren, aufTaste, angriffsdauer, ausserGefecht, belebbar, bezahlbar, enttarnen, faehigkeit, faehigkeitAusfuehren, flaechenSchritt,
   geschosseSchritt, hat, kampfdaten, laufTempo, lebt, loslassen, machtPause, pauseBeenden, pulsGeben, pulsSchritt, pulsdaten, richtungNach, sichtbarFuer, spaeterSchritt,
-  spurSchritt, tragenSchritt, verschiebungSchritt, werfen,
+  spurSchritt, tragenSchritt, verschiebungSchritt, wartezeit, werfen,
 } from './kampf';
+import { gastSchritt, pflanzenSchritt, ringSchritt } from './kartenereignisse';
 import { type KartenDaten, inBusch } from './karte';
 import { Navigation } from './navigation';
 import {
-  type Ablehnung, type Befehl, type Einheit, type Ereignis, type Platzbelegung, type Spielstand, type Steuerung, TAKT, inTakten,
+  type Ablehnung, type Ausstattung, type Befehl, type Einheit, type Ereignis, type Platzbelegung, type Spielstand, type Steuerung, TAKT, inTakten,
 } from './typen';
 import { ganzeZahl, zufallAusStartwert } from './zufall';
 
@@ -39,6 +41,10 @@ export interface SpielEinstellung {
   belegung: Platzbelegung[];
   /** Sekunden bis zum Beginn des Kampfes. Ohne Angabe geht es sofort los. */
   vorlauf?: number;
+  /** Nummeriert die Figuren nach ihrem Platz, damit sie in allen Kämpfen eines Matchs gleich heißen. */
+  idNachPlatz?: boolean;
+  /** Ring, Pflanzen und Gaststar. Ohne Angabe gibt es keine davon. */
+  ereignisse?: Partial<Spielstand['ereignisse']>;
 }
 
 export class Simulation {
@@ -62,7 +68,8 @@ export class Simulation {
     if (teams.length > karte.startfelder.length) throw new Error('Mehr Teams als Startseiten auf der Karte.');
     // Welche Seite ein Team bekommt, entscheidet der Zufall aus dem Startwert.
     const versatz = ganzeZahl(zufall, karte.startfelder.length);
-    const einheiten = e.belegung.map((b, id): Einheit => {
+    const beginn = e.vorlauf ? inTakten(e.vorlauf) : 0;
+    const einheiten = e.belegung.map((b, i): Einheit => {
       if (!Number.isInteger(b.platz) || b.platz < 0 || b.platz >= PLAETZE) throw new Error(`Platz ${b.platz} gibt es nicht.`);
       if (plaetze.has(b.platz)) throw new Error(`Platz ${b.platz} ist doppelt vergeben.`);
       if (champions.has(b.champion)) throw new Error(`${b.champion} ist schon im Match.`);
@@ -72,23 +79,31 @@ export class Simulation {
       const felder = karte.startfelder[(teams.indexOf(team) + versatz) % karte.startfelder.length];
       const start = felder[b.platz % 2];
       const l = Math.max(1e-6, abstand(start, { x: 0, z: 0 }));
-      const werte = { ...championNach(b.champion).kampf.werte };
+      const a: Ausstattung = { ...GRUNDAUSSTATTUNG, ...b.ausstattung };
+      const c = championNach(b.champion);
+      const werte = werteBerechnen(c, a);
       return {
-        id, platz: b.platz, team, champion: b.champion, steuerung: b.steuerung,
+        id: e.idNachPlatz ? b.platz : i, platz: b.platz, team, champion: b.champion, steuerung: b.steuerung,
         x: start.x, z: start.z, blickX: -start.x / l, blickZ: -start.z / l,
-        auftrag: 'nichts', weg: [], auftragsziel: null, werte, leben: werte.leben, mana: championNach(b.champion).kampf.passive.art === 'puls' ? 0 : werte.mana,
+        auftrag: 'nichts', weg: [], auftragsziel: null,
+        stufe: a.stufe, items: [...a.items], augments: [...a.augments], zauber: { d: 'husch', f: eigenheit(a, 'ersetztF') ?? 'fersengeld' },
+        groesse: eigenheit(a, 'groesse') ?? 1, ausloeser: {}, nachZauber: false, trotzVerbraucht: false, verfolger: null,
+        werte, leben: werte.leben, mana: c.kampf.passive.art === 'puls' ? 0 : werte.mana,
         zustaende: [], handlung: null, verschiebung: null, angriffAb: 0, angriffsziel: null, ruheBis: 0,
-        bereitAb: { q: 0, w: 0, e: 0, r: 0 }, vormerkung: null, passiv: { zaehler: 0, bis: 0 }, vorrat: 0, trumpf: 0, spur: null, traegt: null,
+        bereitAb: {
+          q: 0, w: 0, e: 0, r: a.ultimateFrei ? beginn + a.ultimateRest : GESPERRT, d: a.huschBereit ? 0 : GESPERRT, f: 0, 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0,
+        },
+        vormerkung: null, passiv: { zaehler: 0, bis: 0 }, vorrat: 0, trumpf: 0, spur: null, traegt: null,
         busch: null, enttarntBis: 0, letzterSchaden: -1000, gefallen: null, belebung: 0, belebt: false,
         statistik: { schaden: 0, erlitten: 0, heilung: 0, kills: 0 },
         computer: { denktAb: 0, ziel: null, zuletztGesehen: null },
       };
     });
-    const beginn = e.vorlauf ? inTakten(e.vorlauf) : 0;
     return new Simulation({
-      version: 5, takt: 0, karte: e.karte, zufall, naechsteId: 1,
+      version: 6, takt: 0, karte: e.karte, zufall, naechsteId: 1,
       kampf: { phase: beginn ? 'vorbereitung' : 'laeuft', seit: 0, beginn, sieger: null },
       einheiten, geschosse: [], flaechen: [], spaeter: [],
+      ring: null, ereignisse: { ring: false, pflanzen: false, gast: null, ...e.ereignisse }, pflanzen: [], beete: [], gastAb: 0,
     });
   }
 
@@ -98,7 +113,12 @@ export class Simulation {
 
   static laden(text: string): Simulation {
     const stand = JSON.parse(text) as Spielstand;
-    if (stand.version !== 5) throw new Error('Dieser Spielstand stammt aus einer anderen Version.');
+    if (stand.version !== 6) throw new Error('Dieser Spielstand stammt aus einer anderen Version.');
+    return new Simulation(stand);
+  }
+
+  /** Setzt auf einem vorhandenen Spielstand auf, ohne ihn zu kopieren. */
+  static ausStand(stand: Spielstand): Simulation {
     return new Simulation(stand);
   }
 
@@ -122,6 +142,7 @@ export class Simulation {
       Object.assign(kampf, { phase: 'laeuft', seit: stand.takt });
       this.ereignisse.push({ art: 'kampfBeginnt' });
     }
+    if (kampf.phase === 'laeuft' && stand.takt === kampf.beginn) for (const e of stand.einheiten) ausloesen(this, e, 'kampfbeginn');
     if (kampf.phase !== 'vorbei') for (const b of [...befehle, ...computerBefehle(this)]) this.ausfuehren(b);
     if (kampf.phase === 'laeuft') {
       // Reihenfolge wechselt jeden Takt, damit kein Platz dauerhaft zuerst zuschlägt
@@ -130,6 +151,9 @@ export class Simulation {
       geschosseSchritt(this);
       flaechenSchritt(this);
       spaeterSchritt(this);
+      ringSchritt(this);
+      pflanzenSchritt(this);
+      gastSchritt(this);
       this.auseinanderSchieben();
       for (const e of stand.einheiten) this.buschPruefen(e);
       this.endePruefen();
@@ -175,19 +199,19 @@ export class Simulation {
         return;
       }
       case 'faehigkeit':
-        if (this.stand.kampf.phase !== 'laeuft' || !TASTEN.includes(b.taste) || !gueltig(b.ziel)) return;
+        if (this.stand.kampf.phase !== 'laeuft' || !ALLE_TASTEN.includes(b.taste) || !gueltig(b.ziel) || !aufTaste(e, b.taste)) return;
         this.faehigkeitVersuchen(e, b.taste, { x: b.ziel.x, z: b.ziel.z }, true);
         return;
     }
   }
 
   /** Startet eine Fähigkeit, merkt sie kurz vor oder lehnt sie mit Grund ab. */
-  private faehigkeitVersuchen(e: Einheit, taste: Taste, ziel: Punkt, melden: boolean): boolean {
+  private faehigkeitVersuchen(e: Einheit, taste: Ausloesetaste, ziel: Punkt, melden: boolean): boolean {
     const { takt } = this.stand;
     const verwandelt = hat(e, 'verwandelt');
     const f = faehigkeit(e, taste, verwandelt);
     const puls = !!pulsdaten(e);
-    const wartezeit = e.bereitAb[taste] - takt;
+    const warten = e.bereitAb[taste] - takt;
     // Wer jemanden trägt, kann ihn nur werfen
     if (e.traegt?.taste === taste && !ausserGefecht(e)) {
       werfen(this, e, ziel);
@@ -197,26 +221,28 @@ export class Simulation {
       if (melden) this.ereignisse.push({ art: 'abgelehnt', einheit: e.id, taste, grund });
       return false;
     };
-    if (wartezeit > inTakten(VORMERKEN)) return ablehnen('abklingzeit');
+    if (e.bereitAb[taste] >= GESPERRT) return ablehnen('gesperrt');
+    if (warten > inTakten(VORMERKEN)) return ablehnen('abklingzeit');
     if (hat(e, 'ausgerastet')) return ablehnen('ausgerastet');
     if (hat(e, 'verwirrt')) return ablehnen('verwirrt');
     if (e.traegt) return ablehnen('haendeVoll');
     if (!bezahlbar(e, f)) return ablehnen('mana');
     const beschaeftigt = !!e.verschiebung || holtAus(e) || ausserGefecht(e);
-    if (beschaeftigt || wartezeit > 0) {
+    if (beschaeftigt || warten > 0) {
       if (melden) {
         const frei = Math.max(takt, e.handlung?.wirkt ?? 0, e.verschiebung?.ende ?? 0, e.bereitAb[taste]);
         e.vormerkung = { taste, ziel, bis: frei + inTakten(VORMERKEN) };
       }
       return false;
     }
-    if (hat(e, 'verwurzelt') && f.bausteine.some((b) => b.art === 'sprung')) return ablehnen('verwurzelt');
+    if (hat(e, 'verwurzelt') && f.bausteine.some((b) => b.art === 'sprung' || b.art === 'versetzen')) return ablehnen('verwurzelt');
     this.angriffAbbrechen(e);
     e.vormerkung = null;
     enttarnen(e);
     if (puls) pulsGeben(this, e, f.kosten);
     else e.mana -= f.kosten;
-    e.bereitAb[taste] = takt + inTakten(f.abklingzeit);
+    // Der Sprung auf D geht nur einmal je Kampf, im Match fehlt er danach noch eine Runde
+    e.bereitAb[taste] = taste === 'd' ? GESPERRT : takt + inTakten(wartezeit(e, taste, f));
     const r = richtungNach(e, ziel, { x: e.blickX, z: e.blickZ });
     e.blickX = r.x;
     e.blickZ = r.z;
@@ -248,6 +274,7 @@ export class Simulation {
     if (p.art === 'puls') pulsSchritt(this, e);
     else e.mana = Math.min(e.werte.mana, e.mana + (e.werte.manaProSekunde + (pause ? p.manaProSekunde : 0)) * TAKT);
     spurSchritt(this, e);
+    ausloesen(this, e, 'uhr');
     if (verschiebungSchritt(this, e)) return;
     tragenSchritt(this, e);
     if (ausserGefecht(e)) {
@@ -346,6 +373,7 @@ export class Simulation {
     if (++e.belebung < inTakten(BELEBUNG.dauer)) return;
     Object.assign(e, { gefallen: null, belebung: 0, belebt: true, leben: e.werte.leben * BELEBUNG.leben, angriffAb: this.stand.takt });
     this.ereignisse.push({ art: 'belebt', einheit: e.id, durch: helfer.id });
+    ausloesen(this, e, 'belebt');
   }
 
   private auseinanderSchieben(): void {

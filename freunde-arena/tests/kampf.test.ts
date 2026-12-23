@@ -349,7 +349,8 @@ describe('Computerspieler', () => {
       }
       expect(s.stand.kampf.phase, `Startwert ${i}`).toBe('vorbei');
     }
-    expect(benutzt.size).toBe(16);
+    // Je vier Fähigkeiten und zwei Zauber
+    expect(benutzt.size).toBe(24);
   });
 
   it('spielen mit gleichem Startwert immer denselben Kampf, auch nach Speichern und Laden', () => {

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { championNach } from '../../daten/champions';
-import type { Taste, Zustandsart } from '../../daten/faehigkeiten';
+import type { Ausloesetaste, Zustandsart } from '../../daten/faehigkeiten';
 import type { Punkt } from '../../regeln/geometrie';
 import { faehigkeit, hat, laufTempo, lebt, machtPause, pulsdaten, schild } from '../../regeln/kampf';
 import type { Einheit, Spielstand } from '../../regeln/typen';
@@ -144,7 +144,7 @@ export class Darsteller {
     const betaeubt = hat(e, 'betaeubt');
     const verwirrt = hat(e, 'verwirrt');
     this.laeuft = kaempft && lebt(e) && (e.weg.length > 0 || verwirrt) && !e.handlung && !v && laufTempo(e) > 0;
-    const imKart = (taste: Taste, verwandelt: boolean) => faehigkeit(e, taste, verwandelt).bausteine.some((b) => b.art === 'sprung' && b.imKart);
+    const imKart = (taste: Ausloesetaste, verwandelt: boolean) => faehigkeit(e, taste, verwandelt).bausteine.some((b) => b.art === 'sprung' && b.imKart);
     this.rast = !!v?.eigen && imKart(v.taste!, v.verwandelt);
     // Schon beim Ausholen sitzt sie drin
     const steigtEin = e.handlung?.art === 'faehigkeit' && imKart(e.handlung.taste, e.handlung.verwandelt);
@@ -158,9 +158,13 @@ export class Darsteller {
     });
     const geblendet = hat(e, 'geblendet');
     this.sterne.visible = (betaeubt || geblendet) && lebt(e);
-    const urheber = (art: Zustandsart) => championNach(stand.einheiten.find((u) => u.id === e.zustaende.find((z) => z.art === art)!.von)!.champion);
+    // Gaststars stehen nicht in der Liste der Einheiten
+    const urheber = (art: Zustandsart) => {
+      const von = stand.einheiten.find((u) => u.id === e.zustaende.find((z) => z.art === art)!.von);
+      return von ? championNach(von.champion) : null;
+    };
     if (this.sterne.visible) {
-      const form = betaeubt && urheber('betaeubt').betaeubungszeichen === 'fragezeichen' ? fragezeichen : stern;
+      const form = betaeubt && urheber('betaeubt')?.betaeubungszeichen === 'fragezeichen' ? fragezeichen : stern;
       this.gelb.color.set(betaeubt && form === stern ? 0xffe25a : 0xffffff);
       for (const s of this.sterne.children as THREE.Mesh[]) {
         s.geometry = form;
@@ -172,7 +176,7 @@ export class Darsteller {
     // Eiszacken schießen schnell aus dem Boden und schrumpfen langsam weg, Schokolade ebenso
     const fest = hat(e, 'verwurzelt');
     if (fest) {
-      const schoko = urheber('verwurzelt').fesselzeichen === 'schokolade';
+      const schoko = urheber('verwurzelt')?.fesselzeichen === 'schokolade';
       this.fessel.geometry = schoko ? schokopfuetze : eiskranz;
       this.fessel.material = schoko ? schokostoff : eisstoff;
     }

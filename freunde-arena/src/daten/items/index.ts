@@ -1,0 +1,86 @@
+import { type ItemDaten, type Wertbonus, teilPruefen } from '../ausruestung';
+import type { ChampionDaten } from '../champions/typen';
+import { FERNKAMPF_AB, type Faehigkeit, type Klasse } from '../faehigkeiten';
+import { ANGRIFF } from './angriff';
+import { HELFER } from './helfer';
+import { MACHT } from './macht';
+import { PRISMATISCH } from './prismatisch';
+import { SCHUTZ } from './schutz';
+
+/** Alles, was der Shop einzeln verkauft. */
+export const SHOP: readonly ItemDaten[] = [...ANGRIFF, ...MACHT, ...SCHUTZ, ...HELFER];
+export const ITEMS: readonly ItemDaten[] = [...SHOP, ...PRISMATISCH];
+export { PRISMATISCH };
+
+const nachId = new Map(ITEMS.map((i) => [i.id, i]));
+export function itemNach(id: string): ItemDaten {
+  const i = nachId.get(id);
+  if (!i) throw new Error(`Das Item „${id}“ gibt es nicht.`);
+  return i;
+}
+export const istItem = (id: unknown): id is string => typeof id === 'string' && nachId.has(id);
+
+/** Was die Taste eines Items auslöst. Immer dasselbe Objekt, damit die Anzeige Wechsel erkennt. */
+const aktive = new Map(ITEMS.flatMap((i): [string, Faehigkeit][] => (i.aktiv ? [[i.id, { ...i.aktiv, name: i.name, symbol: i.symbol, kosten: 0 }]] : [])));
+export const itemFaehigkeit = (id: string | undefined): Faehigkeit | null => (id && aktive.get(id)) || null;
+
+/**
+ * Kleine Zuschläge ohne Platz im Rucksack. Welches Paket kommt, entscheidet der Zufall,
+ * die Klasse des Champions sortiert nur Unsinn aus.
+ */
+export const PAKETPREIS = 500;
+export const UEBERRASCHUNGSPREIS = 2400;
+export interface PaketDaten {
+  id: string;
+  name: string;
+  werte: Wertbonus;
+  klassen?: Klasse[];
+}
+export const PAKETE: readonly PaketDaten[] = [
+  { id: 'schnaeppchen', name: 'Leben', werte: { leben: 130 } },
+  { id: 'angriff', name: 'Angriff', werte: { angriff: 9 }, klassen: ['kaempfer', 'schuetze', 'assassine'] },
+  { id: 'macht', name: 'Zaubermacht', werte: { macht: 16 }, klassen: ['magier', 'unterstuetzer'] },
+  { id: 'hektik', name: 'Angriffstempo', werte: { angriffstempo: 0.12 }, klassen: ['schuetze', 'kaempfer', 'assassine'] },
+  { id: 'dickefell', name: 'Rüstung und Magieschutz', werte: { ruestung: 9, widerstand: 9 } },
+  { id: 'eile', name: 'Eile', werte: { eile: 0.09 } },
+  { id: 'beine', name: 'Lauftempo', werte: { tempo: 0.04, leben: 50 } },
+];
+export const paketNach = (id: string): PaketDaten => PAKETE.find((p) => p.id === id)!;
+
+/** Passt ein Item, Augment oder Paket zu diesem Champion? */
+export function passt(t: { klassen?: Klasse[]; nurFern?: boolean; nurNah?: boolean; nurMana?: boolean }, c: ChampionDaten): boolean {
+  const { klasse, werte, passive } = c.kampf;
+  const fern = werte.reichweite >= FERNKAMPF_AB;
+  if ((t.nurFern && !fern) || (t.nurNah && fern)) return false;
+  if (t.nurMana && (!werte.mana || passive.art === 'puls')) return false;
+  return !t.klassen || t.klassen.includes(klasse);
+}
+
+/** Einkaufszettel je Klasse, in dieser Reihenfolge. Für einzelne Champions gibt es eigene. */
+const ZETTEL: Record<Klasse, string[]> = {
+  magier: ['lavalampe', 'mikrofon', 'verstaerker', 'laserpointer', 'klohaeuschen', 'nebelmaschine'],
+  kaempfer: ['bierbankbein', 'doenermesser', 'warnweste', 'grillzange', 'suppentopf', 'motorsense'],
+  schuetze: ['akkuschrauber', 'dartpfeile', 'doenermesser', 'brecheisen', 'grillzange', 'klebeband'],
+  tank: ['warnweste', 'suppentopf', 'campingstuhl', 'abschleppseil', 'regenmantel', 'bollerwagen'],
+  assassine: ['bierbankbein', 'brecheisen', 'doenermesser', 'grillzange', 'motorsense', 'bollerwagen'],
+  unterstuetzer: ['mikrofon', 'verbandskasten', 'megafon', 'kuehlbox', 'nebelmaschine', 'regenmantel'],
+};
+const EIGENE_ZETTEL: Record<string, string[]> = {
+  // Mehr Eile heißt mehr Vokabeln, das Klohäuschen überbrückt die Zeit bis zur nächsten
+  aron: ['mikrofon', 'lavalampe', 'klohaeuschen', 'laserpointer', 'verstaerker', 'nebelmaschine'],
+  // Der Puls macht jeden Schlag gefährlich, also viele Schläge
+  'adi-hue': ['akkuschrauber', 'doenermesser', 'bierbankbein', 'brecheisen', 'motorsense', 'bollerwagen'],
+  // Er heilt sich durch Schaden, also lange stehen bleiben und viele treffen
+  robin: ['motorsense', 'doenermesser', 'kuehlbox', 'bollerwagen', 'warnweste', 'grillzange'],
+};
+export const empfehlungen = (c: ChampionDaten): string[] => EIGENE_ZETTEL[c.id] ?? ZETTEL[c.kampf.klasse];
+
+export function alleItemsPruefen(): string[] {
+  const fehler = ITEMS.flatMap(teilPruefen);
+  if (nachId.size !== ITEMS.length) fehler.push('Zwei Items haben dieselbe Id.');
+  for (const [wer, zettel] of [...Object.entries(ZETTEL), ...Object.entries(EIGENE_ZETTEL)]) {
+    for (const id of zettel) if (!SHOP.some((i) => i.id === id)) fehler.push(`${wer}: Das empfohlene Item „${id}“ gibt es im Shop nicht.`);
+    if (new Set(zettel).size !== 6) fehler.push(`${wer}: Eine Empfehlung braucht sechs verschiedene Items.`);
+  }
+  return fehler;
+}

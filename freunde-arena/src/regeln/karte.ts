@@ -33,6 +33,8 @@ export interface KartenDaten {
   grenze: Punkt[];
   hindernisse: Hindernis[];
   buesche: Busch[];
+  /** Hier wachsen Pflanzen. Immer zwei hintereinander liegen sich gegenüber. */
+  beete: Punkt[];
   /** Startfelder, je Seite zwei Plätze. */
   startfelder: Punkt[][];
 }

@@ -39,6 +39,8 @@ export const herbsthof: KartenDaten = {
   ],
   hindernisse,
   buesche,
+  // Ein Paar umkämpft am oberen und unteren Rand, eines nahe an den Startseiten
+  beete: [{ x: 4.5, z: -11.4 }, { x: -4.5, z: 11.4 }, { x: 11.6, z: -2.6 }, { x: -11.6, z: 2.6 }],
   startfelder: [
     [{ x: -16, z: -1.3 }, { x: -16, z: 1.3 }],
     [{ x: 16, z: 1.3 }, { x: 16, z: -1.3 }],

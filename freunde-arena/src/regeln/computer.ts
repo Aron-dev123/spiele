@@ -1,8 +1,9 @@
-import { FERNKAMPF_AB, type Faehigkeit, TASTEN, type Taste } from '../daten/faehigkeiten';
+import { ALLE_TASTEN, type Ausloesetaste, FERNKAMPF_AB, type Faehigkeit } from '../daten/faehigkeiten';
+import { gastNach } from '../daten/gaeste';
 import { type Punkt, abstand } from './geometrie';
 import type { KartenDaten } from './karte';
 import {
-  BELEBUNG, type Lauf, ausserGefecht, belebbar, bezahlbar, faehigkeit, flaechenDaten, hat, inForm, inGriffweite, laufTempo, lebt, pulsdaten, richtungNach, sichtbarFuer,
+  BELEBUNG, type Lauf, aufTaste, ausserGefecht, belebbar, bezahlbar, faehigkeit, flaechenDaten, hat, inForm, inGriffweite, laufTempo, lebt, pulsdaten, richtungNach, sichtbarFuer,
 } from './kampf';
 import { type Befehl, type Einheit, inTakten } from './typen';
 import { ganzeZahl, naechsteZahl } from './zufall';
@@ -19,6 +20,8 @@ const AUSWEICHEN = 0.18;
 const ZIELFEHLER = 0.6;
 /** Ab diesem Anteil des eigenen Lebens belebt ein Computerspieler den Partner auch unter Beschuss. */
 const WAGNIS = 0.4;
+/** So viel Platz lässt ein Computerspieler bis zum Rand des Rings. */
+const RINGRAND = 1.2;
 
 export function computerBefehle(l: Lauf & { karte: KartenDaten }): Befehl[] {
   const { stand } = l;
@@ -45,12 +48,31 @@ function denken(l: Lauf & { karte: KartenDaten }, e: Einheit): Befehl | null {
 
   if (e.traegt) return tragen(l, e, gegner);
 
-  // Aus angekündigten Flächen herauslaufen, wenn die Reaktion reicht
+  // Aus angekündigten Flächen herauslaufen, wenn die Reaktion reicht, und zu guten hingehen
   for (const f of stand.flaechen) {
     const d = flaechenDaten(stand, f);
+    if (f.gast && gastNach(f.gast).gut) {
+      const lohnt = f.gast !== 'oma-hilde' || e.leben < e.werte.leben * 0.88;
+      const weite = weit(f);
+      if (lohnt && weite < Math.min(9, laufTempo(e) * ((f.naechsteWelle - stand.takt) / 60) + d.form.radius) && weite > d.form.radius * 0.7) return laufen(f);
+      continue;
+    }
     if (f.team === e.team || d.mitgehend || !inForm(d, f, e) || zufall() > AUSWEICHEN) continue;
     const r = richtungNach(f, e, { x: e.blickX, z: e.blickZ });
+    if (f.gast && d.form.art === 'kegel') {
+      // Aus einem Streifen geht es nur zur Seite hinaus
+      const seite = (e.x - f.x) * f.richtungZ - (e.z - f.z) * f.richtungX < 0 ? -1 : 1;
+      return laufen({ x: e.x + f.richtungZ * seite * 4, z: e.z - f.richtungX * seite * 4 });
+    }
     return laufen({ x: f.x + r.x * (d.form.radius + 1.2), z: f.z + r.z * (d.form.radius + 1.2) });
+  }
+
+  // Vor dem Ring nach innen ausweichen
+  const { ring } = stand;
+  const amRand = !!ring && abstand(e, ring) > ring.radius - RINGRAND;
+  if (ring && abstand(e, ring) > ring.radius - 0.2) {
+    const s = Math.max(0, ring.radius - RINGRAND * 1.5) / Math.max(0.1, abstand(e, ring));
+    return laufen(l.navigation.naechsterFreierPunkt({ x: ring.x + (e.x - ring.x) * s, z: ring.z + (e.z - ring.z) * s }));
   }
 
   // Den gefallenen Partner beleben. Unter Beschuss nur, wenn das eigene Leben dafür reicht oder es fast geschafft ist
@@ -64,6 +86,16 @@ function denken(l: Lauf & { karte: KartenDaten }, e: Einheit): Befehl | null {
     }
   }
 
+  // Pflanzen ernten, wenn sie nützen und gerade niemand zuschlägt
+  if (!belebt) {
+    const platz = naechster ? weit(naechster) : 99;
+    const beute = stand.pflanzen.find((p) => {
+      if (ring && abstand(p, ring) > ring.radius - 1) return false;
+      return weit(p) < Math.min(8, platz) && (p.art === 'brezelstrauch' ? e.leben < e.werte.leben * 0.7 : weit(p) < 4.5);
+    });
+    if (beute) return laufen(beute);
+  }
+
   if (!naechster) return belebt ? null : suchen(l, e, partner);
 
   const ziel = zielWaehlen(e, gegner);
@@ -75,13 +107,13 @@ function denken(l: Lauf & { karte: KartenDaten }, e: Einheit): Befehl | null {
   if (partner && lebt(partner) && partner.steuerung === 'mensch' && d > 9 && weit(partner) > 5) return laufen(partner);
 
   const puls = pulsdaten(e);
-  for (const t of TASTEN) {
-    const f = faehigkeit(e, t);
-    if (stand.takt < e.bereitAb[t] || hat(e, 'ausgerastet') || hat(e, 'getarnt') || !bezahlbar(e, f)) continue;
+  for (const t of ALLE_TASTEN) {
+    const f = aufTaste(e, t);
+    if (!f || stand.takt < e.bereitAb[t] || hat(e, 'ausgerastet') || hat(e, 'getarnt') || !bezahlbar(e, f)) continue;
     // Mit vollem Puls ausrasten lohnt sich nur, wenn jemand zum Umhauen dasteht
     if (puls && !hat(e, 'verwandelt') && e.mana + f.kosten >= e.werte.mana && d > e.werte.reichweite + 0.6) continue;
     // Beim Beleben nichts benutzen, was aus dem Kreis herausführt
-    if (belebt && f.bausteine.some((b) => b.art === 'sprung' || b.art === 'spur')) continue;
+    if (belebt && f.bausteine.some((b) => b.art === 'sprung' || b.art === 'spur' || b.art === 'versetzen')) continue;
     const ort = zielpunkt(l, e, t, f, ziel, naechster, partner, gegner);
     if (ort && zufall() < ENTSCHLOSSENHEIT) return { art: 'faehigkeit', einheit: e.id, taste: t, ziel: ort };
   }
@@ -97,7 +129,7 @@ function denken(l: Lauf & { karte: KartenDaten }, e: Einheit): Befehl | null {
     // Am Kartenrand seitlich ausweichen statt in der Ecke stehen zu bleiben
     const zurueck = { x: e.x + r.x * 2.5, z: e.z + r.z * 2.5 };
     const seite = zufall() < 0.5 ? 1 : -1;
-    return laufen(l.navigation.istFrei(zurueck) ? zurueck : { x: e.x - r.z * 3 * seite, z: e.z + r.x * 3 * seite });
+    return laufen(l.navigation.istFrei(zurueck) && !(amRand || (ring && abstand(zurueck, ring) > ring.radius - RINGRAND)) ? zurueck : { x: e.x - r.z * 3 * seite, z: e.z + r.x * 3 * seite });
   }
   return { art: 'angreifen', einheit: e.id, ziel: ziel.id };
 }
@@ -121,7 +153,7 @@ function zielWaehlen(e: Einheit, gegner: Einheit[]): Einheit {
 
 /** Lohnt sich die Fähigkeit gerade? Dann kommt der Zielpunkt zurück, sonst null. */
 function zielpunkt(
-  l: Lauf, e: Einheit, t: Taste, f: Faehigkeit, ziel: Einheit, naechster: Einheit, partner: Einheit | null, gegner: Einheit[],
+  l: Lauf, e: Einheit, t: Ausloesetaste, f: Faehigkeit, ziel: Einheit, naechster: Einheit, partner: Einheit | null, gegner: Einheit[],
 ): Punkt | null {
   const d = abstand(e, ziel);
   const nah = abstand(e, naechster);
@@ -158,6 +190,30 @@ function zielpunkt(
       const inNot = (u: Einheit | null) => !!u && lebt(u) && u.leben < u.werte.leben * 0.8 && l.stand.takt - u.letzterSchaden < 60;
       return nah <= weite && (inNot(e) || inNot(partner)) ? ziel : null;
     }
+    case 'hilfe': {
+      const braucht = (u: Einheit | null) => !!u && lebt(u) && abstand(u, e) <= weite && u.leben < u.werte.leben * 0.62;
+      return braucht(e) || braucht(partner) ? ziel : null;
+    }
+    case 'notfall':
+      return nah <= weite && e.leben < e.werte.leben * 0.28 && l.stand.takt - e.letzterSchaden < 40 ? ziel : null;
+    case 'sprung': {
+      if (hat(e, 'verwurzelt')) return null;
+      const fangbar = ziel.leben < ziel.werte.leben * 0.16 && d > e.werte.reichweite + 1 && d < e.werte.reichweite + weite - 0.8;
+      if (fangbar) return { x: ziel.x, z: ziel.z };
+      if (nah > 3.5 || e.leben > e.werte.leben * 0.2) return null;
+      const r = richtungNach(naechster, e, { x: e.blickX, z: e.blickZ });
+      const hin = { x: e.x + r.x * weite, z: e.z + r.z * weite };
+      return !l.stand.ring || abstand(hin, l.stand.ring) < l.stand.ring.radius - RINGRAND ? hin : null;
+    }
+    case 'tempo': {
+      const hinterher = ziel.leben < ziel.werte.leben * 0.4 && d > e.werte.reichweite + 2;
+      const davon = e.leben < e.werte.leben * 0.3 && nah < 4;
+      return d <= weite && (hinterher || davon) ? ziel : null;
+    }
+    case 'nachladen': {
+      const wartet = (['q', 'w', 'e'] as const).filter((x) => e.bereitAb[x] - l.stand.takt > 150).length;
+      return d <= weite && wartet >= 2 ? ziel : null;
+    }
   }
 }
 
@@ -187,7 +243,9 @@ function suchen(l: Lauf & { karte: KartenDaten }, e: Einheit, partner: Einheit |
     e.computer.zuletztGesehen = null;
   }
   if (e.weg.length) return null;
-  const orte: Punkt[] = [{ x: 0, z: 0 }, ...l.karte.buesche, ...l.karte.startfelder.map((s) => s[0])];
+  const { ring } = l.stand;
+  const orte: Punkt[] = [{ x: 0, z: 0 }, ...l.karte.buesche, ...l.karte.startfelder.map((s) => s[0])].filter((o) => !ring || abstand(o, ring) < ring.radius - RINGRAND);
+  if (!orte.length) return null;
   // Zuerst zur Mitte, dort treffen sich die Teams
   if (l.stand.takt - l.stand.kampf.beginn < 60 * 6) return abstand(e, orte[0]) > 3 ? hin(orte[0]) : null;
   return hin(orte[ganzeZahl(l.stand.zufall, orte.length)]);

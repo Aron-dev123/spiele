@@ -151,7 +151,7 @@ describe('Aron als Computerspieler', () => {
         belegung: ['aron', 'tim', 'robin', 'joel'].map((champion, platz) => ({ platz, champion, steuerung: 'computer' })),
       });
       while (s.stand.kampf.phase !== 'vorbei' && s.stand.takt < 60 * 120) {
-        for (const m of s.schritt([])) if (m.art === 'faehigkeitWirkt' && m.einheit === 0) benutzt[m.taste]++;
+        for (const m of s.schritt([])) if (m.art === 'faehigkeitWirkt' && m.einheit === 0 && m.taste in benutzt) benutzt[m.taste as keyof typeof benutzt]++;
       }
       if (s.stand.kampf.phase === 'vorbei') ende++;
     }

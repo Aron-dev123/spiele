@@ -1,7 +1,6 @@
 import * as THREE from 'three';
 import type { Punkt } from '../../regeln/geometrie';
-import { championNach } from '../../daten/champions';
-import { BELEBUNG, belebbar, flaechenDaten, hat, pulsdaten, sichtbarFuer } from '../../regeln/kampf';
+import { BELEBUNG, belebbar, faehigkeit, flaechenDaten, hat, pulsdaten, sichtbarFuer } from '../../regeln/kampf';
 import type { Flaeche, Herkunft, Spielstand } from '../../regeln/typen';
 import { TEAMFARBEN } from './farben';
 import { Flaechenbilder, Wellenbilder } from './flaechen';
@@ -110,7 +109,7 @@ export class Kampfeffekte {
       }
       if (d.bild === 'tanzflaeche') this.tanzboden.zeigen(f.id, f, d.form.radius, alter, rest);
       if (d.bild === 'spanisch') {
-        const text = championNach(stand.einheiten.find((e) => e.id === f.von)!.champion).kampf.faehigkeiten[f.taste].name;
+        const text = faehigkeit(stand.einheiten.find((e) => e.id === f.von)!, f.taste, f.verwandelt).name;
         this.schrift.zeigen(f.id, text, f.x, f.z, d.form.radius, Math.min(1, alter / 0.35, Math.max(0, rest + 0.1) / 0.2), -this.zeit * 0.7);
       }
       if (d.bild === 'glut' && Math.random() < dt * 30) this.funken.streuen(f.x, 0.1, f.z, 2, { farbe: 0xff8030, tempo: 0.3, hoch: 2.4, schwere: -1, groesse: 0.3, dauer: 0.5, streuung: d.form.radius * 0.9 });
@@ -151,7 +150,7 @@ export class Kampfeffekte {
   }
 
   /** Einschlag einer Fläche. Liefert, wie stark die Kamera wackeln soll. */
-  welle(stand: Spielstand, w: Herkunft & { einheit: number; x: number; z: number; richtungX: number; richtungZ: number }, uebrig = 0): number {
+  welle(stand: Spielstand, w: Herkunft & { einheit: number; gast: string | null; x: number; z: number; richtungX: number; richtungZ: number }, uebrig = 0): number {
     const d = flaechenDaten(stand, { ...w, von: w.einheit });
     const r = d.form.radius;
     switch (d.bild) {

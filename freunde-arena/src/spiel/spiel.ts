@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { CHAMPIONS, championNach } from '../daten/champions';
 import { karteNach } from '../daten/karten';
-import type { Taste } from '../daten/faehigkeiten';
+import type { Ausloesetaste, Taste } from '../daten/faehigkeiten';
 import type { Punkt } from '../regeln/geometrie';
 import { bezahlbar, faehigkeit, flaechenDaten, hat, lebt, pulsdaten, sichtbarFuer } from '../regeln/kampf';
 import { Simulation } from '../regeln/simulation';
@@ -553,7 +553,7 @@ export class Spiel {
           break;
         case 'abgelehnt':
           if (x.einheit === ICH) {
-            this.oberflaeche.kampf.abgelehnt(x.taste, x.grund);
+            this.oberflaeche.kampf.abgelehnt(x.taste as Taste, x.grund);
             this.ton.spielen('abgelehnt');
           }
           break;
@@ -719,7 +719,7 @@ export class Spiel {
   }
 
   /** Zeichen und Klänge in dem Moment, in dem eine Fähigkeit losgeht. */
-  private ausloesenZeigen(d: Darsteller, e: Einheit, taste: Taste, verwandelt: boolean): void {
+  private ausloesenZeigen(d: Darsteller, e: Einheit, taste: Ausloesetaste, verwandelt: boolean): void {
     if (!d.sichtbar) return;
     const { bausteine } = faehigkeit(e, taste, verwandelt);
     if (verwandelt && taste !== 'r') this.ausrufe.sagen(d, e.champion, taste === 'w' ? 'strobo' : 'tanz');

@@ -8,7 +8,7 @@ import { FIGUREN_RADIUS, navigationFuer } from '../src/regeln/simulation';
 import { naechsteZahl, zufallAusStartwert } from '../src/regeln/zufall';
 
 const leer = (h: KartenDaten['hindernisse']): KartenDaten => ({
-  id: 'test', name: 'Test', beschreibung: '', hindernisse: h, buesche: [], startfelder: [],
+  id: 'test', name: 'Test', beschreibung: '', hindernisse: h, buesche: [], beete: [], startfelder: [],
   grenze: [{ x: -10, z: -10 }, { x: 10, z: -10 }, { x: 10, z: 10 }, { x: -10, z: 10 }],
 });
 const laenge = (von: Punkt, weg: Punkt[]) => weg.reduce((s, p, i) => s + abstand(i ? weg[i - 1] : von, p), 0);
