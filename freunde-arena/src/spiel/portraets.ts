@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { CHAMPIONS } from '../daten/champions';
-import { FigurAnsicht } from './figur';
+import { FigurAnsicht, RUHE } from './figur';
 import type { Modelle } from './modelle';
 
 /**
@@ -33,7 +33,7 @@ export function portraetsMachen(renderer: THREE.WebGLRenderer, modelle: Modelle)
     const figur = new FigurAnsicht(modelle, champion);
     figur.umriss = 0.022;
     figur.blickSetzen(0.12, 1);
-    figur.aktualisieren(0.3, 0.12, 1, false, false);
+    figur.aktualisieren(0.3, 0.12, 1, RUHE);
     szene.add(figur.wurzel);
     renderer.render(szene, kamera);
     g.drawImage(renderer.domElement, 0, 0, breite, hoehe);

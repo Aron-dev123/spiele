@@ -1,23 +1,43 @@
 import * as THREE from 'three';
-import { championNach } from '../daten/champions';
+import { CHAMPIONS, championNach } from '../daten/champions';
 import { karteNach } from '../daten/karten';
 import type { Punkt } from '../regeln/geometrie';
+import { faehigkeit, lebt, sichtbarFuer } from '../regeln/kampf';
 import { Simulation } from '../regeln/simulation';
-import { type Befehl, type Ereignis, TAKT } from '../regeln/typen';
-import { Klickmarken, Standring, Staub, Weglinie } from './effekte';
+import { type Befehl, type Einheit, type Ereignis, type Platzbelegung, TAKT } from '../regeln/typen';
+import { Klickmarken, Staub, Weglinie, fussfleck } from './effekte';
 import { Eingabe } from './eingabe';
 import { type Einstellungen, type Grafikstufe, einstellungenSpeichern } from './einstellungen';
-import { FigurAnsicht } from './figur';
+import { FigurAnsicht, RUHE } from './figur';
 import { SpielKamera } from './kamera';
+import { Darsteller } from './kampf/darsteller';
+import { Kampfeffekte } from './kampf/effekte';
+import type { Seite } from './kampf/farben';
+import { Zielanzeige } from './kampf/flaechen';
+import { Ueberkopf } from './kampf/ueberkopf';
 import type { Modelle } from './modelle';
 import { Oberflaeche } from './oberflaeche/oberflaeche';
 import { portraetsMachen } from './portraets';
 import { Welt } from './szene';
-import { lichtfleck } from './welt/stimmung';
 
 const KARTE = 'herbsthof';
-/** Die eigene Figur ist in dieser Etappe immer Einheit 0. */
+/** Die eigene Figur ist immer Einheit 0. */
 const ICH = 0;
+const VORLAUF = 3;
+/** Sekunden zwischen dem letzten Sturz und der Ergebnistafel. */
+const ERGEBNIS_NACH = 2.4;
+const NIEMAND: ReadonlySet<string | null> = new Set();
+
+/** Du und ein zufälliger Partner gegen zwei Gegner, jede Klasse genau einmal. */
+function belegungAuslosen(ich: string): Platzbelegung[] {
+  const mischen = <T>(liste: T[]) => liste.map((w) => [Math.random(), w] as const).sort((a, b) => a[0] - b[0]).map(([, w]) => w);
+  const klassen = new Set([championNach(ich).kampf.klasse]);
+  const andere = mischen([...CHAMPIONS]).filter((c) => !klassen.has(c.kampf.klasse) && klassen.add(c.kampf.klasse)).slice(0, 3);
+  return [
+    { platz: 0, champion: ich, steuerung: 'mensch' },
+    ...andere.map((c, i): Platzbelegung => ({ platz: i + 1, champion: c.id, steuerung: 'computer' })),
+  ];
+}
 
 export class Spiel {
   readonly einstellungen: Einstellungen;
@@ -32,14 +52,21 @@ export class Spiel {
   private readonly marken = new Klickmarken();
   private readonly staub = new Staub();
   private readonly weglinie = new Weglinie();
-  private readonly ort = new THREE.Vector3();
-  private readonly fleck: THREE.Mesh;
+  private readonly mitte = new THREE.Vector3();
+  private readonly darsteller = new Map<number, Darsteller>();
+  private readonly effekte = new Kampfeffekte();
+  private readonly zielanzeige = new Zielanzeige();
+  private readonly ueberkopf = new Ueberkopf();
+  /** Große Figur im Menü. */
   private figur!: FigurAnsicht;
-  private ring!: Standring;
-  private vorher: Punkt = { x: 0, z: 0 };
+  private menuefleck!: THREE.Mesh;
+  /** Gegner unter dem Mauszeiger. */
+  private unterMaus: number | null = null;
+  private klickAufGegner = false;
+  private vorbeiSeit = 0;
+  private ergebnisOffen = false;
   private rest = 0;
   private letzte = 0;
-  private schrittUhr = 0;
   private menueZeit = 0;
   private stufe: Grafikstufe | null = null;
   /** Anteil der vollen Auflösung. Sinkt von selbst, wenn die Bildrate nicht reicht. */
@@ -56,22 +83,29 @@ export class Spiel {
     const portraets = portraetsMachen(renderer, modelle);
     this.welt = new Welt(renderer, modelle, karte);
     this.kamera = new SpielKamera({ x: 17, z: 13 });
-    this.fleck = new THREE.Mesh(
-      new THREE.PlaneGeometry(2.3, 2.3).rotateX(-Math.PI / 2),
-      new THREE.MeshBasicMaterial({ map: lichtfleck(), color: 0x000000, transparent: true, opacity: 0.9, depthWrite: false }),
+    this.welt.szene.add(
+      this.marken.gruppe, this.staub.netz, this.weglinie.linie, this.effekte.gruppe, this.zielanzeige.gruppe,
     );
-    this.fleck.position.y = 0.03;
-    this.welt.szene.add(this.marken.gruppe, this.staub.netz, this.weglinie.linie);
     this.oberflaeche = new Oberflaeche(wurzel, einstellungen, portraets, {
       championWaehlen: (id) => this.championWaehlen(id),
       starten: () => this.starten(),
       weiterspielen: () => this.pause(false),
       zurAuswahl: () => this.beenden(),
       einstellungGeaendert: () => this.einstellungenAnwenden(),
-    });
+    }, this.ueberkopf.wurzel);
     this.eingabe = new Eingabe(renderer.domElement, einstellungen, {
       bewegen: (gehalten) => this.klick('bewegen', gehalten),
       angriffsbewegung: () => this.klick('angriffsbewegung', false),
+      faehigkeit: (taste) => {
+        const ziel = this.kamera.bodenpunkt(this.eingabe.maus.x, this.eingabe.maus.y);
+        if (ziel) this.befehle.push({ art: 'faehigkeit', einheit: ICH, taste, ziel });
+        this.oberflaeche.hinweisVerbergen();
+      },
+      brauchtZiel: (taste) => {
+        const f = championNach(this.einstellungen.champion).kampf.faehigkeiten[taste];
+        return f.reichweite > 0 || f.bausteine.some((b) =>
+          b.art === 'geschoss' || b.art === 'sprung' || (b.art === 'flaeche' && b.form.art === 'kegel'));
+      },
       stopp: () => this.befehle.push({ art: 'stopp', einheit: ICH }),
       kameraWechsel: () => this.kameraWechseln(),
       zoomen: (s) => this.kamera.zoomen(s),
@@ -106,17 +140,19 @@ export class Spiel {
       this.welt.grafikSetzen(this.stufe);
       this.welt.aufloesungSetzen(this.stufe, 1);
     }
-    this.fleck.visible = !this.renderer.shadowMap.enabled;
+    const ohneSchatten = !this.renderer.shadowMap.enabled;
+    this.menuefleck.visible = ohneSchatten;
+    for (const d of this.darsteller.values()) d.fleck.visible = ohneSchatten;
     this.groesseAnpassen();
   }
 
   private figurWechseln(id: string): void {
     this.figur?.entsorgen();
-    const champion = championNach(id);
-    this.figur = new FigurAnsicht(this.modelle, champion);
-    this.ring = new Standring(this.figur.farbe);
-    this.ring.netz.visible = !!this.simulation;
-    this.figur.wurzel.add(this.ring.netz, this.fleck);
+    this.figur = new FigurAnsicht(this.modelle, championNach(id));
+    this.menuefleck ??= fussfleck();
+    this.figur.wurzel.add(this.menuefleck);
+    // Hutkrempen würden im Menü das ganze Gesicht verdunkeln
+    this.figur.wurzel.traverse((o) => (o.receiveShadow = false));
     this.welt.szene.add(this.figur.wurzel);
   }
 
@@ -131,33 +167,55 @@ export class Spiel {
   }
 
   starten(): void {
-    this.simulation = Simulation.neu({
-      startwert: Math.floor(Math.random() * 2 ** 31),
-      karte: KARTE,
-      belegung: [{ platz: 0, champion: this.einstellungen.champion, steuerung: 'mensch' }],
+    this.aufraeumen();
+    const sim = Simulation.neu({
+      startwert: Math.floor(Math.random() * 2 ** 31), karte: KARTE, vorlauf: VORLAUF,
+      belegung: belegungAuslosen(this.einstellungen.champion),
     });
-    const e = this.simulation.einheit(ICH)!;
-    this.vorher = { x: e.x, z: e.z };
-    this.rest = 0;
-    this.befehle.length = 0;
-    this.figur.blickSetzen(e.blickX, e.blickZ);
-    this.figur.spielen('Idle', 0.1);
-    this.ring.netz.visible = true;
-    this.kamera.zentrieren(e);
-    this.pausiert = false;
+    this.simulation = sim;
+    const ich = sim.einheit(ICH)!;
+    const seite = (e: Einheit): Seite => (e.id === ICH ? 'ich' : e.team === ich.team ? 'partner' : 'feind');
+    for (const e of sim.stand.einheiten) {
+      const d = new Darsteller(this.modelle, e.id, e.champion, seite(e));
+      d.merken(e);
+      d.ansicht.blickSetzen(e.blickX, e.blickZ);
+      this.darsteller.set(e.id, d);
+      this.welt.szene.add(d.ansicht.wurzel);
+    }
+    this.ueberkopf.aufbauen(sim.stand.einheiten, seite);
+    this.oberflaeche.kampf.aufbauen(sim.stand, ICH, this.einstellungen);
+    this.figur.wurzel.visible = false;
+    this.einstellungenAnwenden();
+    // Schattierer jetzt übersetzen, damit der erste Zauber nicht ruckelt
+    this.renderer.compile(this.welt.szene, this.kamera.kamera);
+    this.kamera.zentrieren(ich);
     this.oberflaeche.zeige('spiel');
     (document.activeElement as HTMLElement | null)?.blur();
     this.eingabe.aktiv = true;
-    this.oberflaeche.hinweisZeigen('Rechtsklick auf den Boden, um zu laufen', 12);
+    const t = this.einstellungen.tasten;
+    this.oberflaeche.hinweisZeigen(`Rechtsklick: laufen und angreifen. ${t.q}, ${t.w}, ${t.e}, ${t.r}: Fähigkeiten`, 7);
+  }
+
+  /** Entfernt alles, was zum letzten Kampf gehört. */
+  private aufraeumen(): void {
+    for (const d of this.darsteller.values()) d.entsorgen();
+    this.darsteller.clear();
+    this.effekte.leeren();
+    this.zielanzeige.verbergen();
+    this.ueberkopf.leeren();
+    this.weglinie.zeichnen(this.mitte, []);
+    this.eingabe.aktiv = false;
+    this.eingabe.loslassen();
+    this.simulation = null;
+    this.unterMaus = null;
+    this.pausiert = this.ergebnisOffen = false;
+    this.rest = this.vorbeiSeit = 0;
+    this.befehle.length = 0;
   }
 
   private beenden(): void {
-    this.simulation = null;
-    this.eingabe.aktiv = false;
-    this.eingabe.loslassen();
-    this.ring.netz.visible = false;
-    this.pausiert = false;
-    this.weglinie.zeichnen(this.ort, []);
+    this.aufraeumen();
+    this.figur.wurzel.visible = true;
     this.oberflaeche.zeige('menue');
     this.figur.spielen('Idle', 0.1);
   }
@@ -170,7 +228,8 @@ export class Spiel {
   }
 
   private escape(): void {
-    if (this.oberflaeche.fensterOffen) {
+    if (this.ergebnisOffen) this.beenden();
+    else if (this.oberflaeche.fensterOffen) {
       if (this.simulation) this.pause(false);
       else this.oberflaeche.fensterSchliessen();
     } else if (this.simulation) this.oberflaeche.einstellungenZeigen(true);
@@ -182,14 +241,46 @@ export class Spiel {
     this.oberflaeche.hinweisZeigen(this.einstellungen.kameraFest ? 'Kamera folgt deinem Champion' : 'Freie Kamera: Maus an den Bildrand', 2.2);
   }
 
+  /** Gegner unter dem Mauszeiger: Gemessen wird am Bildschirm, von den Füßen bis zum Kopf. */
+  private gegnerSuchen(): number | null {
+    const { x, y } = this.eingabe.maus;
+    const k = this.kamera.kamera;
+    const ich = this.simulation!.einheit(ICH)!;
+    // Halbe Breite einer Figur in Bildeinheiten
+    const breite = 0.75 / (Math.tan((k.fov * Math.PI) / 360) * this.kamera.entfernung);
+    let bester = breite;
+    let wer: number | null = null;
+    const p = new THREE.Vector3();
+    for (const e of this.simulation!.stand.einheiten) {
+      const d = this.darsteller.get(e.id)!;
+      if (e.team === ich.team || !lebt(e) || !d.sichtbar) continue;
+      for (const h of [0.2, 0.9, 1.6, 2.2]) {
+        p.set(d.ort.x, h, d.ort.z).project(k);
+        const weite = Math.hypot((p.x - x) * k.aspect, p.y - y);
+        if (weite < bester) {
+          bester = weite;
+          wer = e.id;
+        }
+      }
+    }
+    return wer;
+  }
+
   private klick(art: 'bewegen' | 'angriffsbewegung', gehalten: boolean): void {
-    const ziel = this.kamera.bodenpunkt(this.eingabe.maus.x, this.eingabe.maus.y);
-    if (!ziel || !this.simulation) return;
-    this.befehle.push({ art, einheit: ICH, ziel });
-    if (gehalten) return;
-    // Die Marke zeigt, wo die Figur wirklich ankommt, auch bei Klicks in eine Mauer
-    this.marken.zeigen(this.simulation.navigation.naechsterFreierPunkt(ziel), art === 'angriffsbewegung');
+    if (!this.simulation || (gehalten && this.klickAufGegner)) return;
+    const gegner = gehalten ? null : this.gegnerSuchen();
+    this.klickAufGegner = gegner !== null;
     this.oberflaeche.hinweisVerbergen();
+    if (gegner !== null) {
+      this.befehle.push({ art: 'angreifen', einheit: ICH, ziel: gegner });
+      this.marken.zeigen(this.darsteller.get(gegner)!.ort, true);
+      return;
+    }
+    const ziel = this.kamera.bodenpunkt(this.eingabe.maus.x, this.eingabe.maus.y);
+    if (!ziel) return;
+    this.befehle.push({ art, einheit: ICH, ziel });
+    // Die Marke zeigt, wo die Figur wirklich ankommt, auch bei Klicks in eine Mauer
+    if (!gehalten) this.marken.zeigen(this.simulation.navigation.naechsterFreierPunkt(ziel), art === 'angriffsbewegung');
   }
 
   private bild(zeit: number): void {
@@ -205,51 +296,174 @@ export class Spiel {
   }
 
   private spielbild(sim: Simulation, dt: number, zeit: number): void {
-    const e = sim.einheit(ICH)!;
+    const { stand } = sim;
+    const ich = sim.einheit(ICH)!;
     if (dt > 0) this.eingabe.aktualisieren(zeit);
     this.rest += dt;
     while (this.rest >= TAKT) {
-      this.vorher = { x: e.x, z: e.z };
-      this.verarbeiten(sim.schritt(this.befehle.splice(0)));
+      for (const e of stand.einheiten) this.darsteller.get(e.id)!.merken(e);
+      this.ereignisseZeigen(sim, sim.schritt(this.befehle.splice(0)));
       this.rest -= TAKT;
     }
-    const a = this.rest / TAKT;
-    this.ort.set(this.vorher.x + (e.x - this.vorher.x) * a, 0, this.vorher.z + (e.z - this.vorher.z) * a);
-    const laeuft = e.weg.length > 0;
-    this.figur.wurzel.position.copy(this.ort);
-    this.figur.bewegungZeigen(laeuft, e.tempo);
-    this.figur.aktualisieren(dt, e.blickX, e.blickZ, laeuft, !!e.busch);
-    if (laeuft && (this.schrittUhr += dt) > 0.36) {
-      this.schrittUhr = 0;
-      this.staub.aufwirbeln(this.ort, { x: e.blickX, z: e.blickZ }, 1, 0.5);
+    const anteil = this.rest / TAKT;
+    const umriss = THREE.MathUtils.clamp(this.kamera.entfernung * 0.00185, 0.018, 0.045);
+    const buesche = new Set<string | null>();
+    for (const e of stand.einheiten) {
+      const d = this.darsteller.get(e.id)!;
+      d.sichtbar = sichtbarFuer(stand, ich.team, e);
+      d.aktualisieren(dt, e, anteil, stand.takt, stand.kampf.phase === 'laeuft');
+      d.ansicht.umriss = umriss;
+      if (e.team === ich.team && lebt(e)) buesche.add(e.busch);
+      if (e.verschiebung?.eigen && d.sichtbar && dt > 0) {
+        this.effekte.funken.streuen(d.ort.x, d.ansicht.wurzel.position.y + 0.8, d.ort.z, 2, {
+          farbe: 0xe8c890, leuchten: 0.6, tempo: 0.4, schwere: 0, groesse: 0.45, dauer: 0.28, streuung: 0.35,
+        });
+        this.staub.aufwirbeln(d.ort, { x: e.blickX, z: e.blickZ }, 1, 0.8);
+      }
+      if (d.laeuft && d.sichtbar && (d.schrittUhr += dt) > 0.36) {
+        d.schrittUhr = 0;
+        this.staub.aufwirbeln(d.ort, { x: e.blickX, z: e.blickZ }, 1, 0.5);
+      }
     }
-    this.weglinie.zeichnen(this.ort, this.einstellungen.laufweg ? e.weg : []);
+    const ichOrt = this.darsteller.get(ICH)!.ort;
+    this.weglinie.zeichnen(ichOrt, this.einstellungen.laufweg ? ich.weg : []);
+    this.kameraFuehren(sim, dt);
 
-    if (this.einstellungen.kameraFest || this.eingabe.zentrieren) this.kamera.zentrieren(this.ort);
-    else if (dt > 0) {
+    const maus = this.unterMausPruefen(stand.kampf.phase !== 'vorbei');
+    const zielt = lebt(ich) ? this.eingabe.zielt : null;
+    if (zielt && maus) {
+      const f = faehigkeit(ich, zielt);
+      this.zielanzeige.zeigen(f, ichOrt, maus, stand.takt >= ich.bereitAb[zielt] && ich.mana >= f.kosten);
+    } else this.zielanzeige.verbergen();
+    this.effekte.aktualisieren(stand, ich.team, anteil, dt, (id) => this.darsteller.get(id)!.ort);
+    this.ueberkopf.aktualisieren(dt, stand.einheiten, this.darsteller, this.kamera.kamera);
+    this.oberflaeche.kampf.aktualisieren(stand, ICH, zielt);
+    this.marken.aktualisieren(dt);
+    this.staub.aktualisieren(dt, this.kamera.kamera);
+    const zuSehen = [...this.darsteller.values()].filter((d) => d.sichtbar).map((d) => d.ort);
+    this.welt.aktualisieren(dt, this.kamera.kamera, this.kamera.mitte, zuSehen, buesche);
+
+    if (stand.kampf.phase !== 'vorbei' || this.ergebnisOffen) return;
+    this.vorbeiSeit += dt;
+    if (this.vorbeiSeit > ERGEBNIS_NACH) {
+      this.ergebnisOffen = true;
+      this.eingabe.loslassen();
+      this.oberflaeche.ergebnisZeigen(stand, ICH);
+    }
+  }
+
+  /** Feste Kamera folgt der eigenen Figur; liegt sie am Boden, nach kurzer Zeit dem Partner. */
+  private kameraFuehren(sim: Simulation, dt: number): void {
+    const ich = sim.einheit(ICH)!;
+    if (this.einstellungen.kameraFest || this.eingabe.zentrieren) {
+      const partner = sim.stand.einheiten.find((e) => e.team === ich.team && e.id !== ICH);
+      const lange = ich.gefallen !== null && sim.stand.takt - ich.gefallen > 80;
+      this.kamera.zentrieren(this.darsteller.get(lange && partner && lebt(partner) ? partner.id : ICH)!.ort);
+    } else if (dt > 0) {
       const r = this.eingabe.kameraRichtung();
       const v = dt * 17 * this.einstellungen.kameraTempo;
       this.kamera.schieben(r.x * v, r.z * v);
     }
     this.kamera.aktualisieren(dt);
-    this.figur.umriss = THREE.MathUtils.clamp(this.kamera.entfernung * 0.00185, 0.018, 0.045);
-    this.marken.aktualisieren(dt);
-    this.staub.aktualisieren(dt, this.kamera.kamera);
-    this.welt.aktualisieren(dt, this.kamera.kamera, this.kamera.mitte, this.ort, e.busch);
   }
 
-  private verarbeiten(ereignisse: Ereignis[]): void {
+  /** Hebt den Gegner unter der Maus hervor und liefert den Punkt am Boden. */
+  private unterMausPruefen(aktiv: boolean): Punkt | null {
+    const neu = aktiv && this.eingabe.zeiger ? this.gegnerSuchen() : null;
+    if (neu !== this.unterMaus) {
+      if (this.unterMaus !== null) this.darsteller.get(this.unterMaus)?.ansicht.hervorheben(false);
+      if (neu !== null) this.darsteller.get(neu)!.ansicht.hervorheben(true);
+      this.unterMaus = neu;
+    }
+    return this.kamera.bodenpunkt(this.eingabe.maus.x, this.eingabe.maus.y);
+  }
+
+  private ereignisseZeigen(sim: Simulation, ereignisse: Ereignis[]): void {
+    const { funken, geschosse, wellen } = this.effekte;
+    const { stand } = sim;
     for (const x of ereignisse) {
-      const e = this.simulation!.einheit(x.einheit)!;
-      if (x.art === 'losgelaufen') this.staub.aufwirbeln(e, { x: e.blickX, z: e.blickZ }, 4, 1);
+      const e = 'einheit' in x ? sim.einheit(x.einheit)! : null;
+      const d = e && this.darsteller.get(e.id)!;
+      const ziel = 'ziel' in x && typeof x.ziel === 'number' ? this.darsteller.get(x.ziel)! : null;
+      switch (x.art) {
+        case 'losgelaufen':
+          if (d!.sichtbar && stand.kampf.phase === 'laeuft') this.staub.aufwirbeln(e!, { x: e!.blickX, z: e!.blickZ }, 4, 1);
+          break;
+        case 'angriffBeginnt':
+          d!.angreifen(e!, x.dauer);
+          break;
+        case 'faehigkeitBeginnt': {
+          const f = faehigkeit(e!, x.taste);
+          if (f.bewegung) d!.ansicht.ausholen(f.bewegung, x.dauer);
+          break;
+        }
+        case 'faehigkeitWirkt':
+          // Reine Verstärkungen haben weder Geschoss noch Fläche und brauchen ein eigenes Zeichen
+          if (faehigkeit(e!, x.taste).bausteine.every((b) => b.art === 'selbst' || b.art === 'partner')) {
+            wellen.zeigen(e!, 1.8, 0xffe0a0, 0.45);
+            funken.streuen(e!.x, 0.2, e!.z, 16, { farbe: 0xffd890, tempo: 0.8, hoch: 4, schwere: 3, groesse: 0.3, dauer: 0.6, streuung: 0.7 });
+          }
+          break;
+        case 'abgebrochen':
+          d!.ansicht.abbrechen();
+          break;
+        case 'abgelehnt':
+          if (x.einheit === ICH) this.oberflaeche.kampf.abgelehnt(x.taste, x.grund);
+          break;
+        case 'angriffTrifft': {
+          const z = sim.einheit(x.ziel)!;
+          if (e!.werte.reichweite < 3) {
+            wellen.zeigen(e!, 1.7, 0xffe6c0, 0.2, { hoehe: 1, hiebGrad: 120, richtung: { x: e!.blickX, z: e!.blickZ } });
+            funken.streuen(z.x - e!.blickX * 0.3, 1.15, z.z - e!.blickZ * 0.3, 7, { farbe: 0xfff0c8, tempo: 4.5, groesse: 0.24, dauer: 0.22 });
+          }
+          if (x.verstaerkt) {
+            funken.streuen(z.x, 1.1, z.z, 18, { farbe: 0xffc040, tempo: 6, groesse: 0.36, dauer: 0.4 });
+            wellen.zeigen(z, 1.1, 0xffb040, 0.3, { hoehe: 1 });
+          }
+          break;
+        }
+        case 'geschossTrifft':
+          geschosse.einschlagen(x.bild, x.x, x.z);
+          if (x.bild === 'kette') geschosse.ketteSpannen(x.einheit, x.ziel, 0.35);
+          if (x.bild === 'ramme') this.kamera.wackeln(0.25);
+          break;
+        case 'welle': {
+          const staerke = this.effekte.welle(stand, x);
+          if (staerke) this.kamera.wackeln(staerke);
+          break;
+        }
+        case 'schaden':
+          ziel!.ansicht.aufblitzen(Math.min(1, 0.45 + x.menge / 250));
+          if (this.einstellungen.schadenszahlen && (x.einheit === ICH || x.ziel === ICH)) {
+            this.ueberkopf.schaden(ziel!, x.menge, x.typ, x.ziel === ICH);
+          }
+          break;
+        case 'heilung':
+          if (this.einstellungen.schadenszahlen && x.ziel === ICH) this.ueberkopf.heilung(ziel!, x.menge);
+          break;
+        case 'zustand':
+          this.ueberkopf.zustand(ziel!, x.zustand);
+          break;
+        case 'gefallen':
+          this.staub.aufwirbeln(e!, { x: 0, z: 0 }, 8, 1.6);
+          this.kamera.wackeln(x.einheit === ICH ? 0.45 : 0.2);
+          if (x.einheit === ICH) this.eingabe.loslassen();
+          break;
+        case 'belebt':
+          wellen.zeigen(e!, 2.2, 0x9affb0, 0.7);
+          funken.streuen(e!.x, 0.1, e!.z, 34, { farbe: 0x8affa8, tempo: 1, hoch: 6, schwere: 5, groesse: 0.4, dauer: 0.9, streuung: 1 });
+          break;
+        case 'kampfVorbei':
+          for (const u of stand.einheiten) if (lebt(u)) this.darsteller.get(u.id)!.ansicht.spielen('Cheer', 0.2, true);
+          this.eingabe.loslassen();
+          break;
+      }
     }
   }
 
   private menuebild(dt: number): void {
     this.menueZeit += dt;
-    this.ort.set(0, 0, 0);
-    this.figur.wurzel.position.copy(this.ort);
-    this.figur.aktualisieren(dt, -0.12, 1, false, false);
+    this.figur.aktualisieren(dt, -0.12, 1, RUHE);
     const k = this.kamera.kamera;
     const breit = k.aspect > 1.2;
     const w = Math.sin(this.menueZeit * 0.12) * 0.08;
@@ -261,7 +475,7 @@ export class Spiel {
     this.figur.umriss = 0.02;
     this.staub.aktualisieren(dt, k);
     this.marken.aktualisieren(1);
-    this.welt.aktualisieren(dt, k, this.ort, this.ort, null);
+    this.welt.aktualisieren(dt, k, this.mitte.set(0, 0, 0), [this.mitte], NIEMAND);
   }
 
   /** Bleibt die Bildrate zwei Sekunden unter 52, wird das Bild etwas gröber berechnet. */

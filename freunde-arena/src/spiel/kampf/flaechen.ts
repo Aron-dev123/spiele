@@ -1,0 +1,215 @@
+import * as THREE from 'three';
+import type { Faehigkeit, FlaechenDaten, Form } from '../../daten/faehigkeiten';
+import type { Punkt } from '../../regeln/geometrie';
+import { begrenzt } from '../../regeln/kampf';
+import { TEAMFARBEN } from './farben';
+
+const ebene = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+const VERTEX = 'varying vec2 vP; void main() { vP = vec2(uv.x * 2. - 1., 1. - uv.y * 2.); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }';
+
+/** Bodenzeichen: Kreis, Kegel oder Linie. In der Ebene zeigt +y in Blickrichtung (Kegel und Linie). */
+function zeichen(): THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial> {
+  const m = new THREE.Mesh(ebene, new THREE.ShaderMaterial({
+    uniforms: {
+      uFarbe: { value: new THREE.Color() }, uForm: { value: 0 }, uHalb: { value: 1 }, uRadius: { value: 1 }, uFeind: { value: 0 },
+      uFuellung: { value: 0 }, uFlaeche: { value: 0.16 }, uAlpha: { value: 1 }, uZeit: { value: 0 }, uLang: { value: 1 },
+    },
+    vertexShader: VERTEX,
+    fragmentShader: `varying vec2 vP; uniform vec3 uFarbe;
+      uniform float uForm, uHalb, uRadius, uFeind, uFuellung, uFlaeche, uAlpha, uZeit, uLang;
+      void main() {
+        float px = uRadius, r = length(vP), innen, rand;
+        if (uForm < 1.5) {
+          float d = (1. - r) * px;                       // Abstand zum Kreisrand in Metern
+          if (uForm > .5) {
+            float w = abs(atan(vP.x, vP.y));
+            d = min(d, (uHalb - w) * r * px);
+          }
+          innen = smoothstep(0., .04, d); rand = innen * (1. - smoothstep(.07, .13, d));
+        } else {
+          // Linie: vP.y läuft von -1 (Figur) bis 1 (Ende), Spitze wie ein Pfeil
+          float laengs = (1. - vP.y) * .5 * uLang, quer = (1. - abs(vP.x)) * px;
+          float d = min(quer, laengs - abs(vP.x) * px * .8);
+          innen = smoothstep(0., .04, d) * smoothstep(0., .9, (vP.y + 1.) * .5 * uLang);
+          rand = innen * (1. - smoothstep(.06, .12, d)); r = (vP.y + 1.) * .5;
+        }
+        float voll = uFuellung > 0. ? step(r, uFuellung) * .3 + (1. - smoothstep(0., .05, abs(r - uFuellung))) * .5 : 0.;
+        float streifen = uFeind * step(.5, fract((gl_FragCoord.x + gl_FragCoord.y) / 22. - uZeit * .6)) * .14;
+        float a = innen * (uFlaeche + voll + streifen) + rand * .95;
+        gl_FragColor = vec4(uFarbe, min(1., a) * uAlpha);
+        #include <colorspace_fragment>
+      }`,
+    transparent: true, depthWrite: false,
+  }));
+  m.renderOrder = 2;
+  m.visible = false;
+  return m;
+}
+
+function formen(netz: ReturnType<typeof zeichen>, form: Form, ort: Punkt, r: Punkt, hoehe: number): void {
+  const u = netz.material.uniforms;
+  u.uForm.value = form.art === 'kegel' ? 1 : 0;
+  u.uHalb.value = form.art === 'kegel' ? ((form.grad / 2) * Math.PI) / 180 : 4;
+  u.uRadius.value = form.radius;
+  netz.position.set(ort.x, hoehe, ort.z);
+  netz.scale.set(form.radius * 2, 1, form.radius * 2);
+  netz.rotation.y = Math.atan2(r.x, r.z);
+}
+
+/** Zeigt angekündigte und wirkende Flächen. Die Füllung erreicht den Rand im Moment des Treffers. */
+export class Flaechenbilder {
+  readonly gruppe = new THREE.Group();
+  private readonly frei: ReturnType<typeof zeichen>[] = [];
+  private readonly benutzt = new Map<string, ReturnType<typeof zeichen>>();
+  private readonly gesehen = new Set<string>();
+
+  beginnen(): void {
+    this.gesehen.clear();
+  }
+
+  zeigen(
+    id: string, d: Pick<FlaechenDaten, 'form'>, ort: Punkt, richtung: Punkt, fuellung: number, farbe: number, feind: boolean, zeit: number, alpha = 1,
+  ): void {
+    let n = this.benutzt.get(id);
+    if (!n) {
+      n = this.frei.pop() ?? zeichen();
+      this.gruppe.add(n);
+      this.benutzt.set(id, n);
+    }
+    this.gesehen.add(id);
+    n.visible = true;
+    formen(n, d.form, ort, richtung, feind ? 0.055 : 0.05);
+    const u = n.material.uniforms;
+    u.uFarbe.value.set(farbe);
+    u.uFeind.value = feind ? 1 : 0;
+    u.uFuellung.value = fuellung;
+    u.uZeit.value = zeit;
+    u.uAlpha.value = alpha;
+  }
+
+  beenden(): void {
+    for (const [id, n] of this.benutzt) {
+      if (this.gesehen.has(id)) continue;
+      n.visible = false;
+      this.benutzt.delete(id);
+      this.frei.push(n);
+    }
+  }
+}
+
+/** Zeigt vor dem Auslösen, wohin eine Fähigkeit geht. */
+export class Zielanzeige {
+  readonly gruppe = new THREE.Group();
+  private readonly reichweite = zeichen();
+  private readonly form = zeichen();
+
+  constructor() {
+    this.gruppe.add(this.reichweite, this.form);
+    for (const n of [this.reichweite, this.form]) {
+      n.material.uniforms.uFarbe.value.set(TEAMFARBEN.ich);
+    }
+    this.reichweite.material.uniforms.uFlaeche.value = 0.03;
+    this.reichweite.material.uniforms.uAlpha.value = 0.55;
+  }
+
+  verbergen(): void {
+    this.reichweite.visible = this.form.visible = false;
+  }
+
+  zeigen(f: Faehigkeit, von: Punkt, maus: Punkt, bereit: boolean): void {
+    this.verbergen();
+    const b = f.bausteine.find((x) => x.art !== 'selbst' && x.art !== 'partner');
+    if (!b) return;
+    const d = Math.hypot(maus.x - von.x, maus.z - von.z) || 1;
+    const r = { x: (maus.x - von.x) / d, z: (maus.z - von.z) / d };
+    const farbe = bereit ? TEAMFARBEN.ich : 0xa8a0a8;
+    this.form.material.uniforms.uFarbe.value.set(farbe);
+    this.form.visible = true;
+    const flaeche = b.art === 'flaeche' ? b : b.art === 'sprung' ? b.landung : undefined;
+    if (flaeche) {
+      const amZiel = f.reichweite > 0;
+      formen(this.form, flaeche.form, amZiel ? begrenzt(von, maus, f.reichweite, r) : von, r, 0.06);
+      if (amZiel) {
+        this.reichweite.visible = true;
+        formen(this.reichweite, { art: 'kreis', radius: f.reichweite }, von, r, 0.04);
+      }
+    } else if (b.art === 'geschoss' && b.faecher) {
+      formen(this.form, { art: 'kegel', radius: b.reichweite, grad: b.faecher + 6 }, von, r, 0.06);
+    } else if (b.art === 'geschoss' || b.art === 'sprung') {
+      const lang = b.art === 'geschoss' ? b.reichweite : b.weite;
+      const halb = b.art === 'geschoss' ? b.radius + 0.25 : 0.5;
+      const u = this.form.material.uniforms;
+      u.uForm.value = 2;
+      u.uRadius.value = halb;
+      u.uLang.value = lang;
+      this.form.position.set(von.x + (r.x * lang) / 2, 0.06, von.z + (r.z * lang) / 2);
+      this.form.scale.set(halb * 2, 1, lang);
+      this.form.rotation.y = Math.atan2(r.x, r.z);
+    }
+  }
+}
+
+/** Kurzlebige Effekte am Boden: Druckwelle und Schweif eines Hiebs. */
+export class Wellenbilder {
+  readonly gruppe = new THREE.Group();
+  private readonly teile: { netz: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>; alter: number; dauer: number }[] = [];
+  private naechstes = 0;
+
+  constructor() {
+    for (let i = 0; i < 14; i++) {
+      const netz = new THREE.Mesh(ebene, new THREE.ShaderMaterial({
+        uniforms: { uFarbe: { value: new THREE.Color() }, uT: { value: 0 }, uHieb: { value: 0 }, uHalb: { value: 1 }, uSchweif: { value: 1.5 } },
+        vertexShader: VERTEX,
+        fragmentShader: `varying vec2 vP; uniform vec3 uFarbe; uniform float uT, uHieb, uHalb, uSchweif;
+          void main() {
+            float r = length(vP), aus = 1. - uT, a;
+            if (r > 1.) discard;
+            if (uHieb > .5) {
+              float w = atan(vP.x, vP.y), kopf = mix(-uHalb, uHalb + .5, 1. - pow(1. - uT, 2.2));
+              float hinten = (kopf - w) / uSchweif;                 // 0 an der Klinge, 1 am Ende des Schweifs
+              a = step(0., hinten) * pow(max(0., 1. - hinten), 1.6) * step(abs(w), uHalb);
+              a *= smoothstep(.42, .88, r) * (1. - smoothstep(.93, 1., r)) * smoothstep(0., .25, aus);
+            } else {
+              float rad = 1. - pow(1. - uT, 2.6);
+              a = (1. - smoothstep(0., .16, abs(r - rad * .93))) * aus + (1. - smoothstep(0., rad, r)) * aus * aus * .55;
+            }
+            gl_FragColor = vec4(uFarbe, 1.);
+            #include <colorspace_fragment>
+            gl_FragColor = vec4(gl_FragColor.rgb * a * .85, a * .3);
+          }`,
+        transparent: true, depthWrite: false, side: THREE.DoubleSide,
+        blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
+      }));
+      netz.renderOrder = 5;
+      netz.visible = false;
+      this.gruppe.add(netz);
+      this.teile.push({ netz, alter: 1, dauer: 1 });
+    }
+  }
+
+  zeigen(ort: Punkt, radius: number, farbe: number, dauer: number, o: { hoehe?: number; hiebGrad?: number; richtung?: Punkt } = {}): void {
+    const t = this.teile[this.naechstes++ % this.teile.length];
+    t.alter = 0;
+    t.dauer = dauer;
+    const u = t.netz.material.uniforms;
+    u.uFarbe.value.set(farbe);
+    u.uHieb.value = o.hiebGrad ? 1 : 0;
+    u.uHalb.value = (((o.hiebGrad ?? 360) / 2) * Math.PI) / 180;
+    // Ein ganzer Wirbel zieht einen langen Schweif hinter sich her
+    u.uSchweif.value = (o.hiebGrad ?? 0) > 300 ? 4.6 : 1.5;
+    u.uT.value = 0;
+    t.netz.position.set(ort.x, o.hoehe ?? 0.08, ort.z);
+    t.netz.scale.set(radius * 2, 1, radius * 2);
+    t.netz.rotation.y = o.richtung ? Math.atan2(o.richtung.x, o.richtung.z) : Math.random() * 6;
+    t.netz.visible = true;
+  }
+
+  aktualisieren(dt: number): void {
+    for (const t of this.teile) {
+      if (!t.netz.visible) continue;
+      t.alter += dt / t.dauer;
+      t.netz.material.uniforms.uT.value = Math.min(1, t.alter);
+      if (t.alter >= 1) t.netz.visible = false;
+    }
+  }
+}

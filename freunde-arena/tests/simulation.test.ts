@@ -19,7 +19,7 @@ describe('Bewegung', () => {
     const e = s.einheit(0)!;
     const start = { x: e.x, z: e.z };
     laufen(s, TAKTE_PRO_SEKUNDE / 2, [{ art: 'bewegen', einheit: 0, ziel: { x: e.x, z: 5 } }]);
-    expect(abstand(start, e)).toBeCloseTo(e.tempo / 2, 6);
+    expect(abstand(start, e)).toBeCloseTo(e.werte.tempo / 2, 6);
   });
 
   it('kommt genau am Ziel an und meldet das einmal', () => {

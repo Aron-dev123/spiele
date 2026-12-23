@@ -18,9 +18,11 @@ describe('Championdateien', () => {
   it('melden Fehler verständlich', () => {
     const c = structuredClone(championNach('aron'));
     c.status = 'freigegeben';
-    c.figur.zubehoer.push('Mage_Hat');
+    c.figur.zubehoer.push('Knight_Cape');
+    c.kampf.faehigkeiten.r.kosten = 5000;
     const text = championPruefen(c).join('\n');
-    expect(text).toContain('Mage_Hat');
+    expect(text).toContain('Knight_Cape');
+    expect(text).toContain('kostet mehr Mana');
     expect(text).toContain('titel');
     expect(text).toContain('drei Sprüche');
   });

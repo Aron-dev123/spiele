@@ -63,7 +63,17 @@ export class Klickmarken {
   }
 }
 
-/** Ring unter der eigenen Figur. */
+/** Weicher dunkler Fleck unter einer Figur, wenn echte Schatten abgeschaltet sind. */
+export function fussfleck(): THREE.Mesh {
+  const m = new THREE.Mesh(
+    new THREE.PlaneGeometry(2.3, 2.3).rotateX(-Math.PI / 2),
+    new THREE.MeshBasicMaterial({ map: lichtfleck(), color: 0x000000, transparent: true, opacity: 0.9, depthWrite: false }),
+  );
+  m.position.y = 0.03;
+  return m;
+}
+
+/** Ring unter einer Figur. Die Farbe zeigt, zu wem sie gehört. */
 export class Standring {
   readonly netz: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>;
 

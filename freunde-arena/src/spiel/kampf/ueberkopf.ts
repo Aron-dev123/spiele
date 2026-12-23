@@ -1,0 +1,119 @@
+import * as THREE from 'three';
+import { championNach } from '../../daten/champions';
+import type { Zustandsart } from '../../daten/faehigkeiten';
+import { hat, lebt, schild } from '../../regeln/kampf';
+import type { Einheit } from '../../regeln/typen';
+import { el } from '../oberflaeche/dom';
+import type { Darsteller } from './darsteller';
+import type { Seite } from './farben';
+
+/** Texte über der Figur, wenn sie einen Zustand bekommt. */
+const ZUSTANDSTEXT: Partial<Record<Zustandsart, string>> = {
+  betaeubt: 'Betäubt', verwurzelt: 'Festgehalten', unaufhaltsam: 'Unaufhaltsam', abwehr: 'Abwehr',
+};
+const LEBEN_JE_STRICH = 250;
+
+interface Balken {
+  wurzel: HTMLElement;
+  leben: HTMLElement;
+  nachlauf: HTMLElement;
+  schild: HTMLElement;
+  mana: HTMLElement;
+}
+
+/** Lebensbalken über den Figuren und aufsteigende Zahlen. */
+export class Ueberkopf {
+  readonly wurzel = el('div', { class: 'ueberkopf' });
+  private readonly balken = new Map<number, Balken>();
+  private readonly texte: { e: HTMLElement; x: number; y: number; z: number; alter: number; seite: number }[] = [];
+  private naechster = 0;
+  private readonly v = new THREE.Vector3();
+
+  constructor() {
+    for (let i = 0; i < 40; i++) {
+      const e = el('b', {});
+      this.wurzel.append(e);
+      this.texte.push({ e, x: 0, y: 0, z: 0, alter: 1, seite: 0 });
+    }
+  }
+
+  aufbauen(einheiten: readonly Einheit[], seite: (e: Einheit) => Seite): void {
+    this.leeren();
+    for (const e of einheiten) {
+      const b: Balken = {
+        leben: el('i', { class: 'leben' }), nachlauf: el('i', { class: 'nachlauf' }), schild: el('i', { class: 'schild' }),
+        mana: el('i', { class: 'mana' }), wurzel: el('div', { class: `balkenkopf ${seite(e)}` }),
+      };
+      const striche = `--strich: ${(100 * LEBEN_JE_STRICH) / e.werte.leben}%`;
+      b.wurzel.append(el('span', {}, championNach(e.champion).name),
+        el('div', { class: 'lebensleiste', style: striche }, b.nachlauf, b.leben, b.schild, el('s', {})),
+        ...(e.werte.mana ? [el('div', { class: 'manaleiste' }, b.mana)] : []));
+      this.wurzel.append(b.wurzel);
+      this.balken.set(e.id, b);
+    }
+  }
+
+  leeren(): void {
+    for (const b of this.balken.values()) b.wurzel.remove();
+    this.balken.clear();
+    for (const t of this.texte) {
+      t.alter = 1;
+      t.e.className = '';
+    }
+  }
+
+  private aufBild(x: number, y: number, z: number, kamera: THREE.Camera): { x: number; y: number } {
+    this.v.set(x, y, z).project(kamera);
+    return { x: ((this.v.x + 1) / 2) * window.innerWidth, y: ((1 - this.v.y) / 2) * window.innerHeight };
+  }
+
+  private schreiben(d: Darsteller, text: string, art: string): void {
+    const t = this.texte[this.naechster++ % this.texte.length];
+    Object.assign(t, { x: d.ort.x, y: 1.7, z: d.ort.z, alter: 0, seite: (this.naechster % 2 ? 1 : -1) * (26 + Math.random() * 26) });
+    t.e.textContent = text;
+    t.e.className = art;
+  }
+
+  schaden(d: Darsteller, menge: number, typ: 'koerper' | 'magie', selbst: boolean): void {
+    if (d.sichtbar && menge >= 1) this.schreiben(d, String(Math.round(menge)), `${typ}${selbst ? ' selbst' : ''}${menge > 140 ? ' gross' : ''}`);
+  }
+
+  heilung(d: Darsteller, menge: number): void {
+    if (d.sichtbar && menge >= 1) this.schreiben(d, `+${Math.round(menge)}`, 'heilung');
+  }
+
+  zustand(d: Darsteller, art: Zustandsart): void {
+    const text = ZUSTANDSTEXT[art];
+    if (d.sichtbar && text) this.schreiben(d, text, 'zustand');
+  }
+
+  aktualisieren(dt: number, einheiten: readonly Einheit[], darsteller: Map<number, Darsteller>, kamera: THREE.Camera): void {
+    for (const e of einheiten) {
+      const b = this.balken.get(e.id);
+      const d = darsteller.get(e.id);
+      if (!b || !d) continue;
+      const zeigen = d.sichtbar && lebt(e);
+      b.wurzel.hidden = !zeigen;
+      b.wurzel.classList.toggle('markiert', hat(e, 'markiert'));
+      const s = schild(e);
+      // Ragt der Schild über das volle Leben hinaus, schrumpft der Balken anteilig
+      const voll = Math.max(e.werte.leben, e.leben + s);
+      const leben = `scaleX(${e.leben / voll})`;
+      b.leben.style.transform = b.nachlauf.style.transform = leben;
+      b.schild.style.transform = `translateX(${(e.leben / voll) * 100}%) scaleX(${s / voll})`;
+      if (e.werte.mana) b.mana.style.transform = `scaleX(${e.mana / e.werte.mana})`;
+      if (!zeigen) continue;
+      const p = this.aufBild(d.ort.x, 2.75 + d.ansicht.wurzel.position.y * 0.8, d.ort.z, kamera);
+      b.wurzel.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px) translate(-50%, -100%)`;
+    }
+    for (const t of this.texte) {
+      if (t.alter >= 1) continue;
+      t.alter = Math.min(1, t.alter + dt / 0.9);
+      const p = this.aufBild(t.x, t.y, t.z, kamera);
+      const hoch = 1 - (1 - t.alter) ** 2.5;
+      t.e.style.transform = `translate(${(p.x + t.seite * (0.7 + 0.5 * hoch)).toFixed(1)}px, ${(p.y - hoch * 58).toFixed(1)}px) translate(-50%, -50%) scale(${(1.25 - hoch * 0.35).toFixed(3)})`;
+      t.e.style.opacity = t.alter > 0.6 ? ((1 - t.alter) / 0.4).toFixed(2) : '1';
+      if (t.alter >= 1) t.e.className = '';
+    }
+  }
+}

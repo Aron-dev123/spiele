@@ -1,0 +1,183 @@
+/**
+ * Bausteine für Champions: Eine Fähigkeit ist eine Liste aus Geschoss, Fläche,
+ * Sprung und Wirkungen auf sich selbst oder den Partner. Hier stehen nur Daten,
+ * gerechnet wird in `src/regeln/kampf.ts`.
+ *
+ * Maße in Metern, Zeiten in Sekunden, Anteile von 0 bis 1.
+ */
+export const KLASSEN = {
+  assassine: 'Assassine', kaempfer: 'Kämpfer', magier: 'Magier', schuetze: 'Schütze', tank: 'Tank',
+  unterstuetzer: 'Unterstützer',
+} as const;
+export type Klasse = keyof typeof KLASSEN;
+
+export const TASTEN = ['q', 'w', 'e', 'r'] as const;
+export type Taste = (typeof TASTEN)[number];
+
+export type Schadensart = 'koerper' | 'magie';
+
+/**
+ * Zustände einer Figur. `staerke` ist ein Anteil, beim Schild die Menge in
+ * Lebenspunkten, bei betaeubt, verwurzelt und unaufhaltsam ohne Bedeutung.
+ */
+export const ZUSTAENDE = [
+  'betaeubt', 'verwurzelt', 'verlangsamt', 'schneller', 'schild', 'abwehr', 'unaufhaltsam', 'angriffstempo', 'markiert',
+] as const;
+export type Zustandsart = (typeof ZUSTAENDE)[number];
+
+export type Wirkung =
+  | {
+    art: 'schaden'; typ: Schadensart; grund: number;
+    /** Zusätzlicher Schaden je Punkt Angriffskraft und Zauberkraft. */
+    angriff?: number; macht?: number;
+  }
+  | { art: 'zustand'; zustand: Zustandsart; dauer: number; staerke?: number }
+  | { art: 'heilung'; menge: number }
+  | { art: 'stoss'; richtung: 'weg' | 'her'; weite: number; dauer: number };
+
+export type Form = { art: 'kreis'; radius: number } | { art: 'kegel'; radius: number; grad: number };
+
+export interface FlaechenDaten {
+  /** Name des Effekts in der Darstellung. */
+  bild: string;
+  form: Form;
+  /** Zeit zwischen Ankündigung am Boden und erstem Treffer. */
+  verzoegerung: number;
+  wellen?: number;
+  /** Zeit zwischen zwei Wellen. */
+  abstand?: number;
+  treffer: Wirkung[];
+  /** Kommt nur bei der letzten Welle dazu. */
+  zuletzt?: Wirkung[];
+  /** Wirkung auf die eigene Figur für jeden getroffenen Gegner. */
+  jeTreffer?: Wirkung[];
+}
+
+export type Baustein =
+  | {
+    art: 'geschoss'; bild: string; tempo: number; radius: number; reichweite: number; treffer: Wirkung[];
+    /** Fliegt durch Gegner hindurch. */
+    durchschlag?: boolean;
+    anzahl?: number;
+    /** Öffnungswinkel bei mehreren Geschossen. Jeder Gegner wird nur einmal getroffen. */
+    faecher?: number;
+  }
+  | ({ art: 'flaeche'; ort: 'ziel' | 'selbst' | 'mitgehend' } & FlaechenDaten)
+  | {
+    art: 'sprung'; weite: number; tempo: number;
+    ueberMauern?: boolean;
+    /** Endet beim ersten Gegner und trifft ihn. */
+    treffer?: Wirkung[];
+    landung?: FlaechenDaten;
+  }
+  | { art: 'selbst'; wirkungen: Wirkung[] }
+  | { art: 'partner'; radius: number; wirkungen: Wirkung[] };
+
+/** Körperbewegung beim Auslösen. Welche Animation dahintersteckt, weiß nur die Darstellung. */
+export type Bewegung =
+  | 'schlag' | 'hieb' | 'wuchthieb' | 'armbrust' | 'zauber' | 'heben' | 'ritual' | 'wurf' | 'stampfen' | 'block' | 'rolle' | 'sprung' | 'wirbel';
+
+export interface Faehigkeit {
+  name: string;
+  /** Name des gezeichneten Symbols. */
+  symbol: string;
+  /** Fehlt bei Fähigkeiten, die im Laufen wirken und keine eigene Bewegung brauchen. */
+  bewegung?: Bewegung;
+  text: string;
+  abklingzeit: number;
+  kosten: number;
+  /** So weit entfernt darf das Ziel höchstens liegen. 0: wirkt um die eigene Figur. */
+  reichweite: number;
+  /** So lange steht die Figur beim Auslösen still. 0: sofort, auch im Laufen. */
+  ausholen: number;
+  bausteine: Baustein[];
+  /** Hinweis für Computerspieler, wozu und auf welche Entfernung sie die Fähigkeit benutzen. */
+  computer: { zweck: 'treffen' | 'umsich' | 'heran' | 'weg' | 'schutz'; weite: number };
+}
+
+export type Passive = { name: string; symbol: string; text: string } & (
+  /** Fähigkeiten markieren Gegner, der nächste eigene Angriff löst die Markierung ein. */
+  | { art: 'markieren'; dauer: number; bonus: Wirkung[] }
+  /** Jeder Angriffstreffer stapelt einen Zustand auf die eigene Figur. */
+  | { art: 'stapeln'; zustand: 'angriffstempo'; jeStapel: number; hoechstens: number; dauer: number }
+  /** Jeder n-te Angriffstreffer ist stärker. */
+  | { art: 'jederNte'; n: number; bonus: Wirkung[] }
+  /** Wer einen Gegner betäubt, festhält oder zieht, bekommt eine Wirkung. */
+  | { art: 'beiKontrolle'; abklingzeit: number; wirkungen: Wirkung[] }
+);
+
+export interface Werte {
+  leben: number;
+  /** 0: kommt ohne Mana aus. */
+  mana: number;
+  manaProSekunde: number;
+  angriff: number;
+  /** Zauberkraft. */
+  macht: number;
+  angriffeProSekunde: number;
+  /** Von Figurmitte zu Figurmitte. Ab 3 Metern fliegt ein Geschoss. */
+  reichweite: number;
+  /** Rüstung gegen Körperschaden: 100 halbiert den Schaden. */
+  ruestung: number;
+  /** Widerstand gegen Magieschaden, rechnet genauso. */
+  widerstand: number;
+  /** Laufgeschwindigkeit in Metern pro Sekunde. */
+  tempo: number;
+}
+
+/** Alles, was ein Champion im Kampf kann. */
+export interface KampfDaten {
+  klasse: Klasse;
+  werte: Werte;
+  /** Bewegungen beim normalen Angriff, im Wechsel. */
+  angriffsbewegungen: Bewegung[];
+  /** Effekt des Angriffsgeschosses. Entfällt bei Nahkämpfern. */
+  angriffsbild?: string;
+  passive: Passive;
+  faehigkeiten: Record<Taste, Faehigkeit>;
+}
+
+export const FERNKAMPF_AB = 3;
+
+/** Prüft Kampfdaten und liefert alle Fehler als lesbare Sätze. */
+export function kampfPruefen(k: KampfDaten): string[] {
+  const fehler: string[] = [];
+  const zwischen = (name: string, wert: number, von: number, bis: number) => {
+    if (!(wert >= von && wert <= bis)) fehler.push(`${name} muss zwischen ${von} und ${bis} liegen, ist aber ${wert}.`);
+  };
+  if (!(k.klasse in KLASSEN)) fehler.push(`Klasse ${k.klasse} gibt es nicht.`);
+  zwischen('Leben', k.werte.leben, 400, 4000);
+  zwischen('Mana', k.werte.mana, 0, 1000);
+  zwischen('Angriffskraft', k.werte.angriff, 20, 200);
+  zwischen('Angriffe pro Sekunde', k.werte.angriffeProSekunde, 0.4, 2);
+  zwischen('Angriffsreichweite', k.werte.reichweite, 1.3, 8);
+  zwischen('Tempo', k.werte.tempo, 3, 6);
+  if (k.werte.reichweite >= FERNKAMPF_AB && !k.angriffsbild) fehler.push('Fernkämpfer brauchen ein Angriffsbild.');
+  const wirkungen = (ort: string, liste: Wirkung[]) => {
+    for (const w of liste) {
+      if (w.art === 'zustand') {
+        zwischen(`${ort}: Dauer von ${w.zustand}`, w.dauer, 0.1, 10);
+        if (w.zustand === 'schild') zwischen(`${ort}: Schild`, w.staerke ?? 0, 1, 2000);
+        else if (['verlangsamt', 'schneller', 'abwehr', 'angriffstempo'].includes(w.zustand)) {
+          zwischen(`${ort}: Stärke von ${w.zustand}`, w.staerke ?? 0, 0.01, 0.99);
+        }
+      } else if (w.art === 'stoss') zwischen(`${ort}: Dauer des Stoßes`, w.dauer, 0.1, 1.5);
+    }
+  };
+  for (const t of TASTEN) {
+    const f = k.faehigkeiten[t];
+    const ort = `${t.toUpperCase()} „${f.name}“`;
+    if (!f.name || !f.text) fehler.push(`${ort}: Name oder Text fehlt.`);
+    zwischen(`${ort}: Abklingzeit`, f.abklingzeit, 1, 200);
+    zwischen(`${ort}: Ausholen`, f.ausholen, 0, 1.5);
+    if (f.kosten > k.werte.mana) fehler.push(`${ort}: kostet mehr Mana, als die Figur hat.`);
+    if (!f.bausteine.length) fehler.push(`${ort}: hat keine Bausteine.`);
+    for (const b of f.bausteine) {
+      if (b.art === 'geschoss' || b.art === 'flaeche') wirkungen(ort, b.treffer);
+      if (b.art === 'selbst' || b.art === 'partner') wirkungen(ort, b.wirkungen);
+      if (b.art === 'sprung') wirkungen(ort, [...(b.treffer ?? []), ...(b.landung?.treffer ?? [])]);
+      if (b.art === 'flaeche' && (b.wellen ?? 1) > 1 && !b.abstand) fehler.push(`${ort}: Mehrere Wellen brauchen einen Abstand.`);
+    }
+  }
+  return fehler;
+}

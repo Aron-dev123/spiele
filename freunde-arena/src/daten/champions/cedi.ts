@@ -1,7 +1,7 @@
 import { testfigur } from './testfigur';
 
-export const cedi = testfigur('cedi', 'Cedi', {
+export const cedi = testfigur('cedi', 'Cedi', 'tank', {
   grundfigur: 'ritter',
-  zubehoer: ['2H_Sword', 'Knight_Helmet', 'Knight_Cape'],
+  zubehoer: ['1H_Sword', 'Rectangle_Shield', 'Knight_Helmet', 'Knight_Cape'],
   farbton: 322,
 });

@@ -1,15 +1,28 @@
 import { championNach } from '../daten/champions';
+import { TASTEN, type Taste } from '../daten/faehigkeiten';
 import { karteNach } from '../daten/karten';
+import { computerBefehle } from './computer';
 import { type Punkt, abstand } from './geometrie';
+import {
+  AUSHOLANTEIL, BELEBUNG, angriffAusfuehren, angriffsdauer, faehigkeit, faehigkeitAusfuehren, flaechenSchritt, geschosseSchritt, hat,
+  laufTempo, lebt, richtungNach, sichtbarFuer, verschiebungSchritt,
+} from './kampf';
 import { type KartenDaten, inBusch } from './karte';
 import { Navigation } from './navigation';
 import {
-  type Befehl, type Einheit, type Ereignis, type Platzbelegung, type Spielstand, type Steuerung, TAKT,
+  type Befehl, type Einheit, type Ereignis, type Platzbelegung, type Spielstand, type Steuerung, TAKT, inTakten,
 } from './typen';
 import { ganzeZahl, zufallAusStartwert } from './zufall';
 
 export const FIGUREN_RADIUS = 0.55;
 export const PLAETZE = 8;
+/** So viele Sekunden vor Ablauf der Abklingzeit zählt ein Tastendruck schon. */
+const VORMERKEN = 0.4;
+/** Unter diesem Abstand schieben sich zwei Figuren sanft auseinander. */
+const GEDRAENGE = 0.9;
+
+/** Steht die Figur gerade still, um eine Fähigkeit auszulösen? */
+const holtAus = (e: Einheit): boolean => e.handlung?.art === 'faehigkeit';
 
 /** Die Karten ändern sich nie, deshalb reicht eine Wegfindung je Karte. */
 const navigationen = new Map<string, Navigation>();
@@ -23,12 +36,15 @@ export interface SpielEinstellung {
   startwert: number;
   karte: string;
   belegung: Platzbelegung[];
+  /** Sekunden bis zum Beginn des Kampfes. Ohne Angabe geht es sofort los. */
+  vorlauf?: number;
 }
 
 export class Simulation {
   readonly karte: KartenDaten;
   readonly navigation: Navigation;
   readonly stand: Spielstand;
+  ereignisse: Ereignis[] = [];
 
   private constructor(stand: Spielstand) {
     this.stand = stand;
@@ -55,13 +71,24 @@ export class Simulation {
       const felder = karte.startfelder[(teams.indexOf(team) + versatz) % karte.startfelder.length];
       const start = felder[b.platz % 2];
       const l = Math.max(1e-6, abstand(start, { x: 0, z: 0 }));
+      const werte = { ...championNach(b.champion).kampf.werte };
       return {
         id, platz: b.platz, team, champion: b.champion, steuerung: b.steuerung,
         x: start.x, z: start.z, blickX: -start.x / l, blickZ: -start.z / l,
-        auftrag: 'nichts', weg: [], tempo: championNach(b.champion).werte.tempo, busch: null,
+        auftrag: 'nichts', weg: [], auftragsziel: null, werte, leben: werte.leben, mana: werte.mana,
+        zustaende: [], handlung: null, verschiebung: null, angriffAb: 0, angriffsziel: null, ruheBis: 0,
+        bereitAb: { q: 0, w: 0, e: 0, r: 0 }, vormerkung: null, passiv: { zaehler: 0, bis: 0 },
+        busch: null, enttarntBis: 0, letzterSchaden: -1000, gefallen: null, belebung: 0, belebt: 0,
+        statistik: { schaden: 0, erlitten: 0, heilung: 0, kills: 0 },
+        computer: { denktAb: 0, ziel: null, zuletztGesehen: null },
       };
     });
-    return new Simulation({ version: 1, takt: 0, karte: e.karte, zufall, einheiten });
+    const beginn = e.vorlauf ? inTakten(e.vorlauf) : 0;
+    return new Simulation({
+      version: 2, takt: 0, karte: e.karte, zufall, naechsteId: 1,
+      kampf: { phase: beginn ? 'vorbereitung' : 'laeuft', seit: 0, beginn, sieger: null },
+      einheiten, geschosse: [], flaechen: [],
+    });
   }
 
   speichern(): string {
@@ -70,7 +97,7 @@ export class Simulation {
 
   static laden(text: string): Simulation {
     const stand = JSON.parse(text) as Spielstand;
-    if (stand.version !== 1) throw new Error('Dieser Spielstand stammt aus einer anderen Version.');
+    if (stand.version !== 2) throw new Error('Dieser Spielstand stammt aus einer anderen Version.');
     return new Simulation(stand);
   }
 
@@ -87,39 +114,260 @@ export class Simulation {
 
   /** Rechnet genau einen Takt weiter. */
   schritt(befehle: readonly Befehl[]): Ereignis[] {
-    const ereignisse: Ereignis[] = [];
-    for (const b of befehle) this.ausfuehren(b, ereignisse);
-    for (const e of this.stand.einheiten) {
-      this.bewegen(e, ereignisse);
-      this.buschPruefen(e, ereignisse);
+    const { stand } = this;
+    const { kampf } = stand;
+    this.ereignisse = [];
+    if (kampf.phase === 'vorbereitung' && stand.takt >= kampf.beginn) {
+      Object.assign(kampf, { phase: 'laeuft', seit: stand.takt });
+      this.ereignisse.push({ art: 'kampfBeginnt' });
     }
-    this.stand.takt++;
-    return ereignisse;
+    if (kampf.phase !== 'vorbei') for (const b of [...befehle, ...computerBefehle(this)]) this.ausfuehren(b);
+    if (kampf.phase === 'laeuft') {
+      // Reihenfolge wechselt jeden Takt, damit kein Platz dauerhaft zuerst zuschlägt
+      const reihe = stand.takt % 2 ? [...stand.einheiten].reverse() : stand.einheiten;
+      for (const e of reihe) this.einheitSchritt(e);
+      geschosseSchritt(this);
+      flaechenSchritt(this);
+      this.auseinanderSchieben();
+      for (const e of stand.einheiten) this.buschPruefen(e);
+      this.endePruefen();
+    }
+    stand.takt++;
+    return this.ereignisse;
   }
 
   /** Ungültige Befehle werden still verworfen: Später kommen sie aus dem Netz. */
-  private ausfuehren(b: Befehl, ereignisse: Ereignis[]): void {
+  private ausfuehren(b: Befehl): void {
     const e = this.einheit(b.einheit);
-    if (!e) return;
+    if (!e || !lebt(e)) return;
+    const gueltig = (p: Punkt | undefined) => !!p && Number.isFinite(p.x) && Number.isFinite(p.z);
     switch (b.art) {
       case 'stopp':
-        e.weg = [];
-        e.auftrag = 'nichts';
+        this.angriffAbbrechen(e);
+        Object.assign(e, { weg: [], auftrag: 'nichts', auftragsziel: null, angriffsziel: null, vormerkung: null });
+        e.ruheBis = this.stand.takt + inTakten(1);
         return;
       case 'bewegen':
       case 'angriffsbewegung': {
-        if (!b.ziel || !Number.isFinite(b.ziel.x) || !Number.isFinite(b.ziel.z)) return;
+        if (!gueltig(b.ziel)) return;
         const stand = e.weg.length === 0;
+        if (b.art === 'bewegen') this.angriffAbbrechen(e);
+        e.angriffsziel = null;
         e.weg = this.navigation.findeWeg(e, b.ziel);
         e.auftrag = e.weg.length ? b.art : 'nichts';
-        if (stand && e.weg.length) ereignisse.push({ art: 'losgelaufen', einheit: e.id });
+        e.auftragsziel = e.weg.length ? { x: b.ziel.x, z: b.ziel.z } : null;
+        if (stand && e.weg.length) this.ereignisse.push({ art: 'losgelaufen', einheit: e.id });
         return;
+      }
+      case 'angreifen': {
+        const ziel = this.einheit(b.ziel);
+        if (!ziel || ziel.team === e.team || !lebt(ziel) || !sichtbarFuer(this.stand, e.team, ziel)) return;
+        if (e.auftrag === 'angreifen' && e.angriffsziel === ziel.id) return;
+        this.angriffAbbrechen(e);
+        Object.assign(e, { auftrag: 'angreifen', angriffsziel: ziel.id, auftragsziel: null, weg: [] });
+        return;
+      }
+      case 'faehigkeit':
+        if (this.stand.kampf.phase !== 'laeuft' || !TASTEN.includes(b.taste) || !gueltig(b.ziel)) return;
+        this.faehigkeitVersuchen(e, b.taste, { x: b.ziel.x, z: b.ziel.z }, true);
+        return;
+    }
+  }
+
+  /** Startet eine Fähigkeit, merkt sie kurz vor oder lehnt sie mit Grund ab. */
+  private faehigkeitVersuchen(e: Einheit, taste: Taste, ziel: Punkt, melden: boolean): boolean {
+    const { takt } = this.stand;
+    const f = faehigkeit(e, taste);
+    const wartezeit = e.bereitAb[taste] - takt;
+    const ablehnen = (grund: 'abklingzeit' | 'mana' | 'verwurzelt') => {
+      if (melden) this.ereignisse.push({ art: 'abgelehnt', einheit: e.id, taste, grund });
+      return false;
+    };
+    if (wartezeit > inTakten(VORMERKEN)) return ablehnen('abklingzeit');
+    if (e.mana < f.kosten) return ablehnen('mana');
+    const beschaeftigt = !!e.verschiebung || holtAus(e) || hat(e, 'betaeubt');
+    if (beschaeftigt || wartezeit > 0) {
+      if (melden) {
+        const frei = Math.max(takt, e.handlung?.wirkt ?? 0, e.verschiebung?.ende ?? 0, e.bereitAb[taste]);
+        e.vormerkung = { taste, ziel, bis: frei + inTakten(VORMERKEN) };
+      }
+      return false;
+    }
+    if (hat(e, 'verwurzelt') && f.bausteine.some((b) => b.art === 'sprung')) return ablehnen('verwurzelt');
+    this.angriffAbbrechen(e);
+    e.vormerkung = null;
+    e.mana -= f.kosten;
+    e.bereitAb[taste] = takt + inTakten(f.abklingzeit);
+    const r = richtungNach(e, ziel, { x: e.blickX, z: e.blickZ });
+    e.blickX = r.x;
+    e.blickZ = r.z;
+    this.ereignisse.push({ art: 'faehigkeitBeginnt', einheit: e.id, taste, dauer: f.ausholen });
+    if (f.ausholen > 0) e.handlung = { art: 'faehigkeit', taste, ziel, beginn: takt, wirkt: takt + inTakten(f.ausholen) };
+    else faehigkeitAusfuehren(this, e, taste, ziel);
+    return true;
+  }
+
+  /** Wer beim Ausholen weiterläuft, darf danach sofort wieder angreifen. */
+  private angriffAbbrechen(e: Einheit): void {
+    if (e.handlung?.art !== 'angriff') return;
+    e.handlung = null;
+    e.angriffAb = this.stand.takt;
+    this.ereignisse.push({ art: 'abgebrochen', einheit: e.id });
+  }
+
+  private einheitSchritt(e: Einheit): void {
+    const { takt } = this.stand;
+    if (!lebt(e)) {
+      this.beleben(e);
+      return;
+    }
+    e.zustaende = e.zustaende.filter((z) => z.bis > takt);
+    e.mana = Math.min(e.werte.mana, e.mana + e.werte.manaProSekunde * TAKT);
+    if (verschiebungSchritt(this, e)) return;
+    if (hat(e, 'betaeubt')) {
+      if (e.handlung?.art === 'faehigkeit') {
+        e.handlung = null;
+        this.ereignisse.push({ art: 'abgebrochen', einheit: e.id });
+      } else this.angriffAbbrechen(e);
+      return;
+    }
+    if (e.handlung?.art === 'faehigkeit') {
+      if (takt < e.handlung.wirkt) return;
+      const { taste, ziel } = e.handlung;
+      e.handlung = null;
+      faehigkeitAusfuehren(this, e, taste, ziel);
+    }
+    if (e.vormerkung) {
+      if (takt > e.vormerkung.bis) e.vormerkung = null;
+      else this.faehigkeitVersuchen(e, e.vormerkung.taste, e.vormerkung.ziel, false);
+    }
+    if (e.verschiebung || holtAus(e)) return;
+    this.angreifen(e);
+    if (!e.handlung) this.bewegen(e);
+  }
+
+  private angreifen(e: Einheit): void {
+    const { stand } = this;
+    const { takt } = stand;
+    const nach = (id: number | null) => (id === null ? undefined : this.einheit(id));
+    const taugt = (u: Einheit | undefined) => !!u && lebt(u) && sichtbarFuer(stand, e.team, u);
+    const hinsehen = (u: Einheit) => {
+      const r = richtungNach(e, u, { x: e.blickX, z: e.blickZ });
+      e.blickX = r.x;
+      e.blickZ = r.z;
+    };
+    if (e.handlung?.art === 'angriff') {
+      const ziel = nach(e.handlung.ziel);
+      if (!ziel || !taugt(ziel) || abstand(e, ziel) > e.werte.reichweite + 1.2) {
+        this.angriffAbbrechen(e);
+        return;
+      }
+      hinsehen(ziel);
+      if (takt < e.handlung.wirkt) return;
+      e.handlung = null;
+      angriffAusfuehren(this, e, ziel);
+      return;
+    }
+    const sucht = e.auftrag === 'angriffsbewegung' || (e.auftrag === 'nichts' && takt >= e.ruheBis);
+    const suchweite = e.auftrag === 'nichts' ? e.werte.reichweite : Math.max(5, e.werte.reichweite + 1.5);
+    if (e.angriffsziel !== null) {
+      const alt = nach(e.angriffsziel)!;
+      if (!taugt(alt) || (sucht && abstand(e, alt) > suchweite + 1.5)) {
+        e.angriffsziel = null;
+        e.weg = [];
+        if (e.auftrag === 'angreifen') e.auftrag = 'nichts';
+      }
+    }
+    if (e.angriffsziel === null && sucht) {
+      let bester = suchweite;
+      for (const u of stand.einheiten) {
+        const d = abstand(e, u);
+        if (u.team !== e.team && d <= bester && taugt(u)) {
+          bester = d;
+          e.angriffsziel = u.id;
+        }
+      }
+    }
+    const ziel = nach(e.angriffsziel);
+    if (!ziel) {
+      if (e.auftrag === 'angriffsbewegung' && !e.weg.length && e.auftragsziel) e.weg = this.navigation.findeWeg(e, e.auftragsziel);
+      if (e.auftrag === 'angriffsbewegung' && !e.weg.length) e.auftrag = 'nichts';
+      return;
+    }
+    if (abstand(e, ziel) <= e.werte.reichweite) {
+      e.weg = [];
+      hinsehen(ziel);
+      if (takt < e.angriffAb) return;
+      const dauer = angriffsdauer(e);
+      e.angriffAb = takt + inTakten(dauer);
+      e.handlung = { art: 'angriff', ziel: ziel.id, beginn: takt, wirkt: takt + inTakten(dauer * AUSHOLANTEIL) };
+      this.ereignisse.push({ art: 'angriffBeginnt', einheit: e.id, ziel: ziel.id, dauer: dauer * AUSHOLANTEIL });
+    } else if (e.auftrag === 'nichts') e.angriffsziel = null;
+    else if (!e.weg.length || (takt + e.id) % 6 === 0) e.weg = this.navigation.findeWeg(e, ziel);
+  }
+
+  /** Ein gefallener Champion steht wieder auf, wenn der Partner ungestört bei ihm bleibt. */
+  private beleben(e: Einheit): void {
+    const { takt } = this.stand;
+    const helfer = this.stand.einheiten.find((u) => u.team === e.team && u.id !== e.id && lebt(u) && abstand(u, e) <= BELEBUNG.radius);
+    if (!helfer) {
+      e.belebung = Math.max(0, e.belebung - 2);
+      return;
+    }
+    if (takt - helfer.letzterSchaden < inTakten(BELEBUNG.stoerung)) {
+      e.belebung = 0;
+      return;
+    }
+    if (++e.belebung < inTakten(BELEBUNG.dauer + e.belebt * BELEBUNG.jeWeitere)) return;
+    Object.assign(e, { gefallen: null, belebung: 0, belebt: e.belebt + 1, leben: e.werte.leben * BELEBUNG.leben, angriffAb: takt });
+    this.ereignisse.push({ art: 'belebt', einheit: e.id, durch: helfer.id });
+  }
+
+  private auseinanderSchieben(): void {
+    const da = this.stand.einheiten.filter((e) => lebt(e) && !e.verschiebung);
+    for (const e of da) {
+      // Nach einem abgebrochenen Sprung kann eine Figur in einer Mauer hängen
+      if (!this.navigation.istFrei(e)) Object.assign(e, this.navigation.naechsterFreierPunkt(e));
+    }
+    for (let i = 0; i < da.length; i++) {
+      for (let k = i + 1; k < da.length; k++) {
+        const [a, b] = [da[i], da[k]];
+        const d = abstand(a, b);
+        if (d >= GEDRAENGE) continue;
+        const r = richtungNach(a, b, { x: 1, z: 0 });
+        const s = (GEDRAENGE - d) * 0.12;
+        for (const [e, v] of [[a, -s], [b, s]] as const) {
+          const p = { x: e.x + r.x * v, z: e.z + r.z * v };
+          if (!this.navigation.istFrei(p)) continue;
+          e.x = p.x;
+          e.z = p.z;
+          if (e.weg.length && !this.navigation.freieSicht(e, e.weg[0])) e.weg = this.navigation.findeWeg(e, e.weg[e.weg.length - 1]);
+        }
       }
     }
   }
 
-  private bewegen(e: Einheit, ereignisse: Ereignis[]): void {
-    let rest = e.tempo * TAKT;
+  private endePruefen(): void {
+    const { einheiten, kampf, takt } = this.stand;
+    const teams = [...new Set(einheiten.map((e) => e.team))];
+    if (teams.length < 2) return;
+    const uebrig = teams.filter((t) => einheiten.some((e) => e.team === t && lebt(e)));
+    if (uebrig.length > 1) return;
+    const schaden = (t: number) => einheiten.reduce((s, e) => s + (e.team === t ? e.statistik.schaden : 0), 0);
+    // Fallen beide Teams im selben Takt, gewinnt der größere Schaden
+    kampf.sieger = uebrig[0] ?? teams.reduce((a, b) => (schaden(b) > schaden(a) ? b : a));
+    Object.assign(kampf, { phase: 'vorbei', seit: takt });
+    this.stand.geschosse = [];
+    this.stand.flaechen = [];
+    for (const e of einheiten) {
+      Object.assign(e, { weg: [], auftrag: 'nichts', angriffsziel: null, handlung: null, vormerkung: null, verschiebung: null, zustaende: [] });
+    }
+    this.ereignisse.push({ art: 'kampfVorbei', sieger: kampf.sieger });
+  }
+
+  private bewegen(e: Einheit): void {
+    const { ereignisse } = this;
+    let rest = laufTempo(e) * TAKT;
     while (rest > 0 && e.weg.length) {
       const ziel: Punkt = e.weg[0];
       const dx = ziel.x - e.x;
@@ -134,7 +382,7 @@ export class Simulation {
         e.z = ziel.z;
         rest -= d;
         e.weg.shift();
-        if (!e.weg.length) {
+        if (!e.weg.length && e.angriffsziel === null) {
           e.auftrag = 'nichts';
           ereignisse.push({ art: 'angekommen', einheit: e.id });
         }
@@ -146,7 +394,8 @@ export class Simulation {
     }
   }
 
-  private buschPruefen(e: Einheit, ereignisse: Ereignis[]): void {
+  private buschPruefen(e: Einheit): void {
+    const { ereignisse } = this;
     const jetzt = this.karte.buesche.find((b) => inBusch(b, e))?.id ?? null;
     if (jetzt === e.busch) return;
     if (e.busch) ereignisse.push({ art: 'buschVerlassen', einheit: e.id, busch: e.busch });

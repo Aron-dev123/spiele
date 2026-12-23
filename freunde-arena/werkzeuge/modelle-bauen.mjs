@@ -21,7 +21,11 @@ const natur = `${quelle}/kaykit-medieval-hexagon-pack-1.0/addons/kaykit_medieval
 const FIGUREN = { ritter: 'Knight', barbar: 'Barbarian', magier: 'Mage', schurke: 'Rogue', kapuze: 'Rogue_Hooded' };
 
 // Nur was das Spiel wirklich benutzt. Weitere Namen stehen im Original bereit (76 Stück).
-const ANIMATIONEN = ['Idle', 'Running_A', 'Cheer', 'Interact'];
+const ANIMATIONEN = [
+  'Idle', '2H_Melee_Idle', 'Running_A', 'Cheer', 'Hit_A', 'Death_A', 'Lie_StandUp', 'Interact',
+  '1H_Melee_Attack_Slice_Diagonal', '1H_Melee_Attack_Chop', '2H_Melee_Attack_Slice', '2H_Melee_Attack_Chop', '2H_Melee_Attack_Spinning',
+  '2H_Ranged_Shoot', '2H_Ranged_Aiming', 'Spellcast_Shoot', 'Spellcast_Raise', 'Spellcast_Long', 'Throw', 'Block', 'Dodge_Forward', 'Jump_Full_Short',
+];
 
 const KULISSE = [
   ...['wall', 'wall_half', 'wall_cracked', 'wall_half_endcap_sloped', 'barrier', 'column', 'pillar', 'pillar_decorated',

@@ -10,6 +10,7 @@
     "test": "vitest run",
     "browsertest": "node werkzeuge/browsertest.mjs",
     "veroeffentlichen": "npm run -s build && node werkzeuge/veroeffentlichen.mjs",
+    "balance": "node werkzeuge/balance.mjs",
     "passwort": "node werkzeuge/passwort.mjs",
     "check": "tsc --noEmit && tsc --noEmit -p src/regeln/tsconfig.json",
     "modelle": "node werkzeuge/modelle-bauen.mjs"

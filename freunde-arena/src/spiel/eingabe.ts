@@ -1,9 +1,14 @@
+import { TASTEN, type Taste } from '../daten/faehigkeiten';
 import { type Aktion, type Einstellungen, tastenname } from './einstellungen';
 
 export interface EingabeZiele {
-  /** Rechtsklick auf den Boden; `gehalten` bei gedrückter Taste nach dem ersten Klick. */
+  /** Rechtsklick auf Boden oder Gegner; `gehalten` bei gedrückter Taste nach dem ersten Klick. */
   bewegen(gehalten: boolean): void;
   angriffsbewegung(): void;
+  /** Fähigkeit in Richtung Mauszeiger auslösen. */
+  faehigkeit(taste: Taste): void;
+  /** Braucht die Fähigkeit eine Zielanzeige? */
+  brauchtZiel(taste: Taste): boolean;
   stopp(): void;
   kameraWechsel(): void;
   zoomen(schritte: number): void;
@@ -19,6 +24,8 @@ export class Eingabe {
   zeiger: { x: number; y: number } | null = null;
   zentrieren = false;
   aktiv = false;
+  /** Fähigkeit, deren Zielanzeige gerade zu sehen ist. */
+  zielt: Taste | null = null;
   private angriffBereit = false;
   private rechtsSeit = -1;
   private zieht = false;
@@ -54,6 +61,7 @@ export class Eingabe {
     this.zieht = false;
     this.zentrieren = false;
     this.pfeile.clear();
+    this.zielt = null;
     this.angriffVormerken(false);
   }
 
@@ -73,8 +81,11 @@ export class Eingabe {
     this.zeigerSetzen(e);
     if (e.button === 2) {
       this.angriffVormerken(false);
+      this.zielt = null;
       this.rechtsSeit = performance.now();
       this.ziele.bewegen(false);
+    } else if (e.button === 0 && this.zielt) {
+      this.ausloesen();
     } else if (e.button === 0 && this.angriffBereit) {
       this.angriffVormerken(false);
       this.ziele.angriffsbewegung();
@@ -84,14 +95,21 @@ export class Eingabe {
     }
   }
 
+  private ausloesen(): void {
+    if (this.zielt) this.ziele.faehigkeit(this.zielt);
+    this.zielt = null;
+  }
+
   private taste(e: KeyboardEvent, unten: boolean): void {
     if (!unten) {
+      if (this.aktiv && this.zielt && this.einstellungen.ausloesen === 'loslassen' && tastenname(e) === this.einstellungen.tasten[this.zielt]) this.ausloesen();
       this.pfeile.delete(e.code);
       if (tastenname(e) === this.einstellungen.tasten.zentrieren) this.zentrieren = false;
       return;
     }
     if (e.code === 'Escape' && !e.repeat) {
       if (this.angriffBereit) this.angriffVormerken(false);
+      else if (this.zielt) this.zielt = null;
       else this.ziele.menue();
       return;
     }
@@ -105,8 +123,19 @@ export class Eingabe {
     if (!aktion) return;
     e.preventDefault();
     if (e.repeat) return;
-    if (aktion === 'angriffsbewegung') this.angriffVormerken(true);
-    else if (aktion === 'stopp') {
+    const faehigkeit = TASTEN.find((t) => t === aktion);
+    if (faehigkeit) {
+      this.angriffVormerken(false);
+      if (this.einstellungen.ausloesen === 'schnell' || !this.ziele.brauchtZiel(faehigkeit)) {
+        this.zielt = null;
+        this.ziele.faehigkeit(faehigkeit);
+      } else this.zielt = faehigkeit;
+      return;
+    }
+    if (aktion === 'angriffsbewegung') {
+      this.zielt = null;
+      this.angriffVormerken(true);
+    } else if (aktion === 'stopp') {
       this.rechtsSeit = -1;
       this.ziele.stopp();
     } else if (aktion === 'zentrieren') this.zentrieren = true;

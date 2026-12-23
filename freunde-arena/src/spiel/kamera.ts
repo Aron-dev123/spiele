@@ -11,10 +11,16 @@ export class SpielKamera {
   readonly mitte = new THREE.Vector3();
   private abstand = ZOOM.start;
   private abstandZiel = ZOOM.start;
+  private unruhe = 0;
   private readonly strahl = new THREE.Raycaster();
   private readonly ebene = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
 
   constructor(private readonly bereich: { x: number; z: number }) {}
+
+  /** Leichtes Wackeln bei schweren Treffern, `staerke` in Metern. */
+  wackeln(staerke: number): void {
+    this.unruhe = Math.max(this.unruhe, staerke);
+  }
 
   zoomen(schritte: number): void {
     this.abstandZiel = THREE.MathUtils.clamp(this.abstandZiel * 1.09 ** schritte, ZOOM.nah, ZOOM.fern);
@@ -31,10 +37,12 @@ export class SpielKamera {
 
   aktualisieren(dt: number): void {
     this.abstand += (this.abstandZiel - this.abstand) * (1 - Math.exp(-dt * 14));
-    this.kamera.position.set(
-      this.mitte.x, Math.sin(NEIGUNG) * this.abstand, this.mitte.z + Math.cos(NEIGUNG) * this.abstand,
-    );
-    this.kamera.lookAt(this.mitte.x, 0.6, this.mitte.z);
+    this.unruhe *= Math.exp(-dt * 7);
+    const wackeln = () => (this.unruhe > 0.004 ? (Math.random() - 0.5) * this.unruhe : 0);
+    const x = this.mitte.x + wackeln();
+    const z = this.mitte.z + wackeln();
+    this.kamera.position.set(x, Math.sin(NEIGUNG) * this.abstand, z + Math.cos(NEIGUNG) * this.abstand);
+    this.kamera.lookAt(x, 0.6, z);
     this.kamera.updateMatrixWorld();
   }
 

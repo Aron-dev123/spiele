@@ -56,13 +56,25 @@ button { font: 800 17px/1.1 var(--schrift); color: var(--knochen); border: 0; ba
 .vorstellung { align-self: center; max-width: min(540px, 46vw); }
 .vorstellung h2 { font-size: clamp(56px, 8.4vw, 132px); text-wrap: balance; margin-left: -0.03em; text-shadow: 0 3px 0 rgb(28 20 34 / 0.55); }
 .vorstellung p { max-width: 38ch; font-size: 19px; }
-.vorstellung .marke { display: inline-block; margin: 18px 0 10px; padding: 3px 11px 4px; border-radius: 5px; background: var(--moos); color: var(--tinte); font-weight: 800; font-size: 15px; }
+.vorstellung .marke { display: inline-block; margin: 16px 0 14px; padding: 3px 11px 4px; border-radius: 5px; background: var(--moos); color: var(--tinte); font-weight: 800; font-size: 15px; }
 .riege { display: grid; grid-template-columns: repeat(13, minmax(0, 1fr)); gap: clamp(5px, 0.7vw, 12px); padding: 22px 0 clamp(14px, 2.6vh, 28px); max-width: 1560px; }
 .riege button { display: flex; flex-direction: column; border-radius: 9px; overflow: hidden; background: var(--platte); box-shadow: inset 0 0 0 2px rgb(244 234 216 / 0.14); transition: transform 0.14s, box-shadow 0.14s; }
 .riege img { width: 100%; height: auto; aspect-ratio: 1 / 1.1; object-fit: cover; display: block; }
 .riege span { flex: 1; display: grid; place-items: center; padding: 6px 4px 8px; font-size: clamp(13px, 1.05vw, 16px); line-height: 1.05; min-height: 2.9em; border-top: 3px solid var(--ton); overflow-wrap: anywhere; }
 .riege button:hover { transform: translateY(-5px); }
 .riege button[aria-pressed='true'] { transform: translateY(-9px); box-shadow: 0 0 0 3px var(--glut); }
+
+.faehigkeiten { display: flex; gap: 9px; }
+.faehigkeiten button { position: relative; width: 58px; border-radius: 9px; }
+.faehigkeiten button .symbol { border-radius: 9px; }
+.faehigkeiten button.aktiv .symbol { box-shadow: 0 0 0 3px var(--glut); }
+.faehigkeiten kbd { position: absolute; left: 50%; bottom: -8px; transform: translateX(-50%); }
+.erklaerung { margin-top: 20px; min-height: 6.6em; max-width: 46ch; display: grid; align-content: start; }
+.erklaerung strong { font-size: 21px; line-height: 1.2; }
+.erklaerung em, .tipp em { font-style: normal; color: var(--moos); font-size: 15px; font-weight: 800; }
+.vorstellung .knoepfe { margin-top: 14px; }
+.symbol { display: block; overflow: hidden; }
+.symbol svg { display: block; width: 100%; height: auto; }
 
 /* Anzeige im Spiel */
 .anzeige { position: absolute; inset: 0; opacity: 0; visibility: hidden; transition: opacity 0.3s; }
@@ -72,13 +84,101 @@ button { font: 800 17px/1.1 var(--schrift); color: var(--knochen); border: 0; ba
 .hilfe { position: absolute; left: 16px; bottom: 16px; padding: 12px 16px 13px; border-radius: 9px; background: var(--platte); font-size: 15px; display: grid; gap: 7px; }
 .hilfe div { display: grid; grid-template-columns: 124px auto; align-items: center; }
 .hilfe dd { color: var(--staub); }
-.plakette { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); display: flex; align-items: stretch; background: var(--platte); border-radius: 9px; overflow: hidden; min-width: 210px; box-shadow: inset 0 -4px 0 var(--ton); }
-.plakette img { width: 66px; height: 72px; object-fit: cover; object-position: 50% 20%; }
-.plakette div { padding: 9px 22px 12px 16px; display: grid; align-content: center; }
-.plakette strong { font: 650 25px/1 var(--titel); }
-.plakette span { font-size: 14px; color: var(--staub); }
-.hinweis { position: absolute; left: 50%; top: 15%; transform: translate(-50%, -8px); padding: 11px 20px 13px; border-radius: 9px; background: var(--platte); font-weight: 800; font-size: 19px; opacity: 0; transition: opacity 0.25s, transform 0.25s; }
+.hinweis { position: absolute; left: 50%; top: 88px; transform: translate(-50%, -8px); padding: 11px 20px 13px; border-radius: 9px; background: var(--platte); font-weight: 800; font-size: 19px; opacity: 0; transition: opacity 0.25s, transform 0.25s; }
 .hinweis.offen { transform: translate(-50%, 0); }
+
+/* Lebensbalken und Zahlen über den Figuren */
+.ueberkopf { position: absolute; inset: 0; overflow: hidden; --ich: #d9f26a; --partner: #5ab4ff; --feind: #ff5a36; }
+.balkenkopf { position: absolute; left: 0; top: 0; width: 112px; will-change: transform; }
+.balkenkopf span { display: block; text-align: center; font-size: 14px; font-weight: 800; line-height: 1.25; white-space: nowrap; text-shadow: 0 1px 2px var(--tinte), 0 0 4px var(--tinte); }
+.lebensleiste, .manaleiste { position: relative; overflow: hidden; background: #17101c; border: 2px solid #17101c; }
+.lebensleiste { height: 14px; border-radius: 4px; }
+.manaleiste { height: 6px; margin-top: -2px; border-radius: 0 0 4px 4px; }
+.lebensleiste i, .manaleiste i { position: absolute; inset: 0; transform-origin: left; }
+.balkenkopf.ich .leben { background: var(--ich); }
+.balkenkopf.partner .leben { background: var(--partner); }
+.balkenkopf.feind .leben { background: var(--feind); }
+.nachlauf { background: #fff4de; transition: transform 0.35s 0.12s ease-out; }
+.lebensleiste .schild { background: repeating-linear-gradient(135deg, #fff 0 3px, #b9c6d6 3px 6px); }
+.lebensleiste s { position: absolute; inset: 0; background: repeating-linear-gradient(90deg, transparent 0 calc(var(--strich) - 1.5px), rgb(23 16 28 / 0.75) calc(var(--strich) - 1.5px) var(--strich)); }
+.manaleiste .mana { background: #8fa8ff; }
+.balkenkopf.markiert::after { content: ''; position: absolute; right: -15px; bottom: 6px; width: 10px; height: 10px; background: #ffb040; transform: rotate(45deg); box-shadow: 0 0 0 2px #17101c; }
+.ueberkopf > b { position: absolute; left: 0; top: 0; opacity: 0; font-weight: 800; font-size: 21px; line-height: 1; white-space: nowrap; font-variant-numeric: tabular-nums; -webkit-text-stroke: 4px #17101c; paint-order: stroke fill; will-change: transform; }
+.ueberkopf > b:not([class]), .ueberkopf > b[class=''] { display: none; }
+.ueberkopf > .koerper { color: #ffb27a; }
+.ueberkopf > .magie { color: #9fd4ff; }
+.ueberkopf > .selbst { color: #ff6a58; font-size: 18px; }
+.ueberkopf > .gross { font-size: 30px; }
+.ueberkopf > .heilung { color: #9aea8a; font-size: 18px; }
+.ueberkopf > .zustand { color: #fff4de; font-size: 18px; }
+
+/* Leiste mit Fähigkeiten */
+.leiste { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); display: flex; align-items: stretch; gap: 14px; padding: 12px 16px 12px 12px; border-radius: 12px; background: var(--platte); pointer-events: auto; }
+.leiste .ich { width: 92px; display: flex; flex-direction: column; border-radius: 8px; overflow: hidden; background: var(--platte-hell); text-align: center; }
+.leiste .ich img { flex: 1; width: 100%; min-height: 0; height: 60px; object-fit: cover; object-position: 50% 22%; }
+.leiste .ich strong { padding: 4px 4px 6px; font-size: 14px; line-height: 1.05; }
+.leiste .mitte { display: grid; gap: 6px; }
+.leiste .reihe { display: flex; gap: 8px; margin-bottom: 3px; }
+.faehigkeit { position: relative; width: 60px; height: 60px; }
+.faehigkeit .symbol { border-radius: 8px; box-shadow: 0 0 0 2px #17101c; }
+.faehigkeit.passiv { width: 44px; height: 44px; align-self: end; }
+.faehigkeit.passiv .symbol { border-radius: 50%; }
+.faehigkeit.ultimate .symbol { box-shadow: 0 0 0 3px var(--glut); }
+.faehigkeit u { position: absolute; inset: 0; border-radius: 8px; background: conic-gradient(transparent calc(360deg - var(--rest, 0deg)), rgb(20 13 26 / 0.78) 0); }
+.faehigkeit > b { position: absolute; inset: 0; display: grid; place-items: center; font-size: 25px; font-variant-numeric: tabular-nums; -webkit-text-stroke: 4px #17101c; paint-order: stroke fill; }
+.faehigkeit.passiv > b { font-size: 21px; }
+.faehigkeit kbd { position: absolute; left: 50%; bottom: -6px; transform: translateX(-50%); }
+.faehigkeit.wartet .symbol { filter: saturate(0.35) brightness(0.75); }
+.faehigkeit.mana-fehlt .symbol { filter: saturate(0.2) brightness(0.6) sepia(1) hue-rotate(190deg) saturate(2.4); }
+.faehigkeit.gesperrt .symbol { filter: grayscale(1) brightness(0.5); }
+.faehigkeit.zielt .symbol { box-shadow: 0 0 0 4px #d9f26a; }
+.tipp { position: absolute; left: 50%; bottom: calc(100% + 18px); width: 310px; transform: translateX(-50%); padding: 12px 16px 14px; border-radius: 9px; background: #271c30; box-shadow: 0 8px 30px rgb(0 0 0 / 0.5); display: grid; font-size: 16px; line-height: 1.35; opacity: 0; visibility: hidden; transition: opacity 0.12s; pointer-events: none; z-index: 2; }
+.tipp strong { font-size: 19px; }
+.faehigkeit:hover .tipp, .faehigkeit:focus-visible .tipp { opacity: 1; visibility: visible; }
+.balken-gross { position: relative; height: 21px; border-radius: 5px; overflow: hidden; background: #17101c; }
+.balken-gross.mana { height: 16px; }
+.balken-gross i { position: absolute; inset: 0; transform-origin: left; }
+.balken-gross.leben i { background: #6fa83a; }
+.balken-gross.leben i.schild { background: repeating-linear-gradient(135deg, #fff 0 4px, #b9c6d6 4px 8px); }
+.balken-gross.mana i { background: #4d63c4; }
+.balken-gross span { position: absolute; inset: 0; display: grid; place-items: center; font-size: 14px; line-height: 1; font-weight: 800; font-variant-numeric: tabular-nums; text-shadow: 0 1px 2px #17101c, 0 0 3px #17101c; }
+.balken-gross.mana span { font-size: 13px; }
+
+/* Teams, Ansage, Meldung */
+.teams { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 18px; }
+.teams > div { display: flex; gap: 8px; }
+.teams time { min-width: 62px; text-align: center; font-size: 25px; font-weight: 800; font-variant-numeric: tabular-nums; text-shadow: 0 1px 4px var(--tinte), 0 0 3px var(--tinte); }
+.karte { width: 58px; border-radius: 8px; overflow: hidden; background: #17101c; box-shadow: 0 0 0 3px var(--rand); }
+.karte.ich { --rand: #d9f26a; }
+.karte.partner { --rand: #5ab4ff; }
+.karte.feind { --rand: #ff5a36; }
+.karte img { display: block; width: 100%; height: 46px; object-fit: cover; object-position: 50% 24%; }
+.karte div { height: 8px; padding: 1px 0 0; }
+.karte i { display: block; height: 7px; background: var(--rand); transform-origin: left; }
+.karte.liegt img { filter: grayscale(1) brightness(0.45); }
+.karte.liegt { box-shadow: 0 0 0 3px #5c5262; }
+.ansage { position: absolute; left: 50%; top: 23%; translate: -50% 0; width: max-content; max-width: min(720px, 90vw); text-align: center; text-wrap: balance; text-shadow: 0 3px 0 rgb(28 20 34 / 0.7), 0 0 14px rgb(28 20 34 / 0.8); }
+.ansage.zahl, .ansage.sieg, .ansage.niederlage { font: 650 clamp(80px, 13vh, 150px)/0.9 var(--titel); }
+.ansage.sieg, .ergebnis h2.sieg { color: #ffd36a; }
+.ansage.niederlage, .ergebnis h2.niederlage { color: #c9b9c9; }
+.ansage.klein { top: 21%; font-size: 21px; font-weight: 800; }
+.meldung { position: absolute; left: 50%; bottom: 168px; transform: translateX(-50%); font-weight: 800; font-size: 18px; color: #ffb8a4; text-shadow: 0 1px 3px #17101c, 0 0 4px #17101c; opacity: 0; transition: opacity 0.15s; }
+
+/* Ergebnis */
+.ergebnis { width: min(720px, 100%); }
+.ergebnis h2 { font-size: 76px; }
+.ergebnis table { width: 100%; margin-top: 16px; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.ergebnis thead th { font-size: 15px; color: var(--staub); font-weight: 500; text-align: right; padding: 4px 10px 6px; }
+.ergebnis td { text-align: right; padding: 0 10px; font-size: 19px; font-weight: 800; }
+.ergebnis tbody th { display: flex; align-items: center; gap: 13px; padding: 7px 0; text-align: left; font-size: 19px; line-height: 1.15; }
+.ergebnis tbody tr { border-top: 1px solid rgb(244 234 216 / 0.12); }
+.ergebnis tbody tr.partner + tr.feind, .ergebnis tbody tr.ich + tr.feind { border-top: 3px solid rgb(244 234 216 / 0.3); }
+.ergebnis img { width: 46px; height: 46px; border-radius: 8px; object-fit: cover; object-position: 50% 22%; box-shadow: 0 0 0 3px var(--rand); }
+.ergebnis .ich { --rand: #d9f26a; }
+.ergebnis .partner { --rand: #5ab4ff; }
+.ergebnis .feind { --rand: #ff5a36; }
+.ergebnis small { display: block; font-size: 14px; font-weight: 500; color: var(--staub); }
+.anteil { display: block; padding-bottom: 5px; background: linear-gradient(var(--rand), var(--rand)) right bottom / var(--a) 4px no-repeat; }
 
 /* Pause und Einstellungen */
 .schleier { position: absolute; inset: 0; display: grid; place-items: center; padding: 16px; overflow: auto; background: rgb(28 20 34 / 0.62); opacity: 0; visibility: hidden; transition: opacity 0.15s; }
@@ -104,6 +204,15 @@ fieldset.zeile legend { float: left; padding: 0; }
   .riege { grid-template-columns: repeat(7, minmax(0, 1fr)); }
   .vorstellung h2 { font-size: 56px; }
   .hilfe { display: none; }
+}
+@media (max-width: 1240px) {
+  .hilfe { display: none; }
+}
+@media (max-height: 760px) {
+  .vorstellung h2 { font-size: clamp(44px, 11vh, 80px); }
+  .vorstellung p.marke { margin: 8px 0; }
+  .erklaerung { margin-top: 16px; min-height: 5.6em; font-size: 16px; }
+  .menue h1 { font-size: 26px; }
 }
 @media (prefers-reduced-motion: reduce) {
   * { transition-duration: 0.01ms !important; }

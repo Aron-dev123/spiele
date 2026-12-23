@@ -1,0 +1,176 @@
+import { championNach } from '../../daten/champions';
+import { type Faehigkeit, KLASSEN, TASTEN, type Taste } from '../../daten/faehigkeiten';
+import { hat, lebt, schild } from '../../regeln/kampf';
+import type { Ablehnung, Einheit, Spielstand } from '../../regeln/typen';
+import type { Einstellungen } from '../einstellungen';
+import { el } from './dom';
+import { symbol } from './symbole';
+
+export const zahl = (n: number) => String(Math.round(n * 10) / 10).replace('.', ',');
+
+/** Kurzbeschreibung für Tooltip und Auswahl. */
+export function beschreibung(f: Faehigkeit): string {
+  return `${zahl(f.abklingzeit)} s Abklingzeit${f.kosten ? `, ${f.kosten} Mana` : ''}`;
+}
+
+export function symbolbild(name: string, klasse: string): HTMLElement {
+  const s = el('span', { class: 'symbol' });
+  s.innerHTML = symbol(name, klasse);
+  return s;
+}
+
+const GRUND: Record<Ablehnung, string> = {
+  abklingzeit: 'Noch nicht bereit', mana: 'Zu wenig Mana', verwurzelt: 'Du wirst festgehalten',
+};
+
+interface Knopf { wurzel: HTMLElement; zeit: HTMLElement; schleier: HTMLElement; taste: HTMLElement; war: boolean }
+
+/** Leiste unten mit Leben, Mana und Fähigkeiten, dazu die Teams oben und die große Meldung in der Mitte. */
+export class Kampfanzeige {
+  readonly wurzel = el('div', { class: 'kampfanzeige' });
+  private readonly leiste = el('div', { class: 'leiste' });
+  private readonly teams = el('div', { class: 'teams' });
+  private readonly ansage = el('p', { class: 'ansage' });
+  private readonly meldung = el('p', { class: 'meldung', role: 'status' });
+  private readonly knoepfe = new Map<Taste, Knopf>();
+  private readonly karten = new Map<number, { wurzel: HTMLElement; leben: HTMLElement }>();
+  private readonly leben = el('i');
+  private readonly schildbalken = el('i', { class: 'schild' });
+  private readonly mana = el('i');
+  private readonly lebenszahl = el('span');
+  private readonly manazahl = el('span');
+  private readonly uhr = el('time');
+  private readonly passivzahl = el('b');
+  private meldungUhr = 0;
+  private ansageText = '';
+
+  constructor(private readonly portraets: Map<string, string>) {
+    this.wurzel.append(this.teams, this.ansage, this.meldung, this.leiste);
+  }
+
+  aufbauen(stand: Spielstand, ich: number, einstellungen: Einstellungen): void {
+    const e = stand.einheiten[ich];
+    const c = championNach(e.champion);
+    const { kampf } = c;
+    this.knoepfe.clear();
+    const passiv = el('div', { class: 'faehigkeit passiv', tabIndex: 0 }, symbolbild(kampf.passive.symbol, kampf.klasse), this.passivzahl,
+      el('div', { class: 'tipp' }, el('strong', {}, kampf.passive.name), el('em', {}, 'Wirkt von selbst'), el('span', {}, kampf.passive.text)));
+    const reihe = TASTEN.map((t) => {
+      const f = kampf.faehigkeiten[t];
+      const k: Knopf = {
+        wurzel: el('div', { class: `faehigkeit${t === 'r' ? ' ultimate' : ''}`, tabIndex: 0 }), zeit: el('b'), schleier: el('u'), taste: el('kbd', {}, einstellungen.tasten[t]), war: true,
+      };
+      k.wurzel.append(symbolbild(f.symbol, kampf.klasse), k.schleier, k.zeit, k.taste,
+        el('div', { class: 'tipp' }, el('strong', {}, f.name), el('em', {}, beschreibung(f)), el('span', {}, f.text)));
+      this.knoepfe.set(t, k);
+      return k.wurzel;
+    });
+    this.leiste.replaceChildren(
+      el('div', { class: 'ich' }, el('img', { src: this.portraets.get(c.id)!, alt: '', draggable: false }), el('strong', {}, c.name)),
+      el('div', { class: 'mitte' },
+        el('div', { class: 'reihe' }, passiv, ...reihe),
+        el('div', { class: 'balken-gross leben' }, this.leben, this.schildbalken, this.lebenszahl),
+        ...(e.werte.mana ? [el('div', { class: 'balken-gross mana' }, this.mana, this.manazahl)] : [])));
+
+    this.karten.clear();
+    const karte = (u: Einheit) => {
+      const leben = el('i');
+      const w = el('div', { class: `karte ${u.id === ich ? 'ich' : u.team === e.team ? 'partner' : 'feind'}` },
+        el('img', { src: this.portraets.get(u.champion)!, alt: championNach(u.champion).name, draggable: false }), el('div', {}, leben));
+      this.karten.set(u.id, { wurzel: w, leben });
+      return w;
+    };
+    this.teams.replaceChildren(
+      el('div', {}, ...stand.einheiten.filter((u) => u.team === e.team).map(karte)), this.uhr,
+      el('div', {}, ...stand.einheiten.filter((u) => u.team !== e.team).map(karte)));
+    this.meldung.classList.remove('offen');
+  }
+
+  tastenAuffrischen(einstellungen: Einstellungen): void {
+    for (const [t, k] of this.knoepfe) k.taste.textContent = einstellungen.tasten[t];
+  }
+
+  abgelehnt(taste: Taste, grund: Ablehnung): void {
+    const k = this.knoepfe.get(taste);
+    k?.wurzel.animate([{ transform: 'translateX(-4px)' }, { transform: 'translateX(4px)' }, { transform: 'none' }], { duration: 160 });
+    this.meldung.textContent = GRUND[grund];
+    this.meldung.classList.add('offen');
+    window.clearTimeout(this.meldungUhr);
+    this.meldungUhr = window.setTimeout(() => this.meldung.classList.remove('offen'), 900);
+  }
+
+  private ansagen(text: string, art = ''): void {
+    if (text === this.ansageText) return;
+    this.ansageText = text;
+    this.ansage.textContent = text;
+    this.ansage.className = `ansage ${art}`;
+    if (text) this.ansage.animate([{ scale: 1.5, opacity: 0 }, { scale: 1, opacity: 1 }], { duration: 220, easing: 'cubic-bezier(.2,.9,.3,1)' });
+  }
+
+  aktualisieren(stand: Spielstand, ich: number, zielt: Taste | null): void {
+    const e = stand.einheiten[ich];
+    const { kampf, takt } = stand;
+    const voll = Math.max(e.werte.leben, e.leben + schild(e));
+    this.leben.style.transform = `scaleX(${e.leben / voll})`;
+    this.schildbalken.style.transform = `translateX(${(e.leben / voll) * 100}%) scaleX(${schild(e) / voll})`;
+    this.lebenszahl.textContent = `${Math.ceil(e.leben)} / ${e.werte.leben}`;
+    if (e.werte.mana) {
+      this.mana.style.transform = `scaleX(${e.mana / e.werte.mana})`;
+      this.manazahl.textContent = `${Math.floor(e.mana)} / ${e.werte.mana}`;
+    }
+    const p = championNach(e.champion).kampf.passive;
+    const wartet = p.art === 'beiKontrolle' ? Math.max(0, e.passiv.bis - takt) / 60 : 0;
+    this.passivzahl.textContent = wartet ? String(Math.ceil(wartet))
+      : p.art === 'jederNte' || (p.art === 'stapeln' && takt < e.passiv.bis) ? String(e.passiv.zaehler || '') : '';
+    for (const [t, k] of this.knoepfe) {
+      const f = championNach(e.champion).kampf.faehigkeiten[t];
+      const rest = Math.max(0, (e.bereitAb[t] - takt) / 60);
+      const bereit = rest === 0;
+      k.zeit.textContent = bereit ? '' : rest < 1 ? zahl(Math.ceil(rest * 10) / 10) : String(Math.ceil(rest));
+      k.schleier.style.setProperty('--rest', `${(rest / f.abklingzeit) * 360}deg`);
+      k.wurzel.classList.toggle('wartet', !bereit);
+      k.wurzel.classList.toggle('mana-fehlt', bereit && e.mana < f.kosten);
+      k.wurzel.classList.toggle('gesperrt', !lebt(e) || hat(e, 'betaeubt'));
+      k.wurzel.classList.toggle('zielt', zielt === t);
+      if (bereit && !k.war) k.wurzel.animate([{ filter: 'brightness(2.4)' }, { filter: 'none' }], { duration: 420 });
+      k.war = bereit;
+    }
+    for (const u of stand.einheiten) {
+      const k = this.karten.get(u.id)!;
+      k.leben.style.transform = `scaleX(${u.leben / u.werte.leben})`;
+      k.wurzel.classList.toggle('liegt', !lebt(u));
+    }
+    const sek = Math.max(0, Math.floor((takt - kampf.beginn) / 60));
+    this.uhr.textContent = kampf.phase === 'vorbereitung' ? '0:00' : `${Math.floor(sek / 60)}:${String(sek % 60).padStart(2, '0')}`;
+
+    const partner = stand.einheiten.find((u) => u.team === e.team && u.id !== ich);
+    if (kampf.phase === 'vorbereitung') this.ansagen(String(Math.ceil((kampf.beginn - takt) / 60)), 'zahl');
+    else if (kampf.phase === 'vorbei') this.ansagen(kampf.sieger === e.team ? 'Sieg' : 'Niederlage', kampf.sieger === e.team ? 'sieg' : 'niederlage');
+    else if (takt - kampf.beginn < 50) this.ansagen('Kampf!', 'zahl');
+    else if (!lebt(e)) this.ansagen('Du liegst am Boden. Dein Partner kann dich wiederbeleben.', 'klein');
+    else if (partner && !lebt(partner)) this.ansagen('Dein Partner liegt am Boden. Stell dich in seinen Kreis, um ihn wiederzubeleben.', 'klein');
+    else this.ansagen('');
+  }
+}
+
+/** Ergebnis nach dem Kampf. */
+export function ergebnis(stand: Spielstand, ich: number, portraets: Map<string, string>, knoepfe: HTMLElement[]): HTMLElement {
+  const e = stand.einheiten[ich];
+  const sieg = stand.kampf.sieger === e.team;
+  const reihen = [...stand.einheiten].sort((a, b) => Number(b.team === e.team) - Number(a.team === e.team) || a.id - b.id);
+  const hoechster = Math.max(1, ...stand.einheiten.map((u) => u.statistik.schaden));
+  return el('div', { class: 'fenster ergebnis', role: 'dialog', ariaLabel: 'Ergebnis' },
+    el('h2', { class: sieg ? 'sieg' : 'niederlage' }, sieg ? 'Sieg' : 'Niederlage'),
+    el('table', {},
+      el('thead', {}, el('tr', {}, ...['', 'Schaden', 'Erlitten', 'Geheilt', 'Kills'].map((t) => el('th', { scope: 'col' }, t)))),
+      el('tbody', {}, ...reihen.map((u) => {
+        const c = championNach(u.champion);
+        return el('tr', { class: u.id === ich ? 'ich' : u.team === e.team ? 'partner' : 'feind' },
+          el('th', { scope: 'row' }, el('img', { src: portraets.get(c.id)!, alt: '' }), el('span', {}, c.name, el('small', {}, KLASSEN[c.kampf.klasse]))),
+          el('td', {}, el('span', { class: 'anteil', style: `--a: ${(u.statistik.schaden / hoechster) * 100}%` }, String(Math.round(u.statistik.schaden)))),
+          el('td', {}, String(Math.round(u.statistik.erlitten))),
+          el('td', {}, String(Math.round(u.statistik.heilung))),
+          el('td', {}, String(u.statistik.kills)));
+      }))),
+    el('div', { class: 'knoepfe' }, ...knoepfe));
+}

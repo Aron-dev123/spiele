@@ -3,6 +3,9 @@ import type { KartenDaten } from '../../regeln/karte';
 import { naechsteZahl, zufallAusStartwert } from '../../regeln/zufall';
 import { verlauf } from '../modelle';
 
+/** So viele Figuren können gleichzeitig Blätter zur Seite drücken. */
+const FIGUREN = 4;
+
 /** Ein Büschel aus gebogenen Blättern mit Farbverlauf von dunkel (unten) nach hell. */
 function bueschel(): THREE.BufferGeometry {
   const lage: number[] = [];
@@ -40,13 +43,13 @@ function bueschel(): THREE.BufferGeometry {
   return g;
 }
 
-/** Begehbare Gebüsche. Sie wiegen sich im Wind, weichen der Figur aus und werden durchsichtig, wenn man darin steht. */
+/** Begehbare Gebüsche. Sie wiegen sich im Wind, weichen den Figuren aus und werden durchsichtig, wenn man darin steht. */
 export class Gebuesch {
   readonly netz: THREE.InstancedMesh;
   private readonly sicht: Float32Array;
   private readonly werte = {
     uZeit: { value: 0 },
-    uFigur: { value: new THREE.Vector3(999, 0, 999) },
+    uFiguren: { value: Array.from({ length: FIGUREN }, () => new THREE.Vector3(999, 0, 999)) },
     uSicht: { value: null as unknown as Float32Array },
   };
 
@@ -87,7 +90,7 @@ export class Gebuesch {
       s.vertexShader = s.vertexShader
         .replace('#include <common>', `#include <common>
           attribute float aHoehe; attribute float aBusch; attribute float aTon;
-          uniform float uZeit; uniform vec3 uFigur; uniform float uSicht[${this.sicht.length}];
+          uniform float uZeit; uniform vec3 uFiguren[${FIGUREN}]; uniform float uSicht[${this.sicht.length}];
           varying float vHoehe; varying float vTon; varying float vSicht;`)
         .replace('#include <project_vertex>', `
           vHoehe = aHoehe; vTon = aTon; vSicht = uSicht[int(aBusch + .5)];
@@ -95,8 +98,10 @@ export class Gebuesch {
           vec2 fuss = instanceMatrix[3].xz;
           float biegen = aHoehe * aHoehe;
           ort.x += (sin(uZeit * 1.5 + fuss.x * .7 + fuss.y * .5) * .07 + sin(uZeit * 3.1 + aTon * 9.) * .025) * biegen;
-          vec2 weg = fuss - uFigur.xz; float nah = 1. - smoothstep(.2, 1.15, length(weg));
-          ort.xz += normalize(weg + 1e-4) * nah * .55 * biegen; ort.y *= 1. - nah * .3;
+          for (int i = 0; i < ${FIGUREN}; i++) {
+            vec2 weg = fuss - uFiguren[i].xz; float nah = 1. - smoothstep(.2, 1.15, length(weg));
+            ort.xz += normalize(weg + 1e-4) * nah * .55 * biegen; ort.y *= 1. - nah * .3;
+          }
           vec4 mvPosition = modelViewMatrix * ort;
           gl_Position = projectionMatrix * mvPosition;`)
         .replace('#include <worldpos_vertex>', 'vec4 worldPosition = modelMatrix * ort;');
@@ -116,11 +121,12 @@ export class Gebuesch {
     this.netz.frustumCulled = false;
   }
 
-  aktualisieren(zeit: number, dt: number, figur: THREE.Vector3, busch: string | null): void {
+  /** `figuren` nur mit sichtbaren Figuren füllen: Bewegte Blätter würden einen versteckten Gegner verraten. */
+  aktualisieren(zeit: number, dt: number, figuren: readonly THREE.Vector3[], offen: ReadonlySet<string | null>): void {
     this.werte.uZeit.value = zeit;
-    this.werte.uFigur.value.copy(figur);
+    this.werte.uFiguren.value.forEach((v, i) => (figuren[i] ? v.copy(figuren[i]) : v.set(999, 0, 999)));
     this.karte.buesche.forEach((b, i) => {
-      const ziel = b.id === busch ? 0.45 : 1;
+      const ziel = offen.has(b.id) ? 0.45 : 1;
       this.sicht[i] += (ziel - this.sicht[i]) * (1 - Math.exp(-dt * 10));
     });
   }

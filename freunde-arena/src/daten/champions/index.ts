@@ -13,7 +13,7 @@ import { robin } from './robin';
 import { tim } from './tim';
 import { type ChampionDaten, championPruefen } from './typen';
 
-export type { ChampionDaten, Grundfigur, Klasse } from './typen';
+export type { ChampionDaten, Grundfigur } from './typen';
 
 /** Alle Champions in der Reihenfolge der Auswahl. */
 export const CHAMPIONS: readonly ChampionDaten[] = [

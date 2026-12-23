@@ -1,9 +1,12 @@
 import { CHAMPIONS, championNach } from '../../daten/champions';
+import { KLASSEN, TASTEN } from '../../daten/faehigkeiten';
+import type { Spielstand } from '../../regeln/typen';
 import {
-  AKTIONEN, type Aktion, type Einstellungen, GRAFIKSTUFEN, type Grafikstufe, STANDARD, einstellungenSpeichern,
+  AKTIONEN, AUSLOESEN, type Aktion, type Ausloesen, type Einstellungen, GRAFIKSTUFEN, type Grafikstufe, STANDARD, einstellungenSpeichern,
   tasteBelegen, tastenname,
 } from '../einstellungen';
 import { el } from './dom';
+import { Kampfanzeige, beschreibung, ergebnis, symbolbild } from './kampfanzeige';
 
 export interface OberflaechenZiele {
   championWaehlen(id: string): void;
@@ -24,7 +27,10 @@ export class Oberflaeche {
   private readonly bildrate = el('output', { class: 'bildrate' });
   private readonly hinweis = el('p', { class: 'hinweis' });
   private readonly kacheln = new Map<string, HTMLButtonElement>();
-  private readonly plakette = el('div', { class: 'plakette' });
+  readonly kampf: Kampfanzeige;
+  private readonly klasse = el('p', { class: 'marke' });
+  private readonly faehigkeiten = el('div', { class: 'faehigkeiten' });
+  private readonly erklaerung = el('div', { class: 'erklaerung' });
   private readonly hilfe = el('dl', { class: 'hilfe' });
   private belegt: { aktion: Aktion; knopf: HTMLButtonElement } | null = null;
   private pause = false;
@@ -35,7 +41,9 @@ export class Oberflaeche {
     private readonly einstellungen: Einstellungen,
     private readonly portraets: Map<string, string>,
     private readonly ziele: OberflaechenZiele,
+    ueberkopf: HTMLElement,
   ) {
+    this.kampf = new Kampfanzeige(portraets);
     const riege = el('nav', { class: 'riege', ariaLabel: 'Champion wählen' });
     for (const c of CHAMPIONS) {
       const k = el('button', { type: 'button', style: `--ton: ${FARBE(c.figur.farbton)}`, onclick: () => ziele.championWaehlen(c.id) },
@@ -48,15 +56,14 @@ export class Oberflaeche {
       el('header', {}, el('h1', {}, 'Freunde-Arena')),
       el('div', { class: 'vorstellung' },
         this.name,
-        el('p', { class: 'marke' }, 'Testfigur'),
-        el('p', {}, 'Aussehen, Klasse und Fähigkeiten kommen, sobald deine Angaben da sind.'),
+        this.klasse, this.faehigkeiten, this.erklaerung,
         el('div', { class: 'knoepfe' },
-          el('button', { type: 'button', class: 'haupt', onclick: () => ziele.starten() }, 'Herbsthof betreten'),
+          el('button', { type: 'button', class: 'haupt', onclick: () => ziele.starten() }, 'Kampf starten'),
           el('button', { type: 'button', class: 'neben', onclick: () => this.einstellungenZeigen(false) }, 'Einstellungen'))),
       riege);
 
     this.anzeige = el('section', { class: 'anzeige' },
-      this.hilfe, this.bildrate, this.hinweis, this.plakette,
+      ueberkopf, this.kampf.wurzel, this.hilfe, this.bildrate, this.hinweis,
       el('button', { type: 'button', class: 'neben menueknopf', onclick: () => this.einstellungenZeigen(true) }, 'Menü ', el('kbd', {}, 'Esc')));
     this.fenster = el('div', { class: 'schleier' });
     wurzel.append(this.menue, this.anzeige, this.fenster);
@@ -79,10 +86,24 @@ export class Oberflaeche {
     const c = championNach(id);
     this.name.textContent = c.name;
     for (const [k, b] of this.kacheln) b.setAttribute('aria-pressed', String(k === id));
-    this.plakette.replaceChildren(
-      el('img', { src: this.portraets.get(id)!, alt: '', draggable: false }),
-      el('div', {}, el('strong', {}, c.name), el('span', {}, 'Testfigur')));
-    this.plakette.style.setProperty('--ton', FARBE(c.figur.farbton));
+    const { kampf } = c;
+    this.klasse.textContent = c.status === 'testfigur' ? `Testfigur mit geliehener Klasse: ${KLASSEN[kampf.klasse]}` : KLASSEN[kampf.klasse];
+    const eintraege = [
+      { taste: 'Passiv', name: kampf.passive.name, zeile: 'Wirkt von selbst', text: kampf.passive.text, symbol: kampf.passive.symbol },
+      ...TASTEN.map((t) => {
+        const f = kampf.faehigkeiten[t];
+        return { taste: this.einstellungen.tasten[t], name: f.name, zeile: beschreibung(f), text: f.text, symbol: f.symbol };
+      }),
+    ];
+    const zeigen = (i: number) => {
+      const f = eintraege[i];
+      this.erklaerung.replaceChildren(el('strong', {}, f.name), el('em', {}, f.zeile), el('span', {}, f.text));
+      [...this.faehigkeiten.children].forEach((k, n) => k.classList.toggle('aktiv', n === i));
+    };
+    this.faehigkeiten.replaceChildren(...eintraege.map((f, i) =>
+      el('button', { type: 'button', ariaLabel: `${f.taste}: ${f.name}`, onmouseenter: () => zeigen(i), onfocus: () => zeigen(i), onclick: () => zeigen(i) },
+        symbolbild(f.symbol, kampf.klasse), el('kbd', {}, f.taste))));
+    zeigen(1);
   }
 
   hinweisZeigen(text: string, sekunden: number): void {
@@ -110,16 +131,26 @@ export class Oberflaeche {
     this.fenster.replaceChildren();
   }
 
+  ergebnisZeigen(stand: Spielstand, ich: number): void {
+    const nochmal = el('button', { type: 'button', class: 'haupt', onclick: () => this.ziele.starten() }, 'Noch ein Kampf');
+    this.fenster.replaceChildren(ergebnis(stand, ich, this.portraets, [
+      nochmal, el('button', { type: 'button', class: 'neben', onclick: () => this.ziele.zurAuswahl() }, 'Zur Auswahl'),
+    ]));
+    this.fenster.classList.add('offen');
+    nochmal.focus();
+  }
+
   private auffrischen(): void {
     const t = this.einstellungen.tasten;
+    this.kampf.tastenAuffrischen(this.einstellungen);
     this.bildrate.hidden = !this.einstellungen.bildrate;
     this.hilfe.hidden = !this.einstellungen.tastenhilfe;
     const zeile = (taste: string, text: string) => el('div', {}, el('dt', {}, el('kbd', {}, taste)), el('dd', {}, text));
     this.hilfe.replaceChildren(
-      zeile('Rechtsklick', 'Laufen, auch gedrückt halten'),
+      zeile('Rechtsklick', 'Laufen oder Gegner angreifen'),
+      zeile(`${t.q} ${t.w} ${t.e} ${t.r}`, 'Fähigkeiten zum Mauszeiger'),
       zeile(t.stopp, 'Stehen bleiben'),
       zeile(`${t.angriffsbewegung} + Linksklick`, 'Angriffsbewegung'),
-      zeile('Mausrad', 'Zoom'),
       zeile(t.zentrieren, 'Kamera auf Champion'),
       zeile(t.kameraWechsel, 'Kamera fest oder frei'));
   }
@@ -133,7 +164,7 @@ export class Oberflaeche {
   einstellungenZeigen(pause: boolean): void {
     this.pause = pause;
     const e = this.einstellungen;
-    const schalter = (text: string, feld: 'randScrollen' | 'bildrate' | 'tastenhilfe' | 'laufweg') =>
+    const schalter = (text: string, feld: 'schadenszahlen' | 'randScrollen' | 'bildrate' | 'tastenhilfe' | 'laufweg') =>
       el('label', { class: 'zeile' }, el('span', {}, text),
         el('input', { type: 'checkbox', checked: e[feld], onchange: (x) => {
           e[feld] = (x.target as HTMLInputElement).checked;
@@ -160,11 +191,14 @@ export class Oberflaeche {
           schalter('Bildrate anzeigen', 'bildrate'),
           schalter('Tastenhilfe anzeigen', 'tastenhilfe'),
           schalter('Laufweg anzeigen', 'laufweg'),
+          schalter('Schadenszahlen anzeigen', 'schadenszahlen'),
           el('h3', {}, 'Kamera'),
           auswahl('Führung', 'kamera', { fest: 'Fest', frei: 'Frei' }, e.kameraFest ? 'fest' : 'frei', (w) => (e.kameraFest = w === 'fest')),
           schalter('Freie Kamera am Bildrand bewegen', 'randScrollen'),
           el('label', { class: 'zeile' }, el('span', {}, 'Tempo der freien Kamera'), tempo)),
         el('div', {},
+          el('h3', {}, 'Fähigkeiten'),
+          auswahl('Auslösen', 'ausloesen', AUSLOESEN, e.ausloesen, (w: Ausloesen) => (e.ausloesen = w)),
           el('h3', {}, 'Tasten'),
           ...(Object.keys(AKTIONEN) as Aktion[]).map((a) => {
             const knopf = el('button', { type: 'button', class: 'taste', ariaLabel: `${AKTIONEN[a]}: Taste ändern` }, e.tasten[a]);

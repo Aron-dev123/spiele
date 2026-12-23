@@ -85,9 +85,12 @@ export class Welt {
     if (s.laub) this.szene.add((this.laub = new Laub(s.laub)).netz);
   }
 
-  aktualisieren(dt: number, kamera: THREE.PerspectiveCamera, mitte: THREE.Vector3, figur: THREE.Vector3, busch: string | null): void {
+  /** `buesche`: Gebüsche, in denen das eigene Team steht. Sie werden durchsichtig. */
+  aktualisieren(
+    dt: number, kamera: THREE.PerspectiveCamera, mitte: THREE.Vector3, figuren: readonly THREE.Vector3[], buesche: ReadonlySet<string | null>,
+  ): void {
     this.zeit += dt;
-    this.gebuesch.aktualisieren(this.zeit, dt, figur, busch);
+    this.gebuesch.aktualisieren(this.zeit, dt, figuren, buesche);
     this.schein.aktualisieren(this.zeit, this.renderer.domElement.height, kamera);
     this.laub?.aktualisieren(this.zeit, mitte);
     // Schattenkarte folgt der Kamera in ganzen Rasterschritten, sonst flimmern die Kanten

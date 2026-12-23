@@ -1,5 +1,4 @@
-export const KLASSEN = ['assassine', 'kaempfer', 'magier', 'schuetze', 'tank', 'unterstuetzer'] as const;
-export type Klasse = (typeof KLASSEN)[number];
+import { type KampfDaten, kampfPruefen } from '../faehigkeiten';
 
 /** Zubehör, das sich je Grundfigur ein- und ausblenden lässt (Namen aus den KayKit-Dateien). */
 export const ZUBEHOER = {
@@ -22,15 +21,12 @@ export interface ChampionDaten {
    */
   status: 'testfigur' | 'vorschlag' | 'freigegeben';
   titel: string | null;
-  klasse: Klasse | null;
   geschichte: string | null;
   sprueche: string[];
   staerke: string | null;
   schwaeche: string | null;
-  werte: {
-    /** Laufgeschwindigkeit in Metern pro Sekunde. */
-    tempo: number;
-  };
+  /** Klasse, Werte und Fähigkeiten. Bei Testfiguren von einer der vier Testklassen geliehen. */
+  kampf: KampfDaten;
   figur: {
     grundfigur: Grundfigur;
     zubehoer: string[];
@@ -45,14 +41,13 @@ export function championPruefen(c: ChampionDaten): string[] {
   const sagen = (t: string) => fehler.push(`${c.id || '(ohne Id)'}: ${t}`);
   if (!/^[a-z][a-z0-9-]*$/.test(c.id)) sagen('Die Id darf nur Kleinbuchstaben, Ziffern und Bindestriche enthalten.');
   if (!c.name.trim()) sagen('Der Name fehlt.');
-  if (c.klasse !== null && !KLASSEN.includes(c.klasse)) sagen(`Klasse ${c.klasse} gibt es nicht.`);
-  if (!(c.werte.tempo >= 2 && c.werte.tempo <= 7)) sagen('Das Tempo muss zwischen 2 und 7 liegen.');
+  kampfPruefen(c.kampf).forEach(sagen);
   if (!(c.figur.farbton >= 0 && c.figur.farbton < 360)) sagen('Der Farbton muss zwischen 0 und 359 liegen.');
   const erlaubt: readonly string[] | undefined = ZUBEHOER[c.figur.grundfigur];
   if (!erlaubt) sagen(`Grundfigur ${c.figur.grundfigur} gibt es nicht.`);
   else for (const z of c.figur.zubehoer) if (!erlaubt.includes(z)) sagen(`Zubehör ${z} gehört nicht zu ${c.figur.grundfigur}.`);
   if (c.status !== 'testfigur') {
-    for (const feld of ['titel', 'klasse', 'geschichte', 'staerke', 'schwaeche'] as const) {
+    for (const feld of ['titel', 'geschichte', 'staerke', 'schwaeche'] as const) {
       if (!c[feld]) sagen(`Das Feld „${feld}“ fehlt.`);
     }
     if (c.sprueche.length < 3) sagen('Es braucht mindestens drei Sprüche.');

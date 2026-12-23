@@ -1,11 +1,46 @@
 import * as THREE from 'three';
 import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
 import type { ChampionDaten } from '../daten/champions';
+import type { Bewegung } from '../daten/faehigkeiten';
 import { type Modelle, verlauf } from './modelle';
 
 /** Bei diesem Tempo rutschen die Füße in der Laufanimation nicht (nachgemessen). */
 const LAUFTEMPO_ANIMATION = 4.5;
 const UMRISSFARBE = new THREE.Color(0x1d1424);
+const UMRISS_ZIEL = new THREE.Color(0xff5a3c);
+
+/**
+ * Animation je Bewegung. `kontakt` ist der gemessene Moment, in dem Waffe oder
+ * Hand vorn ankommt. Bis dahin läuft die Animation so schnell, dass er genau
+ * mit dem Treffer zusammenfällt. `ab` überspringt langes Ausholen.
+ */
+const BEWEGUNGEN: Record<Bewegung, { clip: string; ab: number; kontakt: number }> = {
+  schlag: { clip: '1H_Melee_Attack_Slice_Diagonal', ab: 0, kontakt: 0.42 },
+  hieb: { clip: '2H_Melee_Attack_Slice', ab: 0, kontakt: 0.4 },
+  wuchthieb: { clip: '2H_Melee_Attack_Chop', ab: 0.3, kontakt: 0.83 },
+  armbrust: { clip: '2H_Ranged_Shoot', ab: 0, kontakt: 0.25 },
+  zauber: { clip: 'Spellcast_Shoot', ab: 0, kontakt: 0.3 },
+  heben: { clip: 'Spellcast_Raise', ab: 0, kontakt: 0.3 },
+  ritual: { clip: 'Spellcast_Long', ab: 0.85, kontakt: 1.5 },
+  wurf: { clip: 'Throw', ab: 0.3, kontakt: 0.74 },
+  stampfen: { clip: '1H_Melee_Attack_Chop', ab: 0.1, kontakt: 0.62 },
+  block: { clip: 'Block', ab: 0, kontakt: 0.2 },
+  rolle: { clip: 'Dodge_Forward', ab: 0, kontakt: 0.05 },
+  sprung: { clip: 'Jump_Full_Short', ab: 0.1, kontakt: 0.4 },
+  wirbel: { clip: '2H_Melee_Attack_Spinning', ab: 0, kontakt: 0.05 },
+};
+
+/** Was die Figur gerade macht. Daraus ergibt sich die passende Animation. */
+export interface Lage {
+  laeuft: boolean;
+  tempo: number;
+  imBusch: boolean;
+  gefallen: boolean;
+  wirbelt: boolean;
+  betaeubt: boolean;
+  verlangsamt: boolean;
+}
+export const RUHE: Lage = { laeuft: false, tempo: 0, imBusch: false, gefallen: false, wirbelt: false, betaeubt: false, verlangsamt: false };
 
 /**
  * Färbt die Kleidung um: Alle kräftigen Farben außer Haut, Haaren und Leder
@@ -107,8 +142,14 @@ export class FigurAnsicht {
   private winkel = 0;
   private neigung = 0;
   private schatten = 1;
+  private readonly stand: string;
+  /** Laufende einmalige Bewegung: bis `kontakt` läuft sie im Takt des Ausholens, danach normal aus. */
+  private bewegung: { aktion: THREE.AnimationAction; kontakt: number } | null = null;
+  private blitz = 0;
+  private lagGerade = false;
 
   constructor(modelle: Modelle, champion: ChampionDaten) {
+    this.stand = champion.kampf.angriffsbewegungen.includes('hieb') ? '2H_Melee_Idle' : 'Idle';
     this.farbe = new THREE.Color().setHSL(champion.figur.farbton / 360, 0.72, 0.58);
     const modell = SkeletonUtils.clone(modelle.figuren[champion.figur.grundfigur].scene);
     const netze: THREE.Mesh[] = [];
@@ -157,8 +198,11 @@ export class FigurAnsicht {
     this.wurzel.add(this.koerper);
     this.mischer = new THREE.AnimationMixer(modell);
     for (const [name, clip] of modelle.animationen) this.aktionen.set(name, this.mischer.clipAction(clip));
-    this.mischer.addEventListener('finished', () => this.spielen('Idle', 0.25));
-    this.spielen('Idle', 0);
+    this.mischer.addEventListener('finished', (e) => {
+      if (e.action === this.bewegung?.aktion) this.bewegung = null;
+      if (!this.lagGerade) this.spielen(this.stand, 0.22);
+    });
+    this.spielen(this.stand, 0);
   }
 
   spielen(name: string, blende: number, einmal = false): void {
@@ -168,9 +212,36 @@ export class FigurAnsicht {
     const alt = this.aktiv;
     a.reset().setLoop(einmal ? THREE.LoopOnce : THREE.LoopRepeat, Infinity);
     a.clampWhenFinished = einmal;
+    a.timeScale = 1;
     a.setEffectiveWeight(1).play();
     if (alt && alt !== a) alt.crossFadeTo(a, blende, false);
     this.aktiv = a;
+  }
+
+  /** Spielt eine Bewegung so ab, dass sie nach `dauer` Sekunden genau trifft. */
+  ausholen(art: Bewegung, dauer: number): void {
+    const b = BEWEGUNGEN[art];
+    this.spielen(b.clip, Math.min(0.08, dauer * 0.4), true);
+    this.aktiv!.time = b.ab;
+    this.aktiv!.timeScale = dauer > 0 ? (b.kontakt - b.ab) / dauer : 1;
+    this.bewegung = { aktion: this.aktiv!, kontakt: b.kontakt };
+  }
+
+  /** Bricht eine Bewegung ab, bevor sie trifft. */
+  abbrechen(): void {
+    if (!this.bewegung || this.bewegung.aktion.time >= this.bewegung.kontakt) return;
+    this.bewegung = null;
+    this.spielen(this.stand, 0.12);
+  }
+
+  /** Kurzes Aufleuchten bei einem Treffer. */
+  aufblitzen(staerke = 1): void {
+    this.blitz = Math.max(this.blitz, staerke);
+  }
+
+  /** Hebt die Figur als Angriffsziel unter dem Mauszeiger hervor. */
+  hervorheben(an: boolean): void {
+    this.umrissMaterial.color.copy(an ? UMRISS_ZIEL : UMRISSFARBE);
   }
 
   /** Umrissdicke in Metern; wird an die Entfernung der Kamera angepasst. */
@@ -184,27 +255,58 @@ export class FigurAnsicht {
     this.wurzel.rotation.y = this.winkel;
   }
 
-  bewegungZeigen(laeuft: boolean, tempo: number): void {
-    if (laeuft) {
+  private animationWaehlen(l: Lage): void {
+    if (l.gefallen) {
+      if (!this.lagGerade) this.spielen('Death_A', 0.1, true);
+      this.lagGerade = true;
+      this.bewegung = null;
+      return;
+    }
+    if (this.lagGerade) {
+      this.lagGerade = false;
+      this.spielen('Lie_StandUp', 0.1, true);
+      this.aktiv!.time = 1;
+      this.aktiv!.timeScale = 1.7;
+      this.bewegung = { aktion: this.aktiv!, kontakt: 0 };
+    }
+    if (l.wirbelt) {
+      this.bewegung = null;
+      this.spielen('2H_Melee_Attack_Spinning', 0.08);
+      this.aktiv!.timeScale = 1.5;
+      return;
+    }
+    const b = this.bewegung;
+    if (b) {
+      if (b.aktion.time < b.kontakt) return;
+      if (b.aktion.timeScale !== 1.15) b.aktion.timeScale = 1.15;
+      // Nach dem Treffer darf Laufen den Rest der Bewegung sofort ablösen
+      if (!l.laeuft) return;
+      this.bewegung = null;
+    }
+    if (l.laeuft) {
       this.spielen('Running_A', 0.12);
-      this.aktiv!.timeScale = tempo / LAUFTEMPO_ANIMATION;
-    } else if (this.aktiv === this.aktionen.get('Running_A')) {
-      this.spielen('Idle', 0.16);
+      this.aktiv!.timeScale = l.tempo / LAUFTEMPO_ANIMATION;
+    } else if (this.aktiv === this.aktionen.get('Running_A') || this.aktiv === this.aktionen.get('2H_Melee_Attack_Spinning')) {
+      this.spielen(this.stand, 0.16);
     }
   }
 
-  aktualisieren(dt: number, blickX: number, blickZ: number, laeuft: boolean, imBusch: boolean): void {
+  aktualisieren(dt: number, blickX: number, blickZ: number, l: Lage): void {
+    this.animationWaehlen(l);
     let d = Math.atan2(blickX, blickZ) - this.winkel;
     d -= Math.round(d / (2 * Math.PI)) * 2 * Math.PI;
     const drehung = d * (1 - Math.exp(-dt * 18));
     this.winkel += drehung;
     this.wurzel.rotation.y = this.winkel;
-    // In Kurven leicht hineinlehnen
-    const ziel = laeuft && dt > 0 ? THREE.MathUtils.clamp((-drehung / dt) * 0.03, -0.22, 0.22) : 0;
+    // In Kurven leicht hineinlehnen, betäubt schwanken
+    const ziel = l.laeuft && dt > 0 ? THREE.MathUtils.clamp((-drehung / dt) * 0.03, -0.22, 0.22) : 0;
     this.neigung += (ziel - this.neigung) * (1 - Math.exp(-dt * 12));
-    this.koerper.rotation.z = this.neigung;
-    this.schatten += ((imBusch ? 0.72 : 1) - this.schatten) * (1 - Math.exp(-dt * 10));
+    this.koerper.rotation.z = this.neigung + (l.betaeubt ? Math.sin(performance.now() * 0.009) * 0.1 : 0);
+    this.schatten += ((l.gefallen ? 0.55 : l.imBusch ? 0.72 : 1) - this.schatten) * (1 - Math.exp(-dt * 10));
     this.material.color.setScalar(this.schatten);
+    this.blitz = Math.max(0, this.blitz - dt * 7);
+    const kalt = l.verlangsamt ? 0.16 : 0;
+    this.material.emissive.setRGB(this.blitz * 0.75, this.blitz * 0.6 + kalt * 0.6, this.blitz * 0.5 + kalt);
     this.mischer.update(dt);
   }
 

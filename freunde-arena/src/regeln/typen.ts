@@ -1,9 +1,11 @@
+import type { Taste, Werte, Zustandsart } from '../daten/faehigkeiten';
 import type { Punkt } from './geometrie';
 import type { ZufallsZustand } from './zufall';
 
 /** Feste Zeitschritte: 60 Rechenschritte („Takte“) pro Sekunde. */
 export const TAKTE_PRO_SEKUNDE = 60;
 export const TAKT = 1 / TAKTE_PRO_SEKUNDE;
+export const inTakten = (sekunden: number): number => Math.max(1, Math.round(sekunden * TAKTE_PRO_SEKUNDE));
 
 /**
  * Der einzige Weg, das Spiel zu beeinflussen. Mensch, Computer und später
@@ -11,10 +13,45 @@ export const TAKT = 1 / TAKTE_PRO_SEKUNDE;
  */
 export type Befehl =
   | { art: 'bewegen'; einheit: number; ziel: Punkt }
+  | { art: 'angreifen'; einheit: number; ziel: number }
   | { art: 'angriffsbewegung'; einheit: number; ziel: Punkt }
+  | { art: 'faehigkeit'; einheit: number; taste: Taste; ziel: Punkt }
   | { art: 'stopp'; einheit: number };
 
 export type Steuerung = 'mensch' | 'computer';
+
+export interface Zustand {
+  art: Zustandsart;
+  /** Takt, ab dem der Zustand endet. */
+  bis: number;
+  staerke: number;
+  /** Wer ihn ausgelöst hat. */
+  von: number;
+}
+
+/** Sprung aus eigener Kraft oder Stoß durch einen Gegner. */
+export interface Verschiebung {
+  eigen: boolean;
+  von: Punkt;
+  nach: Punkt;
+  beginn: number;
+  ende: number;
+  /** Woher Treffer und Landung stammen, nur bei eigenen Sprüngen. */
+  taste: Taste | null;
+  nr: number;
+}
+
+/** Was die Figur gerade tut und wann es wirkt. */
+export type Handlung =
+  | { art: 'angriff'; ziel: number; beginn: number; wirkt: number }
+  | { art: 'faehigkeit'; taste: Taste; ziel: Punkt; beginn: number; wirkt: number };
+
+export interface Statistik {
+  schaden: number;
+  erlitten: number;
+  heilung: number;
+  kills: number;
+}
 
 export interface Einheit {
   id: number;
@@ -28,29 +65,128 @@ export interface Einheit {
   /** Blickrichtung als Vektor der Länge 1. */
   blickX: number;
   blickZ: number;
-  auftrag: 'nichts' | 'bewegen' | 'angriffsbewegung';
+  auftrag: 'nichts' | 'bewegen' | 'angriffsbewegung' | 'angreifen';
   weg: Punkt[];
-  /** Meter pro Sekunde. */
-  tempo: number;
+  /** Ziel der Angriffsbewegung, damit es nach einem Kampf unterwegs weitergeht. */
+  auftragsziel: Punkt | null;
+  werte: Werte;
+  leben: number;
+  mana: number;
+  zustaende: Zustand[];
+  handlung: Handlung | null;
+  verschiebung: Verschiebung | null;
+  /** Takt, ab dem der nächste Angriff möglich ist. */
+  angriffAb: number;
+  angriffsziel: number | null;
+  /** Nach „Stopp“ greift die Figur kurz nicht von selbst an. */
+  ruheBis: number;
+  /** Takt, ab dem jede Fähigkeit wieder bereit ist. */
+  bereitAb: Record<Taste, number>;
+  /** Kurz vor Ablauf gedrückte Fähigkeit: Sie startet, sobald es geht. */
+  vormerkung: { taste: Taste; ziel: Punkt; bis: number } | null;
+  /** Zähler der passiven Fähigkeit und Takt, bis zu dem er gilt. */
+  passiv: { zaehler: number; bis: number };
   /** Id des Gebüschs, in dem die Figur steht. */
   busch: string | null;
+  /** Nach einem Angriff aus dem Gebüsch kurz für alle sichtbar. */
+  enttarntBis: number;
+  letzterSchaden: number;
+  /** Takt des Sturzes, null solange die Figur steht. */
+  gefallen: number | null;
+  /** Fortschritt der Wiederbelebung in Takten. */
+  belebung: number;
+  /** Jede Wiederbelebung dauert länger als die vorige. */
+  belebt: number;
+  statistik: Statistik;
+  /** Gedächtnis des Computerspielers. */
+  computer: { denktAb: number; ziel: number | null; zuletztGesehen: Punkt | null };
+}
+
+/** Ein fliegendes Geschoss. Angriffe verfolgen ihr Ziel, Fähigkeiten fliegen geradeaus. */
+export interface Geschoss {
+  id: number;
+  von: number;
+  team: number;
+  bild: string;
+  x: number;
+  z: number;
+  richtungX: number;
+  richtungZ: number;
+  tempo: number;
+  radius: number;
+  /** Restliche Flugstrecke in Metern. */
+  rest: number;
+  /** Ziel eines Angriffs, null bei Fähigkeiten. */
+  verfolgt: number | null;
+  taste: Taste | null;
+  nr: number;
+  /** Geschosse eines Fächers gehören zusammen und treffen jeden Gegner nur einmal. */
+  gruppe: number;
+  getroffen: number[];
+}
+
+/** Eine wirkende oder angekündigte Fläche am Boden. */
+export interface Flaeche {
+  id: number;
+  von: number;
+  team: number;
+  taste: Taste;
+  nr: number;
+  x: number;
+  z: number;
+  richtungX: number;
+  richtungZ: number;
+  beginn: number;
+  naechsteWelle: number;
+  wellen: number;
+}
+
+export interface Kampf {
+  phase: 'vorbereitung' | 'laeuft' | 'vorbei';
+  /** Takt, in dem die Phase begonnen hat. */
+  seit: number;
+  /** Takt, in dem der Kampf beginnt. */
+  beginn: number;
+  sieger: number | null;
 }
 
 /** Vollständiger Spielstand: nur einfache Daten, lässt sich als JSON speichern und übertragen. */
 export interface Spielstand {
-  version: 1;
+  version: 2;
   takt: number;
   karte: string;
   zufall: ZufallsZustand;
+  naechsteId: number;
+  kampf: Kampf;
   einheiten: Einheit[];
+  geschosse: Geschoss[];
+  flaechen: Flaeche[];
 }
+
+export type Ablehnung = 'abklingzeit' | 'mana' | 'verwurzelt';
 
 /** Meldungen eines Takts an Grafik und Ton. */
 export type Ereignis =
   | { art: 'losgelaufen'; einheit: number }
   | { art: 'angekommen'; einheit: number }
   | { art: 'buschBetreten'; einheit: number; busch: string }
-  | { art: 'buschVerlassen'; einheit: number; busch: string };
+  | { art: 'buschVerlassen'; einheit: number; busch: string }
+  | { art: 'kampfBeginnt' }
+  | { art: 'kampfVorbei'; sieger: number }
+  /** `dauer` in Sekunden bis zum Treffer. */
+  | { art: 'angriffBeginnt'; einheit: number; ziel: number; dauer: number }
+  | { art: 'angriffTrifft'; einheit: number; ziel: number; verstaerkt: boolean }
+  | { art: 'faehigkeitBeginnt'; einheit: number; taste: Taste; dauer: number }
+  | { art: 'faehigkeitWirkt'; einheit: number; taste: Taste; ziel: Punkt }
+  | { art: 'abgebrochen'; einheit: number }
+  | { art: 'abgelehnt'; einheit: number; taste: Taste; grund: Ablehnung }
+  | { art: 'welle'; einheit: number; taste: Taste; nr: number; x: number; z: number; richtungX: number; richtungZ: number }
+  | { art: 'geschossTrifft'; einheit: number; ziel: number; bild: string; x: number; z: number }
+  | { art: 'schaden'; einheit: number; ziel: number; menge: number; typ: 'koerper' | 'magie'; geblockt: number }
+  | { art: 'heilung'; ziel: number; menge: number }
+  | { art: 'zustand'; ziel: number; zustand: Zustandsart }
+  | { art: 'gefallen'; einheit: number; durch: number }
+  | { art: 'belebt'; einheit: number; durch: number };
 
 export interface Platzbelegung {
   platz: number;

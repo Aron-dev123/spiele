@@ -1,6 +1,10 @@
 import { CHAMPIONS } from '../daten/champions';
 
 export const AKTIONEN = {
+  q: 'Fähigkeit 1',
+  w: 'Fähigkeit 2',
+  e: 'Fähigkeit 3',
+  r: 'Ultimate',
   angriffsbewegung: 'Angriffsbewegung',
   stopp: 'Stehen bleiben',
   zentrieren: 'Kamera auf Champion',
@@ -10,7 +14,13 @@ export type Aktion = keyof typeof AKTIONEN;
 export const GRAFIKSTUFEN = { niedrig: 'Niedrig', mittel: 'Mittel', hoch: 'Hoch' } as const;
 export type Grafikstufe = keyof typeof GRAFIKSTUFEN;
 
+/** Wann eine Fähigkeit losgeht, die ein Ziel braucht. */
+export const AUSLOESEN = { loslassen: 'Beim Loslassen', schnell: 'Sofort', klick: 'Mit Linksklick' } as const;
+export type Ausloesen = keyof typeof AUSLOESEN;
+
 export interface Einstellungen {
+  ausloesen: Ausloesen;
+  schadenszahlen: boolean;
   grafik: Grafikstufe;
   kameraFest: boolean;
   randScrollen: boolean;
@@ -24,6 +34,8 @@ export interface Einstellungen {
 }
 
 export const STANDARD: Einstellungen = {
+  ausloesen: 'loslassen',
+  schadenszahlen: true,
   grafik: 'mittel',
   kameraFest: true,
   randScrollen: true,
@@ -31,7 +43,7 @@ export const STANDARD: Einstellungen = {
   bildrate: true,
   tastenhilfe: true,
   laufweg: false,
-  tasten: { angriffsbewegung: 'A', stopp: 'S', zentrieren: 'Leertaste', kameraWechsel: 'Y' },
+  tasten: { q: 'Q', w: 'W', e: 'E', r: 'R', angriffsbewegung: 'A', stopp: 'S', zentrieren: 'Leertaste', kameraWechsel: 'Y' },
   champion: CHAMPIONS[0].id,
 };
 
@@ -47,14 +59,16 @@ export function einstellungenLaden(): Einstellungen {
     // Speicher gesperrt oder beschädigt: Standardwerte benutzen
   }
   if (roh.grafik && roh.grafik in GRAFIKSTUFEN) e.grafik = roh.grafik;
-  for (const k of ['kameraFest', 'randScrollen', 'bildrate', 'tastenhilfe', 'laufweg'] as const) {
+  if (roh.ausloesen && roh.ausloesen in AUSLOESEN) e.ausloesen = roh.ausloesen;
+  for (const k of ['schadenszahlen', 'kameraFest', 'randScrollen', 'bildrate', 'tastenhilfe', 'laufweg'] as const) {
     if (typeof roh[k] === 'boolean') e[k] = roh[k];
   }
   if (typeof roh.kameraTempo === 'number') e.kameraTempo = Math.min(2, Math.max(0.5, roh.kameraTempo));
   if (CHAMPIONS.some((c) => c.id === roh.champion)) e.champion = roh.champion!;
   for (const a of Object.keys(AKTIONEN) as Aktion[]) {
     const t = roh.tasten?.[a];
-    if (typeof t === 'string' && t) e.tasten[a] = t;
+    // Über tasteBelegen, damit alte Einstellungen nicht mit neuen Tasten zusammenstoßen
+    if (typeof t === 'string' && t) tasteBelegen(e, a, t);
   }
   return e;
 }
