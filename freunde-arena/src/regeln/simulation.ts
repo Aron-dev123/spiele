@@ -8,7 +8,7 @@ import { type Punkt, abstand } from './geometrie';
 import {
   AUSHOLANTEIL, BELEBUNG, GESPERRT, angriffAusfuehren, attrappenSchritt, aufTaste, angriffsdauer, ausserGefecht, belebbar, bezahlbar, brandSchritt, enttarnen, faehigkeit, faehigkeitAusfuehren, abschlussSchritt, fleissSchritt, faehrtenSchritt, flaechenSchritt,
   geschosseSchritt, hat, kampfdaten, laufSchritt, laufTempo, lebt, loslassen, machtPause, pauseBeenden, portalBetreten, pulsGeben, pulsSchritt, pulsdaten, richtungNach, sichtbarFuer, spaeterSchritt,
-  spurSchritt, tragenSchritt, verschiebungSchritt, wartezeit, werfen,
+  spurSchritt, tragenSchritt, verschiebungSchritt, wartezeit, werfen, kostenJetzt, verstummt,
 } from './kampf';
 import { gastSchritt, pflanzenSchritt, portaleZiehen, ringSchritt } from './kartenereignisse';
 import { type KartenDaten, inBusch } from './karte';
@@ -97,7 +97,7 @@ export class Simulation {
         bereitAb: {
           q: 0, w: 0, e: 0, r: a.ultimateFrei ? beginn + a.ultimateRest : GESPERRT, d: a.huschBereit ? 0 : GESPERRT, f: 0, 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0,
         },
-        vormerkung: null, passiv: { zaehler: 0, bis: 0 }, vorrat: 0, trumpf: 0, spur: null, runde: null, faehrte: null, abschluss: null, traegt: null,
+        vormerkung: null, passiv: { zaehler: 0, bis: 0 }, vorrat: 0, trumpf: 0, spur: null, runde: null, faehrte: null, abschluss: null, belege: [], traegt: null,
         busch: null, enttarntBis: 0, letzterSchaden: -1000, gefallen: null, belebung: 0, belebt: false,
         statistik: { schaden: 0, erlitten: 0, heilung: 0, kills: 0, tode: 0, vorlagen: 0 },
         computer: { denktAb: 0, ziel: null, zuletztGesehen: null },
@@ -105,7 +105,7 @@ export class Simulation {
     });
     const ereignisse = { ring: false, pflanzen: false, portale: false, gast: null, ...e.ereignisse };
     return new Simulation({
-      version: 11, takt: 0, karte: e.karte, zufall, naechsteId: 1,
+      version: 12, takt: 0, karte: e.karte, zufall, naechsteId: 1,
       kampf: { phase: e.frei ? 'frei' : beginn ? 'vorbereitung' : 'laeuft', seit: 0, beginn, sieger: null },
       einheiten, geschosse: [], flaechen: [], spaeter: [],
       ring: null, ereignisse, pflanzen: [], attrappen: [], beete: { brezelstrauch: [], knallerbsen: [] }, portale: ereignisse.portale ? portaleZiehen(karte, zufall) : [], gastAb: 0,
@@ -118,7 +118,7 @@ export class Simulation {
 
   static laden(text: string): Simulation {
     const stand = JSON.parse(text) as Spielstand;
-    if (stand.version !== 11) throw new Error('Dieser Spielstand stammt aus einer anderen Version.');
+    if (stand.version !== 12) throw new Error('Dieser Spielstand stammt aus einer anderen Version.');
     return new Simulation(stand);
   }
 
@@ -256,6 +256,7 @@ export class Simulation {
     if (hat(e, 'ausgerastet')) return ablehnen('ausgerastet');
     if (hat(e, 'verwirrt')) return ablehnen('verwirrt');
     if (hat(e, 'heimwaerts')) return ablehnen('heimwaerts');
+    if (verstummt(e, taste)) return ablehnen('stumm');
     if (e.traegt) return ablehnen('haendeVoll');
     if (!bezahlbar(e, f)) return ablehnen('mana');
     const beschaeftigt = !!e.verschiebung || holtAus(e) || ausserGefecht(e);
@@ -271,7 +272,7 @@ export class Simulation {
     e.vormerkung = null;
     enttarnen(e);
     if (puls) pulsGeben(this, e, f.kosten);
-    else e.mana -= f.kosten;
+    else e.mana -= kostenJetzt(e, f);
     // Der Sprung auf D geht nur einmal je Kampf, im Match fehlt er danach noch eine Runde
     e.bereitAb[taste] = taste === 'd' ? (e.huschPause ? takt + inTakten(e.huschPause) : GESPERRT) : takt + inTakten(wartezeit(e, taste, f));
     const r = richtungNach(e, ziel, { x: e.blickX, z: e.blickZ });
@@ -322,6 +323,10 @@ export class Simulation {
       if (hat(e, 'heimwaerts')) this.heimlaufen(e);
       else if (hat(e, 'verwirrt') && laufTempo(e) > 0) this.irren(e);
       return;
+    }
+    if (e.handlung?.art === 'faehigkeit' && verstummt(e, e.handlung.taste)) {
+      e.handlung = null;
+      this.ereignisse.push({ art: 'abgebrochen', einheit: e.id });
     }
     if (e.handlung?.art === 'faehigkeit') {
       if (takt < e.handlung.wirkt) return;

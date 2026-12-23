@@ -1409,6 +1409,126 @@ gruppe('Cedi', async ({ seite, pruefe, warte, bildpunkt, starten, stellen }) => 
   });
 });
 
+gruppe('Julian', async ({ seite, pruefe, warte, bildpunkt, starten, stellen }) => {
+  const gespielt = (name) => warte((n) => window.arena.ton.gespielt[n] > 0, name);
+  const auf = async (taste, x, z) => {
+    const p = await bildpunkt(x, z);
+    await seite.mouse.move(p.x, p.y);
+    await seite.keyboard.press(taste);
+  };
+  const hat = (id, art) => warte(([i, a]) => window.arena.simulation.einheit(i).zustaende.some((z) => z.art === a), [id, art]);
+  const frei = { zustaende: [], bereitAb: { q: 0, w: 0, e: 0, r: 0 } };
+  const passiv = (zaehler) => ({ passiv: { zaehler, bis: 0 } });
+  const frisch = (x = -1.5, mehr = {}) => stellen(0, x, 0, { ...frei, ...passiv(0), ...mehr });
+  const figur = (id) => seite.evaluate((i) => structuredClone(window.arena.simulation.einheit(i)), id);
+  const steht = (wo, muster) => warte(([w, m]) => [...document.querySelectorAll(w)].some((n) => !n.hidden && new RegExp(m).test(n.textContent)), [wo, muster]);
+
+  await seite.click('.riege button:has-text("Julian")');
+  await pruefe('Championseite zeigt Titel und alle fünf Fähigkeiten', async () => {
+    const namen = [];
+    for (const k of await seite.$$('.faehigkeiten button')) {
+      await k.hover();
+      namen.push(await seite.textContent('.erklaerung strong'));
+    }
+    return (await seite.textContent('.vorstellung .titel')) === 'Das Schlitzohr am Kartentisch'
+      && namen.join() === 'Ass im Ärmel,Squashball,Falsch gegeben,Steuererstattung,Pflichtworkshop';
+  });
+  await starten('herbsthof');
+  await warte(() => window.arena.ton.bereit);
+  await stellen(2, 3.5, 0, { leben: 6000, werte: { ...(await figur(2)).werte, leben: 6000 } });
+  await pruefe('W trifft aus der Nähe mit allen drei Karten und betäubt', async () => {
+    await stellen(2, 0.2, 0, frei);
+    await frisch(-1.2);
+    await auf('w', 1, 0);
+    await gespielt('austeilen');
+    await hat(2, 'betaeubt');
+    await steht('.ueberkopf > *', '^Alle drei!$');
+    await gespielt('alledrei');
+  });
+  await pruefe('W trifft von weitem nur mit einer Karte und bremst bloß', async () => {
+    await stellen(2, 3.5, 0, frei);
+    await frisch(-1.5);
+    await auf('w', 3.5, 0);
+    await hat(2, 'verlangsamt');
+    return !(await figur(2)).zustaende.some((z) => z.art === 'betaeubt');
+  });
+  await pruefe('nach drei Fähigkeiten steckt das Ass im Ärmel, die vierte kostet nichts', async () => {
+    await stellen(2, 3.5, 0, frei);
+    await frisch(-1.5, { ...passiv(2), mana: 300 });
+    await steht('.leiste .passiv', '2');
+    await auf('q', 3.5, 0);
+    await gespielt('assbereit');
+    await steht('.leiste .passiv.aktiv', 'Ass');
+    await seite.evaluate(() => { const e = window.arena.simulation.einheit(0); e.mana = 5; e.bereitAb.q = 0; });
+    const leer = await seite.evaluate(() => document.querySelectorAll('.leiste .mana-fehlt').length);
+    await auf('q', 3.5, 0);
+    await gespielt('gezinkt');
+    await warte(() => window.arena.simulation.einheit(0).passiv.zaehler === 0);
+    return leer === 0 && (await figur(0)).mana < 40;
+  });
+  await pruefe('E holt einen Teil des frischen Schadens zurück und setzt ihn ab', async () => {
+    await stellen(2, 8, -8, frei);
+    await frisch(0, { leben: 700, mana: 420 });
+    await seite.evaluate(() => { const s = window.arena.simulation; s.einheit(0).belege = [{ takt: s.stand.takt, menge: 400 }]; });
+    await auf('e', -3.5, 0);
+    await gespielt('steuerbescheid');
+    await steht('.ueberkopf > *', '^Erstattet!$');
+    await warte(() => window.arena.simulation.einheit(0).x < -2.5);
+    const { leben } = await figur(0);
+    return leben > 860 && leben < 920 && `+${Math.round(leben - 700)} von 400`;
+  });
+  await pruefe('R stellt Stühle und Flipchart auf, wer drinsitzt, verstummt und beschwert sich', async () => {
+    await stellen(2, 1.5, 0, frei);
+    await frisch(-3);
+    await auf('r', 1.5, 0);
+    await gespielt('workshop');
+    await hat(2, 'stumm');
+    await warte(() => { const k = window.arena.effekte.stuhlkreis; return k.stuehle.count === 11 && k.tafeln.size === 1; });
+    await steht('.ueberkopf *', '^Im Workshop$');
+    await steht('.spruch', '^(Dürfen wir gehen\\?|Noch ein Flipchart\\?|Ich hab noch einen Anschlusstermin\\.|Das ist doch Zeitverschwendung\\.|Gibt es Kekse\\?)$');
+    await gespielt('filzstift');
+    await warte(() => { const k = window.arena.effekte.stuhlkreis; return k.stuehle.count === 0 && k.tafeln.size === 0; });
+  });
+  await pruefe('wer verstummt ist, kann nicht zaubern, aber laufen', async () => {
+    await stellen(2, 8, -8, frei);
+    await frisch(0);
+    await seite.evaluate(() => { const s = window.arena.simulation; s.einheit(0).zustaende.push({ art: 'stumm', bis: s.stand.takt + 240, staerke: 1, von: 2 }); });
+    await warte(() => ['q', 'w', 'e', 'r'].every((t) => window.arena.oberflaeche.kampf.knoepfe.get(t).wurzel.classList.contains('gesperrt')));
+    await auf('q', 3, 0);
+    await steht('body *', '^Im Stuhlkreis redet nur Julian');
+    const p = await bildpunkt(-2, 1);
+    await seite.mouse.click(p.x, p.y, { button: 'right' });
+    await warte(() => window.arena.simulation.einheit(0).x < -1);
+    return (await figur(0)).bereitAb.q === 0;
+  });
+  await pruefe('Q zeigt beim Zielen den Weg nach der Wand und springt von ihr ab', async () => {
+    await stellen(2, 8, -8, frei);
+    await stellen(0, -3, 8.5, { ...frei, ...passiv(0) });
+    await warte(() => Math.abs(window.arena.kamera.mitte.z - window.arena.simulation.einheit(0).z) < 1);
+    // Eine Richtung suchen, in der eine Mauer steht, aber nicht direkt vor der Nase
+    const richtung = await seite.evaluate(() => {
+      const { navigation } = window.arena.simulation;
+      const [x, z] = [-3, 8.5];
+      for (let i = 0; i < 48; i++) {
+        const w = (i / 48) * Math.PI * 2;
+        const wand = navigation.aufprall({ x, z }, { x: x + Math.cos(w) * 5, z: z + Math.sin(w) * 5 }, 0.32);
+        if (wand && Math.hypot(wand.x - x, wand.z - z) > 1.5) return [x + Math.cos(w) * 2, z + Math.sin(w) * 2];
+      }
+      return null;
+    });
+    if (!richtung) throw new Error('Keine Mauer in der Nähe gefunden');
+    const p = await bildpunkt(...richtung);
+    await seite.evaluate(() => { window.arena.ton.gespielt.squashwand = 0; });
+    await seite.mouse.move(p.x, p.y);
+    await seite.keyboard.down('q');
+    await warte(() => { const z = window.arena.zielanzeige; return z.form.visible && z.weitere[0].visible; });
+    await seite.keyboard.up('q');
+    await gespielt('squashschlag');
+    await gespielt('squashwand');
+    await warte(() => !window.arena.zielanzeige.form.visible);
+  });
+});
+
 gruppe('Ganze Kämpfe', async ({ seite, pruefe }) => {
   await pruefe('vierzehn Kämpfe laufen mit jeder Klasse ohne Fehler bis zum Ergebnis', () => seite.evaluate(async () => {
     const { arena } = window;

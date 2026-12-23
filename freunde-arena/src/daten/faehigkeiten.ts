@@ -40,12 +40,13 @@ export type Schadensart = 'koerper' | 'magie';
  * fleissig: Alle Wartezeiten laufen um diesen Anteil schneller ab, bei 1 doppelt so schnell.
  * angezaehlt: So viele Bälle hat die Figur von dem kassiert, der den Zustand gegeben hat.
  * umgebucht: Dieser Anteil des Schadens geht an den, der den Zustand gegeben hat.
+ * stumm: kann Q, W, E und R nicht benutzen. Laufen, Angreifen, D, F und Items gehen weiter.
  */
 export const ZUSTAENDE = [
   'betaeubt', 'verwurzelt', 'verlangsamt', 'schneller', 'schild', 'abwehr', 'unaufhaltsam', 'angriffstempo', 'markiert',
   'geblendet', 'getarnt', 'ausgerastet', 'verwandelt', 'verwirrt', 'getragen', 'stark', 'unverwundbar', 'entrueckt',
   'wund', 'brennt', 'zerlegt', 'abgeschirmt', 'heimwaerts', 'gewittert',
-  'fleissig', 'umgebucht', 'angezaehlt',
+  'fleissig', 'umgebucht', 'angezaehlt', 'stumm',
 ] as const;
 export type Zustandsart = (typeof ZUSTAENDE)[number];
 
@@ -128,6 +129,13 @@ export type Baustein =
     faecher?: number;
     /** Wirkung auf die eigene Figur für jeden getroffenen Gegner. */
     jeTreffer?: Wirkung[];
+    /** Jedes Geschoss trifft für sich. Erwischen alle aus dem Fächer dieselbe Figur, wirkt beim letzten zusätzlich diese Liste. */
+    alleAufEinen?: Wirkung[];
+    /**
+     * Springt von Mauern und vom Kartenrand ab, höchstens `mal` Mal. Jeder Abpraller macht das Geschoss um den Anteil `mehr`
+     * stärker, und es fliegt danach noch mindestens `weite` Meter.
+     */
+    prallt?: { mal: number; mehr: number; weite: number };
     /** Jedes n-te Geschoss dieser Fähigkeit ist ein Trumpf. `daneben` wirkt auf die eigene Figur, wenn er niemanden trifft. */
     trumpf?: { n: number; bild: string; treffer: Wirkung[]; daneben: Wirkung[] };
   }
@@ -192,6 +200,8 @@ export type Baustein =
    * wie bei Fähigkeiten. Dann wirken `heilung` auf beide und `ziel` ringsum, jeweils mit der Summe als Vorrat.
    */
   | { art: 'abschluss'; dauer: number; hoechstens: number; radius: number; heilung: Wirkung[]; ziel: FlaechenDaten }
+  /** Holt `anteil` von dem Leben zurück, das die Figur in den letzten `dauer` Sekunden verloren hat. Jeder Verlust zählt nur einmal. */
+  | { art: 'erstattung'; dauer: number; anteil: number }
   /**
    * Etwas Großes fällt vom Himmel und springt danach `spruenge` Mal weiter, immer `weite` Meter in Blickrichtung und nach `pause`
    * Sekunden. Jeder Aufprall ist eine eigene `flaeche`, alle sind von Anfang an am Boden zu sehen.
@@ -205,7 +215,8 @@ export type Bewegung =
   | 'ausschenken' | 'vorhalten' | 'packen' | 'werfen' | 'krug' | 'klimmzug' | 'wischen' | 'aufklappen' | 'telefonieren' | 'kopfnuss'
   | 'sprint' | 'verneigen' | 'startschuss' | 'tippen' | 'selfie' | 'filtern' | 'schnuppern' | 'gruppenbild'
   | 'buerowurf' | 'abwischen' | 'ueberstunden' | 'umbuchen' | 'abschluss'
-  | 'vorhand' | 'rueckhand' | 'aufschlag' | 'flachwitz' | 'pasta' | 'matchball';
+  | 'vorhand' | 'rueckhand' | 'aufschlag' | 'flachwitz' | 'pasta' | 'matchball'
+  | 'squash' | 'schmettern' | 'austeilen' | 'vortragen';
 
 /**
  * hilfe: heilt dich oder den Partner. notfall: rettet das eigene Leben. sprung: heran, wenn es für einen Kill reicht, sonst zur Flucht.
@@ -261,6 +272,8 @@ export type Passive = { name: string; symbol: string; text: string } & (
    * um den Anteil `mehr` stärker. Mengen werden größer, Zustände halten länger.
    */
   | { art: 'mitmachen'; dauer: number; mehr: number }
+  /** Jede n-te Fähigkeit ist gezinkt: Sie kostet kein Mana und wirkt um den Anteil `mehr` stärker, wie bei `mitmachen`. */
+  | { art: 'gezinkt'; n: number; mehr: number }
   /** Wer einen Gegner betäubt, festhält oder zieht, bekommt eine Wirkung. */
   | { art: 'beiKontrolle'; abklingzeit: number; wirkungen: Wirkung[] }
   /** Jeder Treffer heilt um einen Anteil des Schadens, für jede sichtbare Figur im Umkreis um `jePerson` mehr. */
@@ -395,6 +408,10 @@ export function kampfPruefen(k: KampfDaten): string[] {
     zwischen(`${k.passive.name}: Dauer`, k.passive.dauer, 1, 20);
     zwischen(`${k.passive.name}: Zuschlag`, k.passive.mehr, 0.05, 1);
   }
+  if (k.passive.art === 'gezinkt') {
+    zwischen(`${k.passive.name}: jede wievielte Fähigkeit`, k.passive.n, 2, 8);
+    zwischen(`${k.passive.name}: Zuschlag`, k.passive.mehr, 0.05, 1);
+  }
   for (const [t, f] of alle) {
     const ort = `${t.toUpperCase()} „${f.name}“`;
     if (!f.name || !f.text) fehler.push(`${ort}: Name oder Text fehlt.`);
@@ -404,6 +421,19 @@ export function kampfPruefen(k: KampfDaten): string[] {
     if (!f.bausteine.length) fehler.push(`${ort}: hat keine Bausteine.`);
     for (const b of f.bausteine) {
       if (b.art === 'geschoss' || b.art === 'flaeche') wirkungen(ort, [...b.treffer, ...(b.jeTreffer ?? []), ...(b.art === 'geschoss' ? b.trumpf?.treffer ?? [] : b.einmal ?? [])]);
+      if (b.art === 'geschoss') {
+        wirkungen(ort, b.alleAufEinen ?? []);
+        if (b.alleAufEinen && (b.anzahl ?? 1) < 2) fehler.push(`${ort}: „alleAufEinen“ braucht mehrere Geschosse.`);
+        if (b.prallt) {
+          zwischen(`${ort}: Abpraller`, b.prallt.mal, 1, 6);
+          zwischen(`${ort}: Zuschlag je Abpraller`, b.prallt.mehr, 0, 1);
+          zwischen(`${ort}: Flug nach dem Abprall`, b.prallt.weite, 1, 15);
+        }
+      }
+      if (b.art === 'erstattung') {
+        zwischen(`${ort}: Rückblick`, b.dauer, 1, 10);
+        zwischen(`${ort}: erstatteter Anteil`, b.anteil, 0.05, 1);
+      }
       if (b.art === 'spur') {
         wirkungen(ort, b.flaeche.treffer);
         zwischen(`${ort}: Dauer der Spur`, b.dauer, 0.5, 8);

@@ -7,7 +7,7 @@ import { gastNach, gastflaeche } from '../daten/gaeste';
 import { itemNach, paketNach } from '../daten/items';
 import { pflanzeNach } from '../daten/pflanzen';
 import type { Punkt } from '../regeln/geometrie';
-import { aufTaste, bezahlbar, faehigkeit, flaechenDaten, hat, lebt, pulsdaten, sichtbarFuer } from '../regeln/kampf';
+import { aufTaste, bezahlbar, faehigkeit, flaechenDaten, hat, lebt, pulsdaten, sichtbarFuer, verstummt } from '../regeln/kampf';
 import { Match, type Matchbefehl, type Matchereignis, karteIn, matchBelegung } from '../regeln/match';
 import { Simulation } from '../regeln/simulation';
 import { ATTRAPPE, type Einheit, type Ereignis, NIEMAND as KEINER, type Platzbelegung, type Spielstand, TAKT } from '../regeln/typen';
@@ -104,6 +104,8 @@ export class Spiel {
   /** Läuft durch die Wörter der Ultimate, damit keines doppelt zu sehen ist. */
   private wortNr = 0;
   /** Was Gegner gleich zu einem Witz sagen, `rest` in Sekunden bis dahin. */
+  /** Bis zu welchem Takt jemand noch als verstummt gilt, je Figur. */
+  private readonly verstummtBis = new Map<number, number>();
   private readonly reaktionen: { d: Darsteller; text: string; rest: number }[] = [];
   /** Große Figur im Menü. */
   private figur!: FigurAnsicht;
@@ -209,10 +211,6 @@ export class Spiel {
       menue: () => this.escape(),
     });
     this.oberflaeche.kampf.beiKlang = (was) => this.ton.spielen(was, { hoehe: 1 });
-    this.effekte.geschosse.beiStart = (g) => {
-      const klang = GESCHOSSTON[g.bild];
-      if (klang && this.darsteller.get(g.von)?.sichtbar) this.ton.spielen(klang[0], { ort: g, laut: g.taste ? 1 : 0.6 });
-    };
     window.addEventListener('resize', () => this.groesseAnpassen());
     this.figurWechseln(einstellungen.champion);
     this.einstellungenAnwenden();
@@ -395,6 +393,7 @@ export class Spiel {
     this.saal.leeren();
     this.ausrufe.leeren();
     this.reaktionen.length = 0;
+    this.verstummtBis.clear();
     this.rauchuhr.clear();
     this.zielanzeige.verbergen();
     this.ueberkopf.leeren();
@@ -672,7 +671,7 @@ export class Spiel {
     const zielt = lebt(ich) && !zuschauen ? this.eingabe.zielt : null;
     if (zielt && maus) {
       const f = faehigkeit(ich, zielt);
-      this.zielanzeige.zeigen(f, ichOrt, maus, stand.takt >= ich.bereitAb[zielt] && bezahlbar(ich, f) && !hat(ich, 'ausgerastet'), !!ich.traegt);
+      this.zielanzeige.zeigen(f, ichOrt, maus, stand.takt >= ich.bereitAb[zielt] && bezahlbar(ich, f) && !hat(ich, 'ausgerastet') && !verstummt(ich, zielt), !!ich.traegt, sim.navigation);
     } else this.zielanzeige.verbergen();
     this.effekte.aktualisieren(stand, team, anteil, dt, (id) => this.darsteller.get(id)!.ort);
     this.ueberkopf.aktualisieren(dt, stand.einheiten, this.darsteller, this.kamera.kamera);
@@ -912,6 +911,37 @@ export class Spiel {
           if (spiel || x.einheit === ICH) this.ton.spielen(spiel ? 'spielgewonnen' : 'punkt', { ort: ziel!.ort, hoehe: spiel ? 1 : 0.8 + x.stand * 0.13 });
           break;
         }
+        case 'gezinkt':
+          if (!d!.sichtbar) break;
+          this.effekte.asse.werfen(e!, { x: e!.x + 0.01, z: e!.z - 0.4 }, 1);
+          wellen.zeigen(e!, 1.6, 0xffd050, 0.45);
+          funken.streuen(e!.x, 0.8, e!.z, 24, { farbe: 0xffd04a, tempo: 2.4, hoch: 3.4, schwere: 4, groesse: 0.34, dauer: 0.65, streuung: 0.4 });
+          this.ton.spielen('gezinkt', { ort: e!, hoehe: 1 });
+          this.ausrufe.sagen(d!, e!.champion, 'gezinkt');
+          break;
+        case 'assBereit':
+          // Dass er das Ass schon im Ärmel hat, hört nur er selbst
+          if (x.einheit === ICH) this.ton.spielen('assbereit', { hoehe: 1, verzug: 0.25 });
+          break;
+        case 'abgefeuert':
+          if (GESCHOSSTON[x.bild] && d!.sichtbar) this.ton.spielen(GESCHOSSTON[x.bild][0], { ort: x, laut: x.taste ? 1 : 0.6 });
+          break;
+        case 'abgesprungen':
+          wellen.zeigen(x, 0.9 + x.mal * 0.25, 0xffe05a, 0.3, { hoehe: 1 });
+          funken.streuen(x.x, 1.05, x.z, 8 + x.mal * 5, { farbe: 0xffe05a, leuchten: 0.6, tempo: 2.6, hoch: 1.2, schwere: 5, groesse: 0.24 + x.mal * 0.05, dauer: 0.35, wind: { x: x.normaleX * 4, z: x.normaleZ * 4 } });
+          this.staub.aufwirbeln(x, { x: -x.normaleX, z: -x.normaleZ }, 3, 0.9);
+          // Mit jedem Abpraller klingt es heller
+          this.ton.spielen('squashwand', { ort: x, hoehe: 0.86 + x.mal * 0.16 });
+          break;
+        case 'alleErwischt':
+          this.effekte.papier.platzen(ziel!.ort, 1.3, [0xfffaf0, 0x3a9444, 0xe8a820, 0xc83a24], 14, 0.8);
+          if (ziel!.sichtbar) this.ueberkopf.wort(ziel!.ort.x, 2.9, ziel!.ort.z, 'Alle drei!', 'wort summe');
+          this.ton.spielen('alledrei', { ort: ziel!.ort, hoehe: 1 });
+          break;
+        case 'erstattet':
+          if (!d!.sichtbar) break;
+          this.erstattungZeigen(d!, e!, x.menge);
+          break;
         case 'huepfer':
           this.effekte.matchball.starten(x, x.ab, x.orte);
           break;
@@ -970,12 +1000,14 @@ export class Spiel {
           if (x.zustand === 'betaeubt' && hat(sim.einheit(x.ziel)!, 'unverwundbar')) this.ueberkopf.hinweis(ziel!, 'Besetzt!');
           // „Ausgerutscht!“ steht schon da
           else if (x.zustand === 'betaeubt' && this.betaeubungVon(sim, x.ziel) === 'tropfen') break;
-          else this.ueberkopf.zustand(ziel!, x.zustand);
+          // Im Stuhlkreis verstummt man jede halbe Sekunde neu, das steht nur einmal da
+          else if (x.zustand !== 'stumm') this.ueberkopf.zustand(ziel!, x.zustand);
           if (x.zustand === 'verwandelt' && ziel!.sichtbar) {
             this.effekte.papier.platzen(ziel!.ort, 1.1, FETZEN, 46, 1.2);
             this.ton.spielen('verwandeln', { ort: ziel!.ort, hoehe: 1 });
           }
           if (x.zustand === 'verwurzelt') this.witzAnhoeren(sim, ziel!);
+          if (x.zustand === 'stumm') this.workshopErtragen(sim, ziel!);
           if (x.zustand === 'geblendet') funken.streuen(ziel!.ort.x, 1.7, ziel!.ort.z, 14, { farbe: 0xffffff, tempo: 2.5, schwere: 0, groesse: 0.4, dauer: 0.4 });
           break;
         case 'gesammelt': {
@@ -1416,6 +1448,33 @@ export class Spiel {
     if (texte) this.reaktionen.push({ d, text: texte[this.wortNr++ % texte.length], rest: 0.5 });
   }
 
+  /** Wer in Julians Stuhlkreis gerät, verstummt und meldet sich nach einer Weile doch zu Wort. */
+  private workshopErtragen(sim: Simulation, d: Darsteller): void {
+    const { takt } = sim.stand;
+    const neu = takt - (this.verstummtBis.get(d.id) ?? -999) > 0;
+    this.verstummtBis.set(d.id, takt + 75);
+    if (!neu) return;
+    this.ueberkopf.zustand(d, 'stumm');
+    const von = sim.einheit(d.id)?.zustaende.find((z) => z.art === 'stumm')?.von;
+    const leiter = von === undefined ? undefined : sim.einheit(von);
+    const texte = leiter && championNach(leiter.champion).stummtexte;
+    if (texte) this.reaktionen.push({ d, text: texte[this.wortNr++ % texte.length], rest: 0.9 });
+  }
+
+  /** Der Steuerbescheid ist da: Stempel, Papier und Geld, wenn es etwas zu holen gab. */
+  private erstattungZeigen(d: Darsteller, e: Einheit, menge: number): void {
+    const { funken, wellen, papier, muenzen } = this.effekte;
+    wellen.zeigen(e, 1.6, 0x9affb0, 0.45);
+    papier.platzen(e, 1.2, [0xfffdf4, 0xe4f2e0], 9, 0.6);
+    if (menge >= 1) {
+      muenzen.werfen({ x: e.x - e.blickX * 2.4, z: e.z - e.blickZ * 2.4 }, e.id, Math.min(12, 3 + Math.round(menge / 40)));
+      funken.streuen(e.x, 0.3, e.z, 18, { farbe: 0x8affa8, tempo: 1, hoch: 4.2, schwere: 3.2, groesse: 0.34, dauer: 0.8, streuung: 0.5 });
+      this.ueberkopf.wort(d.ort.x, 3, d.ort.z, 'Erstattet!', 'wort erstattet');
+    }
+    this.ton.spielen('steuerbescheid', { ort: e, hoehe: 1 });
+    this.ausrufe.sagen(d, e.champion, 'e');
+  }
+
   /** Cedis Fähigkeiten in dem Moment, in dem sie losgehen. Liefert, ob es eine davon war. */
   private tennisZeigen(d: Darsteller, e: Einheit, bewegung: string | undefined): boolean {
     const { funken, wellen } = this.effekte;
@@ -1469,6 +1528,13 @@ export class Spiel {
       return;
     }
     if (bewegung === 'selfie') this.ausrufe.sagen(d, e.champion, 'q');
+    if (bewegung === 'schmettern') {
+      const vorn = { x: e.x + e.blickX * 0.5, z: e.z + e.blickZ * 0.5 };
+      this.effekte.wellen.zeigen(vorn, 1.2, 0xffe88a, 0.22, { hoehe: 1.2, hiebGrad: 140, richtung: { x: e.blickX, z: e.blickZ } });
+      this.staub.aufwirbeln(e, { x: e.blickX, z: e.blickZ }, 3, 0.9);
+      this.ausrufe.sagen(d, e.champion, 'q');
+    }
+    if (bewegung === 'austeilen') this.ausrufe.sagen(d, e.champion, 'w');
     if (bewegung === 'filtern') {
       const stand = this.simulation!.stand;
       for (const u of stand.einheiten) {
@@ -1515,7 +1581,8 @@ export class Spiel {
       const a = Math.atan2(x.richtungX, x.richtungZ);
       for (const [quer, weit] of [[-0.42, 0.62], [0.42, 0.5], [0, 0.9]]) this.ueberkopf.wort(x.x + Math.sin(a + quer) * d.form.radius * weit, 1.4, x.z + Math.cos(a + quer) * d.form.radius * weit, 'RIIING!', 'wort rot');
     }
-    if (klang) this.ton.spielen(spanisch && !x.uebrig ? 'ole' : klang, { ort: x, laut: spanisch && x.uebrig ? 0.8 : 1, hoehe: d.bild === 'tanzflaeche' ? 1 : undefined });
+    const stuehleruecken = d.bild === 'stuhlkreis' && x.uebrig === (d.wellen ?? 1) - 1;
+    if (klang) this.ton.spielen(stuehleruecken ? 'workshop' : spanisch && !x.uebrig ? 'ole' : klang, { ort: x, laut: spanisch && x.uebrig ? 0.8 : 1, hoehe: d.bild === 'tanzflaeche' ? 1 : undefined });
     if (!spanisch) return;
     // Mit jeder Welle steigen ein paar spanische Wörter auf
     const w = championNach(sim.einheit(x.einheit)!.champion).woerter!.flaeche;

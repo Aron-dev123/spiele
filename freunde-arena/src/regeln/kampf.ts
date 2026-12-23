@@ -8,7 +8,7 @@ import { ZAUBER } from '../daten/zauber';
 import { PARTNERNAEHE, STUFE, ausloesen, eigenheit, eigenheitSumme } from './ausruestung';
 import { type Punkt, abstand, naechsterPunktAufStrecke } from './geometrie';
 import type { Navigation } from './navigation';
-import { ATTRAPPE, type Attrappe, type Einheit, type Ereignis, type Flaeche, type Herkunft, NIEMAND, type Nachwirkung, type Pflanze, type Spielstand, TAKT, inTakten } from './typen';
+import { ATTRAPPE, type Attrappe, type Einheit, type Ereignis, type Flaeche, type Geschoss, type Herkunft, NIEMAND, type Nachwirkung, type Pflanze, type Spielstand, TAKT, inTakten } from './typen';
 import { naechsteZahl } from './zufall';
 
 /** Was die Kampfregeln brauchen: den Spielstand, die Karte und einen Ort für Meldungen. */
@@ -74,8 +74,20 @@ export const pulsdaten = (e: Einheit) => {
   return p.art === 'puls' ? p : null;
 };
 
+/** Kommt als Nächstes die gezinkte Fähigkeit? */
+export function assBereit(e: Einheit): boolean {
+  const p = kampfdaten(e).passive;
+  return p.art === 'gezinkt' && e.passiv.zaehler >= p.n - 1;
+}
+
+/** So viel Mana kostet die Fähigkeit gerade. Gezinkte sind umsonst. */
+export const kostenJetzt = (e: Einheit, f: Faehigkeit): number => (assBereit(e) ? 0 : f.kosten);
+
 /** Reicht das Mana? Ein Puls reicht immer. */
-export const bezahlbar = (e: Einheit, f: Faehigkeit): boolean => !!pulsdaten(e) || e.mana >= f.kosten;
+export const bezahlbar = (e: Einheit, f: Faehigkeit): boolean => !!pulsdaten(e) || e.mana >= kostenJetzt(e, f);
+
+/** Hat es der Figur für diese Taste die Sprache verschlagen? D, F und Items gehen immer. */
+export const verstummt = (e: Einheit, t: Ausloesetaste): boolean => istTaste(t) && hat(e, 'stumm');
 
 export function pulsGeben(l: Lauf, e: Einheit, menge: number): void {
   const p = pulsdaten(e);
@@ -189,6 +201,7 @@ export function schadenZufuegen(l: Lauf, von: Einheit | null, ziel: Einheit, roh
   const verloren = Math.min(rest, ziel.leben);
   ziel.leben -= verloren;
   ziel.letzterSchaden = l.stand.takt;
+  belegen(l, ziel, verloren);
   if (von) {
     von.statistik.schaden += menge;
     zusammenrechnen(l, von, menge);
@@ -205,6 +218,29 @@ export function schadenZufuegen(l: Lauf, von: Einheit | null, ziel: Einheit, roh
   }
   if (ziel.leben > 1e-6) ausloesen(l, ziel, 'notfall', von);
   else if (!trotzen(l, ziel)) stuerzen(l, ziel, von);
+}
+
+/** Die Erstattung in den Fähigkeiten einer Figur, falls sie eine hat. */
+function erstattungsdaten(e: Einheit): Extract<Baustein, { art: 'erstattung' }> | null {
+  const { faehigkeiten } = kampfdaten(e);
+  for (const t of TASTEN) for (const b of faehigkeiten[t].bausteine) if (b.art === 'erstattung') return b;
+  return null;
+}
+
+/** Hebt den Beleg für verlorenes Leben auf, solange er sich noch einreichen lässt. */
+function belegen(l: Lauf, e: Einheit, menge: number): void {
+  const b = menge > 0 ? erstattungsdaten(e) : null;
+  if (!b) return;
+  const ab = l.stand.takt - inTakten(b.dauer);
+  e.belege = [...e.belege.filter((x) => x.takt > ab), { takt: l.stand.takt, menge }];
+}
+
+/** So viel Leben bekäme die Figur zurück, wenn sie ihre Belege jetzt einreicht. */
+export function erstattbar(stand: Spielstand, e: Einheit): number {
+  const b = erstattungsdaten(e);
+  if (!b) return 0;
+  const ab = stand.takt - inTakten(b.dauer);
+  return e.belege.reduce((s, x) => s + (x.takt > ab ? x.menge : 0), 0) * b.anteil;
 }
 
 /** Teilt den Schaden auf, wenn jemand für das Ziel geradesteht, und gibt zurück, was beim Ziel bleibt. */
@@ -281,7 +317,7 @@ function stuerzen(l: Lauf, e: Einheit, von: Einheit | null): void {
   loslassen(l, e);
   Object.assign(e, {
     leben: 0, gefallen: l.stand.takt, belebung: 0, weg: [], auftrag: 'nichts', auftragsziel: null, angriffsziel: null,
-    handlung: null, vormerkung: null, verschiebung: null, zustaende: [], spur: null, traegt: null, runde: null, faehrte: null, abschluss: null,
+    handlung: null, vormerkung: null, verschiebung: null, zustaende: [], spur: null, traegt: null, runde: null, faehrte: null, abschluss: null, belege: [],
   });
   if (['laufen', 'mitmachen'].includes(kampfdaten(e).passive.art)) e.passiv.zaehler = 0;
   if (pulsdaten(e)) e.mana = 0;
@@ -331,7 +367,7 @@ export function heilen(l: Lauf, von: Einheit | null, ziel: Einheit, roh: number,
   l.ereignisse.push({ art: 'heilung', ziel: ziel.id, menge: wirklich });
 }
 
-const KONTROLLE: readonly Zustandsart[] = ['betaeubt', 'verwurzelt', 'verlangsamt', 'verwirrt', 'heimwaerts', 'getragen'];
+const KONTROLLE: readonly Zustandsart[] = ['betaeubt', 'verwurzelt', 'verlangsamt', 'verwirrt', 'heimwaerts', 'getragen', 'stumm'];
 /** Das wischt ein Großputz weg. */
 const SCHMUTZ: readonly Zustandsart[] = ['verlangsamt', 'verwurzelt', 'brennt'];
 export const schmutzig = (e: Einheit): boolean => SCHMUTZ.some((z) => hat(e, z));
@@ -625,9 +661,16 @@ function anstecken(l: Lauf, von: Einheit): void {
 /** Ist die Figur gerade überredet? Dann wirkt ihre nächste Fähigkeit stärker. */
 export const ueberredet = (stand: Spielstand, e: Einheit): boolean => kampfdaten(e).passive.art === 'mitmachen' && e.passiv.zaehler > 0 && stand.takt < e.passiv.bis;
 
-/** Löst die Überredung ein und liefert den Faktor für die Fähigkeit, die gerade beginnt. */
+/** Löst Überredung oder Ass ein und liefert den Faktor für die Fähigkeit, die gerade beginnt. */
 function einloesen(l: Lauf, e: Einheit, taste: Ausloesetaste): number {
   const p = kampfdaten(e).passive;
+  if (p.art === 'gezinkt' && istTaste(taste)) {
+    const ass = assBereit(e);
+    e.passiv.zaehler = ass ? 0 : e.passiv.zaehler + 1;
+    if (ass) l.ereignisse.push({ art: 'gezinkt', einheit: e.id, taste });
+    else if (assBereit(e)) l.ereignisse.push({ art: 'assBereit', einheit: e.id });
+    return ass ? 1 + p.mehr : 1;
+  }
   if (p.art !== 'mitmachen' || !istTaste(taste)) return 1;
   const ja = ueberredet(l.stand, e);
   e.passiv.zaehler = 0;
@@ -742,10 +785,12 @@ export function angriffAusfuehren(l: Lauf, von: Einheit, ziel: Einheit | Pflanze
   const p = kampfdaten(von).passive;
   // Am letzten Ball sieht man schon beim Abschlag, dass er ein Ass wird
   const ass = p.art === 'ballwechsel' && 'zustaende' in ziel && punktestand(l.stand, von, ziel) === p.punkte.length - 1;
+  const bild = ass ? p.bild : kampfdaten(von).angriffsbild!;
+  l.ereignisse.push({ art: 'abgefeuert', einheit: von.id, bild, taste: null, x: von.x, z: von.z });
   l.stand.geschosse.push({
-    id, von: von.id, team: von.team, bild: ass ? p.bild : kampfdaten(von).angriffsbild!, x: von.x + r.x * 0.6, z: von.z + r.z * 0.6,
+    id, von: von.id, team: von.team, bild, x: von.x + r.x * 0.6, z: von.z + r.z * 0.6,
     richtungX: r.x, richtungZ: r.z, tempo: ANGRIFFSGESCHOSS_TEMPO * (ass ? ASS_TEMPO : 1), radius: 0.2, rest: 60, verfolgt: pflanze ? null : ziel.id, pflanze: pflanze?.id ?? null, taste: null, nr: 0,
-    verwandelt: false, trumpf: false, gruppe: id, getroffen: [],
+    verwandelt: false, trumpf: false, gruppe: id, getroffen: [], gruppentreffer: [], kraft: 1, abpraller: 0,
   });
 }
 
@@ -824,13 +869,17 @@ function bausteinAusfuehren(l: Lauf, e: Einheit, her: Herkunft, b: Baustein, zie
       const anzahl = b.anzahl ?? 1;
       const gruppe = stand.naechsteId;
       const trumpf = !!b.trumpf && ++e.trumpf % b.trumpf.n === 0;
+      const bild = trumpf ? b.trumpf!.bild : b.bild;
+      l.ereignisse.push({ art: 'abgefeuert', einheit: e.id, bild, taste: her.taste, x: e.x, z: e.z });
       for (let i = 0; i < anzahl; i++) {
         const w = anzahl > 1 ? ((i / (anzahl - 1) - 0.5) * (b.faecher ?? 0) * Math.PI) / 180 : 0;
         const x = r.x * Math.cos(w) - r.z * Math.sin(w);
         const z = r.x * Math.sin(w) + r.z * Math.cos(w);
+        // Was abprallt, startet in der Figur. Sonst läge es direkt an einer Mauer schon dahinter
+        const vor = b.prallt ? 0 : 0.4;
         stand.geschosse.push({
-          id: stand.naechsteId++, von: e.id, team: e.team, bild: trumpf ? b.trumpf!.bild : b.bild, x: e.x + x * 0.4, z: e.z + z * 0.4, richtungX: x, richtungZ: z,
-          tempo: b.tempo, radius: b.radius, rest: b.reichweite, verfolgt: null, pflanze: null, ...her, trumpf, gruppe, getroffen: [],
+          id: stand.naechsteId++, von: e.id, team: e.team, bild, x: e.x + x * vor, z: e.z + z * vor, richtungX: x, richtungZ: z,
+          tempo: b.tempo, radius: b.radius, rest: b.reichweite, verfolgt: null, pflanze: null, ...her, trumpf, gruppe, getroffen: [], gruppentreffer: [], kraft, abpraller: 0,
         });
       }
       return;
@@ -881,6 +930,13 @@ function bausteinAusfuehren(l: Lauf, e: Einheit, her: Herkunft, b: Baustein, zie
     case 'attrappe':
       attrappeAufstellen(l, e, b);
       return;
+    case 'erstattung': {
+      const vorher = e.leben;
+      heilen(l, e, e, erstattbar(stand, e) * kraft);
+      e.belege = [];
+      l.ereignisse.push({ art: 'erstattet', einheit: e.id, menge: e.leben - vorher });
+      return;
+    }
     case 'abschluss':
       e.abschluss = { ...her, beginn: stand.takt, bis: stand.takt + inTakten(b.dauer), summe: 0, kraft };
       return;
@@ -1070,6 +1126,36 @@ export function spaeterSchritt(l: Lauf): void {
   }
 }
 
+/** Einfallswinkel gleich Ausfallswinkel. */
+function gespiegelt(r: Punkt, normale: Punkt): Punkt {
+  const s = 2 * (r.x * normale.x + r.z * normale.z);
+  return { x: r.x - normale.x * s, z: r.z - normale.z * s };
+}
+
+/** Lässt ein Geschoss von der Mauer abspringen. Liefert false, wenn es oft genug abgesprungen ist. */
+function abspringen(l: Lauf, g: Geschoss, p: { mal: number; mehr: number; weite: number }, normale: Punkt): boolean {
+  if (g.abpraller >= p.mal) return false;
+  const r = gespiegelt({ x: g.richtungX, z: g.richtungZ }, normale);
+  Object.assign(g, { richtungX: r.x, richtungZ: r.z, abpraller: g.abpraller + 1, kraft: g.kraft + p.mehr, rest: Math.max(g.rest, p.weite) });
+  l.ereignisse.push({ art: 'abgesprungen', einheit: g.von, bild: g.bild, mal: g.abpraller, x: g.x, z: g.z, normaleX: normale.x, normaleZ: normale.z });
+  return true;
+}
+
+/** Der Weg eines Geschosses samt Abprallern, für die Zielanzeige. Gegner spielen dabei keine Rolle. */
+export function flugbahn(navigation: Navigation, von: Punkt, richtung: Punkt, b: Extract<Baustein, { art: 'geschoss' }>): Punkt[] {
+  const bahn = [{ x: von.x, z: von.z }];
+  let [p, r, rest] = [bahn[0], richtung, b.reichweite];
+  for (let mal = 0; ; mal++) {
+    const ende = { x: p.x + r.x * rest, z: p.z + r.z * rest };
+    const wand = b.prallt ? navigation.aufprall(p, ende, b.radius) : null;
+    bahn.push(wand ? { x: wand.x, z: wand.z } : ende);
+    if (!wand || mal >= b.prallt!.mal) return bahn;
+    rest = Math.max(rest - abstand(p, wand), b.prallt!.weite);
+    r = gespiegelt(r, wand.normale);
+    p = { x: wand.x, z: wand.z };
+  }
+}
+
 export function geschosseSchritt(l: Lauf): void {
   const { stand } = l;
   const nach = (id: number) => stand.einheiten.find((e) => e.id === id)!;
@@ -1112,12 +1198,16 @@ export function geschosseSchritt(l: Lauf): void {
       g.richtungX = (ziel.x - g.x) / d;
       g.richtungZ = (ziel.z - g.z) / d;
     }
-    g.x += g.richtungX * weite;
-    g.z += g.richtungZ * weite;
-    g.rest -= weite;
-    if (g.verfolgt !== null) return g.rest > 0;
+    const b = g.verfolgt === null ? bausteinVon<'geschoss'>(von, g) : null;
+    const wand = b?.prallt ? l.navigation.aufprall(start, { x: g.x + g.richtungX * weite, z: g.z + g.richtungZ * weite }, g.radius) : null;
+    if (wand) Object.assign(g, { x: wand.x, z: wand.z });
+    else {
+      g.x += g.richtungX * weite;
+      g.z += g.richtungZ * weite;
+    }
+    g.rest -= wand ? abstand(start, wand) : weite;
+    if (!b) return g.rest > 0;
 
-    const b = bausteinVon<'geschoss'>(von, g);
     const treffer = stand.einheiten
       .filter((e) => e.team !== g.team && lebt(e) && !g.getroffen.includes(e.id)
         && abstand(naechsterPunktAufStrecke(start, g, e), e) <= g.radius + TREFFER_RADIUS * e.groesse)
@@ -1127,18 +1217,26 @@ export function geschosseSchritt(l: Lauf): void {
       const d = abstand(naechsterPunktAufStrecke(start, g, a), a);
       if (a.team === g.team || g.getroffen.includes(a.id) || d > g.radius + TREFFER_RADIUS) continue;
       if (!b.durchschlag && treffer.length && abstand(start, treffer[0]) < abstand(start, a)) continue;
-      for (const h of stand.geschosse) if (h.gruppe === g.gruppe) h.getroffen.push(a.id);
+      if (b.alleAufEinen) g.getroffen.push(a.id);
+      else for (const h of stand.geschosse) if (h.gruppe === g.gruppe) h.getroffen.push(a.id);
       l.ereignisse.push({ art: 'geschossTrifft', einheit: g.von, ziel: NIEMAND, bild: g.bild, x: a.x, z: a.z });
       attrappeTreffen(l, a, g.von);
       if (!b.durchschlag) return false;
     }
     for (const e of treffer) {
-      for (const h of stand.geschosse) if (h.gruppe === g.gruppe) h.getroffen.push(e.id);
+      for (const h of stand.geschosse) {
+        if (h.gruppe !== g.gruppe) continue;
+        if (b.alleAufEinen) h.gruppentreffer.push(e.id);
+        if (!b.alleAufEinen || h === g) h.getroffen.push(e.id);
+      }
+      const alle = !!b.alleAufEinen && g.gruppentreffer.filter((id) => id === e.id).length === b.anzahl;
       l.ereignisse.push({ art: 'geschossTrifft', einheit: g.von, ziel: e.id, bild: g.bild, x: e.x, z: e.z });
-      faehigkeitTrifft(l, von, e, g.trumpf ? b.trumpf!.treffer : b.treffer, start);
+      if (alle) l.ereignisse.push({ art: 'alleErwischt', einheit: g.von, ziel: e.id, bild: g.bild });
+      faehigkeitTrifft(l, von, e, g.trumpf ? b.trumpf!.treffer : alle ? [...b.treffer, ...b.alleAufEinen!] : b.treffer, start, 0, g.kraft);
       if (b.jeTreffer && lebt(von)) wirken(l, von, von, b.jeTreffer, von);
       if (!b.durchschlag) return false;
     }
+    if (wand) return abspringen(l, g, b.prallt!, wand.normale);
     if (g.rest > 1e-6) return true;
     if (g.trumpf && !g.getroffen.length) {
       l.ereignisse.push({ art: 'trumpfDaneben', einheit: von.id, x: g.x, z: g.z });

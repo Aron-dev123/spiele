@@ -27,12 +27,22 @@ const herzform = (g: number): THREE.Shape => {
 /** Flach auf der Karte liegende Figur, oben im Bild ist vorn. */
 const aufdruck = (s: THREE.Shape, x: number, z: number, farbe: number, umgedreht = false): THREE.BufferGeometry =>
   gefaerbt(new THREE.ExtrudeGeometry(s, { depth: 0.03, bevelEnabled: false, curveSegments: 5 }).rotateZ(umgedreht ? Math.PI : 0).rotateX(-Math.PI / 2).translate(x, 0.012, z), farbe, 1);
+const oval = (b: number, h: number): THREE.Shape => new THREE.Shape().absellipse(0, 0, b, h, 0, Math.PI * 2, false, 0);
+/** Runde Stange zwischen zwei Punkten. */
+const stange = (von: THREE.Vector3, nach: THREE.Vector3, dick: number, farbe: number): THREE.BufferGeometry => {
+  const weg = nach.clone().sub(von);
+  const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), weg.clone().normalize());
+  return gefaerbt(new THREE.CylinderGeometry(dick, dick, weg.length(), 8).applyQuaternion(q).translate((von.x + nach.x) / 2, (von.y + nach.y) / 2, (von.z + nach.z) / 2), farbe, 0.85);
+};
 const spielkarte = (rand: number): THREE.BufferGeometry[] => [kasten(0.62, 0.03, 0.88, 0, 0, 0, rand, 0.012), kasten(0.54, 0.035, 0.8, 0, 0.003, 0, 0xfffaf0, 0.01)];
 
 /** Tropfen mit Spitze oben. */
 export const tropfenform = (): THREE.BufferGeometry[] => [
   new THREE.SphereGeometry(0.12, 14, 10), new THREE.ConeGeometry(0.103, 0.22, 14, 1, true).translate(0, 0.165, 0), new THREE.SphereGeometry(0.03, 8, 6).translate(-0.045, 0.03, 0.095),
 ];
+
+/** So weit lehnt sich das Flipchart zurück, damit man den Bogen von oben lesen kann. Im Bogenmaß. */
+export const FLIPCHARTNEIGUNG = 0.62;
 
 /** Kleine Gegenstände, die als Geschoss fliegen oder am Boden stehen. Vorn ist +z. */
 export const REQUISITEN = {
@@ -55,6 +65,47 @@ export const REQUISITEN = {
   ballBlau: () => jonglierball(BALLFARBEN[2], 0.17),
   /** Cedis Bälle, als Matchball stark vergrößert. */
   tennisball: () => tennisball(0),
+  /** Julians Ball: fast schwarz mit zwei gelben Punkten. */
+  squashball: () => buendeln([
+    gefaerbt(new THREE.SphereGeometry(0.15, 20, 14), 0x27304a, 0.8),
+    ...[[0.5, 0.9, 0.3], [-0.45, 0.9, 0.35], [0.4, -0.9, -0.3], [-0.5, -0.85, -0.3], [0.1, 0.1, 1], [-0.1, 0.1, -1]].map(([x, y, z]) => {
+      const n = new THREE.Vector3(x, y, z).normalize();
+      return gefaerbt(new THREE.SphereGeometry(0.05, 10, 8).scale(1, 1, 0.4).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), n)).translate(n.x * 0.14, n.y * 0.14, n.z * 0.14), 0xffe02a, 1);
+    }),
+  ]),
+  /** Drei Karten aus Julians Blatt: Laub, Eichel und Schelle. */
+  laubkarte: () => buendeln([
+    ...spielkarte(0x2f7a3a), aufdruck(herzform(0.42), 0, -0.04, 0x3a9444, true), kasten(0.045, 0.03, 0.2, 0, 0.022, 0.23, 0x2a6a30, 0.004),
+    aufdruck(herzform(0.11), -0.19, -0.3, 0x3a9444, true), aufdruck(herzform(0.11), 0.19, 0.3, 0x3a9444),
+  ]),
+  eichelkarte: () => buendeln([
+    ...spielkarte(0x8a5a26), aufdruck(oval(0.13, 0.19), 0, 0.09, 0xc88a3a), aufdruck(oval(0.17, 0.1), 0, -0.1, 0x5a7a2c), kasten(0.045, 0.03, 0.12, 0, 0.022, -0.22, 0x5a7a2c, 0.004),
+    aufdruck(oval(0.045, 0.06), -0.19, -0.3, 0xc88a3a), aufdruck(oval(0.045, 0.06), 0.19, 0.3, 0xc88a3a),
+  ]),
+  schellenkarte: () => buendeln([
+    ...spielkarte(0xc83a24), aufdruck(oval(0.19, 0.19), 0, 0, 0xf2b01e), kasten(0.38, 0.03, 0.04, 0, 0.03, -0.02, 0xc83a24, 0.004), kasten(0.04, 0.03, 0.15, 0, 0.03, 0.1, 0x6a2a10, 0.004),
+    aufdruck(oval(0.05, 0.05), -0.19, -0.3, 0xf2b01e), aufdruck(oval(0.05, 0.05), 0.19, 0.3, 0xf2b01e),
+  ]),
+  /** Das Ass, das Julian aus dem Ärmel zieht. Steht aufrecht, damit man das A lesen kann. */
+  asskarte: () => {
+    const strich = (b: number, h: number, x: number, y: number, dreh: number) => kasten(b, h, 0.03, 0, 0, 0, 0xc8281e, 0.004).rotateZ(dreh).translate(x, y, 0.024);
+    return buendeln([
+      kasten(0.6, 0.84, 0.034, 0, 0, 0, 0xf2b632, 0.014), kasten(0.5, 0.74, 0.04, 0, 0, 0.003, 0xfffaf0, 0.01),
+      strich(0.075, 0.48, -0.085, 0, -0.34), strich(0.075, 0.48, 0.085, 0, 0.34), strich(0.2, 0.065, 0, -0.07, 0),
+    ]);
+  },
+  /** Stapelstuhl aus dem Seminarraum. Die Sitzfläche zeigt nach +z. */
+  stuhl: () => buendeln([
+    kasten(0.56, 0.07, 0.52, 0, 0.5, 0.02, 0xe0702c, 0.03), kasten(0.54, 0.36, 0.06, 0, 0.88, -0.25, 0xe0702c, 0.03),
+    ...[-0.24, 0.24].flatMap((x) => [kasten(0.05, 1.04, 0.05, x, 0.52, -0.26, 0x9aa2b4), kasten(0.05, 0.48, 0.05, x, 0.24, 0.24, 0x9aa2b4), kasten(0.04, 0.04, 0.5, x, 0.44, -0.01, 0x7a8296)]),
+  ]),
+  /** Gestell des Flipcharts, der Bogen mit der Schrift kommt in `workshop.ts` davor. */
+  flipchart: () => buendeln([
+    kasten(1.36, 1.7, 0.06, 0, 0, 0, 0xc4cad6, 0.02).rotateX(-FLIPCHARTNEIGUNG).translate(0, 1.5, 0), kasten(1.42, 0.12, 0.14, 0, 0.82, 0.01, 0x4a5468, 0.02).rotateX(-FLIPCHARTNEIGUNG).translate(0, 1.5, 0),
+    kasten(1.36, 0.05, 0.18, 0, -0.84, 0.08, 0x4a5468, 0.01).rotateX(-FLIPCHARTNEIGUNG).translate(0, 1.5, 0),
+    ...[[-0.6, 0.5], [0.6, 0.5], [0, -0.75]].map(([x, z]) => stange(new THREE.Vector3(x, 0, z), new THREE.Vector3(x * 0.6, 1.9, -0.28), 0.04, 0x6a7488)),
+    ...[0xc8281e, 0x1f5fae, 0x1f8a4c].map((f, i) => gefaerbt(new THREE.CylinderGeometry(0.03, 0.03, 0.2, 8).rotateZ(Math.PI / 2).translate(-0.28 + i * 0.26, -0.79, 0.1).rotateX(-FLIPCHARTNEIGUNG).translate(0, 1.5, 0), f, 1)),
+  ]),
   /** Trockenes Gestrüpp, das durchs Bild rollt, wenn niemand lacht. */
   strohballen: () => buendeln([
     gefaerbt(new THREE.IcosahedronGeometry(0.2, 1), 0x6e4e2a, 0.8),

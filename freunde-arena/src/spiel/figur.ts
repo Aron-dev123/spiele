@@ -70,6 +70,10 @@ const BEWEGUNGEN: Record<Bewegung, { clip: string; ab: number; kontakt: number }
   flachwitz: { clip: 'Unarmed_Idle', ab: 0, kontakt: 0.3 },
   pasta: { clip: 'Unarmed_Idle', ab: 0, kontakt: 0.5 },
   matchball: { clip: 'Unarmed_Idle', ab: 0, kontakt: 0.5 },
+  squash: { clip: '1H_Melee_Attack_Slice_Diagonal', ab: 0, kontakt: 0.42 },
+  schmettern: { clip: '1H_Melee_Attack_Chop', ab: 0.1, kontakt: 0.62 },
+  austeilen: { clip: 'Throw', ab: 0.42, kontakt: 0.74 },
+  vortragen: { clip: 'Cheer', ab: 0, kontakt: 0.28 },
 };
 const TRINKEN_ALLE = 3.4;
 

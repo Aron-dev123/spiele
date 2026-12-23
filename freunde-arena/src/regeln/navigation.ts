@@ -1,5 +1,5 @@
 import {
-  type Punkt, type Vieleck, abstand, aufblasen, naechsterPunktAufStrecke, schrumpfen, streckeTrifft,
+  type Punkt, type Vieleck, abstand, aufblasen, austritt, eintritt, naechsterPunktAufStrecke, schrumpfen, streckeTrifft,
   streckenSchnitt, tiefeAussen, vieleck,
 } from './geometrie';
 import { type KartenDaten, umriss } from './karte';
@@ -27,8 +27,10 @@ export class Navigation {
   private readonly rand: Vieleck[];
   private readonly nachbarn: { ziel: number; laenge: number }[][] = [];
   private readonly schnittpunkte: Punkt[] = [];
+  /** Mauern und Kartenrand für Geschosse, die abprallen, je Geschossradius einmal ausgerechnet. */
+  private readonly banden = new Map<number, { mauern: Vieleck[]; grenze: Vieleck }>();
 
-  constructor(karte: KartenDaten, radius: number) {
+  constructor(private readonly karte: KartenDaten, radius: number) {
     this.radius = radius;
     const formen = karte.hindernisse.map(umriss);
     this.gesperrt = formen.map((f) => aufblasen(f, radius));
@@ -61,6 +63,23 @@ export class Navigation {
 
   private kanten(v: Vieleck, f: (a: Punkt, b: Punkt) => void): void {
     for (let i = 0; i < v.punkte.length; i++) f(v.punkte[i], v.punkte[(i + 1) % v.punkte.length]);
+  }
+
+  /** Wo prallt eine Kugel auf dem Weg von a nach b zuerst ab? Über Wasser und Lava fliegt sie hinweg. */
+  aufprall(a: Punkt, b: Punkt, radius: number): (Punkt & { normale: Punkt }) | null {
+    let bande = this.banden.get(radius);
+    if (!bande) {
+      const mauern = this.karte.hindernisse.filter((h) => h.art !== 'becken').map((h) => aufblasen(umriss(h), radius));
+      bande = { mauern, grenze: schrumpfen(vieleck(this.karte.grenze), radius) };
+      this.banden.set(radius, bande);
+    }
+    let bester = austritt(bande.grenze, a, b);
+    for (const v of bande.mauern) {
+      if (Math.max(a.x, b.x) < v.minX || Math.min(a.x, b.x) > v.maxX || Math.max(a.z, b.z) < v.minZ || Math.min(a.z, b.z) > v.maxZ) continue;
+      const e = eintritt(v, a, b);
+      if (e && (!bester || e.anteil < bester.anteil)) bester = e;
+    }
+    return bester && { x: a.x + (b.x - a.x) * bester.anteil, z: a.z + (b.z - a.z) * bester.anteil, normale: bester.normale };
   }
 
   /** Kann hier eine Figur stehen? `luft` ist der verlangte Abstand zur Mauer. */

@@ -9,10 +9,10 @@ import type { Seite } from './farben';
 
 /** Texte über der Figur, wenn sie einen Zustand bekommt. */
 const ZUSTANDSTEXT: Partial<Record<Zustandsart, string>> = {
-  betaeubt: 'Betäubt', verwurzelt: 'Festgehalten', unaufhaltsam: 'Unaufhaltsam', abwehr: 'Abwehr', geblendet: 'Geblendet', verwirrt: 'Verwirrt', heimwaerts: 'Ab nach Hause!',
+  betaeubt: 'Betäubt', verwurzelt: 'Festgehalten', unaufhaltsam: 'Unaufhaltsam', abwehr: 'Abwehr', geblendet: 'Geblendet', verwirrt: 'Verwirrt', stumm: 'Verstummt', heimwaerts: 'Ab nach Hause!',
 };
 /** Schildchen unter dem Lebensbalken, solange ein Zustand anhält. */
-const DAUERZEICHEN: Partial<Record<Zustandsart, string>> = { brennt: 'Brennt', wund: 'Wund', zerlegt: 'Weich', abgeschirmt: 'Schutz', fleissig: 'Überstunden', umgebucht: 'Umgebucht' };
+const DAUERZEICHEN: Partial<Record<Zustandsart, string>> = { brennt: 'Brennt', wund: 'Wund', zerlegt: 'Weich', abgeschirmt: 'Schutz', fleissig: 'Überstunden', stumm: 'Im Workshop', umgebucht: 'Umgebucht' };
 const LEBEN_JE_STRICH = 250;
 /** Von Gelb über Orange nach Rot, je höher der Puls. */
 export const pulsfarbe = (e: Einheit): string => `hsl(${Math.round(46 - 46 * Math.min(1, e.mana / e.werte.mana))} 96% 60%)`;

@@ -44,6 +44,9 @@ export const STILE: Record<string, Stil> = {
   tennisball: { form: 'tennisball', prallt: true, farbe: 0xd8f23a, kern: 0xffffff, groesse: 1.25, schein: 0, taumeln: 2.6, spur: { farbe: 0xd8f23a, leuchten: 0.2, tempo: 0.12, groesse: 0.17, dauer: 0.24, schwere: 0 }, einschlag: { anzahl: 8, farbe: 0xe4f86a, leuchten: 0.3, tempo: 3.2, groesse: 0.2, dauer: 0.3 } },
   ass: { form: 'tennisball', prallt: true, farbe: 0xffe04a, kern: 0xffffff, groesse: 1.5, schein: 1.5, taumeln: 5, spur: { farbe: 0xffd23a, leuchten: 0.8, tempo: 0.3, groesse: 0.46, dauer: 0.34, schwere: 0, streuung: 0.08 }, einschlag: { anzahl: 26, farbe: 0xffe25a, tempo: 7, groesse: 0.42, dauer: 0.45 } },
   aufschlag: { form: 'tennisball', prallt: true, farbe: 0xd8f23a, kern: 0xffffff, groesse: 2.2, schein: 0.9, taumeln: 4, spur: { farbe: 0xd8f23a, leuchten: 0.5, tempo: 0.25, groesse: 0.5, dauer: 0.42, schwere: 0, streuung: 0.1 }, einschlag: { anzahl: 20, farbe: 0xe8fa7a, leuchten: 0.6, tempo: 5.5, groesse: 0.34, dauer: 0.4 } },
+  squashball: { form: 'squashball', prallt: true, farbe: 0xffe86a, kern: 0xffffff, groesse: 1.05, schein: 0, taumeln: 3, spur: { farbe: 0xffe86a, leuchten: 0.35, tempo: 0.12, groesse: 0.16, dauer: 0.24, schwere: 0 }, einschlag: { anzahl: 8, farbe: 0xffec8a, leuchten: 0.4, tempo: 3.2, groesse: 0.2, dauer: 0.3 } },
+  bandenball: { form: 'squashball', prallt: true, farbe: 0xffd23a, kern: 0xffffff, groesse: 1.7, schein: 1.1, taumeln: 4, spur: { farbe: 0xffd84a, leuchten: 0.6, tempo: 0.2, groesse: 0.42, dauer: 0.4, schwere: 0, streuung: 0.08 }, einschlag: { anzahl: 22, farbe: 0xffe05a, leuchten: 0.7, tempo: 6, groesse: 0.36, dauer: 0.42 } },
+  'spielkarte-20ab': { form: ['laubkarte', 'eichelkarte', 'schellenkarte'], farbe: 0xfff0c0, kern: 0xffffff, groesse: 1, schein: 0.9, flach: 3.6, spur: { farbe: 0xffe6a8, leuchten: 0.5, tempo: 0.3, groesse: 0.24, dauer: 0.26, schwere: 0, streuung: 0.12 }, einschlag: { anzahl: 12, farbe: 0xfff4d8, leuchten: 0.4, tempo: 5, groesse: 0.24, dauer: 0.35, schwere: 5 } },
   vokabelkarte: { form: 'karte', farbe: 0xfff0c8, kern: 0xffffff, groesse: 1, schein: 1.5, flach: 2.6, spur: { farbe: 0xffe9b8, tempo: 0.4, groesse: 0.3, dauer: 0.32, schwere: 0, streuung: 0.2 }, einschlag: { anzahl: 18, farbe: 0xfff6e2, leuchten: 0.25, tempo: 5, groesse: 0.26, dauer: 0.6, schwere: 6 } },
   hand: { form: 'hand', farbe: 0xffd070, kern: 0xffffff, groesse: 1.35, schein: 1.1, arm: 0xe6cfa4, einschlag: { anzahl: 12, farbe: 0xffd050, tempo: 4, groesse: 0.28, dauer: 0.35 } },
   spielkarte: { form: 'spielkarte', farbe: 0xd8d0ff, kern: 0xffffff, groesse: 0.95, schein: 1.1, flach: 4, spur: { farbe: 0xc8bcff, tempo: 0.3, groesse: 0.24, dauer: 0.24, schwere: 0, streuung: 0.12 }, einschlag: { anzahl: 12, farbe: 0xf4f0ff, leuchten: 0.4, tempo: 5, groesse: 0.24, dauer: 0.35, schwere: 5 } },
@@ -66,7 +69,7 @@ const ABPRALL = { dauer: 0.75, schwere: 15, boden: 0.23 };
 /** Geschosse, die an einer Kette oder einem Seil hängen, mit der Farbe der Glieder. */
 const GLIEDER: Record<string, THREE.Color | undefined> = { kette: new THREE.Color(0xb8b4c4), seil: new THREE.Color(0xff8a3a) };
 
-interface Bild { wurzel: THREE.Group; koerper: THREE.Object3D; stil: Stil; stoff: THREE.Material[]; uhr: number; arm?: THREE.Mesh }
+interface Bild { wurzel: THREE.Group; schein: THREE.Sprite; koerper: THREE.Object3D; stil: Stil; stoff: THREE.Material[]; uhr: number; arm?: THREE.Mesh }
 
 /** Zeichnet alle fliegenden Geschosse und die Kette zwischen Werfer und Ziel. */
 export class Geschossbilder {
@@ -79,10 +82,6 @@ export class Geschossbilder {
   private readonly werfer = new Map<number, number>();
   private readonly schleppen: { von: number; ziel: number; rest: number; farbe: THREE.Color }[] = [];
   private readonly schein = new THREE.SpriteMaterial({ map: lichtfleck(), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true });
-
-  /** Meldet jedes neue Geschoss einmal, Fächer zählen als eins. */
-  beiStart: (g: Geschoss) => void = () => {};
-  private letzteGruppe = -1;
 
   constructor(private readonly funken: Funken) {
     this.ketten.frustumCulled = false;
@@ -155,7 +154,7 @@ export class Geschossbilder {
         this.gruppe.add(arm);
         stoff.push(tuch);
       }
-      return { wurzel, koerper, stil, stoff, uhr: 0, arm };
+      return { wurzel, schein: s, koerper, stil, stoff, uhr: 0, arm };
     }
     const form = stil.form === 'kugel' ? kugel : bolzen;
     const a = new THREE.Mesh(form, kern);
@@ -171,7 +170,7 @@ export class Geschossbilder {
     a.renderOrder = VOR_FIGUREN;
     b.renderOrder = 5;
     wurzel.add(a, b, s);
-    return { wurzel, koerper: a, stil, stoff: [kern, huelle, schein], uhr: 0 };
+    return { wurzel, schein: s, koerper: a, stil, stoff: [kern, huelle, schein], uhr: 0 };
   }
 
   /** `anteil`: Stand zwischen dem vorigen (0) und dem aktuellen Takt (1). */
@@ -193,16 +192,17 @@ export class Geschossbilder {
     for (const g of geschosse) {
       da.add(g.id);
       let b = this.bilder.get(g.id);
-      if (!b) {
-        this.bilder.set(g.id, (b = this.neu(g)));
-        if (g.gruppe !== this.letzteGruppe) this.beiStart(g);
-        this.letzteGruppe = g.gruppe;
-      }
+      if (!b) this.bilder.set(g.id, (b = this.neu(g)));
       const zurueck = g.tempo * TAKT * (1 - anteil);
       const x = g.x - g.richtungX * zurueck;
       const z = g.z - g.richtungZ * zurueck;
       b.wurzel.position.set(x, HOEHE, z);
       b.wurzel.rotation.y = Math.atan2(g.richtungX, g.richtungZ);
+      // Gezinktes und Abgeprallte fliegen größer und leuchten heller
+      if (g.kraft !== 1) {
+        b.koerper.scale.setScalar(b.stil.groesse * Math.min(1.7, 1 + (g.kraft - 1) * 0.35));
+        b.schein.scale.setScalar(b.stil.schein * Math.min(2.6, g.kraft ** 1.3));
+      }
       if (b.stil.flach) {
         b.koerper.rotation.y += dt * b.stil.flach * Math.PI * 2;
         b.koerper.rotation.x = 0.35;
@@ -213,7 +213,7 @@ export class Geschossbilder {
       this.armSpannen(b, ortVon(g.von), x, z);
       if (b.stil.spur && (b.uhr += dt) > 0.014) {
         b.uhr = 0;
-        this.funken.streuen(x, HOEHE, z, g.bild === 'ramme' ? 4 : 1, b.stil.spur);
+        this.funken.streuen(x, HOEHE, z, g.bild === 'ramme' ? 4 : g.kraft > 1.3 ? 2 : 1, b.stil.spur);
       }
       const farbe = GLIEDER[g.bild];
       if (farbe) ketteLegen(ortVon(g.von), { x, z }, farbe);

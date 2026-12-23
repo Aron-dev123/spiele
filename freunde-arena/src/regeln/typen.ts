@@ -193,6 +193,8 @@ export interface Einheit {
   faehrte: { tempo: number; bis: number; dran: boolean } | null;
   /** Laufender Jahresabschluss: `summe` ist der bisher gesammelte Schaden, `kraft` der Zuschlag durch die Passive. */
   abschluss: (Herkunft & { beginn: number; bis: number; summe: number; kraft: number }) | null;
+  /** Was die Figur zuletzt an Leben verloren hat. Nur bei Champions, die sich davon etwas zurückholen. */
+  belege: { takt: number; menge: number }[];
   /** Wen die Figur gerade auf dem Arm hat und bis wann höchstens. */
   traegt: (Herkunft & { ziel: number; bis: number }) | null;
   /** Id des Gebüschs, in dem die Figur steht. */
@@ -236,6 +238,12 @@ export interface Geschoss {
   /** Geschosse eines Fächers gehören zusammen und treffen jeden Gegner nur einmal. */
   gruppe: number;
   getroffen: number[];
+  /** Wen die Geschosse der Gruppe bisher getroffen haben, mit jedem Treffer ein Eintrag mehr. Nur für `alleAufEinen`. */
+  gruppentreffer: number[];
+  /** Zuschlag durch die Passive und durch Abpraller, 1 ist normal. */
+  kraft: number;
+  /** Wie oft das Geschoss schon abgesprungen ist. */
+  abpraller: number;
 }
 
 /** Steht bei Schaden und Flächen anstelle einer Figur, wenn der Ring oder ein Gaststar dahintersteckt. */
@@ -312,7 +320,7 @@ export const ATTRAPPE = 100;
 
 /** Vollständiger Spielstand: nur einfache Daten, lässt sich als JSON speichern und übertragen. */
 export interface Spielstand {
-  version: 11;
+  version: 12;
   takt: number;
   karte: string;
   zufall: ZufallsZustand;
@@ -336,7 +344,7 @@ export interface Spielstand {
   gastAb: number;
 }
 
-export type Ablehnung = 'abklingzeit' | 'mana' | 'verwurzelt' | 'ausgerastet' | 'verwirrt' | 'heimwaerts' | 'haendeVoll' | 'gesperrt';
+export type Ablehnung = 'abklingzeit' | 'mana' | 'verwurzelt' | 'ausgerastet' | 'verwirrt' | 'heimwaerts' | 'haendeVoll' | 'gesperrt' | 'stumm';
 
 /** Meldungen eines Takts an Grafik und Ton. */
 export type Ereignis =
@@ -393,6 +401,18 @@ export type Ereignis =
   | { art: 'ueberredet'; einheit: number; von: number }
   /** Diese Fähigkeit wirkt gerade stärker. */
   | { art: 'mitgemacht'; einheit: number; taste: Ausloesetaste }
+  /** Diese Fähigkeit war gezinkt. */
+  | { art: 'gezinkt'; einheit: number; taste: Ausloesetaste }
+  /** Die nächste Fähigkeit ist gezinkt. */
+  | { art: 'assBereit'; einheit: number }
+  /** Etwas fliegt los, ein Fächer meldet sich nur einmal. Trifft es sofort, sieht man das Geschoss selbst nie. */
+  | { art: 'abgefeuert'; einheit: number; bild: string; taste: Ausloesetaste | null; x: number; z: number }
+  /** Ein Geschoss ist zum `mal`-ten Mal abgesprungen. `normaleX` und `normaleZ` zeigen von der Mauer weg. */
+  | { art: 'abgesprungen'; einheit: number; bild: string; mal: number; x: number; z: number; normaleX: number; normaleZ: number }
+  /** Alle Geschosse eines Fächers haben dieselbe Figur erwischt. */
+  | { art: 'alleErwischt'; einheit: number; ziel: number; bild: string }
+  /** `einheit` hat verlorenes Leben zurückbekommen. `menge` ist 0, wenn es nichts zu holen gab. */
+  | { art: 'erstattet'; einheit: number; menge: number }
   /** `ziel` ist ausgerutscht. */
   | { art: 'ausgerutscht'; einheit: number; ziel: number; x: number; z: number }
   /** Eigenes Leben hergegeben. */

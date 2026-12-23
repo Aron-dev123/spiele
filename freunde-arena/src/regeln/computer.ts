@@ -4,7 +4,7 @@ import { KNALL } from '../daten/pflanzen';
 import { type Punkt, abstand } from './geometrie';
 import type { KartenDaten } from './karte';
 import {
-  BELEBUNG, type Lauf, aufTaste, ausserGefecht, belebbar, bezahlbar, faehigkeit, flaechenDaten, hat, inForm, inGriffweite, kampfdaten, laufTempo, lebt, pulsdaten, richtungNach, schmutzig, sichtbarFuer,
+  BELEBUNG, type Lauf, aufTaste, ausserGefecht, belebbar, bezahlbar, faehigkeit, flaechenDaten, hat, inForm, inGriffweite, kampfdaten, laufTempo, lebt, pulsdaten, richtungNach, schmutzig, sichtbarFuer, verstummt,
 } from './kampf';
 import { type Befehl, type Einheit, inTakten } from './typen';
 import { ganzeZahl, naechsteZahl } from './zufall';
@@ -51,7 +51,7 @@ function denken(l: Lauf & { karte: KartenDaten }, e: Einheit): Befehl | null {
   for (const a of stand.attrappen) {
     if (a.team === e.team || gegner.some((g) => g.id === a.von)) continue;
     const original = stand.einheiten.find((u) => u.id === a.von)!;
-    gegner.push({ ...original, id: a.id, x: a.x, z: a.z, blickX: a.blickX, blickZ: a.blickZ, leben: a.leben, weg: [], heimweg: [], zustaende: [], handlung: null, verschiebung: null, traegt: null, spur: null, runde: null, faehrte: null, abschluss: null });
+    gegner.push({ ...original, id: a.id, x: a.x, z: a.z, blickX: a.blickX, blickZ: a.blickZ, leben: a.leben, weg: [], heimweg: [], zustaende: [], handlung: null, verschiebung: null, traegt: null, spur: null, runde: null, faehrte: null, abschluss: null, belege: [] });
   }
   const naechster = gegner.reduce<Einheit | null>((a, b) => (!a || weit(b) < weit(a) ? b : a), null);
 
@@ -115,7 +115,7 @@ function denken(l: Lauf & { karte: KartenDaten }, e: Einheit): Befehl | null {
   const puls = pulsdaten(e);
   for (const t of ALLE_TASTEN) {
     const f = aufTaste(e, t);
-    if (!f || stand.takt < e.bereitAb[t] || hat(e, 'ausgerastet') || hat(e, 'getarnt') || !bezahlbar(e, f)) continue;
+    if (!f || stand.takt < e.bereitAb[t] || hat(e, 'ausgerastet') || hat(e, 'getarnt') || verstummt(e, t) || !bezahlbar(e, f)) continue;
     // Mit vollem Puls ausrasten lohnt sich nur, wenn jemand zum Umhauen dasteht
     if (puls && !hat(e, 'verwandelt') && e.mana + f.kosten >= e.werte.mana && d > e.werte.reichweite + 0.6) continue;
     // Beim Beleben nichts benutzen, was aus dem Kreis herausführt
@@ -329,7 +329,7 @@ function suchen(l: Lauf & { karte: KartenDaten }, e: Einheit, partner: Einheit |
   if (l.stand.takt - l.stand.kampf.beginn > 60 * 5) {
     for (const t of TASTEN) {
       const f = faehigkeit(e, t);
-      if (f.computer.zweck === 'wittern' && l.stand.takt >= e.bereitAb[t] && bezahlbar(e, f) && !hat(e, 'getarnt') && naechsteZahl(l.stand.zufall) < ENTSCHLOSSENHEIT) {
+      if (f.computer.zweck === 'wittern' && l.stand.takt >= e.bereitAb[t] && bezahlbar(e, f) && !hat(e, 'getarnt') && !hat(e, 'stumm') && naechsteZahl(l.stand.zufall) < ENTSCHLOSSENHEIT) {
         return { art: 'faehigkeit', einheit: e.id, taste: t, ziel: { x: e.x + e.blickX, z: e.z + e.blickZ } };
       }
     }

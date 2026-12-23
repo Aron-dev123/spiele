@@ -17,7 +17,7 @@ export const ANLAESSE = {
   rastet: 'rastet aus', trumpf: 'Trumpf trifft', daneben: 'Trumpf daneben', strobo: 'W verwandelt', tanz: 'E verwandelt',
   wurf: 'wirft einen Gegner', rechnung: 'Rechnung wird fällig', kopfnuss: 'verstärkter Schlag', enttarnt: 'Doppelgänger geplatzt',
   story: 'Story voll', gefunden: 'Versteckten Gegner gewittert',
-  ass: 'vierter Ball trifft', witz: 'erzählt einen Witz',
+  ass: 'vierter Ball trifft', witz: 'erzählt einen Witz', gezinkt: 'gezinkte Fähigkeit',
   ueberredet: 'Partner hat gezaubert', abschluss: 'Endabrechnung',
   gewonnen: 'Wette gewonnen', verloren: 'Wette verloren', ziel: 'Schlussrunde geschafft',
 } as const;
@@ -46,6 +46,8 @@ export interface ChampionDaten {
   heimtexte?: string[];
   /** Was Gegner sagen, die sich gerade einen Witz anhören mussten. */
   witztexte?: string[];
+  /** Was Gegner sagen, die dieser Champion am Zaubern hindert. */
+  stummtexte?: string[];
   /** Was über den Köpfen kreist, wenn dieser Champion jemanden betäubt. Sonst Sterne. */
   betaeubungszeichen?: 'fragezeichen' | 'tropfen';
   /** Worin festgehaltene Gegner stecken. Sonst Eis. */

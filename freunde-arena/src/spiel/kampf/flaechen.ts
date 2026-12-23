@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import type { Faehigkeit, FlaechenDaten, Form } from '../../daten/faehigkeiten';
 import type { Punkt } from '../../regeln/geometrie';
-import { begrenzt } from '../../regeln/kampf';
+import { begrenzt, flugbahn } from '../../regeln/kampf';
+import type { Navigation } from '../../regeln/navigation';
 import { TEAMFARBEN } from './farben';
 
 const ebene = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
@@ -56,6 +57,19 @@ function formen(netz: ReturnType<typeof zeichen>, form: Form, ort: Punkt, r: Pun
   netz.rotation.y = Math.atan2(r.x, r.z);
 }
 
+/** Pfeil am Boden von einem Punkt zum anderen, `halb` ist die halbe Breite. */
+function strecke(netz: ReturnType<typeof zeichen>, a: Punkt, b: Punkt, halb: number): void {
+  const lang = Math.hypot(b.x - a.x, b.z - a.z);
+  const u = netz.material.uniforms;
+  u.uForm.value = 2;
+  u.uRadius.value = halb;
+  u.uLang.value = lang;
+  netz.visible = true;
+  netz.position.set((a.x + b.x) / 2, 0.06, (a.z + b.z) / 2);
+  netz.scale.set(halb * 2, 1, lang);
+  netz.rotation.y = Math.atan2(b.x - a.x, b.z - a.z);
+}
+
 /** Zeigt angekündigte und wirkende Flächen. Die Füllung erreicht den Rand im Moment des Treffers. */
 export class Flaechenbilder {
   readonly gruppe = new THREE.Group();
@@ -102,8 +116,8 @@ export class Zielanzeige {
   readonly gruppe = new THREE.Group();
   private readonly reichweite = zeichen();
   private readonly form = zeichen();
-  /** Weitere Stellen, an denen etwas aufprallt. */
-  private readonly weitere = [zeichen(), zeichen()];
+  /** Weitere Stellen, an denen etwas aufprallt, oder der Weg nach einem Abpraller. */
+  private readonly weitere = [zeichen(), zeichen(), zeichen()];
 
   constructor() {
     this.gruppe.add(this.reichweite, this.form, ...this.weitere);
@@ -120,9 +134,9 @@ export class Zielanzeige {
   }
 
   /** `traegt`: Die Figur hält jemanden im Arm, gezeigt wird dann die Wurfweite. */
-  zeigen(f: Faehigkeit, von: Punkt, maus: Punkt, bereit: boolean, traegt = false): void {
+  zeigen(f: Faehigkeit, von: Punkt, maus: Punkt, bereit: boolean, traegt: boolean, navigation: Navigation): void {
     this.verbergen();
-    const b = f.bausteine.find((x) => x.art !== 'selbst' && x.art !== 'partner');
+    const b = f.bausteine.find((x) => x.art !== 'selbst' && x.art !== 'partner' && x.art !== 'erstattung');
     // Ohne Ziel zählt nur, wie weit es reicht: bis zum Partner, bei Janko bis zum letzten Gegner, den er noch riecht
     const umkreis = b ? (b.art === 'wittern' || b.art === 'abschluss' ? b.radius : 0) : Math.max(0, ...f.bausteine.map((x) => (x.art === 'partner' ? x.radius : 0)));
     if (umkreis) {
@@ -167,16 +181,19 @@ export class Zielanzeige {
       formen(this.reichweite, { art: 'kreis', radius: b.weite }, von, r, 0.04);
     } else if (b.art === 'geschoss' && b.faecher) {
       formen(this.form, { art: 'kegel', radius: b.reichweite, grad: b.faecher + 6 }, von, r, 0.06);
+    } else if (b.art === 'geschoss' && b.prallt) {
+      // Der Weg samt Abprallern. Jedes Stück ist etwas blasser als das davor
+      const bahn = flugbahn(navigation, von, r, b);
+      for (const [i, n] of [this.form, ...this.weitere].entries()) {
+        if (i + 1 >= bahn.length) break;
+        n.material.uniforms.uFarbe.value.set(farbe);
+        n.material.uniforms.uAlpha.value = i ? 0.85 - i * 0.17 : 1;
+        strecke(n, bahn[i], bahn[i + 1], b.radius + 0.25);
+      }
     } else if (b.art === 'geschoss' || b.art === 'sprung') {
       const lang = b.art === 'geschoss' ? b.reichweite : b.bisZiel ? Math.min(b.weite, Math.max(1.5, d)) : b.weite;
       const halb = b.art === 'geschoss' ? b.radius + 0.25 : b.imKart ? 0.85 : 0.5;
-      const u = this.form.material.uniforms;
-      u.uForm.value = 2;
-      u.uRadius.value = halb;
-      u.uLang.value = lang;
-      this.form.position.set(von.x + (r.x * lang) / 2, 0.06, von.z + (r.z * lang) / 2);
-      this.form.scale.set(halb * 2, 1, lang);
-      this.form.rotation.y = Math.atan2(r.x, r.z);
+      strecke(this.form, von, { x: von.x + r.x * lang, z: von.z + r.z * lang }, halb);
     } else this.form.visible = false;
   }
 }

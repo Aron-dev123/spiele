@@ -84,6 +84,44 @@ export function tiefeAussen(v: Vieleck, p: Punkt): number {
   return d;
 }
 
+/** Wo trifft die Strecke a–b ein Vieleck? `anteil` liegt zwischen 0 (bei a) und 1 (bei b), die Normale zeigt von der getroffenen Kante weg. */
+export interface Aufprall {
+  anteil: number;
+  normale: Punkt;
+}
+
+const AN_DER_KANTE = 1e-9;
+
+/** Trifft die Strecke a–b von außen auf das Vieleck? Wer schon darin ist oder nur daran entlangstreift, trifft nichts. */
+export function eintritt(v: Vieleck, a: Punkt, b: Punkt): Aufprall | null {
+  let [hinein, hinaus, kante] = [-1, Infinity, -1];
+  for (let i = 0; i < v.punkte.length; i++) {
+    const [n, q] = [v.normalen[i], v.punkte[i]];
+    const da = n.x * (a.x - q.x) + n.z * (a.z - q.z);
+    const db = n.x * (b.x - q.x) + n.z * (b.z - q.z);
+    if (da > -AN_DER_KANTE) {
+      if (db > -AN_DER_KANTE) return null;
+      const t = Math.max(0, da) / (Math.max(0, da) - db);
+      if (t > hinein) [hinein, kante] = [t, i];
+    } else if (db > 0) hinaus = Math.min(hinaus, da / (da - db));
+  }
+  return kante >= 0 && hinein < hinaus ? { anteil: hinein, normale: v.normalen[kante] } : null;
+}
+
+/** Verlässt die Strecke a–b das Vieleck, in dem sie beginnt? Die Normale zeigt dann nach innen. */
+export function austritt(v: Vieleck, a: Punkt, b: Punkt): Aufprall | null {
+  let bester: Aufprall | null = null;
+  for (let i = 0; i < v.punkte.length; i++) {
+    const [n, q] = [v.normalen[i], v.punkte[i]];
+    const da = n.x * (a.x - q.x) + n.z * (a.z - q.z);
+    const db = n.x * (b.x - q.x) + n.z * (b.z - q.z);
+    if (db <= AN_DER_KANTE || db <= da) continue;
+    const anteil = Math.max(0, -da / (db - da));
+    if (!bester || anteil < bester.anteil) bester = { anteil, normale: { x: -n.x, z: -n.z } };
+  }
+  return bester;
+}
+
 /**
  * Vergrößert ein Vieleck um `rand`. Ecken werden in Stücke von höchstens 45°
  * geteilt, damit Figuren eng und trotzdem rund um die Ecke laufen.
