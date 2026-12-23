@@ -18,7 +18,7 @@ export function stern(radius: number, dick: number): THREE.BufferGeometry {
   return new THREE.ExtrudeGeometry(s, { depth: dick, bevelEnabled: false });
 }
 export const quader = (b: number, h: number, t: number, x: number, y: number, z: number, farbe: number, rund = 0.04, neigung = 0): THREE.BufferGeometry =>
-  gefaerbt(new RoundedBoxGeometry(b, h, t, 2, rund).rotateX(neigung).translate(x, y, z), farbe);
+  gefaerbt(new RoundedBoxGeometry(b, h, t, rund < 0.031 ? 1 : 2, rund).rotateX(neigung).translate(x, y, z), farbe);
 export const rohr = (r: number, von: THREE.Vector3, nach: THREE.Vector3, farbe: number, r2 = r): THREE.BufferGeometry => {
   const l = nach.clone().sub(von);
   const g = new THREE.CylinderGeometry(r2, r, l.length(), 10);

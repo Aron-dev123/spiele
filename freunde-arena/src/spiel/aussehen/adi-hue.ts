@@ -46,7 +46,7 @@ const kopfschmuck = einmal((modelle: Modelle): THREE.BufferGeometry => {
   const geschoren = new THREE.Color(0x9a705c);
 
   // Straff nach hinten: Die Rillen laufen von der Stirn über den Kopf, an den Seiten ist es kurz geschoren
-  teile.push(schale(schaedel, 96, 30, (u, v) => {
+  teile.push(schale(schaedel, 88, 15, (u, v) => {
     const seite = u * 360;
     const unten = ansatz(seite);
     const hoch = unten + (90 - unten) * v;
@@ -227,7 +227,7 @@ const kette = einmal(() => {
     const y = 1.2 - 0.15 * Math.cos(w) ** 2 * (Math.cos(w) > 0 ? 1 : 0) + 0.02;
     const [b, t] = umfang(y);
     // Abwechselnd flache und hochkant stehende Glieder
-    const glied = new THREE.TorusGeometry(0.017, 0.008, 5, 8).scale(1.35, i % 2 ? 1 : 0.45, i % 2 ? 0.6 : 1.4);
+    const glied = new THREE.TorusGeometry(0.017, 0.008, 4, 7).scale(1.35, i % 2 ? 1 : 0.45, i % 2 ? 0.6 : 1.4);
     glieder.push(gefaerbt(glied.rotateY(w).translate(Math.sin(w) * (b + 0.014), y, Math.cos(w) * (t + 0.018)), i % 2 ? SILBER : 0xa4acbc, 0.85));
   }
   const [, t] = umfang(1.02);

@@ -204,7 +204,7 @@ const WIRBEL = new THREE.CatmullRomCurve3(([
 /** Drache in schwarzen Linien, gezeichnet auf einem Quadrat von 480 Einheiten Seitenlänge. */
 function drache(g: Stift, haut: string): void {
   const n = 150;
-  const dicke = (t: number) => 30 * Math.min(1, 0.6 + t * 2.4) * (1 - t ** 2.2) + 2;
+  const dicke = (t: number) => 34 * Math.min(1, 0.6 + t * 2.4) * (1 - t ** 2.2) + 2;
   const wirbel = [...Array(n + 1).keys()].map((i) => {
     const t = i / n;
     const p = WIRBEL.getPoint(t);
@@ -262,12 +262,14 @@ function drache(g: Stift, haut: string): void {
   umriss(5.5);
   g.fillStyle = haut;
   g.fill();
-  g.fillStyle = 'rgba(23,19,26,.3)';
+  // Fast ganz schwarz: Dünne Linien allein verschwimmen aus der Spielkamera zu Braun
+  g.fillStyle = 'rgba(23,19,26,.88)';
   g.fill();
   g.save();
   umriss(5.5);
   g.clip();
-  g.strokeStyle = tinte;
+  // Schuppen und Bauchschienen bleiben als helle Haut stehen
+  g.strokeStyle = haut;
   g.lineWidth = 4;
   g.beginPath();
   wirbel.forEach((w, i) => g[i ? 'lineTo' : 'moveTo'](w.x - w.nx * w.d * 0.3, w.y - w.ny * w.d * 0.3));
@@ -357,8 +359,9 @@ const armBlankBild = einmal((haut: string) => leinwand(AB, AH, (g) => armhaut(g,
 const armDracheBild = einmal((haut: string) => leinwand(AB, AH, (g) => {
   armhaut(g, haut);
   // Von der Schulter bis kurz vor den Ellbogen. Die Texturbreite ist der Armumfang, deshalb die ungleichen Maßstäbe
-  g.translate(AB * 0.4 - 240 * 0.76, 62);
-  g.scale(0.76, 0.86);
+  // Die Mitte liegt etwas hinter der Schulterlinie. In Kampf- und Tanzhaltung zeigt genau diese Stelle nach außen
+  g.translate(AB * 0.6 - 240 * 0.86, 52);
+  g.scale(0.86, 0.9);
   drache(g, haut);
 }));
 

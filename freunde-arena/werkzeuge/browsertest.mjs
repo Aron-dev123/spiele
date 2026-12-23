@@ -71,9 +71,13 @@ async function gruppeLaufen(titel, pruefungen, grob) {
   };
   const angekommen = () => warte(() => window.arena.simulation.einheit(0).weg.length === 0);
   /** Startet einen Kampf. Mit `allein` stehen die anderen drei untätig in der Ecke und der Countdown entfällt. */
-  const starten = async (allein = true) => {
+  const starten = async (allein = true, ohneGegner = null) => {
     await seite.click('text=Kampf starten');
     await warte(() => window.arena.simulation);
+    // Die Gegner werden ausgelost. Wer hier stört, wird neu gelost
+    await seite.evaluate((id) => {
+      while (window.arena.simulation.stand.einheiten.some((e) => e.team === 1 && e.champion === id)) window.arena.starten();
+    }, ohneGegner);
     if (allein) {
       await seite.evaluate(() => {
         const { stand, navigation } = window.arena.simulation;
@@ -199,7 +203,7 @@ gruppe('Kampf bedienen', async ({ seite, pruefe, warte, figur, bildpunkt, klick,
     const s = await seite.evaluate(() => ({ phase: window.arena.simulation.stand.kampf.phase, q: window.arena.simulation.einheit(0).bereitAb.q }));
     return s.phase === 'vorbereitung' && s.q === 0 && /^[123]$/.test(await seite.textContent('.ansage'));
   });
-  await pruefe('jede der vier Klassen ist einmal dabei, zwei je Team', async () => {
+  await pruefe('vier Figuren sind dabei, zwei je Team', async () => {
     const l = await seite.$$eval('.karte', (k) => k.map((x) => x.className));
     return l.filter((x) => x.includes('feind')).length === 2 && l.length === 4;
   });
@@ -346,7 +350,8 @@ gruppe('Aron', async ({ seite, pruefe, warte, figur, bildpunkt, klick, starten, 
     return `${b[0]} Formen, ${b[1]} Texturen`;
   });
 
-  await starten();
+  // Adi hat kein Mana, das man klauen könnte
+  await starten(true, 'adi-hue');
   await pruefe('Ton ist nach dem ersten Klick bereit', () => warte(() => window.arena.ton.bereit));
   await stellen(0, -2, 0);
   await stellen(2, 2, 0, { leben: 3000, mana: 300 });
@@ -401,8 +406,117 @@ gruppe('Aron', async ({ seite, pruefe, warte, figur, bildpunkt, klick, starten, 
     return seite.evaluate(() => window.arena.einstellungen.lautstaerke === 0.3 && Object.values(localStorage).some((x) => x.includes('"lautstaerke":0.3')));
   });
 });
+gruppe('Adi Hü', async ({ seite, pruefe, warte, figur, bildpunkt, starten, stellen }) => {
+  const gespielt = (name) => warte((n) => window.arena.ton.gespielt[n] > 0, name);
+  const auf = async (taste, x, z) => {
+    const p = await bildpunkt(x, z);
+    await seite.mouse.move(p.x, p.y);
+    await seite.keyboard.press(taste);
+  };
+  const hat = (id, art) => warte(([i, a]) => window.arena.simulation.einheit(i).zustaende.some((z) => z.art === a), [id, art]);
+  /** Setzt Adi zurück: alles bereit, kein Zustand, fester Puls. */
+  const frisch = (puls, trumpf = 0) => stellen(0, -2, 0, { mana: puls, trumpf, zustaende: [], bereitAb: { q: 0, w: 0, e: 0, r: 0 } });
+  const namen = () => seite.$$eval('.leiste .faehigkeit .tipp strong', (l) => l.map((x) => x.textContent));
+
+  await seite.click('.riege button:has-text("Adi Hü")');
+  await pruefe('„Umziehen“ zeigt das zweite Outfit und die beiden getauschten Fähigkeiten', async () => {
+    const titel = await seite.textContent('.vorstellung .titel');
+    await seite.click('.umziehen');
+    const name = await seite.textContent('.erklaerung strong');
+    const an = await seite.evaluate(() => window.arena.menueVerwandelt);
+    await seite.click('.umziehen');
+    return titel === 'Vertreter auf hundertachtzig' && name === 'Stroboskop' && an && !(await seite.evaluate(() => window.arena.menueVerwandelt));
+  });
+  await pruefe('mehrfaches Wechseln lässt keinen Grafikspeicher liegen', async () => {
+    const wechseln = () => seite.evaluate(async () => {
+      for (const id of ['robin', 'adi-hue', 'robin', 'adi-hue', 'robin', 'adi-hue']) {
+        window.arena.championWaehlen(id);
+        await new Promise((f) => requestAnimationFrame(() => requestAnimationFrame(f)));
+      }
+      const { geometries, textures } = window.arena.renderer.info.memory;
+      return [geometries, textures];
+    });
+    const [a, b] = [await wechseln(), await wechseln()];
+    if (b[0] > a[0] || b[1] > a[1]) throw new Error(`vorher ${a}, nachher ${b}`);
+    return `${b[0]} Formen, ${b[1]} Texturen`;
+  });
+
+  await starten();
+  await warte(() => window.arena.ton.bereit);
+  const zaeh = { leben: 3000, werte: { ...(await seite.evaluate(() => window.arena.simulation.einheit(2).werte)), leben: 3000 } };
+  await stellen(2, 1.5, 0, zaeh);
+  await pruefe('statt Mana gibt es einen Puls, und eine Karte treibt ihn hoch', async () => {
+    await frisch(0);
+    await warte(() => document.querySelector('.balken-gross.puls span').textContent === 'Puls 60');
+    await auf('q', 1.5, 0);
+    await warte(() => window.arena.simulation.einheit(0).mana > 0);
+    await gespielt('kartentreffer');
+  });
+  await pruefe('vor dem Herzbuben leuchtet ein Herz, und er trifft viel härter', async () => {
+    await frisch(0, 2);
+    await warte(() => document.querySelector('.faehigkeit > small.herz')?.hidden === false);
+    const vorher = await seite.evaluate(() => window.arena.simulation.einheit(2).leben);
+    await auf('q', 1.5, 0);
+    await gespielt('herztreffer');
+    const schaden = vorher - (await seite.evaluate(() => window.arena.simulation.einheit(2).leben));
+    return schaden > 100 && `${Math.round(schaden)} Schaden`;
+  });
+  await pruefe('W klebt den Gegner fest', async () => {
+    await frisch(0);
+    await auf('w', 1.5, 0);
+    await hat(2, 'verwurzelt');
+    await gespielt('kleben');
+  });
+  await pruefe('E tarnt ihn und beruhigt den Puls', async () => {
+    await frisch(80);
+    await seite.keyboard.press('e');
+    await hat(0, 'getarnt');
+    await gespielt('feuerzeug');
+    return (await figur()).mana < 50;
+  });
+  await pruefe('geht der Herzbube daneben, rastet er aus und kann nichts mehr zaubern', async () => {
+    await frisch(0, 2);
+    await auf('q', -2, -5);
+    await hat(0, 'ausgerastet');
+    await gespielt('wut');
+    await warte(() => document.querySelectorAll('.leiste .faehigkeit.gesperrt').length === 4);
+    await seite.keyboard.press('w');
+    await warte(() => document.querySelector('.meldung.offen')?.textContent === 'Du bist auf hundertachtzig');
+  });
+  await pruefe('R bringt Tanzfläche, Techno und zwei neue Fähigkeiten', async () => {
+    await frisch(20);
+    await auf('r', 0, 0);
+    await hat(0, 'verwandelt');
+    await warte(() => window.arena.simulation.stand.flaechen.some((f) => f.taste === 'r'));
+    await gespielt('techno');
+    const n = await namen();
+    return n.includes('Stroboskop') && n.includes('Tanzschritt') && !n.includes('Kostprobe');
+  });
+  await pruefe('das Stroboskop blendet, der Tanzschritt geht durch Gegner hindurch', async () => {
+    await stellen(0, -0.5, 0);
+    await auf('w', 1.5, 0);
+    await hat(2, 'geblendet');
+    await stellen(0, 0, 0);
+    await auf('e', 4, 0);
+    await warte(() => window.arena.simulation.einheit(0).x > 2.6);
+  });
+  await pruefe('danach ist er wieder Verkäufer', async () => {
+    await frisch(0);
+    await warte(() => [...document.querySelectorAll('.leiste .tipp strong')].some((x) => x.textContent === 'Kostprobe'));
+  });
+  await pruefe('getarnte Gegner sind samt Lebensbalken weg, Blendung hellt das Bild auf', async () => {
+    await seite.evaluate(() => {
+      const { stand } = window.arena.simulation;
+      const z = (art, von) => ({ art, von, bis: stand.takt + 400, staerke: 0, rest: 0 });
+      stand.einheiten[2].zustaende = [z('getarnt', 2)];
+      stand.einheiten[0].zustaende = [z('geblendet', 2)];
+    });
+    await warte(() => !window.arena.darsteller.get(2).sichtbar && Number(document.querySelector('.blendung').style.opacity) > 0.9);
+    return (await seite.$$('.balkenkopf.feind[hidden]')).length === 1;
+  });
+});
 gruppe('Ganze Kämpfe', async ({ seite, pruefe }) => {
-  await pruefe('zwölf Kämpfe laufen mit jeder Klasse ohne Fehler bis zum Ergebnis', () => seite.evaluate(async () => {
+  await pruefe('dreizehn Kämpfe laufen mit jeder Klasse ohne Fehler bis zum Ergebnis', () => seite.evaluate(async () => {
     const { arena } = window;
     const { renderer } = arena;
     renderer.setAnimationLoop(null);
@@ -410,7 +524,7 @@ gruppe('Ganze Kämpfe', async ({ seite, pruefe }) => {
     let t = performance.now();
     let zeit = 0;
     const siege = [];
-    for (const id of ['aron', 'robin', 'bastue', 'cedi', 'julian', 'meggl', 'joel', 'kev', 'j', 'heiko', 'chiggi', 'tim']) {
+    for (const id of ['aron', 'adi-hue', 'robin', 'bastue', 'cedi', 'julian', 'meggl', 'joel', 'kev', 'j', 'heiko', 'chiggi', 'tim']) {
       arena.championWaehlen(id);
       arena.starten();
       arena.simulation.steuerungSetzen(0, 'computer');
