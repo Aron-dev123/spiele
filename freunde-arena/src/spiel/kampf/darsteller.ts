@@ -96,7 +96,8 @@ export class Darsteller {
 
   /** Nächste Angriffsbewegung im Wechsel. */
   angreifen(e: Einheit, dauer: number): void {
-    const b = championNach(e.champion).kampf.angriffsbewegungen;
+    const { kampf } = championNach(e.champion);
+    const b = (hat(e, 'verwandelt') && kampf.angriffsbewegungenVerwandelt) || kampf.angriffsbewegungen;
     this.ansicht.ausholen(b[this.angriffe++ % b.length], dauer);
   }
 

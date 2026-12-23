@@ -41,8 +41,8 @@ export interface Koerper {
   stoffe: THREE.MeshToonMaterial[];
   /** Was beim Entfernen der Figur sonst noch freigegeben werden muss. */
   texturen: THREE.Texture[];
-  /** Teile, die nur zeitweise zu sehen sind. */
-  wechselteile?: { teil: THREE.Object3D; zeigen: (l: Lage, handlung: string | null) => boolean }[];
+  /** Teile, die nur zeitweise zu sehen sind. `getroffen`: Die laufende Bewegung hat ihren Treffer oder Abwurf schon hinter sich. */
+  wechselteile?: { teil: THREE.Object3D; zeigen: (l: Lage, handlung: string | null, getroffen: boolean) => boolean }[];
   /** Hier steigt Rauch auf, solange das Teil sichtbar ist. */
   rauch?: THREE.Object3D;
   /** Zusätzliche Bewegung je Bild, etwa rollende Räder. */
@@ -52,6 +52,8 @@ export interface Koerper {
 /** Eigene Animationen eines Champions. Fehlt etwas, gilt die übliche. */
 export interface Animationssatz {
   steht?: string;
+  /** Haltung in der verwandelten Form. */
+  stehtVerwandelt?: string;
   laeuft?: { clip: string; tempo: number };
   /** Wiederholt sich in der Pause alle paar Sekunden. */
   pause?: string;

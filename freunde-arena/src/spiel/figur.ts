@@ -97,7 +97,7 @@ export class FigurAnsicht {
   private neigung = 0;
   private schatten = 1;
   private sicht = 1;
-  private readonly stand: string;
+  private stand: string;
   /** Laufende einmalige Bewegung: bis `kontakt` läuft sie im Takt des Ausholens, danach normal aus. */
   private bewegung: { aktion: THREE.AnimationAction; kontakt: number; art: string } | null = null;
   private blitz = 0;
@@ -227,6 +227,7 @@ export class FigurAnsicht {
   }
 
   private animationWaehlen(l: Lage, dt: number): void {
+    this.stand = (l.verwandelt && this.satz.stehtVerwandelt) || (this.satz.steht ?? 'Idle');
     if (l.gefallen) {
       if (!this.lagGerade) {
         const s = this.satz.stirbt ?? { clip: 'Death_A', ab: 0, tempo: 1 };
@@ -285,7 +286,8 @@ export class FigurAnsicht {
 
   aktualisieren(dt: number, blickX: number, blickZ: number, l: Lage): void {
     this.animationWaehlen(l, dt);
-    for (const w of this.bau.wechselteile ?? []) w.teil.visible = w.zeigen(l, this.bewegung?.art ?? null);
+    const b = this.bewegung;
+    for (const w of this.bau.wechselteile ?? []) w.teil.visible = w.zeigen(l, b?.art ?? null, !!b && b.aktion.time >= b.kontakt);
     let d = Math.atan2(blickX, blickZ) - this.winkel;
     d -= Math.round(d / (2 * Math.PI)) * 2 * Math.PI;
     const drehung = d * (1 - Math.exp(-dt * 18));

@@ -39,7 +39,7 @@
   - `computer.ts`: Computerspieler. Er sieht nur, was sein Team sieht, und schickt dieselben Befehle wie ein Mensch
   - `navigation.ts`: Wegfindung von Mauerecke zu Mauerecke mit A*-Suche
   - `karte.ts`, `geometrie.ts`, `zufall.ts`
-- `src/daten/`: Champions (je eine Datei) und Karten, mit Prüfung in `typen.ts`. `faehigkeiten.ts` beschreibt die Bausteine (Geschoss, Fläche, Sprung, Spur, Selbst, Partner), aus denen jede Fähigkeit zusammengesetzt ist, `testklassen/` die vier geliehenen Klassen. `aron.ts` ist die Vorlage für einen fertigen Champion, mit `ausrufe` (Sprüche im Kampf) und `woerter`. `adi-hue.ts` zeigt Puls statt Mana, Trumpf und `verwandelt` (andere Fähigkeiten während der Ultimate). Status `testfigur`, `vorschlag` oder `freigegeben`.
+- `src/daten/`: Champions (je eine Datei) und Karten, mit Prüfung in `typen.ts`. `faehigkeiten.ts` beschreibt die Bausteine (Geschoss, Fläche, Sprung, Spur, Selbst, Partner), aus denen jede Fähigkeit zusammengesetzt ist, `testklassen/` die vier geliehenen Klassen. `aron.ts` ist die Vorlage für einen fertigen Champion, mit `ausrufe` (Sprüche im Kampf) und `woerter`. `adi-hue.ts` zeigt Puls statt Mana, Trumpf und `verwandelt` (andere Fähigkeiten während der Ultimate, dazu `angriffsbewegungenVerwandelt` für andere Schläge). Status `testfigur`, `vorschlag` oder `freigegeben`.
 - `src/spiel/`: Darstellung und Bedienung mit Three.js. Liest den Spielstand und schickt Befehle, ändert ihn aber nie direkt.
   - `spiel.ts`: Ablauf je Bild, weiche Bewegung zwischen zwei Takten, übersetzt Ereignisse in Bilder
   - `kampf/`: alles, was man im Kampf sieht. `darsteller.ts` (eine Figur mit Ring, Schild, Sternen), `effekte.ts` (Flächen, Einschläge), `geschosse.ts`, `flaechen.ts` (Bodenzeichen, Zielanzeige), `funken.ts` (alle Partikel in einem Zeichenaufruf), `ueberkopf.ts` (Lebensbalken, Zahlen)
@@ -67,6 +67,7 @@ Bezeichner und Kommentare sind deutsch. Maße in Metern, x nach rechts, z zur Ka
 - Versteckte und getarnte Gegner dürfen sich nirgends verraten: Balken, Staub, Rauch, Schritte und bewegte Blätter nur für sichtbare Figuren.
 - Zeichenreihenfolge: Welt 0, Silhouette 1, Figur 2, Gebüsch 3. Wer sie ändert, sieht Figuren durch sich selbst hindurch. Feste Gegenstände, die vor einer Figur auftauchen können, brauchen `VOR_FIGUREN` (2), sonst hält die Silhouette sie für eine Mauer.
 - Fähigkeiten immer über `faehigkeit(e, taste)` holen, nie direkt aus den Championdaten. Sonst fehlt die Verwandlung. Bei Ereignissen und Flächen das mitgelieferte `verwandelt` übergeben, die Form kann inzwischen gewechselt haben.
+- `zeigen` bei den `wechselteile` einer Figur bekommt die laufende Bewegung und ob deren Treffer schon vorbei ist. So verschwindet Adis Riegel genau im Moment des Wurfs aus der Hand.
 - `e.mana` ist bei Adi der Puls. Ob eine Fähigkeit bezahlbar ist, sagt `bezahlbar(e, f)`.
 - Zusätzliche Knochendrehungen über die Klasse `Zusatz` in `adi-hue.ts`. Der Mischer schreibt stillstehende Knochen nicht neu, Drehungen würden sich sonst aufschaukeln.
 - Umrisse hängen als Kopie neben dem Netz. Wer Kleidung ein- und ausblendet, blendet die ganze Gruppe um.

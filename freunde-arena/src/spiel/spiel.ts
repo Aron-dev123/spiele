@@ -34,6 +34,8 @@ const ERGEBNIS_NACH = 2.4;
 const SPRUCHZEIT = 7;
 /** Orange, Weiß, Rot und Schokoladenbraun: Adis Verpackung. */
 const PAPIER = [0xf07a1c, 0xfdf6ea, 0xf07a1c, 0xd22a2a, 0x6a3a1e];
+/** Reißt er sich den Pullover vom Leib, fliegen auch schwarze Fetzen. */
+const FETZEN = [0x34323e, 0xf07a1c, 0x34323e, 0xfdf6ea, 0x34323e, 0xd22a2a];
 const NIEMAND: ReadonlySet<string | null> = new Set();
 
 /** Du und ein zufälliger Partner gegen zwei Gegner, jede Klasse genau einmal. */
@@ -114,7 +116,7 @@ export class Spiel {
       verwandeln: (an) => {
         if (an === this.menueVerwandelt || !this.figur) return;
         this.menueVerwandelt = an;
-        this.effekte.papier.platzen({ x: 0, z: 0.3 }, 1.1, PAPIER, an ? 40 : 16, 0.8);
+        this.effekte.papier.platzen({ x: 0, z: 0.3 }, 1.1, an ? FETZEN : PAPIER, an ? 40 : 16, 0.8);
         this.ton.spielen(an ? 'verwandeln' : 'papier', { hoehe: 1, laut: 0.7 });
       },
       tonProbe: () => this.ton.spielen('vokabel'),
@@ -530,6 +532,10 @@ export class Spiel {
             wellen.zeigen(e!, 1.7, 0xffe6c0, 0.2, { hoehe: 1, hiebGrad: 120, richtung: { x: e!.blickX, z: e!.blickZ } });
             funken.streuen(z.x - e!.blickX * 0.3, 1.15, z.z - e!.blickZ * 0.3, 7, { farbe: 0xfff0c8, tempo: 4.5, groesse: 0.24, dauer: 0.22 });
             this.ton.spielen(x.verstaerkt ? 'wucht' : 'treffer', { ort: z, laut: x.verstaerkt ? 0.8 : 0.75 });
+            // Vom Riegel bröckelt bei jedem Schlag etwas ab
+            if (championNach(e!.champion).fesselzeichen === 'schokolade' && !hat(e!, 'verwandelt')) {
+              funken.streuen(z.x - e!.blickX * 0.3, 1.2, z.z - e!.blickZ * 0.3, 8, { farbe: 0x7a4526, leuchten: 0, tempo: 3.6, hoch: 2, groesse: 0.24, dauer: 0.55, schwere: 9 });
+            }
           }
           if (x.verstaerkt) {
             funken.streuen(z.x, 1.1, z.z, 18, { farbe: 0xffc040, tempo: 6, groesse: 0.36, dauer: 0.4 });
@@ -585,7 +591,7 @@ export class Spiel {
         case 'zustand':
           this.ueberkopf.zustand(ziel!, x.zustand);
           if (x.zustand === 'verwandelt' && ziel!.sichtbar) {
-            this.effekte.papier.platzen(ziel!.ort, 1.1, PAPIER, 46, 1.2);
+            this.effekte.papier.platzen(ziel!.ort, 1.1, FETZEN, 46, 1.2);
             this.ton.spielen('verwandeln', { ort: ziel!.ort, hoehe: 1 });
           }
           if (x.zustand === 'geblendet') funken.streuen(ziel!.ort.x, 1.7, ziel!.ort.z, 14, { farbe: 0xffffff, tempo: 2.5, schwere: 0, groesse: 0.4, dauer: 0.4 });

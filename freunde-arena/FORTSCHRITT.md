@@ -6,7 +6,7 @@
 
 Geprüft mit 188 Regel- und Klangtests und 71 Prüfungen im Browser (Chromium), darunter dreizehn ganze Kämpfe bis zum Ergebnis.
 
-- Adi Hü, „Vertreter auf hundertachtzig“, Assassine. Zwei Outfits: Verkäufer in Orange, Weiß und Rot mit Riegelkiste auf dem Rücken, in der Ultimate weißes Tanktop, Kette, Sonnenbrille und Drachentattoo am rechten Oberarm.
+- Adi Hü, „Vertreter auf hundertachtzig“, Assassine. Zwei Outfits: im Alltag schwarzer Rollkragenpullover, helle Jeans, weiße Schuhe und Silberkette, in der Ultimate weißes Tanktop, Sonnenbrille und Drachentattoo am rechten Oberarm. Seine Waffe ist ein übergroßer Schokoriegel in Orange, Weiß und Rot, in der Ultimate schlägt er mit den Fäusten.
 - Fähigkeiten: Auf hundertachtzig (passiv, Puls statt Mana), 20 ab (Q), Kostprobe (W), Raucherpause (E), Freitagabend (R). In der Ultimate werden W und E zu Stroboskop und Tanzschritt, Symbole und Texte wechseln mit.
 - Knopf „Umziehen“ in der Auswahl zeigt das zweite Outfit und die beiden anderen Fähigkeiten.
 - Neue Bausteine für alle künftigen Champions: Puls statt Mana, jedes n-te Geschoss als Trumpf, Tarnung, Blendung, Verwandlung mit eigenen Fähigkeiten.
@@ -18,12 +18,12 @@ Noch nicht dabei: Musik (Etappe 6), Zusatzzauber auf D und F, Items, Runden (Eta
 
 ## Offen
 
-- [ ] Adis Alltagsoutfit ändern (Wunsch vom 23.12.2026): keine Krawatte, schwarzer Rollkragenpullover, helle Jeans, Schokoriegel in der Hand als Waffe
-- [ ] Danach Okay für Adi Hü: Aussehen, Fähigkeiten, Ton
+- [x] Adis Alltagsoutfit geändert (Wunsch vom 23.12.2026): keine Krawatte, schwarzer Rollkragenpullover, helle Jeans, Schokoriegel in der Hand als Waffe
+- [ ] Okay für Adi Hü mit neuem Outfit, danach auch dafür Okay für `main` einholen. Dort steht noch das alte Verkäuferoutfit
 - [ ] Danach Robin in derselben Qualität, vor Etappe 5
 - [x] Okay für `main`: Das Spiel steht seit dem 23.12.2026 auf Wunsch des Nutzers auf der Webseite, mit Passwort und als BETA gekennzeichnet
 - [ ] Feinabgleich gehört in Etappe 6. Siegquoten der Computer stehen unten
-- [ ] Figuren in Etappe 6 mit acht Champions messen. Gezeichnete Dreiecke samt Umriss: Aron 26.000, Adi 46.000 (Ultimate 38.000), Testfigur 16.000
+- [ ] Figuren in Etappe 6 mit acht Champions messen. Gezeichnete Dreiecke samt Umriss: Aron 26.000, Adi 50.000 (Ultimate 38.000), Testfigur 16.000
 - [ ] Edge und Firefox sind nicht getestet, nur Chromium (Grundlage von Chrome und Edge)
 - [ ] Fünfte Etappe: 13 Freunde auf sechs Klassen, eine Klasse bekommt also drei
 - [ ] Partnerinnen als Gaststars kommen erst später (Nutzer, 23.12.2026)

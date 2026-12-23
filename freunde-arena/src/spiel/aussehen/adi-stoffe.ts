@@ -114,72 +114,52 @@ export const tanktopBild = einmal((haut: string) => leinwand(B, H, (g) => {
   schatten(g, 0.7);
 }));
 
-/** V-Ausschnitt der Weste. */
-const ausschnitt = (a: number): number => {
-  const s = Math.abs(a);
-  if (s < 34) return 0.84 + 0.38 * (s / 34);
-  if (s < 52) return OBEN;
-  if (s < 128) return 0.91 + 0.26 * (Math.abs(s - 90) / 38) ** 2.4;
-  return OBEN;
-};
-export const westeBild = einmal((haut: string) => leinwand(B, H, (g) => {
-  g.fillStyle = haut;
-  g.fillRect(0, 0, B, H);
-  // Weißes Hemd bis zum Kragen
-  g.fillStyle = '#fffaf2';
-  g.fillRect(0, py(1.235), B, H);
-  g.save();
-  unterhalb(g, ausschnitt);
-  g.clip();
-  g.fillStyle = '#f07a1c';
-  g.fillRect(0, 0, B, H);
-  // Feine Streifen im Stoff
-  g.fillStyle = 'rgba(255,190,110,.34)';
-  for (let x = 0; x < B; x += 26) g.fillRect(x, 0, 9, H);
-  // Unten läuft die Weste in einer weißen Welle mit rotem Rand aus, wie auf einem Schokoladenpapier
-  const welle = (a: number) => 0.655 + 0.028 * Math.sin((a / 180) * Math.PI * 5 + 1.2);
-  unterhalb(g, welle);
-  g.fillStyle = '#fffaf2';
-  g.fill();
-  linie(g, welle, '#d22a2a', 14);
-  g.restore();
-  linie(g, ausschnitt, '#d22a2a', 11);
-  // Knopfleiste
-  g.strokeStyle = 'rgba(150,60,10,.6)';
-  g.lineWidth = 3;
-  g.beginPath();
-  g.moveTo(px(0), py(0.85));
-  g.lineTo(px(0), H);
-  g.stroke();
-  for (const h of [0.79, 0.71, 0.6]) {
+/** Schwarzer Feinstrick: Grund, feine Maschen, unten ein geripptes Bündchen. */
+function strick(g: Stift, breit: number, hoch: number, bund: number): void {
+  g.fillStyle = '#2b2a33';
+  g.fillRect(0, 0, breit, hoch);
+  g.fillStyle = 'rgba(120,118,142,.16)';
+  for (let x = 0; x < breit; x += 9) g.fillRect(x, 0, 3, hoch);
+  g.fillStyle = '#201f27';
+  g.fillRect(0, hoch - bund, breit, bund);
+  g.fillStyle = '#403e4c';
+  for (let x = 0; x < breit; x += 14) g.fillRect(x, hoch - bund, 6, bund);
+  g.fillStyle = 'rgba(8,6,12,.75)';
+  g.fillRect(0, hoch - bund - 4, breit, 5);
+}
+/** Falte: heller Grat mit Schatten darunter. */
+function falte(g: Stift, von: [number, number], ueber: [number, number], nach: [number, number], dick: number): void {
+  g.lineCap = 'round';
+  for (const [farbe, tiefer] of [['rgba(8,6,12,.55)', dick * 0.8], ['rgba(150,148,176,.42)', 0]] as const) {
+    g.strokeStyle = farbe;
+    g.lineWidth = dick;
     g.beginPath();
-    g.arc(px(4), py(h), 10, 0, Math.PI * 2);
-    g.fillStyle = '#5a3322';
-    g.fill();
-    g.beginPath();
-    g.arc(px(4) - 3, py(h) - 3, 3, 0, Math.PI * 2);
-    g.fillStyle = 'rgba(255,255,255,.7)';
-    g.fill();
+    g.moveTo(von[0], von[1] + tiefer);
+    g.quadraticCurveTo(ueber[0], ueber[1] + tiefer, nach[0], nach[1] + tiefer);
+    g.stroke();
   }
-  // Einstecktasche mit einem Riegel
-  g.fillStyle = '#d22a2a';
-  g.fillRect(px(34), py(0.985), 26, 24);
-  g.fillStyle = '#fffaf2';
-  g.fillRect(px(34) + 3, py(1.0), 20, 13);
-  g.fillStyle = '#c95f10';
-  g.fillRect(px(30), py(0.965), 52, 9);
-  // Tragegurte der Kiste
+}
+
+const pulliBild = einmal(() => leinwand(B, H, (g) => {
+  strick(g, B, H, 46);
   for (const s of [-1, 1]) {
-    g.fillStyle = '#5a3322';
-    g.fillRect(px(s * 60) - 15, 0, 30, py(0.9));
-    g.beginPath();
-    g.moveTo(px(s * 60) - 15, py(0.9));
-    g.lineTo(px(s * 60) + 15, py(0.9));
-    g.lineTo(px(s * 100) + 13, py(0.74));
-    g.lineTo(px(s * 100) - 13, py(0.74));
-    g.fill();
+    // Brust, Taille und die Zugfalten zur Achsel
+    falte(g, [px(s * 5), 232], [px(s * 30), 268], [px(s * 58), 218], 8);
+    falte(g, [px(s * 74), 392], [px(s * 54), 418], [px(s * 30), 408], 7);
+    falte(g, [px(s * 70), 196], [px(s * 62), 168], [px(s * 44), 152], 6);
+    falte(g, [px(s * 130), 330], [px(s * 150), 356], [px(s * 172), 348], 7);
   }
-  schatten(g, 0.85);
+  schatten(g, 0.5);
+}));
+
+const pulliaermelBild = einmal(() => leinwand(512, 512, (g) => {
+  strick(g, 512, 512, 62);
+  // Falten in der Ellenbeuge und über dem Bündchen
+  for (const [y, versatz] of [[218, 0], [262, 60], [306, -40], [420, 30]]) falte(g, [120 + versatz, y], [250 + versatz, y + 30], [390 + versatz, y - 6], 8);
+  const v = g.createLinearGradient(0, 0, 512, 0);
+  for (const [t, a] of [[0, 0.4], [0.3, 0], [0.7, 0], [1, 0.4]]) v.addColorStop(t, `rgba(8,6,12,${a})`);
+  g.fillStyle = v;
+  g.fillRect(0, 0, 512, 512);
 }));
 
 /** Unterlage des Arms: Haut mit etwas Schatten an der Innenseite und in der Ellbeuge. */
@@ -341,20 +321,6 @@ function drache(g: Stift, haut: string): void {
   g.restore();
 }
 
-/** Weißer Hemdärmel mit Umschlag. */
-const aermelBild = einmal(() => leinwand(256, 256, (g) => {
-  g.fillStyle = '#fffaf2';
-  g.fillRect(0, 0, 256, 256);
-  g.fillStyle = '#f07a1c';
-  g.fillRect(0, 176, 256, 80);
-  g.fillStyle = '#d22a2a';
-  g.fillRect(0, 170, 256, 16);
-  const v = g.createLinearGradient(0, 0, 256, 0);
-  for (const [t, a] of [[0, 0.3], [0.3, 0], [0.7, 0], [1, 0.3]]) v.addColorStop(t, `rgba(90,40,40,${a})`);
-  g.fillStyle = v;
-  g.fillRect(0, 0, 256, 256);
-}));
-
 const armBlankBild = einmal((haut: string) => leinwand(AB, AH, (g) => armhaut(g, haut)));
 const armDracheBild = einmal((haut: string) => leinwand(AB, AH, (g) => {
   armhaut(g, haut);
@@ -365,7 +331,7 @@ const armDracheBild = einmal((haut: string) => leinwand(AB, AH, (g) => {
   drache(g, haut);
 }));
 
-export const aermel = (): THREE.CanvasTexture => textur(aermelBild(0));
+export const pulli = (): THREE.CanvasTexture => textur(pulliBild(0));
+export const pulliaermel = (): THREE.CanvasTexture => textur(pulliaermelBild(0));
 export const tanktop = (haut: string): THREE.CanvasTexture => textur(tanktopBild(haut));
-export const weste = (haut: string): THREE.CanvasTexture => textur(westeBild(haut));
 export const drachen = (haut: string, taetowiert: boolean): THREE.CanvasTexture => textur((taetowiert ? armDracheBild : armBlankBild)(haut));

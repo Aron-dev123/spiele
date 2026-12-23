@@ -71,13 +71,16 @@ async function gruppeLaufen(titel, pruefungen, grob) {
   };
   const angekommen = () => warte(() => window.arena.simulation.einheit(0).weg.length === 0);
   /** Startet einen Kampf. Mit `allein` stehen die anderen drei untätig in der Ecke und der Countdown entfällt. */
-  const starten = async (allein = true, ohneGegner = null) => {
+  const starten = async (allein = true, gegnerMitMana = false) => {
     await seite.click('text=Kampf starten');
     await warte(() => window.arena.simulation);
-    // Die Gegner werden ausgelost. Wer hier stört, wird neu gelost
-    await seite.evaluate((id) => {
-      while (window.arena.simulation.stand.einheiten.some((e) => e.team === 1 && e.champion === id)) window.arena.starten();
-    }, ohneGegner);
+    // Die Gegner werden ausgelost. Kämpfer haben kein Mana, Adi hat einen Puls: Ist es einer von ihnen, wird neu gelost
+    if (gegnerMitMana) {
+      await seite.evaluate(() => {
+        const ohne = (e) => !e.werte.mana || e.champion === 'adi-hue';
+        while (ohne(window.arena.simulation.einheit(2))) window.arena.starten();
+      });
+    }
     if (allein) {
       await seite.evaluate(() => {
         const { stand, navigation } = window.arena.simulation;
@@ -350,8 +353,7 @@ gruppe('Aron', async ({ seite, pruefe, warte, figur, bildpunkt, klick, starten, 
     return `${b[0]} Formen, ${b[1]} Texturen`;
   });
 
-  // Adi hat kein Mana, das man klauen könnte
-  await starten(true, 'adi-hue');
+  await starten(true, true);
   await pruefe('Ton ist nach dem ersten Klick bereit', () => warte(() => window.arena.ton.bereit));
   await stellen(0, -2, 0);
   await stellen(2, 2, 0, { leben: 3000, mana: 300 });
@@ -500,7 +502,7 @@ gruppe('Adi Hü', async ({ seite, pruefe, warte, figur, bildpunkt, starten, stel
     await auf('e', 4, 0);
     await warte(() => window.arena.simulation.einheit(0).x > 2.6);
   });
-  await pruefe('danach ist er wieder Verkäufer', async () => {
+  await pruefe('danach trägt er wieder den Pullover', async () => {
     await frisch(0);
     await warte(() => [...document.querySelectorAll('.leiste .tipp strong')].some((x) => x.textContent === 'Kostprobe'));
   });

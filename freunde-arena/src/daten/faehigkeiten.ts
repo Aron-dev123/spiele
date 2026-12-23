@@ -184,6 +184,8 @@ export interface KampfDaten {
   faehigkeiten: Record<Taste, Faehigkeit>;
   /** Diese Fähigkeiten gelten, solange die Figur verwandelt ist. */
   verwandelt?: Partial<Record<Taste, Faehigkeit>>;
+  /** Angriffsbewegungen in der verwandelten Form. Fehlen sie, bleiben es dieselben. */
+  angriffsbewegungenVerwandelt?: Bewegung[];
 }
 
 export const FERNKAMPF_AB = 3;

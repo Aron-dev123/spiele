@@ -6,7 +6,7 @@ export const adiHue: ChampionDaten = {
   status: 'freigegeben',
   titel: 'Vertreter auf hundertachtzig',
   geschichte:
-    'Unter der Woche verkauft Adi Schokolade, und zwar viel davon. Am Freitagabend platzt das Papier, '
+    'Unter der Woche verkauft Adi Schokolade, und wer nicht kauft, bekommt den Riegel zu spüren. Am Freitagabend fliegt der Rollkragen weg, '
     + 'und darunter kommt einer zum Vorschein, der nur noch auf den Bass hört. '
     + 'Dazwischen spielt er 20 ab. Wer ihm dabei den Herzbuben zuschiebt, sollte schnell laufen können.',
   sprueche: [
@@ -40,7 +40,8 @@ export const adiHue: ChampionDaten = {
       leben: 1450, mana: 100, manaProSekunde: 0, angriff: 74, macht: 0, angriffeProSekunde: 0.95, reichweite: 1.75,
       ruestung: 34, widerstand: 34, tempo: 4.5,
     },
-    angriffsbewegungen: ['faustRechts', 'faustLinks', 'haken', 'faustLinks', 'tritt'],
+    angriffsbewegungen: ['schlag', 'stampfen'],
+    angriffsbewegungenVerwandelt: ['faustRechts', 'faustLinks', 'haken', 'faustLinks', 'tritt'],
     passive: {
       art: 'puls', name: 'Auf hundertachtzig', symbol: 'puls',
       text: 'Statt Mana hat Adi einen Puls. Fähigkeiten und eingesteckte Treffer treiben ihn hoch, und ab der Hälfte schlägt Adi härter zu. Bei 180 rastet er aus: Ein paar Sekunden lang haut er schneller zu und trifft alle um sich herum, kann aber keine Fähigkeiten benutzen.',
@@ -72,7 +73,7 @@ export const adiHue: ChampionDaten = {
       },
       w: {
         symbol: 'riegel', bewegung: 'wurf',
-        name: 'Kostprobe', text: 'Wirft einen Schokoriegel. Der erste Gegner, den er trifft, klebt gut eine Sekunde lang am Boden fest.',
+        name: 'Kostprobe', text: 'Wirft den Schokoriegel aus der Hand. Der erste Gegner, den er trifft, klebt gut eine Sekunde lang am Boden fest.',
         abklingzeit: 11, kosten: 18, reichweite: 7.5, ausholen: 0.24,
         bausteine: [{
           art: 'geschoss', bild: 'riegel', tempo: 14, radius: 0.4, reichweite: 7.5,
@@ -97,7 +98,7 @@ export const adiHue: ChampionDaten = {
       },
       r: {
         symbol: 'tanzflaeche', bewegung: 'sprung',
-        name: 'Freitagabend', text: 'Adi springt los, das Papier fliegt weg, und wo er landet, ist acht Sekunden lang Tanzfläche. Ihr Bass verletzt Gegner. So lange rastet er nicht aus, W wird zum Stroboskop, das Gegner danebenschlagen lässt, und E zum Tanzschritt mitten durch sie hindurch.',
+        name: 'Freitagabend', text: 'Adi springt los, der Rollkragen fliegt weg, und wo er landet, ist acht Sekunden lang Tanzfläche. Ihr Bass verletzt Gegner. So lange rastet er nicht aus, W wird zum Stroboskop, das Gegner danebenschlagen lässt, und E zum Tanzschritt mitten durch sie hindurch.',
         abklingzeit: 50, kosten: 0, reichweite: 6, ausholen: 0.2,
         bausteine: [
           {
