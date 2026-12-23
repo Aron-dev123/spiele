@@ -13,6 +13,7 @@ const rechne = (name, fn) => logik.push({ name, fn }), klicke = (name, fn, opt) 
 
 // ── Hilfen für die Rennlogik ──────────────────────────────────────────────
 const Gebaut = Object.fromEntries(STRECKEN.map((s) => [s.id, streckeBauen(s)]));
+const JEMAND = FAHRER.find((f) => !f.immerDabei).id;   // irgendein Freund ohne festen Platz
 const fahrer = (id) => FAHRER.find((f) => f.id === id);
 /* Rennt ohne Bild durch. spieler: id oder null, koennen: 0 bis 1 für den Autopiloten, jeSchritt: Beobachter */
 function lauf({ ort, stufe = "mittel", runden = 3, spieler = null, koennen = 0.5, saat = 1, jeSchritt }) {
@@ -36,7 +37,7 @@ rechne("Drei Strecken sind geschlossen, fahrbar und kommen sich selbst nicht zu 
   }
 });
 rechne("Aron wird in 20 Runden auf jeder Strecke und Stufe Letzter und mindestens 5-mal überrundet", () => {
-  for (const s of STRECKEN) for (const stufe of Object.keys(STUFEN)) for (const [spieler, saat] of [[null, 1], ["freund4", 2]]) {
+  for (const s of STRECKEN) for (const stufe of Object.keys(STUFEN)) for (const [spieler, saat] of [[null, 1], [JEMAND, 2]]) {
     const R = lauf({ ort: s.id, stufe, runden: 20, spieler, koennen: 1, saat }), a = kart(R, "aron");
     assert.ok(a.ueberrundet >= 5, `${s.name}/${stufe}: nur ${a.ueberrundet}× überrundet`); assert.equal(a.rang, 8, `${s.name}/${stufe}: Aron auf Platz ${a.rang}`);
   }
@@ -55,27 +56,27 @@ rechne("Skill gilt nur für den Computer: selbst gefahren ist Aron so schnell wi
   const R = lauf({ ort: "wernau", spieler: "aron", koennen: 1, stufe: "leicht", saat: 5 }); assert.ok(R.spieler.rang <= 3, "Mit Aron kann man vorne landen, war Platz " + R.spieler.rang);
 });
 rechne("Leicht ist leichter als Schwer", () => {
-  const platz = (stufe) => { let p = 0; for (const s of STRECKEN) for (let i = 0; i < 5; i++) p += lauf({ ort: s.id, stufe, spieler: "freund4", koennen: 0.5, saat: 60 + i }).spieler.rang; return p / 15; };
+  const platz = (stufe) => { let p = 0; for (const s of STRECKEN) for (let i = 0; i < 5; i++) p += lauf({ ort: s.id, stufe, spieler: JEMAND, koennen: 0.5, saat: 60 + i }).spieler.rang; return p / 15; };
   const l = platz("leicht"), m = platz("mittel"), s = platz("schwer"); assert.ok(l < m && m < s, `Plätze im Schnitt ${l.toFixed(1)} / ${m.toFixed(1)} / ${s.toFixed(1)}`);
 });
 rechne("Alle acht Gadgets kommen vor und tun etwas", () => {
   const da = new Set(), treffer = new Set(), arten = new Set();
-  for (const s of STRECKEN) for (let i = 0; i < 4; i++) lauf({ ort: s.id, runden: 5, stufe: "schwer", spieler: "freund4", koennen: i % 2 ? 1 : 0.4, saat: 80 + i, jeSchritt: (R) => { for (const e of R.ereignisse) { arten.add(e.art); if (e.art === "gadget") da.add(e.id); if (e.art === "treffer") treffer.add(e.grund); } } });
+  for (const s of STRECKEN) for (let i = 0; i < 4; i++) lauf({ ort: s.id, runden: 5, stufe: "schwer", spieler: JEMAND, koennen: i % 2 ? 1 : 0.4, saat: 80 + i, jeSchritt: (R) => { for (const e of R.ereignisse) { arten.add(e.art); if (e.art === "gadget") da.add(e.id); if (e.art === "treffer") treffer.add(e.grund); } } });
   assert.deepEqual([...da].sort(), Object.keys(GADGETS).sort());
   for (const g of ["brezel", "maultasche", "kehrwoche", "enten", "faesser", "wildschweine"]) assert.ok(treffer.has(g), "Treffer durch " + g);
   for (const e of ["imStau", "bespritzt", "besenNah", "driftTurbo", "turbofeld", "ueberrundet", "landung"]) assert.ok(arten.has(e), "Ereignis " + e);
 });
 rechne("Kein Kart verschwindet: Positionen bleiben gültig und neben der Strecke ist Schluss", () => {
-  for (const s of STRECKEN) lauf({ ort: s.id, spieler: "freund4", koennen: 0, saat: 7, jeSchritt: (R) => { for (const k of R.karts) if (!Number.isFinite(k.x + k.y + k.z + k.v + k.h) || Math.abs(k.d) > 40 || k.v > 70) assert.fail(`${s.name}: ${k.f.name} d=${k.d} v=${k.v} y=${k.y}`); } });
+  for (const s of STRECKEN) lauf({ ort: s.id, spieler: JEMAND, koennen: 0, saat: 7, jeSchritt: (R) => { for (const k of R.karts) if (!Number.isFinite(k.x + k.y + k.z + k.v + k.h) || Math.abs(k.d) > 40 || k.v > 70) assert.fail(`${s.name}: ${k.f.name} d=${k.d} v=${k.v} y=${k.y}`); } });
 });
 rechne("Wer nur Gas gibt und nicht lenkt, bleibt nicht für immer hängen", () => {
-  const R = new Rennen({ strecke: Gebaut.fellbach, fahrer: FAHRER.slice(0, 8), spieler: "freund4", stufe: "mittel", runden: 3, saat: 3 }); const nichts = { lenk: 0, drift: false, bremse: false, gadget: false };
+  const R = new Rennen({ strecke: Gebaut.fellbach, fahrer: FAHRER.slice(0, 8), spieler: JEMAND, stufe: "mittel", runden: 3, saat: 3 }); const nichts = { lenk: 0, drift: false, bremse: false, gadget: false };
   for (let i = 0; i < 60 * 20; i++) { R.schritt(nichts); R.ereignisse.length = 0; }
   const s0 = R.spieler.weg; for (let i = 0; i < 60 * 25; i++) { R.schritt(autopilot(R, R.spieler, 0.5)); R.ereignisse.length = 0; } assert.ok(R.spieler.weg - s0 > 300, "kommt nach dem Unfall wieder in Fahrt, war " + (R.spieler.weg - s0).toFixed(0));
 });
 
 // ── Oberfläche ────────────────────────────────────────────────────────────
-const TYP = { ".html": "text/html", ".js": "text/javascript", ".jpg": "image/jpeg", ".png": "image/png", ".woff2": "font/woff2", ".webmanifest": "application/manifest+json" };
+const TYP = { ".html": "text/html", ".js": "text/javascript", ".jpg": "image/jpeg", ".png": "image/png", ".webp": "image/webp", ".woff2": "font/woff2", ".webmanifest": "application/manifest+json" };
 const WURZEL = path.join(__dirname, "..");
 const server = () => new Promise((r) => { const s = http.createServer((q, a) => { const f = path.join(WURZEL, decodeURIComponent(q.url.split("?")[0])); if (!f.startsWith(WURZEL) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { a.writeHead(404); return a.end(); } a.writeHead(200, { "content-type": TYP[path.extname(f)] || "application/octet-stream" }); a.end(fs.readFileSync(f)); }).listen(0, "127.0.0.1", () => r({ url: `http://127.0.0.1:${s.address().port}/`, zu: () => s.close() })); });
 const HANDY = { viewport: { width: 740, height: 340 }, hasTouch: true, isMobile: true };
@@ -108,7 +109,7 @@ klicke("Handy: lenken, driften, bremsen und Gadget per Finger, auch gleichzeitig
   await druck("touchStart", [ga]); await druck("touchEnd", [ga]); assert.deepEqual(await p.evaluate(() => { TEST.einBild(1 / 30); return [TEST.R.spieler.gadget, TEST.R.spieler.turbo > 0]; }), [null, true]);
 }, { kontext: HANDY });
 klicke("PC: Tasten lenken, driften, setzen Gadgets ein, Esc macht Pause", async (p) => {
-  await insRennen(p, { fahrer: "freund4", strecke: "gaertringen", runden: 5 }); await p.evaluate(() => TEST.vor(6, 1)); const lies = () => p.evaluate(() => { const e = TEST.Ein.lesen(); return [e.lenk, e.drift, e.bremse, e.gadget]; });
+  await insRennen(p, { fahrer: JEMAND, strecke: "gaertringen", runden: 5 }); await p.evaluate(() => TEST.vor(6, 1)); const lies = () => p.evaluate(() => { const e = TEST.Ein.lesen(); return [e.lenk, e.drift, e.bremse, e.gadget]; });
   await p.keyboard.down("ArrowLeft"); await p.keyboard.down("Shift"); assert.deepEqual(await lies(), [-1, true, false, false]); await p.keyboard.up("ArrowLeft"); await p.keyboard.up("Shift"); await p.keyboard.down("d"); await p.keyboard.down("s"); assert.deepEqual(await lies(), [1, false, true, false]); await p.keyboard.up("d"); await p.keyboard.up("s"); await p.keyboard.press("Space"); assert.deepEqual(await lies(), [0, false, false, true]); assert.deepEqual(await lies(), [0, false, false, false]);
   await p.keyboard.press("Escape"); assert.ok(await p.isVisible("#pause")); await p.keyboard.press("Escape"); assert.equal(await p.evaluate(() => TEST.zustand), "rennen"); await p.click("#h-pause"); await p.click("#p-ende"); assert.equal(await p.evaluate(() => TEST.zustand), "strecke");
 });
@@ -122,7 +123,9 @@ klicke("Fotos: vorhandenes Bild ersetzt den gezeichneten Kopf, fehlendes nicht; 
   await knoepfeImBild(p, "fahrer");
   await insRennen(p, { fahrer: "robin" }); assert.equal(await p.evaluate(() => TEST.R.karts.length), 8);
 }, { kontext: HANDY, warnung: /Foto fehlt|404/, vorher: async (p) => {
-  await p.route("**/config.js", async (r) => { const a = await r.fetch(); let t = await a.text(); t = t.replace('farbe2: "#fff3dc", bild: ""', 'farbe2: "#fff3dc", bild: "fahrer/probe.svg"').replace('farbe2: "#ffd23f", bild: ""', 'farbe2: "#ffd23f", bild: "fahrer/gibtsnicht.jpg"').replace("\n];", '\n  ...[9, 10, 11, 12].map((n) => ({ id: "freund" + n, name: "Freund " + n, skill: 5, farbe: "#888888", farbe2: "#ffffff", bild: "", kopf: {} })),\n];'); await r.fulfill({ response: a, body: t }); });
+  await p.route("**/config.js", async (r) => { const a = await r.fetch(); await r.fulfill({ response: a, body: (await a.text()) + `
+    FAHRER.splice(8); for (const f of FAHRER) f.bild = ""; FAHRER[0].bild = "fahrer/probe.svg"; FAHRER[1].bild = "fahrer/gibtsnicht.jpg"; delete FAHRER[0].ausschnitt; delete FAHRER[0].kopfAusschnitt;
+    for (let n = 9; n <= 12; n++) FAHRER.push({ id: "probe" + n, name: "Freund " + n, skill: 5, farbe: "#888888", farbe2: "#ffffff", bild: "", kopf: {} });` }); });
   await p.route("**/probe.svg", (r) => r.fulfill({ contentType: "image/svg+xml", body: '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="400"><rect width="300" height="400" fill="#0c0"/></svg>' }));
 } });
 const GROESSEN = [["kleines Handy quer", 568, 320], ["Handy quer", 844, 390], ["Handy hoch", 375, 667], ["schmales Handy hoch", 320, 568], ["Tablet", 1024, 768], ["PC", 1440, 900]];
@@ -138,7 +141,8 @@ klicke("Alle Knöpfe sind in sechs Bildschirmgrößen im Bild", async (p) => {
   await bis(p, "titel"); await p.evaluate(() => { TEST.lauf.halt = true; }); for (const s of ["titel", "fahrer", "strecke", "pause", "hilfe"]) { await p.evaluate((x) => TEST.zeige(x), s); await knoepfeImBild(p, s); }
   await insRennen(p, { strecke: "wernau", runden: 3, stufe: "leicht" }); await knoepfeImBild(p, "touch", GROESSEN.slice(0, 5)); assert.equal(await insZiel(p), "ende"); await knoepfeImBild(p, "ende");
 }, { kontext: HANDY });
-klicke("Startet auch direkt von der Festplatte und lädt nichts aus dem Internet", async (p, extern) => { await bis(p, "titel"); assert.deepEqual(extern, []); }, { datei: true });
+klicke("Alle in config.js eingetragenen Fotos werden geladen", async (p) => { await bis(p, "titel"); await p.waitForFunction(() => FAHRER.every((f) => !f.bild || gesicht(f).foto), null, { timeout: 5000 }); });
+klicke("Startet auch direkt von der Festplatte und lädt nichts aus dem Internet", async (p, extern) => { await bis(p, "titel"); assert.deepEqual(extern, []); }, { datei: true, warnung: /Foto geht nur über einen Webserver/ });
 klicke("Startseite führt zum Spiel", async (p) => { await p.click('a[href="stuggi-kart/index.html"]'); await p.waitForURL(/stuggi-kart\/index\.html/); await p.waitForFunction(() => document.querySelector("#titel.da"), null, { timeout: 45000 }); }, { seite: "index.html" });
 
 // ── Läufer: Browsertests nebeneinander, drei auf einmal ───────────────────

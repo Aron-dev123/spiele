@@ -9,6 +9,8 @@ Alles steht in `config.js` bei `FAHRER`. Eine Zeile pro Person:
 - `skill` von 1 bis 10. Er zählt nur, wenn der Computer fährt. Selbst gefahren sind alle Karts gleich schnell.
 - `bild: "fahrer/basti.jpg"` ersetzt den gezeichneten Kopf durch ein Foto. Fehlt die Datei, bleibt die Zeichnung.
 - `ausschnitt: [x, y, größe]` verschiebt den Bildausschnitt, falls das Gesicht nicht mittig ist.
+- `kopfAusschnitt` geht genauso und gilt nur für den 3D-Kopf im Kart.
+- `kopf.haut` und `kopf.haar` färben die Teile des Kopfes, die das Foto nicht abdeckt.
 - `immerDabei: true` setzt jemanden in jedes Rennen. Bei mehr als acht Freunden werden die übrigen Plätze ausgelost.
 - `schlusslicht: true` hält jemanden auf dem letzten Platz. Aron schafft 69 % der Strecke des Führenden (`schlusslichtTempo`) und wird in 20 Runden mindestens fünfmal überrundet.
 

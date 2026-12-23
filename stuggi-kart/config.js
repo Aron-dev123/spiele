@@ -13,6 +13,7 @@
    2. Unten eine Zeile bei FAHRER ergänzen und bild: "fahrer/basti.jpg" setzen.
       Sitzt das Gesicht nicht mittig, hilft ausschnitt: [x, y, größe], jeweils
       0 bis 1, z. B. [0.5, 0.35, 0.4] = Mitte oben, 40 % der kurzen Bildseite.
+      kopfAusschnitt geht genauso und gilt nur für den 3D-Kopf im Kart.
    3. skill von 1 bis 10 vergeben. Der Skill gilt NUR, wenn der Computer fährt.
       Selbst gefahren sind alle Karts gleich schnell.
 
@@ -20,12 +21,12 @@
    schlusslicht: true = immer mit Abstand Letzter (siehe REGELN.schlusslichtTempo)
    ════════════════════════════════════════════════════════════════════════════ */
 const FAHRER = [
-  { id: "robin", name: "Robin", skill: 10, immerDabei: true, farbe: "#e5322d", farbe2: "#fff3dc", bild: "",
-    kopf: { haut: "#f0c3a0", haar: "#5b3a22", frisur: "kurz", bart: "stoppel" } },
+  { id: "robin", name: "Robin", skill: 10, immerDabei: true, farbe: "#e5322d", farbe2: "#fff3dc", bild: "fahrer/robin.webp", ausschnitt: [0.5, 0.5, 0.9], kopfAusschnitt: [0.49, 0.57, 0.78],
+    kopf: { haut: "#d99a80", haar: "#3b2c22", frisur: "kurz", bart: "stoppel" } },
   { id: "kusi", name: "Kusi", skill: 9, immerDabei: true, farbe: "#1f6fe0", farbe2: "#ffd23f", bild: "",
     kopf: { haut: "#dba57c", haar: "#1d1512", frisur: "locken", bart: "voll" } },
-  { id: "aron", name: "Aron", skill: 1, immerDabei: true, schlusslicht: true, farbe: "#ff9d1c", farbe2: "#3a2a1c", bild: "",
-    kopf: { haut: "#f2c9a8", haar: "#7a5230", frisur: "seite", bart: "", brille: false } },
+  { id: "aron", name: "Aron", skill: 1, immerDabei: true, schlusslicht: true, farbe: "#ff9d1c", farbe2: "#3a2a1c", bild: "fahrer/aron.webp", ausschnitt: [0.5, 0.5, 1], kopfAusschnitt: [0.54, 0.55, 0.78],
+    kopf: { haut: "#cf8662", haar: "#7a5230", frisur: "seite", bart: "", brille: false } },
   // ── Platzhalter, bis Namen und Fotos da sind ──
   { id: "freund4", name: "Freund 4", skill: 7, farbe: "#17a05d", farbe2: "#eafff2", bild: "",
     kopf: { haut: "#e9b991", haar: "#2a1c14", frisur: "kappe", bart: "" } },

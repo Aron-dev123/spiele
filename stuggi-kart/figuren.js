@@ -44,11 +44,11 @@ function gesicht(f) {
   const kc = document.createElement("canvas"); kc.width = kc.height = 256; kc.getContext("2d").drawImage(c, 0, 0); G.kopf = new T.CanvasTexture(kc); G.kopf.colorSpace = T.SRGBColorSpace; G.kopf.anisotropy = 4;
   if (f.bild) {
     const b = new Image(); b.onload = () => {
-      const [ax, ay, ag] = f.ausschnitt || [0.5, 0.45, 0.9], q = Math.min(b.naturalWidth, b.naturalHeight) * ag, x = klemme(b.naturalWidth * ax - q / 2, 0, b.naturalWidth - q), y = klemme(b.naturalHeight * ay - q / 2, 0, b.naturalHeight - q);
+      const male = (g, [ax, ay, ag]) => { const q = Math.min(b.naturalWidth, b.naturalHeight) * ag, x = klemme(b.naturalWidth * ax - q / 2, 0, b.naturalWidth - q), y = klemme(b.naturalHeight * ay - q / 2, 0, b.naturalHeight - q); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high"; g.drawImage(b, x, y, q, q, 0, 0, 256, 256); }, rund = f.ausschnitt || [0.5, 0.45, 0.9];
       // Direkt von der Festplatte geöffnet (file://) sperrt der Browser Fotos für 3D. Dann bleibt der gezeichnete Kopf.
       const probe = document.createElement("canvas"); probe.width = probe.height = 1; const pg = probe.getContext("2d"); pg.drawImage(b, 0, 0, 1, 1); try { pg.getImageData(0, 0, 1, 1); } catch (e) { console.warn("Foto geht nur über einen Webserver, gezeichneter Kopf bleibt:", f.bild); return; }
-      const g = c.getContext("2d"); g.imageSmoothingQuality = "high"; g.drawImage(b, x, y, q, q, 0, 0, 256, 256); G.foto = true; G.textur.needsUpdate = true;
-      const w = document.createElement("canvas"); w.width = w.height = 256; const wg = w.getContext("2d"), rand = wg.createRadialGradient(128, 128, 84, 128, 128, 127); rand.addColorStop(0, "#000"); rand.addColorStop(1, "rgba(0,0,0,0)"); wg.fillStyle = rand; wg.setTransform(0.94, 0, 0, 1.06, 7, -7); wg.fillRect(-20, -20, 300, 300); wg.setTransform(1, 0, 0, 1, 0, 0); wg.globalCompositeOperation = "source-in"; wg.drawImage(c, 0, 0);
+      const g = c.getContext("2d"); g.fillStyle = "#fff1d6"; g.fillRect(0, 0, 256, 256); male(g, rund); G.foto = true;   // heller Grund für freigestellte Köpfe G.textur.needsUpdate = true;
+      const w = document.createElement("canvas"); w.width = w.height = 256; const wg = w.getContext("2d"), rand = wg.createRadialGradient(128, 128, 84, 128, 128, 127); rand.addColorStop(0, "#000"); rand.addColorStop(1, "rgba(0,0,0,0)"); wg.fillStyle = rand; wg.setTransform(0.94, 0, 0, 1.06, 7, -7); wg.fillRect(-20, -20, 300, 300); wg.setTransform(1, 0, 0, 1, 0, 0); wg.globalCompositeOperation = "source-in"; male(wg, f.kopfAusschnitt || rund);
       const kg = kc.getContext("2d"); kg.fillStyle = (f.kopf && f.kopf.haut) || "#f0c3a0"; kg.fillRect(0, 0, 256, 256); kg.drawImage(w, 0, 0); G.kopf.needsUpdate = true; for (const neu of G.beiWechsel) neu();
     };
     b.onerror = () => console.warn("Foto fehlt, gezeichneter Kopf bleibt:", f.bild); b.src = f.bild;
