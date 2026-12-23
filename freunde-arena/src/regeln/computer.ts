@@ -70,9 +70,10 @@ function denken(l: Lauf & { karte: KartenDaten }, e: Einheit): Befehl | null {
     if (ort && zufall() < ENTSCHLOSSENHEIT) return { art: 'faehigkeit', einheit: e.id, taste: t, ziel: ort };
   }
 
-  // Fernkämpfer gehen zwischen zwei Angriffen einen Schritt zurück
+  // Fernkämpfer gehen zwischen zwei Angriffen einen Schritt zurück. Wer gerade eine Spur zieht, läuft damit davon.
   const fern = e.werte.reichweite >= FERNKAMPF_AB;
-  if (fern && weit(naechster) < e.werte.reichweite * 0.5 && stand.takt < e.angriffAb && !e.handlung) {
+  const zurueckweichen = fern && weit(naechster) < e.werte.reichweite * 0.5 && stand.takt < e.angriffAb;
+  if ((zurueckweichen || (e.spur && weit(naechster) < 5 && naechster.werte.reichweite < FERNKAMPF_AB && stand.takt < e.angriffAb)) && !e.handlung) {
     const r = richtungNach(naechster, e, { x: e.blickX, z: e.blickZ });
     // Am Kartenrand seitlich ausweichen statt in der Ecke stehen zu bleiben
     const zurueck = { x: e.x + r.x * 2.5, z: e.z + r.z * 2.5 };

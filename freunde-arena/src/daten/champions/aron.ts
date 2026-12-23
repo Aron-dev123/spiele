@@ -1,7 +1,118 @@
-import { testfigur } from './testfigur';
+import type { ChampionDaten } from './typen';
 
-export const aron = testfigur('aron', 'Aron', 'magier', {
-  grundfigur: 'magier',
-  zubehoer: ['2H_Staff', 'Mage_Hat', 'Mage_Cape'],
-  farbton: 350,
-});
+export const aron: ChampionDaten = {
+  id: 'aron',
+  name: 'Aron',
+  status: 'freigegeben',
+  titel: 'Magier auf Pump',
+  geschichte:
+    'Aron wollte nie Magier werden. Er wollte eigentlich gar nichts werden, jedenfalls nicht vor Mittag. '
+    + 'Dann fiel ihm ein altes Wörterbuch in die Hände, und seitdem haben Vokabeln bei ihm Gewicht. '
+    + 'Sein Geldbeutel ist weiterhin leer, aber irgendwer in der Arena hat immer Kleingeld.',
+  sprueche: [
+    'Haste mal ’nen Euro?',
+    'Arbeiten? Ich? Heute?',
+    'Mañana, mañana.',
+    'Ich zahl’s dir zurück. Wirklich.',
+    'Letzter? Ich hab halt länger was vom Kart.',
+  ],
+  ausrufe: {
+    start: ['Haste mal ’nen Euro?', 'Müssen wir das heute machen?', '¡Vamos! … glaub ich.'],
+    kill: ['Und wer zahlt jetzt?', '¡Hasta luego!', 'Puh. Das war ja fast Arbeit.'],
+    gefallen: ['Ich mach kurz Siesta …', 'Weckt mich zum Essen.'],
+    belebt: ['Fünf Minuten noch.', 'Wer hat mich geweckt?'],
+    sieg: ['Feierabend! Wer gibt einen aus?', '¡Salud!'],
+    w: ['Ich zahl’s dir zurück. Wirklich.', 'Nur geliehen!', 'Haste mal ’nen Euro?'],
+    e: ['Überholen verboten!', 'Ich hab halt länger was vom Kart.', 'Schneller geht’s nicht.'],
+    r: ['¡Solo español!'],
+    pause: ['Mañana, mañana.', 'Erst mal eine drehen.', 'Pause steht mir zu.'],
+    leer: ['Du hast ja selber nix.', 'Auch pleite?'],
+    voll: ['Ich kann jetzt Spanisch. Fast.'],
+  },
+  woerter: {
+    gesammelt: [
+      'mañana = morgen', 'cerveza = Bier', 'trabajo = Arbeit', 'dinero = Geld', 'esposa = Ehefrau', 'lento = langsam',
+      'fuego = Feuer', 'al tiro = sofort', 'la cuenta = die Rechnung', '¿cachai? = verstehste?', 'sueño = müde', 'gratis = gratis',
+    ],
+    flaeche: ['¿Qué?', '¡Vamos!', 'mañana', '¿Cachai?', 'cerveza', '¡Salud!', 'al tiro', 'la cuenta', '¡Oye!', 'dinero', 'trabajo', 'más lento'],
+  },
+  betaeubungszeichen: 'fragezeichen',
+  staerke: 'Kontrolliert große Flächen und bremst jeden aus, der ihm hinterherläuft.',
+  schwaeche: 'Langsam und schnell am Boden, wenn jemand bei ihm ankommt.',
+  kampf: {
+    klasse: 'magier',
+    werte: {
+      leben: 1340, mana: 420, manaProSekunde: 12, angriff: 52, macht: 90, angriffeProSekunde: 0.72, reichweite: 5.5,
+      ruestung: 24, widerstand: 32, tempo: 4.0,
+    },
+    angriffsbild: 'glut',
+    angriffsbewegungen: ['schnippen'],
+    passive: {
+      art: 'pause', name: 'Erst mal Pause', symbol: 'pause',
+      text: 'Wenn du drei Sekunden lang weder angreifst noch zauberst, gönnt sich Aron Bier und Zigarette. Bis zur nächsten Tat füllt sich sein Mana viel schneller.',
+      nach: 3, manaProSekunde: 45,
+    },
+    faehigkeiten: {
+      q: {
+        symbol: 'karteikarte', bewegung: 'karte',
+        name: 'Vokabelkarte', text: 'Wirft eine Karteikarte auf den ersten Gegner in der Richtung. Jeder Treffer ist ein gelerntes Wort und verlängert die nächste Ultimate, bis zu fünfmal.',
+        abklingzeit: 3.6, kosten: 40, reichweite: 9.5, ausholen: 0.2,
+        bausteine: [{
+          art: 'geschoss', bild: 'vokabelkarte', tempo: 15, radius: 0.35, reichweite: 9.5,
+          treffer: [{ art: 'schaden', typ: 'magie', grund: 135, macht: 0.85 }, { art: 'sammeln', hoechstens: 5 }],
+        }],
+        computer: { zweck: 'treffen', weite: 8.5 },
+      },
+      w: {
+        symbol: 'muenzen', bewegung: 'griff',
+        name: 'Schnorren', text: 'Greift dem ersten Gegner in die Tasche und klaut ihm Mana und Tempo. Aron wird schneller und bekommt einen Schild.',
+        abklingzeit: 9, kosten: 40, reichweite: 5.5, ausholen: 0.18,
+        bausteine: [{
+          art: 'geschoss', bild: 'hand', tempo: 16, radius: 0.4, reichweite: 5.5,
+          treffer: [
+            { art: 'schaden', typ: 'magie', grund: 100, macht: 0.65 },
+            { art: 'manaraub', menge: 60 },
+            { art: 'zustand', zustand: 'verlangsamt', dauer: 2, staerke: 0.3 },
+          ],
+          jeTreffer: [
+            { art: 'zustand', zustand: 'schild', dauer: 4, staerke: 220 },
+            { art: 'zustand', zustand: 'schneller', dauer: 2, staerke: 0.3 },
+          ],
+        }],
+        computer: { zweck: 'treffen', weite: 5 },
+      },
+      e: {
+        symbol: 'kart',
+        name: 'Rote Laterne', text: 'Aron steigt für drei Sekunden ins Kart. Er ist damit kein bisschen schneller als zu Fuß, aber hinter ihm entsteht ein Stau, in dem Gegner fast stehen bleiben.',
+        abklingzeit: 14, kosten: 50, reichweite: 0, ausholen: 0,
+        bausteine: [{
+          art: 'spur', dauer: 3, alleMeter: 1.1,
+          flaeche: {
+            bild: 'stau', form: { art: 'kreis', radius: 1.35 }, verzoegerung: 0.05, wellen: 9, abstand: 0.3,
+            treffer: [{ art: 'zustand', zustand: 'verlangsamt', dauer: 0.5, staerke: 0.6 }],
+          },
+        }],
+        computer: { zweck: 'weg', weite: 4 },
+      },
+      r: {
+        symbol: 'spanisch', bewegung: 'rede',
+        name: '¡Solo español!', text: 'In einem großen Kreis redet Aron nur noch Spanisch. Gegner verstehen kein Wort und werden langsamer. Am Ende sind sie betäubt, für jedes gelernte Wort etwas länger.',
+        abklingzeit: 45, kosten: 90, reichweite: 7.5, ausholen: 0.4, verbrauchtVorrat: true,
+        bausteine: [{
+          art: 'flaeche', ort: 'ziel', bild: 'spanisch', form: { art: 'kreis', radius: 3.6 }, verzoegerung: 0.6, wellen: 5, abstand: 0.4,
+          treffer: [
+            { art: 'schaden', typ: 'magie', grund: 60, macht: 0.4 },
+            { art: 'zustand', zustand: 'verlangsamt', dauer: 0.6, staerke: 0.5 },
+          ],
+          zuletzt: [{ art: 'zustand', zustand: 'betaeubt', dauer: 1, jeVorrat: 0.2 }],
+        }],
+        computer: { zweck: 'treffen', weite: 7.5 },
+      },
+    },
+  },
+  figur: {
+    grundfigur: 'magier',
+    zubehoer: ['Spellbook_open', 'Mage_Cape'],
+    farbton: 350,
+  },
+};

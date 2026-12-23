@@ -86,6 +86,10 @@ export interface Einheit {
   vormerkung: { taste: Taste; ziel: Punkt; bis: number } | null;
   /** Zähler der passiven Fähigkeit und Takt, bis zu dem er gilt. */
   passiv: { zaehler: number; bis: number };
+  /** Gesammelte Stücke, die eine Fähigkeit später verbraucht. */
+  vorrat: number;
+  /** Laufende Spur: Woher sie stammt, wann sie endet und wo die letzte Fläche liegt. */
+  spur: { taste: Taste; nr: number; bis: number; letzte: Punkt } | null;
   /** Id des Gebüschs, in dem die Figur steht. */
   busch: string | null;
   /** Nach einem Angriff aus dem Gebüsch kurz für alle sichtbar. */
@@ -139,6 +143,8 @@ export interface Flaeche {
   beginn: number;
   naechsteWelle: number;
   wellen: number;
+  /** Vorrat, den die Fähigkeit beim Auslösen verbraucht hat. */
+  vorrat: number;
 }
 
 export interface Kampf {
@@ -152,7 +158,7 @@ export interface Kampf {
 
 /** Vollständiger Spielstand: nur einfache Daten, lässt sich als JSON speichern und übertragen. */
 export interface Spielstand {
-  version: 2;
+  version: 3;
   takt: number;
   karte: string;
   zufall: ZufallsZustand;
@@ -180,10 +186,13 @@ export type Ereignis =
   | { art: 'faehigkeitWirkt'; einheit: number; taste: Taste; ziel: Punkt }
   | { art: 'abgebrochen'; einheit: number }
   | { art: 'abgelehnt'; einheit: number; taste: Taste; grund: Ablehnung }
-  | { art: 'welle'; einheit: number; taste: Taste; nr: number; x: number; z: number; richtungX: number; richtungZ: number }
+  | { art: 'welle'; einheit: number; taste: Taste; nr: number; x: number; z: number; richtungX: number; richtungZ: number; uebrig: number }
   | { art: 'geschossTrifft'; einheit: number; ziel: number; bild: string; x: number; z: number }
   | { art: 'schaden'; einheit: number; ziel: number; menge: number; typ: 'koerper' | 'magie'; geblockt: number }
   | { art: 'heilung'; ziel: number; menge: number }
+  | { art: 'manaraub'; einheit: number; ziel: number; menge: number }
+  | { art: 'gesammelt'; einheit: number; ziel: number; vorrat: number }
+  | { art: 'pauseBeginnt'; einheit: number }
   | { art: 'zustand'; ziel: number; zustand: Zustandsart }
   | { art: 'gefallen'; einheit: number; durch: number }
   | { art: 'belebt'; einheit: number; durch: number };

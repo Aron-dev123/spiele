@@ -1,6 +1,6 @@
 /**
  * Bausteine für Champions: Eine Fähigkeit ist eine Liste aus Geschoss, Fläche,
- * Sprung und Wirkungen auf sich selbst oder den Partner. Hier stehen nur Daten,
+ * Sprung, Spur und Wirkungen auf sich selbst oder den Partner. Hier stehen nur Daten,
  * gerechnet wird in `src/regeln/kampf.ts`.
  *
  * Maße in Metern, Zeiten in Sekunden, Anteile von 0 bis 1.
@@ -31,7 +31,15 @@ export type Wirkung =
     /** Zusätzlicher Schaden je Punkt Angriffskraft und Zauberkraft. */
     angriff?: number; macht?: number;
   }
-  | { art: 'zustand'; zustand: Zustandsart; dauer: number; staerke?: number }
+  | {
+    art: 'zustand'; zustand: Zustandsart; dauer: number; staerke?: number;
+    /** Zusätzliche Sekunden je Stück aus dem Vorrat, den die Fähigkeit verbraucht hat. */
+    jeVorrat?: number;
+  }
+  /** Legt der eigenen Figur ein Stück in den Vorrat. */
+  | { art: 'sammeln'; hoechstens: number }
+  /** Nimmt dem Ziel Mana weg und gibt es der eigenen Figur. */
+  | { art: 'manaraub'; menge: number }
   | { art: 'heilung'; menge: number }
   | { art: 'stoss'; richtung: 'weg' | 'her'; weite: number; dauer: number };
 
@@ -61,6 +69,8 @@ export type Baustein =
     anzahl?: number;
     /** Öffnungswinkel bei mehreren Geschossen. Jeder Gegner wird nur einmal getroffen. */
     faecher?: number;
+    /** Wirkung auf die eigene Figur für jeden getroffenen Gegner. */
+    jeTreffer?: Wirkung[];
   }
   | ({ art: 'flaeche'; ort: 'ziel' | 'selbst' | 'mitgehend' } & FlaechenDaten)
   | {
@@ -70,12 +80,15 @@ export type Baustein =
     treffer?: Wirkung[];
     landung?: FlaechenDaten;
   }
+  /** Die Figur zieht eine Zeit lang Flächen hinter sich her, je `alleMeter` gelaufene Meter eine. */
+  | { art: 'spur'; dauer: number; alleMeter: number; flaeche: FlaechenDaten }
   | { art: 'selbst'; wirkungen: Wirkung[] }
   | { art: 'partner'; radius: number; wirkungen: Wirkung[] };
 
 /** Körperbewegung beim Auslösen. Welche Animation dahintersteckt, weiß nur die Darstellung. */
 export type Bewegung =
-  | 'schlag' | 'hieb' | 'wuchthieb' | 'armbrust' | 'zauber' | 'heben' | 'ritual' | 'wurf' | 'stampfen' | 'block' | 'rolle' | 'sprung' | 'wirbel';
+  | 'schlag' | 'hieb' | 'wuchthieb' | 'armbrust' | 'zauber' | 'heben' | 'ritual' | 'wurf' | 'stampfen' | 'block' | 'rolle' | 'sprung' | 'wirbel'
+  | 'karte' | 'schnippen' | 'griff' | 'rede';
 
 export interface Faehigkeit {
   name: string;
@@ -91,6 +104,8 @@ export interface Faehigkeit {
   /** So lange steht die Figur beim Auslösen still. 0: sofort, auch im Laufen. */
   ausholen: number;
   bausteine: Baustein[];
+  /** Setzt den gesammelten Vorrat ein und leert ihn. */
+  verbrauchtVorrat?: boolean;
   /** Hinweis für Computerspieler, wozu und auf welche Entfernung sie die Fähigkeit benutzen. */
   computer: { zweck: 'treffen' | 'umsich' | 'heran' | 'weg' | 'schutz'; weite: number };
 }
@@ -104,6 +119,8 @@ export type Passive = { name: string; symbol: string; text: string } & (
   | { art: 'jederNte'; n: number; bonus: Wirkung[] }
   /** Wer einen Gegner betäubt, festhält oder zieht, bekommt eine Wirkung. */
   | { art: 'beiKontrolle'; abklingzeit: number; wirkungen: Wirkung[] }
+  /** Wer `nach` Sekunden weder angreift noch zaubert, füllt sein Mana schneller auf. */
+  | { art: 'pause'; nach: number; manaProSekunde: number }
 );
 
 export interface Werte {
@@ -173,7 +190,12 @@ export function kampfPruefen(k: KampfDaten): string[] {
     if (f.kosten > k.werte.mana) fehler.push(`${ort}: kostet mehr Mana, als die Figur hat.`);
     if (!f.bausteine.length) fehler.push(`${ort}: hat keine Bausteine.`);
     for (const b of f.bausteine) {
-      if (b.art === 'geschoss' || b.art === 'flaeche') wirkungen(ort, b.treffer);
+      if (b.art === 'geschoss' || b.art === 'flaeche') wirkungen(ort, [...b.treffer, ...(b.jeTreffer ?? [])]);
+      if (b.art === 'spur') {
+        wirkungen(ort, b.flaeche.treffer);
+        zwischen(`${ort}: Dauer der Spur`, b.dauer, 0.5, 8);
+        zwischen(`${ort}: Meter je Fläche`, b.alleMeter, 0.4, 4);
+      }
       if (b.art === 'selbst' || b.art === 'partner') wirkungen(ort, b.wirkungen);
       if (b.art === 'sprung') wirkungen(ort, [...(b.treffer ?? []), ...(b.landung?.treffer ?? [])]);
       if (b.art === 'flaeche' && (b.wellen ?? 1) > 1 && !b.abstand) fehler.push(`${ort}: Mehrere Wellen brauchen einen Abstand.`);

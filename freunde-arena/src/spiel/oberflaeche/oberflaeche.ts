@@ -14,6 +14,8 @@ export interface OberflaechenZiele {
   weiterspielen(): void;
   zurAuswahl(): void;
   einstellungGeaendert(): void;
+  /** Spielt einen Klang, damit man die Lautstärke hört. */
+  tonProbe(): void;
 }
 
 const FARBE = (farbton: number) => `hsl(${farbton} 62% 58%)`;
@@ -29,6 +31,13 @@ export class Oberflaeche {
   private readonly kacheln = new Map<string, HTMLButtonElement>();
   readonly kampf: Kampfanzeige;
   private readonly klasse = el('p', { class: 'marke' });
+  private readonly titel = el('p', { class: 'titel' });
+  private readonly reiter = el('div', { class: 'reiter', role: 'tablist' });
+  private readonly faehigkeitenseite = el('div', { role: 'tabpanel' });
+  private readonly personenseite = el('div', { class: 'person', role: 'tabpanel' });
+  /** Sprechblase neben der Figur im Menü. */
+  readonly menuespruch = el('q', { class: 'spruch', hidden: true });
+  private seite: 'faehigkeiten' | 'person' = 'faehigkeiten';
   private readonly faehigkeiten = el('div', { class: 'faehigkeiten' });
   private readonly erklaerung = el('div', { class: 'erklaerung' });
   private readonly hilfe = el('dl', { class: 'hilfe' });
@@ -48,19 +57,20 @@ export class Oberflaeche {
     for (const c of CHAMPIONS) {
       const k = el('button', { type: 'button', style: `--ton: ${FARBE(c.figur.farbton)}`, onclick: () => ziele.championWaehlen(c.id) },
         el('img', { src: portraets.get(c.id)!, alt: '', width: 240, height: 288, draggable: false }),
-        el('span', {}, c.name));
+        el('span', {}, c.name),
+        c.status === 'freigegeben' && el('em', { title: 'Fertig ausgearbeitet' }, 'Fertig'));
       this.kacheln.set(c.id, k);
       riege.append(k);
     }
+    this.faehigkeitenseite.append(this.faehigkeiten, this.erklaerung);
     this.menue = el('section', { class: 'menue' },
       el('header', {}, el('h1', {}, 'Freunde-Arena')),
       el('div', { class: 'vorstellung' },
-        this.name,
-        this.klasse, this.faehigkeiten, this.erklaerung,
+        this.name, this.titel, this.klasse, this.reiter, this.faehigkeitenseite, this.personenseite,
         el('div', { class: 'knoepfe' },
           el('button', { type: 'button', class: 'haupt', onclick: () => ziele.starten() }, 'Kampf starten'),
           el('button', { type: 'button', class: 'neben', onclick: () => this.einstellungenZeigen(false) }, 'Einstellungen'))),
-      riege);
+      riege, this.menuespruch);
 
     this.anzeige = el('section', { class: 'anzeige' },
       ueberkopf, this.kampf.wurzel, this.hilfe, this.bildrate, this.hinweis,
@@ -87,7 +97,24 @@ export class Oberflaeche {
     this.name.textContent = c.name;
     for (const [k, b] of this.kacheln) b.setAttribute('aria-pressed', String(k === id));
     const { kampf } = c;
-    this.klasse.textContent = c.status === 'testfigur' ? `Testfigur mit geliehener Klasse: ${KLASSEN[kampf.klasse]}` : KLASSEN[kampf.klasse];
+    const fertig = c.status !== 'testfigur';
+    this.klasse.textContent = fertig ? KLASSEN[kampf.klasse] : `Testfigur mit geliehener Klasse: ${KLASSEN[kampf.klasse]}`;
+    this.titel.hidden = this.reiter.hidden = !fertig;
+    this.titel.textContent = c.titel ?? '';
+    this.personenseite.replaceChildren(
+      el('p', {}, c.geschichte ?? ''),
+      el('dl', {}, el('dt', {}, 'Stärke'), el('dd', {}, c.staerke ?? ''), el('dt', {}, 'Schwäche'), el('dd', {}, c.schwaeche ?? '')));
+    const blaettern = (seite: 'faehigkeiten' | 'person') => {
+      this.seite = seite;
+      const person = fertig && seite === 'person';
+      this.personenseite.hidden = !person;
+      this.faehigkeitenseite.hidden = person;
+      [...this.reiter.children].forEach((k, i) => k.setAttribute('aria-selected', String(person === (i === 1))));
+    };
+    this.reiter.replaceChildren(
+      el('button', { type: 'button', role: 'tab', onclick: () => blaettern('faehigkeiten') }, 'Fähigkeiten'),
+      el('button', { type: 'button', role: 'tab', onclick: () => blaettern('person') }, `Über ${c.name}`));
+    blaettern(this.seite);
     const eintraege = [
       { taste: 'Passiv', name: kampf.passive.name, zeile: 'Wirkt von selbst', text: kampf.passive.text, symbol: kampf.passive.symbol },
       ...TASTEN.map((t) => {
@@ -152,7 +179,8 @@ export class Oberflaeche {
       zeile(t.stopp, 'Stehen bleiben'),
       zeile(`${t.angriffsbewegung} + Linksklick`, 'Angriffsbewegung'),
       zeile(t.zentrieren, 'Kamera auf Champion'),
-      zeile(t.kameraWechsel, 'Kamera fest oder frei'));
+      zeile(t.kameraWechsel, 'Kamera fest oder frei'),
+      zeile(t.stumm, 'Ton an oder aus'));
   }
 
   private geaendert(): void {
@@ -164,7 +192,7 @@ export class Oberflaeche {
   einstellungenZeigen(pause: boolean): void {
     this.pause = pause;
     const e = this.einstellungen;
-    const schalter = (text: string, feld: 'schadenszahlen' | 'randScrollen' | 'bildrate' | 'tastenhilfe' | 'laufweg') =>
+    const schalter = (text: string, feld: 'schadenszahlen' | 'randScrollen' | 'bildrate' | 'tastenhilfe' | 'laufweg' | 'ton') =>
       el('label', { class: 'zeile' }, el('span', {}, text),
         el('input', { type: 'checkbox', checked: e[feld], onchange: (x) => {
           e[feld] = (x.target as HTMLInputElement).checked;
@@ -181,6 +209,10 @@ export class Oberflaeche {
       e.kameraTempo = Number((x.target as HTMLInputElement).value);
       this.geaendert();
     } });
+    const laut = el('input', { type: 'range', min: '0', max: '1', step: '0.05', value: String(e.lautstaerke), oninput: (x) => {
+      e.lautstaerke = Number((x.target as HTMLInputElement).value);
+      this.geaendert();
+    }, onchange: () => this.ziele.tonProbe() });
     const schliessen = () => (pause ? this.ziele.weiterspielen() : this.fensterSchliessen());
     const inhalt = el('div', { class: 'fenster', role: 'dialog', ariaLabel: pause ? 'Pause' : 'Einstellungen' },
       el('h2', {}, pause ? 'Pause' : 'Einstellungen'),
@@ -192,6 +224,9 @@ export class Oberflaeche {
           schalter('Tastenhilfe anzeigen', 'tastenhilfe'),
           schalter('Laufweg anzeigen', 'laufweg'),
           schalter('Schadenszahlen anzeigen', 'schadenszahlen'),
+          el('h3', {}, 'Ton'),
+          schalter('Ton an', 'ton'),
+          el('label', { class: 'zeile' }, el('span', {}, 'Lautstärke'), laut),
           el('h3', {}, 'Kamera'),
           auswahl('Führung', 'kamera', { fest: 'Fest', frei: 'Frei' }, e.kameraFest ? 'fest' : 'frei', (w) => (e.kameraFest = w === 'fest')),
           schalter('Freie Kamera am Bildrand bewegen', 'randScrollen'),

@@ -31,6 +31,16 @@ export function staerke(e: Einheit, art: Zustandsart): number {
   return s;
 }
 
+/** Gönnt sich die Figur gerade ihre passive Pause? */
+export const machtPause = (stand: Spielstand, e: Einheit): boolean =>
+  kampfdaten(e).passive.art === 'pause' && lebt(e) && !e.handlung && stand.takt >= e.passiv.bis && !hat(e, 'betaeubt');
+
+/** Angriffe und Fähigkeiten beenden die Pause. */
+export function pauseBeenden(stand: Spielstand, e: Einheit): void {
+  const p = kampfdaten(e).passive;
+  if (p.art === 'pause') e.passiv.bis = stand.takt + inTakten(p.nach);
+}
+
 export const schild = (e: Einheit): number => e.zustaende.reduce((s, z) => s + (z.art === 'schild' ? z.staerke : 0), 0);
 export const laufTempo = (e: Einheit): number =>
   hat(e, 'verwurzelt') || hat(e, 'betaeubt') ? 0 : e.werte.tempo * (1 + staerke(e, 'schneller')) * (1 - staerke(e, 'verlangsamt'));
@@ -68,7 +78,7 @@ export function schadenZufuegen(l: Lauf, von: Einheit, ziel: Einheit, roh: numbe
 function stuerzen(l: Lauf, e: Einheit, durch: Einheit): void {
   Object.assign(e, {
     leben: 0, gefallen: l.stand.takt, belebung: 0, weg: [], auftrag: 'nichts', auftragsziel: null, angriffsziel: null,
-    handlung: null, vormerkung: null, verschiebung: null, zustaende: [],
+    handlung: null, vormerkung: null, verschiebung: null, zustaende: [], spur: null,
   });
   durch.statistik.kills++;
   l.ereignisse.push({ art: 'gefallen', einheit: e.id, durch: durch.id });
@@ -130,8 +140,11 @@ function stossen(l: Lauf, von: Einheit, ziel: Einheit, w: Extract<Wirkung, { art
   };
 }
 
-/** Wendet eine Liste von Wirkungen an. `ursprung` bestimmt, von wo ein Stoß kommt. */
-export function wirken(l: Lauf, von: Einheit, ziel: Einheit, liste: readonly Wirkung[], ursprung: Punkt): void {
+/**
+ * Wendet eine Liste von Wirkungen an. `ursprung` bestimmt, von wo ein Stoß kommt,
+ * `vorrat` ist der von der Fähigkeit verbrauchte Vorrat.
+ */
+export function wirken(l: Lauf, von: Einheit, ziel: Einheit, liste: readonly Wirkung[], ursprung: Punkt, vorrat = 0): void {
   for (const w of liste) {
     if (!lebt(ziel)) return;
     switch (w.art) {
@@ -142,8 +155,19 @@ export function wirken(l: Lauf, von: Einheit, ziel: Einheit, liste: readonly Wir
         heilen(l, von, ziel, w.menge);
         break;
       case 'zustand':
-        zustandGeben(l, von, ziel, w.zustand, w.dauer, w.staerke);
+        zustandGeben(l, von, ziel, w.zustand, w.dauer + (w.jeVorrat ?? 0) * vorrat, w.staerke);
         break;
+      case 'sammeln':
+        von.vorrat = Math.min(w.hoechstens, von.vorrat + 1);
+        l.ereignisse.push({ art: 'gesammelt', einheit: von.id, ziel: ziel.id, vorrat: von.vorrat });
+        break;
+      case 'manaraub': {
+        const menge = Math.min(w.menge, ziel.mana);
+        ziel.mana -= menge;
+        von.mana = Math.min(von.werte.mana, von.mana + menge);
+        l.ereignisse.push({ art: 'manaraub', einheit: von.id, ziel: ziel.id, menge });
+        break;
+      }
       case 'stoss':
         stossen(l, von, ziel, w, ursprung);
         break;
@@ -152,10 +176,10 @@ export function wirken(l: Lauf, von: Einheit, ziel: Einheit, liste: readonly Wir
 }
 
 /** Treffer einer Fähigkeit bei einem Gegner, samt passiver Fähigkeit des Angreifers. */
-export function faehigkeitTrifft(l: Lauf, von: Einheit, ziel: Einheit, liste: readonly Wirkung[], ursprung: Punkt): void {
+export function faehigkeitTrifft(l: Lauf, von: Einheit, ziel: Einheit, liste: readonly Wirkung[], ursprung: Punkt, vorrat = 0): void {
   if (!lebt(ziel)) return;
   const immun = hat(ziel, 'unaufhaltsam');
-  wirken(l, von, ziel, liste, ursprung);
+  wirken(l, von, ziel, liste, ursprung, vorrat);
   const p = kampfdaten(von).passive;
   if (p.art === 'markieren') zustandGeben(l, von, ziel, 'markiert', p.dauer);
   const kontrolle = liste.some((w) => w.art === 'stoss' || (w.art === 'zustand' && (w.zustand === 'betaeubt' || w.zustand === 'verwurzelt')));
@@ -222,10 +246,12 @@ export function faehigkeitAusfuehren(l: Lauf, e: Einheit, taste: Taste, zielRoh:
   const r = richtungNach(e, zielRoh, blick);
   e.enttarntBis = l.stand.takt + inTakten(1);
   l.ereignisse.push({ art: 'faehigkeitWirkt', einheit: e.id, taste, ziel });
-  f.bausteine.forEach((b, nr) => bausteinAusfuehren(l, e, taste, nr, b, ziel, r));
+  const vorrat = f.verbrauchtVorrat ? e.vorrat : 0;
+  if (f.verbrauchtVorrat) e.vorrat = 0;
+  f.bausteine.forEach((b, nr) => bausteinAusfuehren(l, e, taste, nr, b, ziel, r, vorrat));
 }
 
-function bausteinAusfuehren(l: Lauf, e: Einheit, taste: Taste, nr: number, b: Baustein, ziel: Punkt, r: Punkt): void {
+function bausteinAusfuehren(l: Lauf, e: Einheit, taste: Taste, nr: number, b: Baustein, ziel: Punkt, r: Punkt, vorrat: number): void {
   const { stand, navigation } = l;
   switch (b.art) {
     case 'geschoss': {
@@ -243,7 +269,10 @@ function bausteinAusfuehren(l: Lauf, e: Einheit, taste: Taste, nr: number, b: Ba
       return;
     }
     case 'flaeche':
-      flaecheLegen(l, e, taste, nr, b, b.ort === 'ziel' ? ziel : e, r);
+      flaecheLegen(l, e, taste, nr, b, b.ort === 'ziel' ? ziel : e, r, vorrat);
+      return;
+    case 'spur':
+      e.spur = { taste, nr, bis: stand.takt + inTakten(b.dauer), letzte: { x: e.x, z: e.z } };
       return;
     case 'sprung': {
       const weite = b.ueberMauern ? Math.min(b.weite, abstand(e, ziel)) : b.weite;
@@ -270,12 +299,27 @@ function bausteinAusfuehren(l: Lauf, e: Einheit, taste: Taste, nr: number, b: Ba
   }
 }
 
-function flaecheLegen(l: Lauf, e: Einheit, taste: Taste, nr: number, d: FlaechenDaten, ort: Punkt, r: Punkt): void {
+function flaecheLegen(l: Lauf, e: Einheit, taste: Taste, nr: number, d: FlaechenDaten, ort: Punkt, r: Punkt, vorrat = 0): void {
   const { stand } = l;
   stand.flaechen.push({
     id: stand.naechsteId++, von: e.id, team: e.team, taste, nr, x: ort.x, z: ort.z, richtungX: r.x, richtungZ: r.z,
-    beginn: stand.takt, naechsteWelle: d.verzoegerung > 0 ? stand.takt + inTakten(d.verzoegerung) : stand.takt, wellen: d.wellen ?? 1,
+    beginn: stand.takt, naechsteWelle: d.verzoegerung > 0 ? stand.takt + inTakten(d.verzoegerung) : stand.takt, wellen: d.wellen ?? 1, vorrat,
   });
+}
+
+/** Legt hinter einer Figur mit laufender Spur die nächste Fläche, sobald sie weit genug gekommen ist. */
+export function spurSchritt(l: Lauf, e: Einheit): void {
+  const s = e.spur;
+  if (!s) return;
+  if (l.stand.takt >= s.bis) {
+    e.spur = null;
+    return;
+  }
+  const b = faehigkeit(e, s.taste).bausteine[s.nr] as Extract<Baustein, { art: 'spur' }>;
+  if (abstand(e, s.letzte) < b.alleMeter) return;
+  const r = richtungNach(s.letzte, e, { x: e.blickX, z: e.blickZ });
+  flaecheLegen(l, e, s.taste, s.nr, b.flaeche, s.letzte, r);
+  s.letzte = { x: e.x, z: e.z };
 }
 
 /** Daten zu einer Fläche im Spielstand. Flächen aus Sprüngen stehen unter `landung`. */
@@ -283,6 +327,7 @@ export function flaechenDaten(stand: Spielstand, f: Pick<Flaeche, 'von' | 'taste
   const e = stand.einheiten.find((u) => u.id === f.von)!;
   const b = faehigkeit(e, f.taste).bausteine[f.nr];
   if (b.art === 'flaeche') return { ...b, mitgehend: b.ort === 'mitgehend' };
+  if (b.art === 'spur') return { ...b.flaeche, mitgehend: false };
   if (b.art === 'sprung' && b.landung) return { ...b.landung, mitgehend: false };
   throw new Error('Zu dieser Fläche fehlen die Daten.');
 }
@@ -309,11 +354,11 @@ export function flaechenSchritt(l: Lauf): void {
     f.wellen--;
     f.naechsteWelle += inTakten(d.abstand ?? 1);
     l.ereignisse.push({
-      art: 'welle', einheit: f.von, taste: f.taste, nr: f.nr, x: f.x, z: f.z, richtungX: f.richtungX, richtungZ: f.richtungZ,
+      art: 'welle', einheit: f.von, taste: f.taste, nr: f.nr, x: f.x, z: f.z, richtungX: f.richtungX, richtungZ: f.richtungZ, uebrig: f.wellen,
     });
     for (const e of stand.einheiten) {
       if (e.team === f.team || !lebt(e) || !inForm(d, f, e)) continue;
-      faehigkeitTrifft(l, von, e, f.wellen === 0 && d.zuletzt ? [...d.treffer, ...d.zuletzt] : d.treffer, f);
+      faehigkeitTrifft(l, von, e, f.wellen === 0 && d.zuletzt ? [...d.treffer, ...d.zuletzt] : d.treffer, f, f.vorrat);
       if (d.jeTreffer) wirken(l, von, von, d.jeTreffer, von);
     }
     return f.wellen > 0;
@@ -353,6 +398,7 @@ export function geschosseSchritt(l: Lauf): void {
       for (const h of stand.geschosse) if (h.gruppe === g.gruppe) h.getroffen.push(e.id);
       l.ereignisse.push({ art: 'geschossTrifft', einheit: g.von, ziel: e.id, bild: g.bild, x: e.x, z: e.z });
       faehigkeitTrifft(l, von, e, b.treffer, start);
+      if (b.jeTreffer && lebt(von)) wirken(l, von, von, b.jeTreffer, von);
       if (!b.durchschlag) return false;
     }
     return g.rest > 1e-6;

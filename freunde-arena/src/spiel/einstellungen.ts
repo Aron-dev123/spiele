@@ -9,6 +9,7 @@ export const AKTIONEN = {
   stopp: 'Stehen bleiben',
   zentrieren: 'Kamera auf Champion',
   kameraWechsel: 'Kamera fest oder frei',
+  stumm: 'Ton an oder aus',
 } as const;
 export type Aktion = keyof typeof AKTIONEN;
 export const GRAFIKSTUFEN = { niedrig: 'Niedrig', mittel: 'Mittel', hoch: 'Hoch' } as const;
@@ -29,6 +30,9 @@ export interface Einstellungen {
   bildrate: boolean;
   tastenhilfe: boolean;
   laufweg: boolean;
+  ton: boolean;
+  /** 0 bis 1. */
+  lautstaerke: number;
   tasten: Record<Aktion, string>;
   champion: string;
 }
@@ -43,7 +47,9 @@ export const STANDARD: Einstellungen = {
   bildrate: true,
   tastenhilfe: true,
   laufweg: false,
-  tasten: { q: 'Q', w: 'W', e: 'E', r: 'R', angriffsbewegung: 'A', stopp: 'S', zentrieren: 'Leertaste', kameraWechsel: 'Y' },
+  ton: true,
+  lautstaerke: 0.7,
+  tasten: { q: 'Q', w: 'W', e: 'E', r: 'R', angriffsbewegung: 'A', stopp: 'S', zentrieren: 'Leertaste', kameraWechsel: 'Y', stumm: 'M' },
   champion: CHAMPIONS[0].id,
 };
 
@@ -60,10 +66,11 @@ export function einstellungenLaden(): Einstellungen {
   }
   if (roh.grafik && roh.grafik in GRAFIKSTUFEN) e.grafik = roh.grafik;
   if (roh.ausloesen && roh.ausloesen in AUSLOESEN) e.ausloesen = roh.ausloesen;
-  for (const k of ['schadenszahlen', 'kameraFest', 'randScrollen', 'bildrate', 'tastenhilfe', 'laufweg'] as const) {
+  for (const k of ['schadenszahlen', 'kameraFest', 'randScrollen', 'bildrate', 'tastenhilfe', 'laufweg', 'ton'] as const) {
     if (typeof roh[k] === 'boolean') e[k] = roh[k];
   }
   if (typeof roh.kameraTempo === 'number') e.kameraTempo = Math.min(2, Math.max(0.5, roh.kameraTempo));
+  if (typeof roh.lautstaerke === 'number') e.lautstaerke = Math.min(1, Math.max(0, roh.lautstaerke));
   if (CHAMPIONS.some((c) => c.id === roh.champion)) e.champion = roh.champion!;
   for (const a of Object.keys(AKTIONEN) as Aktion[]) {
     const t = roh.tasten?.[a];

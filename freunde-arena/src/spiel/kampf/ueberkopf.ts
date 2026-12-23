@@ -25,12 +25,13 @@ interface Balken {
 export class Ueberkopf {
   readonly wurzel = el('div', { class: 'ueberkopf' });
   private readonly balken = new Map<number, Balken>();
+  private readonly sprueche = new Map<number, { e: HTMLElement; d: Darsteller; rest: number }>();
   private readonly texte: { e: HTMLElement; x: number; y: number; z: number; alter: number; seite: number }[] = [];
   private naechster = 0;
   private readonly v = new THREE.Vector3();
 
   constructor() {
-    for (let i = 0; i < 40; i++) {
+    for (let i = 0; i < 70; i++) {
       const e = el('b', {});
       this.wurzel.append(e);
       this.texte.push({ e, x: 0, y: 0, z: 0, alter: 1, seite: 0 });
@@ -56,6 +57,8 @@ export class Ueberkopf {
   leeren(): void {
     for (const b of this.balken.values()) b.wurzel.remove();
     this.balken.clear();
+    for (const s of this.sprueche.values()) s.e.remove();
+    this.sprueche.clear();
     for (const t of this.texte) {
       t.alter = 1;
       t.e.className = '';
@@ -70,6 +73,28 @@ export class Ueberkopf {
   private schreiben(d: Darsteller, text: string, art: string): void {
     const t = this.texte[this.naechster++ % this.texte.length];
     Object.assign(t, { x: d.ort.x, y: 1.7, z: d.ort.z, alter: 0, seite: (this.naechster % 2 ? 1 : -1) * (26 + Math.random() * 26) });
+    t.e.textContent = text;
+    t.e.className = art;
+  }
+
+  /** Sprechblase, die der Figur folgt. */
+  spruch(d: Darsteller, text: string, laut: boolean): void {
+    let s = this.sprueche.get(d.id);
+    if (!s) {
+      s = { e: el('q', {}), d, rest: 0 };
+      this.wurzel.append(s.e);
+      this.sprueche.set(d.id, s);
+    }
+    s.e.textContent = text;
+    s.e.className = laut ? 'spruch laut' : 'spruch';
+    s.rest = laut ? 2 : 1.5 + text.length * 0.045;
+    s.e.animate([{ scale: 0.4, opacity: 0 }, { scale: 1.08, opacity: 1, offset: 0.7 }, { scale: 1, opacity: 1 }], { duration: 200 });
+  }
+
+  /** Einzelnes Wort, das irgendwo in der Welt aufsteigt. */
+  wort(x: number, y: number, z: number, text: string, art: string): void {
+    const t = this.texte[this.naechster++ % this.texte.length];
+    Object.assign(t, { x, y, z, alter: 0, seite: 0 });
     t.e.textContent = text;
     t.e.className = art;
   }
@@ -106,9 +131,20 @@ export class Ueberkopf {
       const p = this.aufBild(d.ort.x, 2.75 + d.ansicht.wurzel.position.y * 0.8, d.ort.z, kamera);
       b.wurzel.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px) translate(-50%, -100%)`;
     }
+    for (const [id, s] of this.sprueche) {
+      s.rest -= dt;
+      if (s.rest <= 0 || !s.d.sichtbar) {
+        s.e.remove();
+        this.sprueche.delete(id);
+        continue;
+      }
+      const p = this.aufBild(s.d.ort.x, 2.75 + s.d.ansicht.wurzel.position.y * 0.8, s.d.ort.z, kamera);
+      s.e.style.transform = `translate(${p.x.toFixed(1)}px, ${(p.y - 44).toFixed(1)}px) translate(-50%, -100%)`;
+      s.e.style.opacity = Math.min(1, s.rest / 0.2).toFixed(2);
+    }
     for (const t of this.texte) {
       if (t.alter >= 1) continue;
-      t.alter = Math.min(1, t.alter + dt / 0.9);
+      t.alter = Math.min(1, t.alter + dt / (t.e.classList.contains('wort') ? 1.5 : 0.9));
       const p = this.aufBild(t.x, t.y, t.z, kamera);
       const hoch = 1 - (1 - t.alter) ** 2.5;
       t.e.style.transform = `translate(${(p.x + t.seite * (0.7 + 0.5 * hoch)).toFixed(1)}px, ${(p.y - hoch * 58).toFixed(1)}px) translate(-50%, -50%) scale(${(1.25 - hoch * 0.35).toFixed(3)})`;

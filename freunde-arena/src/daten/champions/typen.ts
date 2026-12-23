@@ -10,6 +10,13 @@ export const ZUBEHOER = {
 } as const;
 export type Grundfigur = keyof typeof ZUBEHOER;
 
+/** Anlässe, zu denen eine Figur etwas sagt. */
+export const ANLAESSE = {
+  start: 'Kampf beginnt', kill: 'Gegner besiegt', gefallen: 'selbst am Boden', belebt: 'wiederbelebt', sieg: 'gewonnen',
+  q: 'Q', w: 'W', e: 'E', r: 'Ultimate', pause: 'Pause beginnt', leer: 'nichts zu holen', voll: 'Vorrat voll',
+} as const;
+export type Anlass = keyof typeof ANLAESSE;
+
 export interface ChampionDaten {
   id: string;
   /** Spitzname oder Championname, niemals ein voller Nachname. */
@@ -23,6 +30,12 @@ export interface ChampionDaten {
   titel: string | null;
   geschichte: string | null;
   sprueche: string[];
+  /** Kurze Sätze über der Figur im Kampf, je Anlass. */
+  ausrufe?: Partial<Record<Anlass, string[]>>;
+  /** Worte, die Treffer und Flächen aufsteigen lassen: beim Sammeln und in der Ultimate. */
+  woerter?: { gesammelt: string[]; flaeche: string[] };
+  /** Was über den Köpfen kreist, wenn dieser Champion jemanden betäubt. Sonst Sterne. */
+  betaeubungszeichen?: 'fragezeichen';
   staerke: string | null;
   schwaeche: string | null;
   /** Klasse, Werte und Fähigkeiten. Bei Testfiguren von einer der vier Testklassen geliehen. */
@@ -49,6 +62,9 @@ export function championPruefen(c: ChampionDaten): string[] {
   if (c.status !== 'testfigur') {
     for (const feld of ['titel', 'geschichte', 'staerke', 'schwaeche'] as const) {
       if (!c[feld]) sagen(`Das Feld „${feld}“ fehlt.`);
+    }
+    for (const [anlass, liste] of Object.entries(c.ausrufe ?? {})) {
+      if (!liste.length || liste.some((t) => t.length > 48)) sagen(`Die Ausrufe zu „${anlass}“ sind leer oder zu lang.`);
     }
     if (c.sprueche.length < 3) sagen('Es braucht mindestens drei Sprüche.');
   }

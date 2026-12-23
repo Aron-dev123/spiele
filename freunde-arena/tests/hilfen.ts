@@ -3,7 +3,7 @@ import type { Befehl, Ereignis, Steuerung } from '../src/regeln/typen';
 
 export function einzelspiel(startwert = 1): Simulation {
   return Simulation.neu({
-    startwert, karte: 'herbsthof', belegung: [{ platz: 0, champion: 'aron', steuerung: 'mensch' }],
+    startwert, karte: 'herbsthof', belegung: [{ platz: 0, champion: 'julian', steuerung: 'mensch' }],
   });
 }
 
@@ -11,7 +11,7 @@ export function einzelspiel(startwert = 1): Simulation {
  * Kampf auf freiem Feld: Die Klassen stehen in Paaren als Team 0 und Team 1.
  * Alle Figuren gehören dem Menschen, tun also nur, was der Test befiehlt.
  */
-export const VON_KLASSE = { magier: 'aron', kaempfer: 'robin', schuetze: 'joel', tank: 'tim' } as const;
+export const VON_KLASSE = { magier: 'julian', kaempfer: 'robin', schuetze: 'joel', tank: 'tim' } as const;
 const ZWEITE = { magier: 'j', kaempfer: 'heiko', schuetze: 'bastue', tank: 'kev' } as const;
 export type K = keyof typeof VON_KLASSE;
 

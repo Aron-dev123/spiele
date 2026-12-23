@@ -1,8 +1,9 @@
 import * as THREE from 'three';
 import { CHAMPIONS, championNach } from '../daten/champions';
 import { karteNach } from '../daten/karten';
+import type { Taste } from '../daten/faehigkeiten';
 import type { Punkt } from '../regeln/geometrie';
-import { faehigkeit, lebt, sichtbarFuer } from '../regeln/kampf';
+import { faehigkeit, flaechenDaten, lebt, sichtbarFuer } from '../regeln/kampf';
 import { Simulation } from '../regeln/simulation';
 import { type Befehl, type Einheit, type Ereignis, type Platzbelegung, TAKT } from '../regeln/typen';
 import { Klickmarken, Staub, Weglinie, fussfleck } from './effekte';
@@ -10,6 +11,7 @@ import { Eingabe } from './eingabe';
 import { type Einstellungen, type Grafikstufe, einstellungenSpeichern } from './einstellungen';
 import { FigurAnsicht, RUHE } from './figur';
 import { SpielKamera } from './kamera';
+import { Ausrufe } from './kampf/ausrufe';
 import { Darsteller } from './kampf/darsteller';
 import { Kampfeffekte } from './kampf/effekte';
 import type { Seite } from './kampf/farben';
@@ -19,6 +21,8 @@ import type { Modelle } from './modelle';
 import { Oberflaeche } from './oberflaeche/oberflaeche';
 import { portraetsMachen } from './portraets';
 import { Welt } from './szene';
+import { FLAECHENTON, GESCHOSSTON } from './ton/klaenge';
+import { Ton } from './ton/ton';
 
 const KARTE = 'herbsthof';
 /** Die eigene Figur ist immer Einheit 0. */
@@ -26,6 +30,8 @@ const ICH = 0;
 const VORLAUF = 3;
 /** Sekunden zwischen dem letzten Sturz und der Ergebnistafel. */
 const ERGEBNIS_NACH = 2.4;
+/** Sekunden, die ein Spruch im Menü stehen bleibt. */
+const SPRUCHZEIT = 7;
 const NIEMAND: ReadonlySet<string | null> = new Set();
 
 /** Du und ein zufälliger Partner gegen zwei Gegner, jede Klasse genau einmal. */
@@ -53,10 +59,15 @@ export class Spiel {
   private readonly staub = new Staub();
   private readonly weglinie = new Weglinie();
   private readonly mitte = new THREE.Vector3();
+  private readonly merk = new THREE.Vector3();
   private readonly darsteller = new Map<number, Darsteller>();
   private readonly effekte = new Kampfeffekte();
   private readonly zielanzeige = new Zielanzeige();
   private readonly ueberkopf = new Ueberkopf();
+  private readonly ausrufe = new Ausrufe(this.ueberkopf);
+  private readonly ton: Ton;
+  private readonly rauchuhr = new Map<FigurAnsicht, number>();
+  private spruch = { nr: 0, rest: 0 };
   /** Große Figur im Menü. */
   private figur!: FigurAnsicht;
   private menuefleck!: THREE.Mesh;
@@ -79,6 +90,7 @@ export class Spiel {
     einstellungen: Einstellungen, private readonly aufloesungAnpassen: boolean,
   ) {
     this.einstellungen = einstellungen;
+    this.ton = new Ton(einstellungen);
     const karte = karteNach(KARTE);
     const portraets = portraetsMachen(renderer, modelle);
     this.welt = new Welt(renderer, modelle, karte);
@@ -92,6 +104,7 @@ export class Spiel {
       weiterspielen: () => this.pause(false),
       zurAuswahl: () => this.beenden(),
       einstellungGeaendert: () => this.einstellungenAnwenden(),
+      tonProbe: () => this.ton.spielen('vokabel'),
     }, this.ueberkopf.wurzel);
     this.eingabe = new Eingabe(renderer.domElement, einstellungen, {
       bewegen: (gehalten) => this.klick('bewegen', gehalten),
@@ -108,6 +121,7 @@ export class Spiel {
       },
       stopp: () => this.befehle.push({ art: 'stopp', einheit: ICH }),
       kameraWechsel: () => this.kameraWechseln(),
+      stumm: () => this.tonWechseln(),
       zoomen: (s) => this.kamera.zoomen(s),
       ziehen: (dx, dy) => {
         if (this.einstellungen.kameraFest) return;
@@ -116,6 +130,11 @@ export class Spiel {
       },
       menue: () => this.escape(),
     });
+    this.oberflaeche.kampf.beiKlang = (was) => this.ton.spielen(was, { hoehe: 1 });
+    this.effekte.geschosse.beiStart = (g) => {
+      const klang = GESCHOSSTON[g.bild];
+      if (klang && this.darsteller.get(g.von)?.sichtbar) this.ton.spielen(klang[0], { ort: g, laut: g.taste ? 1 : 0.6 });
+    };
     window.addEventListener('resize', () => this.groesseAnpassen());
     this.figurWechseln(einstellungen.champion);
     this.einstellungenAnwenden();
@@ -133,6 +152,7 @@ export class Spiel {
   }
 
   private einstellungenAnwenden(): void {
+    this.ton.lautstaerkeSetzen();
     if (this.einstellungen.grafik !== this.stufe) {
       this.stufe = this.einstellungen.grafik;
       this.aufloesung = 1;
@@ -147,6 +167,7 @@ export class Spiel {
   }
 
   private figurWechseln(id: string): void {
+    if (this.figur) this.rauchuhr.delete(this.figur);
     this.figur?.entsorgen();
     this.figur = new FigurAnsicht(this.modelle, championNach(id));
     this.menuefleck ??= fussfleck();
@@ -163,7 +184,8 @@ export class Spiel {
       this.figurWechseln(id);
     }
     this.oberflaeche.championZeigen(id);
-    this.figur.spielen('Cheer', 0.15, true);
+    this.figur.jubeln();
+    this.spruch = { nr: this.spruch.nr + 1, rest: SPRUCHZEIT };
   }
 
   starten(): void {
@@ -201,6 +223,8 @@ export class Spiel {
     for (const d of this.darsteller.values()) d.entsorgen();
     this.darsteller.clear();
     this.effekte.leeren();
+    this.ausrufe.leeren();
+    this.rauchuhr.clear();
     this.zielanzeige.verbergen();
     this.ueberkopf.leeren();
     this.weglinie.zeichnen(this.mitte, []);
@@ -217,7 +241,7 @@ export class Spiel {
     this.aufraeumen();
     this.figur.wurzel.visible = true;
     this.oberflaeche.zeige('menue');
-    this.figur.spielen('Idle', 0.1);
+    this.spruch.rest = 0;
   }
 
   private pause(an: boolean): void {
@@ -233,6 +257,13 @@ export class Spiel {
       if (this.simulation) this.pause(false);
       else this.oberflaeche.fensterSchliessen();
     } else if (this.simulation) this.oberflaeche.einstellungenZeigen(true);
+  }
+
+  private tonWechseln(): void {
+    this.einstellungen.ton = !this.einstellungen.ton;
+    einstellungenSpeichern(this.einstellungen);
+    this.ton.lautstaerkeSetzen();
+    this.oberflaeche.hinweisZeigen(this.einstellungen.ton ? 'Ton an' : 'Ton aus', 1.6);
   }
 
   private kameraWechseln(): void {
@@ -291,6 +322,7 @@ export class Spiel {
     if (this.simulation) this.eingabe.aktiv = !this.pausiert;
     if (this.simulation) this.spielbild(this.simulation, this.pausiert ? 0 : dt, zeit);
     else this.menuebild(dt);
+    this.ton.aufraeumen();
     this.renderer.render(this.welt.szene, this.kamera.kamera);
     this.messen(beginn);
   }
@@ -311,7 +343,7 @@ export class Spiel {
     for (const e of stand.einheiten) {
       const d = this.darsteller.get(e.id)!;
       d.sichtbar = sichtbarFuer(stand, ich.team, e);
-      d.aktualisieren(dt, e, anteil, stand.takt, stand.kampf.phase === 'laeuft');
+      d.aktualisieren(dt, e, anteil, stand);
       d.ansicht.umriss = umriss;
       if (e.team === ich.team && lebt(e)) buesche.add(e.busch);
       if (e.verschiebung?.eigen && d.sichtbar && dt > 0) {
@@ -323,11 +355,16 @@ export class Spiel {
       if (d.laeuft && d.sichtbar && (d.schrittUhr += dt) > 0.36) {
         d.schrittUhr = 0;
         this.staub.aufwirbeln(d.ort, { x: e.blickX, z: e.blickZ }, 1, 0.5);
+        if (!e.spur) this.ton.spielen('schritt', { ort: d.ort, laut: e.id === ICH ? 1 : 0.5 });
       }
+      if (dt > 0 && d.sichtbar) this.rauchen(d.ansicht, dt);
+      if (e.spur && d.sichtbar && dt > 0) this.spurZeigen(d, e, dt);
     }
     const ichOrt = this.darsteller.get(ICH)!.ort;
     this.weglinie.zeichnen(ichOrt, this.einstellungen.laufweg ? ich.weg : []);
     this.kameraFuehren(sim, dt);
+    this.ton.hoererSetzen(this.kamera.mitte);
+    this.ausrufe.aktualisieren(dt);
 
     const maus = this.unterMausPruefen(stand.kampf.phase !== 'vorbei');
     const zielt = lebt(ich) ? this.eingabe.zielt : null;
@@ -350,6 +387,24 @@ export class Spiel {
       this.eingabe.loslassen();
       this.oberflaeche.ergebnisZeigen(stand, ICH);
     }
+  }
+
+  /** Kleine Rauchwölkchen, solange eine Figur raucht. */
+  private rauchen(f: FigurAnsicht, dt: number): void {
+    const ort = f.rauchOrt(this.merk);
+    if (!ort) return;
+    const uhr = (this.rauchuhr.get(f) ?? 0) + dt;
+    this.rauchuhr.set(f, uhr % 0.13);
+    if (uhr < 0.13) return;
+    this.effekte.funken.streuen(ort.x, ort.y, ort.z, 1, { farbe: 0xe6e2e0, leuchten: 0.1, tempo: 0.14, hoch: 0.75, schwere: -0.25, groesse: 0.3, dauer: 1.5 });
+  }
+
+  /** Auspuffwolken und Motor, solange eine Figur eine Spur zieht. */
+  private spurZeigen(d: Darsteller, e: Einheit, dt: number): void {
+    if (Math.random() < dt * 16) {
+      this.effekte.funken.streuen(d.ort.x - e.blickX * 1.15, 0.5, d.ort.z - e.blickZ * 1.15, 1, { farbe: 0x7a747c, leuchten: 0, tempo: 0.5, hoch: 0.9, schwere: -0.3, groesse: 0.75, dauer: 0.8, streuung: 0.15 });
+    }
+    this.ton.halten(`spur${e.id}`, 'motor', d.ort, 1, d.laeuft ? 1.12 : 0.8);
   }
 
   /** Feste Kamera folgt der eigenen Figur; liegt sie am Boden, nach kurzer Zeit dem Partner. */
@@ -389,12 +444,23 @@ export class Spiel {
         case 'losgelaufen':
           if (d!.sichtbar && stand.kampf.phase === 'laeuft') this.staub.aufwirbeln(e!, { x: e!.blickX, z: e!.blickZ }, 4, 1);
           break;
+        case 'kampfBeginnt':
+          this.ton.spielen('gong');
+          for (const u of stand.einheiten) this.ausrufe.sagen(this.darsteller.get(u.id)!, u.champion, 'start');
+          break;
         case 'angriffBeginnt':
           d!.angreifen(e!, x.dauer);
+          if (e!.werte.reichweite < 3 && d!.sichtbar) this.ton.spielen('schwung', { ort: e!, verzug: x.dauer * 0.5, laut: 0.7 });
           break;
         case 'faehigkeitBeginnt': {
           const f = faehigkeit(e!, x.taste);
           if (f.bewegung) d!.ansicht.ausholen(f.bewegung, x.dauer);
+          if (x.taste === 'r') this.ausrufe.sagen(d!, e!.champion, 'r');
+          if (x.taste === 'r' && d!.sichtbar && x.dauer > 0.2) {
+            // Aufladen: Funken sammeln sich um die Füße
+            wellen.zeigen(e!, 1.5, d!.ansicht.farbe.getHex(), x.dauer + 0.15);
+            funken.streuen(e!.x, 0.1, e!.z, 18, { farbe: d!.ansicht.farbe.getHex(), tempo: 0.5, hoch: 5, schwere: 3, groesse: 0.34, dauer: x.dauer + 0.35, streuung: 0.8 });
+          }
           break;
         }
         case 'faehigkeitWirkt':
@@ -402,19 +468,25 @@ export class Spiel {
           if (faehigkeit(e!, x.taste).bausteine.every((b) => b.art === 'selbst' || b.art === 'partner')) {
             wellen.zeigen(e!, 1.8, 0xffe0a0, 0.45);
             funken.streuen(e!.x, 0.2, e!.z, 16, { farbe: 0xffd890, tempo: 0.8, hoch: 4, schwere: 3, groesse: 0.3, dauer: 0.6, streuung: 0.7 });
+            if (d!.sichtbar) this.ton.spielen('staerkung', { ort: e! });
           }
+          this.ausloesenZeigen(d!, e!, x.taste);
           break;
         case 'abgebrochen':
           d!.ansicht.abbrechen();
           break;
         case 'abgelehnt':
-          if (x.einheit === ICH) this.oberflaeche.kampf.abgelehnt(x.taste, x.grund);
+          if (x.einheit === ICH) {
+            this.oberflaeche.kampf.abgelehnt(x.taste, x.grund);
+            this.ton.spielen('abgelehnt');
+          }
           break;
         case 'angriffTrifft': {
           const z = sim.einheit(x.ziel)!;
           if (e!.werte.reichweite < 3) {
             wellen.zeigen(e!, 1.7, 0xffe6c0, 0.2, { hoehe: 1, hiebGrad: 120, richtung: { x: e!.blickX, z: e!.blickZ } });
             funken.streuen(z.x - e!.blickX * 0.3, 1.15, z.z - e!.blickZ * 0.3, 7, { farbe: 0xfff0c8, tempo: 4.5, groesse: 0.24, dauer: 0.22 });
+            this.ton.spielen(x.verstaerkt ? 'wucht' : 'treffer', { ort: z, laut: x.verstaerkt ? 0.8 : 0.75 });
           }
           if (x.verstaerkt) {
             funken.streuen(z.x, 1.1, z.z, 18, { farbe: 0xffc040, tempo: 6, groesse: 0.36, dauer: 0.4 });
@@ -424,12 +496,14 @@ export class Spiel {
         }
         case 'geschossTrifft':
           geschosse.einschlagen(x.bild, x.x, x.z);
+          if (GESCHOSSTON[x.bild]) this.ton.spielen(GESCHOSSTON[x.bild][1], { ort: x, laut: x.bild === 'glut' || x.bild === 'funke' ? 0.7 : 1 });
           if (x.bild === 'kette') geschosse.ketteSpannen(x.einheit, x.ziel, 0.35);
           if (x.bild === 'ramme') this.kamera.wackeln(0.25);
           break;
         case 'welle': {
-          const staerke = this.effekte.welle(stand, x);
+          const staerke = this.effekte.welle(stand, x, x.uebrig);
           if (staerke) this.kamera.wackeln(staerke);
+          this.wellenton(sim, x);
           break;
         }
         case 'schaden':
@@ -444,26 +518,98 @@ export class Spiel {
         case 'zustand':
           this.ueberkopf.zustand(ziel!, x.zustand);
           break;
+        case 'gesammelt': {
+          const w = championNach(e!.champion).woerter?.gesammelt;
+          if (w && ziel!.sichtbar) this.ueberkopf.wort(ziel!.ort.x, 2.3, ziel!.ort.z, w[Math.floor(Math.random() * w.length)], 'wort vokabel');
+          const voll = faehigkeit(e!, 'q').bausteine.some((b) => b.art === 'geschoss' && b.treffer.some((t) => t.art === 'sammeln' && t.hoechstens === x.vorrat));
+          this.ausrufe.sagen(d!, e!.champion, voll ? 'voll' : 'q');
+          break;
+        }
+        case 'manaraub':
+          this.effekte.muenzen.werfen(ziel!.ort, x.einheit, x.menge >= 1 ? 9 : 1);
+          this.ton.spielen(x.menge >= 1 ? 'muenzen' : 'leer', { ort: ziel!.ort, verzug: 0.06 });
+          if (x.menge >= 1 && d!.sichtbar) this.ueberkopf.wort(d!.ort.x, 2, d!.ort.z, `+${Math.round(x.menge)} Mana`, 'mana');
+          this.ausrufe.sagen(d!, e!.champion, x.menge >= 1 ? 'w' : 'leer');
+          break;
+        case 'pauseBeginnt':
+          if (stand.kampf.phase !== 'laeuft' || !d!.sichtbar) break;
+          this.ton.spielen('pause', { ort: e!, laut: 0.8 });
+          this.ausrufe.sagen(d!, e!.champion, 'pause');
+          break;
         case 'gefallen':
           this.staub.aufwirbeln(e!, { x: 0, z: 0 }, 8, 1.6);
           this.kamera.wackeln(x.einheit === ICH ? 0.45 : 0.2);
           if (x.einheit === ICH) this.eingabe.loslassen();
+          this.ton.spielen('gefallen', { ort: e! });
+          this.ausrufe.sagen(d!, e!.champion, 'gefallen');
+          for (const u of stand.einheiten) if (u.id === x.durch) this.ausrufe.sagen(this.darsteller.get(u.id)!, u.champion, 'kill');
           break;
         case 'belebt':
           wellen.zeigen(e!, 2.2, 0x9affb0, 0.7);
           funken.streuen(e!.x, 0.1, e!.z, 34, { farbe: 0x8affa8, tempo: 1, hoch: 6, schwere: 5, groesse: 0.4, dauer: 0.9, streuung: 1 });
+          this.ton.spielen('belebt', { ort: e! });
+          this.ausrufe.sagen(d!, e!.champion, 'belebt');
           break;
         case 'kampfVorbei':
-          for (const u of stand.einheiten) if (lebt(u)) this.darsteller.get(u.id)!.ansicht.spielen('Cheer', 0.2, true);
+          this.ton.spielen(x.sieger === sim.einheit(ICH)!.team ? 'sieg' : 'niederlage', { verzug: 0.35, hoehe: 1 });
+          for (const u of stand.einheiten) if (u.team === x.sieger && lebt(u)) this.ausrufe.sagen(this.darsteller.get(u.id)!, u.champion, 'sieg');
           this.eingabe.loslassen();
           break;
       }
     }
   }
 
+  /** Zeichen und Klänge in dem Moment, in dem eine Fähigkeit losgeht. */
+  private ausloesenZeigen(d: Darsteller, e: Einheit, taste: Taste): void {
+    if (!d.sichtbar) return;
+    const { bausteine } = faehigkeit(e, taste);
+    if (bausteine.some((b) => b.art === 'sprung')) this.ton.spielen('sprung', { ort: e });
+    if (bausteine.some((b) => b.art === 'spur')) {
+      this.ton.spielen('hupe', { ort: e, hoehe: 1 });
+      this.staub.aufwirbeln(e, { x: e.blickX, z: e.blickZ }, 6, 1.3);
+      this.ausrufe.sagen(d, e.champion, 'e');
+    }
+    if (bausteine.some((b) => b.art === 'flaeche' && b.bild === 'spanisch')) {
+      this.ton.spielen('solo', { ort: e, hoehe: 1 });
+      this.ton.spielen('gebrabbel', { ort: e, verzug: 1.2, laut: 0.8 });
+    }
+  }
+
+  private wellenton(sim: Simulation, x: Extract<Ereignis, { art: 'welle' }>): void {
+    const d = flaechenDaten(sim.stand, { von: x.einheit, taste: x.taste, nr: x.nr });
+    const klang = FLAECHENTON[d.bild];
+    const spanisch = d.bild === 'spanisch';
+    if (klang) this.ton.spielen(spanisch && !x.uebrig ? 'ole' : klang, { ort: x, laut: spanisch && x.uebrig ? 0.8 : 1 });
+    if (!spanisch) return;
+    // Mit jeder Welle steigen ein paar spanische Wörter auf
+    const w = championNach(sim.einheit(x.einheit)!.champion).woerter!.flaeche;
+    const ab = Math.floor(Math.random() * w.length);
+    for (let i = 0; i < (x.uebrig ? 4 : 6); i++) {
+      const winkel = (i / 5 + Math.random() * 0.2) * Math.PI * 2;
+      const r = d.form.radius * (0.35 + Math.random() * 0.55);
+      this.ueberkopf.wort(x.x + Math.cos(winkel) * r, 0.7 + Math.random() * 0.8, x.z + Math.sin(winkel) * r, w[(ab + i) % w.length], `wort ${['rot', '', 'blau'][i % 3]}`);
+    }
+  }
+
+  /** Sprechblase im Menü: beim Auswählen sofort, danach ab und zu. */
+  private menuespruchZeigen(dt: number, k: THREE.PerspectiveCamera): void {
+    const { sprueche } = championNach(this.einstellungen.champion);
+    const blase = this.oberflaeche.menuespruch;
+    this.spruch.rest -= dt;
+    if (this.spruch.rest < -5) this.spruch = { nr: this.spruch.nr + 1, rest: SPRUCHZEIT };
+    blase.hidden = !sprueche.length || this.spruch.rest <= 0;
+    if (blase.hidden) return;
+    blase.textContent = sprueche[this.spruch.nr % sprueche.length];
+    const p = this.merk.set(0.15, 2.5, 0).project(k);
+    blase.style.transform = `translate(${(((p.x + 1) / 2) * window.innerWidth).toFixed(1)}px, ${(((1 - p.y) / 2) * window.innerHeight).toFixed(1)}px) translate(-50%, -100%)`;
+  }
+
   private menuebild(dt: number): void {
     this.menueZeit += dt;
-    this.figur.aktualisieren(dt, -0.12, 1, RUHE);
+    const macht = championNach(this.einstellungen.champion).kampf.passive.art === 'pause';
+    this.figur.aktualisieren(dt, -0.12, 1, macht ? { ...RUHE, pause: true } : RUHE);
+    this.rauchen(this.figur, dt);
+    this.effekte.funken.aktualisieren(dt);
     const k = this.kamera.kamera;
     const breit = k.aspect > 1.2;
     const w = Math.sin(this.menueZeit * 0.12) * 0.08;
@@ -472,6 +618,7 @@ export class Spiel {
     k.position.set(seite + Math.sin(w) * 8.4, 2.5, Math.cos(w) * 8.4);
     k.lookAt(seite, breit ? 0.95 : 0.4, 0);
     k.updateMatrixWorld();
+    this.menuespruchZeigen(dt, k);
     this.figur.umriss = 0.02;
     this.staub.aktualisieren(dt, k);
     this.marken.aktualisieren(1);

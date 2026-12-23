@@ -11,6 +11,7 @@ export interface EingabeZiele {
   brauchtZiel(taste: Taste): boolean;
   stopp(): void;
   kameraWechsel(): void;
+  stumm(): void;
   zoomen(schritte: number): void;
   ziehen(dx: number, dy: number): void;
   menue(): void;
@@ -142,6 +143,7 @@ export class Eingabe {
       this.rechtsSeit = -1;
       this.ziele.stopp();
     } else if (aktion === 'zentrieren') this.zentrieren = true;
+    else if (aktion === 'stumm') this.ziele.stumm();
     else this.ziele.kameraWechsel();
   }
 

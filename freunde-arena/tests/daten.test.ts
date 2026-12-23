@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { CHAMPIONS, alleChampionsPruefen, championNach } from '../src/daten/champions';
 import { championPruefen } from '../src/daten/champions/typen';
 import { TASTEN } from '../src/daten/faehigkeiten';
+import { FLAECHENTON, GESCHOSSTON } from '../src/spiel/ton/klaenge';
 import { FLAECHENBILDER } from '../src/spiel/kampf/effekte';
 import { STILE } from '../src/spiel/kampf/geschosse';
 import { SYMBOLNAMEN } from '../src/spiel/oberflaeche/symbole';
@@ -21,7 +22,7 @@ describe('Championdateien', () => {
 
   it('melden Fehler verständlich', () => {
     const c = structuredClone(championNach('aron'));
-    c.status = 'freigegeben';
+    Object.assign(c, { titel: null, sprueche: [] });
     c.figur.zubehoer.push('Knight_Cape');
     c.kampf.faehigkeiten.r.kosten = 5000;
     const text = championPruefen(c).join('\n');
@@ -42,8 +43,10 @@ describe('Bilder zu den Fähigkeiten', () => {
         expect(SYMBOLNAMEN, `${name} ${t}`).toContain(f.symbol);
         for (const b of f.bausteine) {
           if (b.art === 'geschoss') expect(Object.keys(STILE), `${name} ${t}`).toContain(b.bild);
-          const flaeche = b.art === 'flaeche' ? b : b.art === 'sprung' ? b.landung : undefined;
+          if (b.art === 'geschoss') expect(Object.keys(GESCHOSSTON), `${name} ${t}`).toContain(b.bild);
+          const flaeche = b.art === 'flaeche' ? b : b.art === 'sprung' ? b.landung : b.art === 'spur' ? b.flaeche : undefined;
           if (flaeche) expect(FLAECHENBILDER, `${name} ${t}`).toContain(flaeche.bild);
+          if (flaeche) expect(Object.keys(FLAECHENTON), `${name} ${t}`).toContain(flaeche.bild);
         }
       }
     }

@@ -2,14 +2,19 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { championNach } from '../../daten/champions';
 import type { Punkt } from '../../regeln/geometrie';
-import { faehigkeit, hat, laufTempo, lebt, schild } from '../../regeln/kampf';
-import type { Einheit } from '../../regeln/typen';
+import { faehigkeit, hat, laufTempo, lebt, machtPause, schild } from '../../regeln/kampf';
+import type { Einheit, Spielstand } from '../../regeln/typen';
 import { Standring, fussfleck } from '../effekte';
 import { FigurAnsicht } from '../figur';
 import type { Modelle } from '../modelle';
 import { type Seite, TEAMFARBEN } from './farben';
 
 const stern = new THREE.OctahedronGeometry(0.13);
+/** Fragezeichen für alle, die gerade kein Wort verstehen. */
+const fragezeichen = (() => {
+  const bogen = new THREE.CatmullRomCurve3([[-0.13, 0.13], [-0.09, 0.24], [0.03, 0.28], [0.13, 0.2], [0.1, 0.08], [0.01, 0], [0, -0.09]].map(([x, y]) => new THREE.Vector3(x, y, 0)));
+  return mergeGeometries([new THREE.TubeGeometry(bogen, 18, 0.042, 7), new THREE.SphereGeometry(0.055, 8, 7).translate(0, -0.21, 0)]).scale(1.25, 1.25, 1.25);
+})();
 const blase = new THREE.SphereGeometry(1, 24, 16);
 /** Kranz aus Eiszacken um die Füße, solange eine Figur festgehalten wird. */
 const eiskranz = mergeGeometries(Array.from({ length: 9 }, (_, i) => {
@@ -35,6 +40,7 @@ export class Darsteller {
   private schildMenge = 0;
   private readonly ring: Standring;
   private readonly sterne = new THREE.Group();
+  private readonly gelb = new THREE.MeshBasicMaterial({ color: 0xffe25a });
   private readonly blasenstoff = new THREE.ShaderMaterial({
     uniforms: { uFarbe: { value: new THREE.Color() }, uAlpha: { value: 0 } },
     vertexShader: 'varying vec3 vN, vB; void main() { vec4 p = modelViewMatrix * vec4(position, 1.); vN = normalize(normalMatrix * normal); vB = normalize(-p.xyz); gl_Position = projectionMatrix * p; }',
@@ -51,9 +57,8 @@ export class Darsteller {
   constructor(modelle: Modelle, readonly id: number, champion: string, readonly seite: Seite) {
     this.ansicht = new FigurAnsicht(modelle, championNach(champion));
     this.ring = new Standring(new THREE.Color(TEAMFARBEN[seite]));
-    const gelb = new THREE.MeshBasicMaterial({ color: 0xffe25a });
     for (let i = 0; i < 4; i++) {
-      const s = new THREE.Mesh(stern, gelb);
+      const s = new THREE.Mesh(stern, this.gelb);
       s.position.set(Math.cos((i * Math.PI) / 2) * 0.55, 0, Math.sin((i * Math.PI) / 2) * 0.55);
       this.sterne.add(s);
     }
@@ -77,8 +82,10 @@ export class Darsteller {
     this.ansicht.ausholen(b[this.angriffe++ % b.length], dauer);
   }
 
-  /** `kaempft`: Der Kampf läuft gerade, vorher und nachher stehen alle still. */
-  aktualisieren(dt: number, e: Einheit, anteil: number, takt: number, kaempft: boolean): void {
+  aktualisieren(dt: number, e: Einheit, anteil: number, stand: Spielstand): void {
+    const { takt } = stand;
+    // Vor und nach dem Kampf stehen alle still
+    const kaempft = stand.kampf.phase === 'laeuft';
     this.zeit += dt;
     this.ort.set(this.vorher.x + (e.x - this.vorher.x) * anteil, 0, this.vorher.z + (e.z - this.vorher.z) * anteil);
     const v = e.verschiebung;
@@ -98,9 +105,20 @@ export class Darsteller {
     this.ansicht.aktualisieren(dt, e.blickX, e.blickZ, {
       laeuft: this.laeuft, tempo: laufTempo(e), imBusch: !!e.busch, gefallen: !lebt(e), betaeubt,
       wirbelt: hat(e, 'unaufhaltsam') && !v, verlangsamt: hat(e, 'verlangsamt'),
+      pause: kaempft && machtPause(stand, e), faehrt: e.spur !== null, siegt: stand.kampf.phase === 'vorbei' && stand.kampf.sieger === e.team,
     });
     this.sterne.visible = betaeubt && lebt(e);
-    this.sterne.rotation.y = this.zeit * 5;
+    if (betaeubt) {
+      const von = stand.einheiten.find((u) => u.id === e.zustaende.find((z) => z.art === 'betaeubt')!.von)!;
+      const form = championNach(von.champion).betaeubungszeichen === 'fragezeichen' ? fragezeichen : stern;
+      this.gelb.color.set(form === stern ? 0xffe25a : 0xffffff);
+      for (const s of this.sterne.children as THREE.Mesh[]) {
+        s.geometry = form;
+        // Fragezeichen drehen sich mit, damit sie immer lesbar nach vorn zeigen
+        s.rotation.y = form === stern ? 0 : -this.sterne.rotation.y - this.ansicht.wurzel.rotation.y;
+      }
+    }
+    this.sterne.rotation.y = this.zeit * (betaeubt ? 4 : 5);
     // Die Zacken schießen schnell aus dem Boden und schrumpfen langsam weg
     const fest = hat(e, 'verwurzelt');
     const gross = this.eis.scale.y + ((fest ? 1 : 0) - this.eis.scale.y) * (1 - Math.exp(-dt * (fest ? 22 : 7)));
@@ -116,6 +134,7 @@ export class Darsteller {
 
   entsorgen(): void {
     this.blasenstoff.dispose();
+    this.gelb.dispose();
     this.ansicht.entsorgen();
   }
 }

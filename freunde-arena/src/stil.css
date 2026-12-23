@@ -64,6 +64,18 @@ button { font: 800 17px/1.1 var(--schrift); color: var(--knochen); border: 0; ba
 .riege button:hover { transform: translateY(-5px); }
 .riege button[aria-pressed='true'] { transform: translateY(-9px); box-shadow: 0 0 0 3px var(--glut); }
 
+.riege button { position: relative; }
+.riege em { position: absolute; top: 5px; right: 5px; padding: 1px 7px 3px; border-radius: 4px; background: var(--moos); color: var(--tinte); font: 800 12px/1.2 var(--schrift); }
+.vorstellung .titel { font: 600 clamp(22px, 2.1vw, 30px)/1.1 var(--titel); color: var(--glut); margin-top: 6px; }
+.reiter { display: flex; gap: 22px; margin-bottom: 14px; border-bottom: 2px solid rgb(244 234 216 / 0.18); max-width: 46ch; }
+.reiter button { padding: 4px 0 8px; margin-bottom: -2px; border-bottom: 4px solid transparent; font-size: 18px; color: var(--staub); }
+.reiter button:hover { color: var(--knochen); }
+.reiter button[aria-selected='true'] { color: var(--knochen); border-color: var(--glut); }
+.person { min-height: 12.4em; max-width: 46ch; }
+.vorstellung .person p { max-width: none; }
+.person dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; margin-top: 12px; }
+.person dt { font-weight: 800; color: var(--moos); }
+.menue .spruch { pointer-events: none; }
 .faehigkeiten { display: flex; gap: 9px; }
 .faehigkeiten button { position: relative; width: 58px; border-radius: 9px; }
 .faehigkeiten button .symbol { border-radius: 9px; }
@@ -111,6 +123,15 @@ button { font: 800 17px/1.1 var(--schrift); color: var(--knochen); border: 0; ba
 .ueberkopf > .gross { font-size: 30px; }
 .ueberkopf > .heilung { color: #9aea8a; font-size: 18px; }
 .ueberkopf > .zustand { color: #fff4de; font-size: 18px; }
+.ueberkopf > .wort { font-family: var(--titel); font-weight: 700; font-size: 30px; color: #fff; }
+.ueberkopf > .wort.rot { color: #ff7a6e; }
+.ueberkopf > .wort.blau { color: #9dbfff; }
+.ueberkopf > .wort.vokabel { font: 800 20px/1 var(--schrift); color: #ffe9b0; }
+.ueberkopf > .mana { color: #a9b8ff; font-size: 19px; }
+.spruch { position: absolute; left: 0; top: 0; z-index: 1; width: max-content; max-width: 270px; padding: 6px 13px 8px; border-radius: 13px; background: #fff6e4; color: #2a1c30; font-weight: 800; font-size: 17px; line-height: 1.15; text-align: center; text-wrap: balance; quotes: none; box-shadow: 0 0 0 2.5px #2a1c30; transform-origin: 0 0; }
+.spruch::after { content: ''; position: absolute; left: 50%; top: calc(100% - 2px); width: 15px; height: 10px; translate: -50% 0; background: #2a1c30; clip-path: polygon(0 0, 100% 0, 35% 100%); }
+.spruch::before { content: ''; position: absolute; z-index: 1; left: 50%; top: calc(100% - 3px); width: 9px; height: 7px; translate: -55% 0; background: #fff6e4; clip-path: polygon(0 0, 100% 0, 35% 100%); }
+.spruch.laut { font: 700 34px/1 var(--titel); padding: 8px 18px 11px; color: #a81f26; max-width: none; }
 
 /* Leiste mit Fähigkeiten */
 .leiste { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); display: flex; align-items: stretch; gap: 14px; padding: 12px 16px 12px 12px; border-radius: 12px; background: var(--platte); }
@@ -129,6 +150,8 @@ button { font: 800 17px/1.1 var(--schrift); color: var(--knochen); border: 0; ba
 .faehigkeit u { position: absolute; inset: 0; border-radius: 8px; background: conic-gradient(transparent calc(360deg - var(--rest, 0deg)), rgb(20 13 26 / 0.78) 0); }
 .faehigkeit > b { position: absolute; inset: 0; display: grid; place-items: center; font-size: 25px; font-variant-numeric: tabular-nums; -webkit-text-stroke: 4px #17101c; paint-order: stroke fill; }
 .faehigkeit.passiv > b { font-size: 21px; }
+.faehigkeit.passiv.aktiv .symbol { box-shadow: 0 0 0 3px var(--moos), 0 0 16px var(--moos); }
+.faehigkeit > small { position: absolute; right: -7px; top: -8px; min-width: 24px; height: 24px; padding: 0 5px; display: grid; place-items: center; border-radius: 12px; background: #fff6e4; color: #2a1c30; font-size: 16px; line-height: 1; font-weight: 800; box-shadow: 0 0 0 2px #17101c; }
 .faehigkeit kbd { position: absolute; left: 50%; bottom: -6px; transform: translateX(-50%); }
 .faehigkeit.wartet .symbol { filter: saturate(0.35) brightness(0.75); }
 .faehigkeit.mana-fehlt .symbol { filter: saturate(0.2) brightness(0.6) sepia(1) hue-rotate(190deg) saturate(2.4); }
@@ -214,6 +237,9 @@ fieldset.zeile legend { float: left; padding: 0; }
   .vorstellung h2 { font-size: clamp(44px, 11vh, 80px); }
   .vorstellung p.marke { margin: 8px 0; }
   .erklaerung { margin-top: 16px; min-height: 5.6em; font-size: 16px; }
+  .vorstellung p, .person dl { font-size: 16px; }
+  .person { min-height: 10.8em; }
+  .reiter { margin-bottom: 10px; }
   .menue h1 { font-size: 26px; }
   .fenster { padding: 18px 30px 20px; }
   .fenster h2 { font-size: 38px; }

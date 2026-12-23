@@ -5,7 +5,7 @@ import { computerBefehle } from './computer';
 import { type Punkt, abstand } from './geometrie';
 import {
   AUSHOLANTEIL, BELEBUNG, angriffAusfuehren, angriffsdauer, faehigkeit, faehigkeitAusfuehren, flaechenSchritt, geschosseSchritt, hat,
-  laufTempo, lebt, richtungNach, sichtbarFuer, verschiebungSchritt,
+  kampfdaten, laufTempo, lebt, machtPause, pauseBeenden, richtungNach, sichtbarFuer, spurSchritt, verschiebungSchritt,
 } from './kampf';
 import { type KartenDaten, inBusch } from './karte';
 import { Navigation } from './navigation';
@@ -77,7 +77,7 @@ export class Simulation {
         x: start.x, z: start.z, blickX: -start.x / l, blickZ: -start.z / l,
         auftrag: 'nichts', weg: [], auftragsziel: null, werte, leben: werte.leben, mana: werte.mana,
         zustaende: [], handlung: null, verschiebung: null, angriffAb: 0, angriffsziel: null, ruheBis: 0,
-        bereitAb: { q: 0, w: 0, e: 0, r: 0 }, vormerkung: null, passiv: { zaehler: 0, bis: 0 },
+        bereitAb: { q: 0, w: 0, e: 0, r: 0 }, vormerkung: null, passiv: { zaehler: 0, bis: 0 }, vorrat: 0, spur: null,
         busch: null, enttarntBis: 0, letzterSchaden: -1000, gefallen: null, belebung: 0, belebt: 0,
         statistik: { schaden: 0, erlitten: 0, heilung: 0, kills: 0 },
         computer: { denktAb: 0, ziel: null, zuletztGesehen: null },
@@ -85,7 +85,7 @@ export class Simulation {
     });
     const beginn = e.vorlauf ? inTakten(e.vorlauf) : 0;
     return new Simulation({
-      version: 2, takt: 0, karte: e.karte, zufall, naechsteId: 1,
+      version: 3, takt: 0, karte: e.karte, zufall, naechsteId: 1,
       kampf: { phase: beginn ? 'vorbereitung' : 'laeuft', seit: 0, beginn, sieger: null },
       einheiten, geschosse: [], flaechen: [],
     });
@@ -97,7 +97,7 @@ export class Simulation {
 
   static laden(text: string): Simulation {
     const stand = JSON.parse(text) as Spielstand;
-    if (stand.version !== 2) throw new Error('Dieser Spielstand stammt aus einer anderen Version.');
+    if (stand.version !== 3) throw new Error('Dieser Spielstand stammt aus einer anderen Version.');
     return new Simulation(stand);
   }
 
@@ -201,6 +201,7 @@ export class Simulation {
     const r = richtungNach(e, ziel, { x: e.blickX, z: e.blickZ });
     e.blickX = r.x;
     e.blickZ = r.z;
+    pauseBeenden(this.stand, e);
     this.ereignisse.push({ art: 'faehigkeitBeginnt', einheit: e.id, taste, dauer: f.ausholen });
     if (f.ausholen > 0) e.handlung = { art: 'faehigkeit', taste, ziel, beginn: takt, wirkt: takt + inTakten(f.ausholen) };
     else faehigkeitAusfuehren(this, e, taste, ziel);
@@ -222,7 +223,11 @@ export class Simulation {
       return;
     }
     e.zustaende = e.zustaende.filter((z) => z.bis > takt);
-    e.mana = Math.min(e.werte.mana, e.mana + e.werte.manaProSekunde * TAKT);
+    const p = kampfdaten(e).passive;
+    const pause = p.art === 'pause' && machtPause(this.stand, e);
+    if (pause && takt === e.passiv.bis) this.ereignisse.push({ art: 'pauseBeginnt', einheit: e.id });
+    e.mana = Math.min(e.werte.mana, e.mana + (e.werte.manaProSekunde + (pause ? p.manaProSekunde : 0)) * TAKT);
+    spurSchritt(this, e);
     if (verschiebungSchritt(this, e)) return;
     if (hat(e, 'betaeubt')) {
       if (e.handlung?.art === 'faehigkeit') {
@@ -300,6 +305,7 @@ export class Simulation {
       if (takt < e.angriffAb) return;
       const dauer = angriffsdauer(e);
       e.angriffAb = takt + inTakten(dauer);
+      pauseBeenden(stand, e);
       e.handlung = { art: 'angriff', ziel: ziel.id, beginn: takt, wirkt: takt + inTakten(dauer * AUSHOLANTEIL) };
       this.ereignisse.push({ art: 'angriffBeginnt', einheit: e.id, ziel: ziel.id, dauer: dauer * AUSHOLANTEIL });
     } else if (e.auftrag === 'nichts') e.angriffsziel = null;
@@ -360,7 +366,7 @@ export class Simulation {
     this.stand.geschosse = [];
     this.stand.flaechen = [];
     for (const e of einheiten) {
-      Object.assign(e, { weg: [], auftrag: 'nichts', angriffsziel: null, handlung: null, vormerkung: null, verschiebung: null, zustaende: [] });
+      Object.assign(e, { weg: [], auftrag: 'nichts', angriffsziel: null, handlung: null, vormerkung: null, verschiebung: null, zustaende: [], spur: null });
     }
     this.ereignisse.push({ art: 'kampfVorbei', sieger: kampf.sieger });
   }

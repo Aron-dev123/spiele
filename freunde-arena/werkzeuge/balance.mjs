@@ -1,13 +1,17 @@
 // Lässt Computer gegen Computer kämpfen, ohne Grafik und so schnell wie möglich.
 // Aufruf:  npm run balance            (200 Kämpfe je Paarung)
 //          npm run balance -- 1000
+//          npm run balance -- 400 aron   (Champion spielt anstelle seiner Testklasse)
 import { createServer } from 'vite';
 
 const jePaarung = Number(process.argv[2] ?? 200);
 const vite = await createServer({ server: { middlewareMode: true }, appType: 'custom', logLevel: 'error' });
 const { Simulation } = await vite.ssrLoadModule('/src/regeln/simulation.ts');
-const FIGUREN = { magier: 'aron', kaempfer: 'robin', schuetze: 'joel', tank: 'tim' };
+const { championNach } = await vite.ssrLoadModule('/src/daten/champions/index.ts');
+const FIGUREN = { magier: 'julian', kaempfer: 'robin', schuetze: 'joel', tank: 'tim' };
 const KLASSEN = Object.keys(FIGUREN);
+for (const id of process.argv.slice(3)) FIGUREN[championNach(id).kampf.klasse] = id;
+console.log(`Es kämpfen: ${KLASSEN.map((k) => `${k} ${championNach(FIGUREN[k]).status === 'testfigur' ? '(Testklasse)' : FIGUREN[k]}`).join(', ')}`);
 
 const neu = () => Object.fromEntries(KLASSEN.map((k) => [k, { kaempfe: 0, siege: 0, schaden: 0, erlitten: 0, kills: 0 }]));
 const gesamt = neu();

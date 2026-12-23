@@ -25,6 +25,11 @@ const ZEICHNUNGEN: Record<string, string> = {
   schildwall: '<path fill="A" d="M24 5l17 6c0 16-5 26-17 32C12 37 7 27 7 11z"/><path fill="H" d="M24 11l11 4c0 10-3 17-11 22z"/>',
   erdstoss: '<path d="M4 36c8-8 32-8 40 0M10 42c6-5 22-5 28 0" stroke="A" stroke-width="3.500"/><path fill="H" d="M19 4h10v14h7L24 31 12 18h7z"/>',
   felssturz: '<path d="M12 5l3 9M36 5l-3 9M24 3v8" stroke="A" stroke-width="3.500"/><path fill="H" d="M14 17l12-3 11 8-2 12-13 4-11-8z"/><path fill="F" opacity=".35" d="M26 14l11 8-2 12-9-8z"/><path d="M5 43h38" stroke="A" stroke-width="3.500"/>',
+  pause: '<path fill="H" d="M8 17h20v22a4 4 0 0 1-4 4H12a4 4 0 0 1-4-4z"/><path d="M28 23h4a4 4 0 0 1 4 4v4a4 4 0 0 1-4 4h-4" stroke="H" stroke-width="3.500"/><path fill="A" d="M6 18c-2-5 3-8 6-6 2-5 10-5 12-1 5-1 7 4 5 7-3 3-7 1-9 0v6h-5v-5c-3 1-7 1-9-1z"/><path d="M37 21c-4-4 3-6 0-10M43 24c-3-4 3-6 0-10" stroke="A" stroke-width="2.500"/>',
+  karteikarte: '<rect x="7" y="17" width="31" height="22" rx="2.500" transform="rotate(-12 22 28)" fill="A"/><rect x="9" y="12" width="31" height="22" rx="2.500" transform="rotate(8 24 23)" fill="H"/><path d="M14.500 16.500l22 3" stroke="A" stroke-width="3"/><path d="M14 22.500l21 3M13 28l12 1.700" stroke="F" stroke-width="2.200" opacity=".7"/>',
+  muenzen: '<path fill="H" d="M4 36V24l9-7c3-2 6-1 8 1l9 1c4 0 4 5 0 5h-7l14-1c5 0 5 6 0 7l-14 6c-3 1-6 1-9 0z"/><circle cx="33" cy="11" r="6.500" fill="A"/><circle cx="19" cy="8" r="4.500" fill="A"/><circle cx="43" cy="19" r="3.500" fill="A"/><path d="M33 8v6" stroke="F" stroke-width="2.500"/>',
+  kart: '<path fill="H" d="M5 30h9l3-8h9l4 7 13 2v5H5z"/><circle cx="13" cy="37" r="6" fill="A"/><circle cx="36" cy="37" r="6" fill="A"/><circle cx="13" cy="37" r="2" fill="F"/><circle cx="36" cy="37" r="2" fill="F"/><path d="M8 29V7h9" stroke="H" stroke-width="2.500"/><path fill="A" d="M14 8h7l1.500 9h-10z"/>',
+  spanisch: '<path fill="H" d="M9 6h30a5 5 0 0 1 5 5v17a5 5 0 0 1-5 5H24L13 43V33H9a5 5 0 0 1-5-5V11a5 5 0 0 1 5-5z"/><path d="M17 18v9M31 12v9" stroke="F" stroke-width="4.500"/><circle cx="17" cy="12.500" r="2.500" fill="A"/><circle cx="31" cy="26.500" r="2.500" fill="A"/>',
   fels: '<path fill="H" d="M4 40 19 11l9 14 5-7 11 22z"/><path fill="A" d="M19 11l9 14-7 15H4z" opacity=".75"/>',
 };
 

@@ -1,8 +1,10 @@
 import * as THREE from 'three';
-import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
 import type { ChampionDaten } from '../daten/champions';
 import type { Bewegung } from '../daten/faehigkeiten';
-import { type Modelle, verlauf } from './modelle';
+import { type Animationssatz, type Koerper, type Lage, aussehenVon } from './aussehen';
+import type { Modelle } from './modelle';
+
+export { type Lage, RUHE } from './aussehen';
 
 /** Bei diesem Tempo rutschen die Füße in der Laufanimation nicht (nachgemessen). */
 const LAUFTEMPO_ANIMATION = 4.5;
@@ -28,67 +30,12 @@ const BEWEGUNGEN: Record<Bewegung, { clip: string; ab: number; kontakt: number }
   rolle: { clip: 'Dodge_Forward', ab: 0, kontakt: 0.05 },
   sprung: { clip: 'Jump_Full_Short', ab: 0.1, kontakt: 0.4 },
   wirbel: { clip: '2H_Melee_Attack_Spinning', ab: 0, kontakt: 0.05 },
+  schnippen: { clip: '1H_Ranged_Shoot', ab: 0.03, kontakt: 0.24 },
+  karte: { clip: 'Throw', ab: 0.42, kontakt: 0.74 },
+  griff: { clip: 'Unarmed_Melee_Attack_Punch_A', ab: 0.28, kontakt: 0.49 },
+  rede: { clip: 'Cheer', ab: 0, kontakt: 0.28 },
 };
-
-/** Was die Figur gerade macht. Daraus ergibt sich die passende Animation. */
-export interface Lage {
-  laeuft: boolean;
-  tempo: number;
-  imBusch: boolean;
-  gefallen: boolean;
-  wirbelt: boolean;
-  betaeubt: boolean;
-  verlangsamt: boolean;
-}
-export const RUHE: Lage = { laeuft: false, tempo: 0, imBusch: false, gefallen: false, wirbelt: false, betaeubt: false, verlangsamt: false };
-
-/**
- * Färbt die Kleidung um: Alle kräftigen Farben außer Haut, Haaren und Leder
- * bekommen den Farbton des Champions. Bei Rittern wird auch das graue Metall
- * leicht getönt. Das Ergebnis ist eine eigene Textur.
- */
-function textureUmfaerben(original: THREE.Texture, farbton: number, metallToenen: boolean): THREE.CanvasTexture {
-  const n = 512;
-  const c = document.createElement('canvas');
-  c.width = c.height = n;
-  const g = c.getContext('2d', { willReadFrequently: true })!;
-  g.drawImage(original.image as CanvasImageSource, 0, 0, n, n);
-  const bild = g.getImageData(0, 0, n, n);
-  const d = bild.data;
-  const h6 = farbton / 60;
-  const ton = new THREE.Color().setHSL(farbton / 360, 0.75, 0.6, THREE.SRGBColorSpace).getRGB({ r: 0, g: 0, b: 0 }, THREE.SRGBColorSpace);
-  const hellstes = Math.max(ton.r, ton.g, ton.b);
-  const metall = [ton.r, ton.g, ton.b].map((k) => 0.55 + (0.45 * k) / hellstes);
-  for (let i = 0; i < d.length; i += 4) {
-    const r = d[i];
-    const gr = d[i + 1];
-    const b = d[i + 2];
-    const max = Math.max(r, gr, b);
-    const min = Math.min(r, gr, b);
-    const spanne = max - min;
-    if (max === 0) continue;
-    if (spanne / max < 0.16) {
-      if (metallToenen) for (let k = 0; k < 3; k++) d[i + k] *= metall[k];
-      continue;
-    }
-    let h = max === r ? ((gr - b) / spanne + 6) % 6 : max === gr ? (b - r) / spanne + 2 : (r - gr) / spanne + 4;
-    h *= 60;
-    if (h >= 8 && h <= 48) continue;
-    // Neue Farbe mit gleicher Helligkeit, etwas kräftiger als im Original
-    const s = Math.min(max, spanne * 1.25);
-    const x = s * (1 - Math.abs((h6 % 2) - 1));
-    const [r2, g2, b2] = [[s, x, 0], [x, s, 0], [0, s, x], [0, x, s], [x, 0, s], [s, 0, x]][Math.floor(h6) % 6];
-    d[i] = max - s + r2;
-    d[i + 1] = max - s + g2;
-    d[i + 2] = max - s + b2;
-  }
-  g.putImageData(bild, 0, 0);
-  const t = new THREE.CanvasTexture(c);
-  t.flipY = false;
-  t.colorSpace = THREE.SRGBColorSpace;
-  t.anisotropy = 4;
-  return t;
-}
+const TRINKEN_ALLE = 3.4;
 
 /** Gemittelte Normalen je Ort, damit der Umriss an harten Kanten nicht aufreißt. */
 function glatteNormalen(g: THREE.BufferGeometry): void {
@@ -134,38 +81,31 @@ export class FigurAnsicht {
   private readonly mischer: THREE.AnimationMixer;
   private readonly aktionen = new Map<string, THREE.AnimationAction>();
   private aktiv: THREE.AnimationAction | null = null;
-  private readonly material: THREE.MeshToonMaterial;
+  private readonly bau: Koerper;
+  private readonly satz: Animationssatz;
+  private readonly sitz: { y: number; z: number };
   private readonly umrissMaterial: THREE.MeshBasicMaterial;
   private readonly silhouette: THREE.MeshBasicMaterial;
-  private readonly textur: THREE.Texture;
   private readonly umrissDicke = { value: 0.03 };
   private winkel = 0;
   private neigung = 0;
   private schatten = 1;
   private readonly stand: string;
   /** Laufende einmalige Bewegung: bis `kontakt` läuft sie im Takt des Ausholens, danach normal aus. */
-  private bewegung: { aktion: THREE.AnimationAction; kontakt: number } | null = null;
+  private bewegung: { aktion: THREE.AnimationAction; kontakt: number; art: string } | null = null;
   private blitz = 0;
   private lagGerade = false;
+  private betaeubtGerade = false;
+  private siegtGerade = false;
+  private pausenUhr = 0;
 
   constructor(modelle: Modelle, champion: ChampionDaten) {
-    this.stand = champion.kampf.angriffsbewegungen.includes('hieb') ? '2H_Melee_Idle' : 'Idle';
+    const aussehen = aussehenVon(champion);
+    this.satz = aussehen.animationen;
+    this.sitz = aussehen.sitz ?? { y: 0, z: 0 };
+    this.stand = this.satz.steht ?? 'Idle';
     this.farbe = new THREE.Color().setHSL(champion.figur.farbton / 360, 0.72, 0.58);
-    const modell = SkeletonUtils.clone(modelle.figuren[champion.figur.grundfigur].scene);
-    const netze: THREE.Mesh[] = [];
-    modell.traverse((o) => {
-      if (o instanceof THREE.Mesh) netze.push(o);
-    });
-    const original = (netze[0].material as THREE.MeshStandardMaterial).map!;
-    this.textur = textureUmfaerben(original, champion.figur.farbton, champion.figur.grundfigur === 'ritter');
-    this.material = new THREE.MeshToonMaterial({ map: this.textur, gradientMap: verlauf });
-    // Heller Rand gegen den Boden, damit die Figur auch im Schatten lesbar bleibt
-    this.material.onBeforeCompile = (s) => {
-      s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', `
-        float rand = pow(1. - saturate(dot(normal, normalize(vViewPosition))), 3.);
-        outgoingLight += rand * vec3(.34, .3, .26) * (.35 + .65 * saturate(normal.y));
-        #include <opaque_fragment>`);
-    };
+    this.bau = aussehen.bauen(modelle);
     this.umrissMaterial = new THREE.MeshBasicMaterial({ color: UMRISSFARBE, side: THREE.BackSide });
     this.umrissMaterial.onBeforeCompile = (s) => {
       s.uniforms.uDicke = this.umrissDicke;
@@ -182,30 +122,41 @@ export class FigurAnsicht {
         'if (mod(floor(gl_FragCoord.x) + floor(gl_FragCoord.y), 2.) < .5) discard;\n#include <opaque_fragment>');
     };
 
+    const netze: THREE.Mesh[] = [];
+    this.bau.modell.traverse((o) => {
+      if (o instanceof THREE.Mesh) netze.push(o);
+    });
     for (const netz of netze) {
-      const istKoerper = netz instanceof THREE.SkinnedMesh;
-      netz.visible = istKoerper || champion.figur.zubehoer.includes(netz.name);
-      if (!netz.visible) continue;
-      netz.material = this.material;
       netz.castShadow = netz.receiveShadow = true;
       netz.frustumCulled = false;
       netz.renderOrder = 2;
+      // Leuchtende Kleinteile kommen ohne Umriss aus
+      if (!(netz.material instanceof THREE.MeshToonMaterial)) continue;
       glatteNormalen(netz.geometry);
       doppel(netz, this.umrissMaterial).renderOrder = 2;
       doppel(netz, this.silhouette).renderOrder = 1;
     }
-    this.koerper.add(modell);
+    this.koerper.add(this.bau.modell);
     this.wurzel.add(this.koerper);
-    this.mischer = new THREE.AnimationMixer(modell);
+    this.mischer = new THREE.AnimationMixer(this.bau.modell);
     for (const [name, clip] of modelle.animationen) this.aktionen.set(name, this.mischer.clipAction(clip));
     this.mischer.addEventListener('finished', (e) => {
       if (e.action === this.bewegung?.aktion) this.bewegung = null;
-      if (!this.lagGerade) this.spielen(this.stand, 0.22);
+      if (this.lagGerade) return;
+      this.spielen(this.siegtGerade && this.satz.siegt ? this.satz.siegt.dann : this.stand, 0.22);
     });
     this.spielen(this.stand, 0);
   }
 
-  spielen(name: string, blende: number, einmal = false): void {
+  /** Hier steigt Rauch auf, falls die Figur gerade raucht. */
+  rauchOrt(ziel: THREE.Vector3): THREE.Vector3 | null {
+    const r = this.bau.rauch;
+    if (!r || !this.wurzel.visible) return null;
+    for (let o: THREE.Object3D | null = r; o; o = o.parent) if (!o.visible) return null;
+    return r.getWorldPosition(ziel);
+  }
+
+  private spielen(name: string, blende: number, einmal = false): void {
     const a = this.aktionen.get(name);
     if (!a) throw new Error(`Animation „${name}“ ist nicht geladen.`);
     if (a === this.aktiv && !einmal) return;
@@ -224,7 +175,12 @@ export class FigurAnsicht {
     this.spielen(b.clip, Math.min(0.08, dauer * 0.4), true);
     this.aktiv!.time = b.ab;
     this.aktiv!.timeScale = dauer > 0 ? (b.kontakt - b.ab) / dauer : 1;
-    this.bewegung = { aktion: this.aktiv!, kontakt: b.kontakt };
+    this.bewegung = { aktion: this.aktiv!, kontakt: b.kontakt, art };
+  }
+
+  /** Kurzer Jubel, zum Beispiel beim Auswählen im Menü. */
+  jubeln(): void {
+    this.zwischendurch('Cheer', 'jubel');
   }
 
   /** Bricht eine Bewegung ab, bevor sie trifft. */
@@ -255,44 +211,74 @@ export class FigurAnsicht {
     this.wurzel.rotation.y = this.winkel;
   }
 
-  private animationWaehlen(l: Lage): void {
+  /** Spielt eine Bewegung ohne Trefferzeitpunkt, die Laufen sofort ablösen darf. */
+  private zwischendurch(clip: string, art: string, ab = 0, tempo = 1): void {
+    this.spielen(clip, 0.12, true);
+    this.aktiv!.time = ab;
+    this.aktiv!.timeScale = tempo;
+    this.bewegung = { aktion: this.aktiv!, kontakt: 0, art };
+  }
+
+  private animationWaehlen(l: Lage, dt: number): void {
     if (l.gefallen) {
-      if (!this.lagGerade) this.spielen('Death_A', 0.1, true);
+      if (!this.lagGerade) {
+        const s = this.satz.stirbt ?? { clip: 'Death_A', ab: 0, tempo: 1 };
+        this.spielen(s.clip, 0.1, true);
+        this.aktiv!.time = s.ab;
+        this.aktiv!.timeScale = s.tempo;
+      }
       this.lagGerade = true;
       this.bewegung = null;
       return;
     }
     if (this.lagGerade) {
       this.lagGerade = false;
-      this.spielen('Lie_StandUp', 0.1, true);
-      this.aktiv!.time = 1;
-      this.aktiv!.timeScale = 1.7;
-      this.bewegung = { aktion: this.aktiv!, kontakt: 0 };
+      this.zwischendurch('Lie_StandUp', 'aufstehen', 1, 1.7);
     }
+    if (l.siegt) {
+      if (!this.siegtGerade) this.spielen(this.satz.siegt?.beginn ?? 'Cheer', 0.2, true);
+      this.siegtGerade = true;
+      return;
+    }
+    this.siegtGerade = false;
     if (l.wirbelt) {
       this.bewegung = null;
       this.spielen('2H_Melee_Attack_Spinning', 0.08);
       this.aktiv!.timeScale = 1.5;
       return;
     }
+    if (l.betaeubt && !this.betaeubtGerade) this.zwischendurch('Hit_B', 'betaeubt');
+    this.betaeubtGerade = l.betaeubt;
     const b = this.bewegung;
     if (b) {
       if (b.aktion.time < b.kontakt) return;
-      if (b.aktion.timeScale !== 1.15) b.aktion.timeScale = 1.15;
+      if (b.kontakt && b.aktion.timeScale !== 1.15) b.aktion.timeScale = 1.15;
       // Nach dem Treffer darf Laufen den Rest der Bewegung sofort ablösen
-      if (!l.laeuft) return;
+      if (!l.laeuft && !(l.faehrt && this.satz.faehrt)) return;
       this.bewegung = null;
     }
+    if (l.faehrt && this.satz.faehrt) {
+      this.spielen(this.satz.faehrt, 0.1);
+      return;
+    }
+    const lauf = this.satz.laeuft ?? { clip: 'Running_A', tempo: LAUFTEMPO_ANIMATION };
     if (l.laeuft) {
-      this.spielen('Running_A', 0.12);
-      this.aktiv!.timeScale = l.tempo / LAUFTEMPO_ANIMATION;
-    } else if (this.aktiv === this.aktionen.get('Running_A') || this.aktiv === this.aktionen.get('2H_Melee_Attack_Spinning')) {
-      this.spielen(this.stand, 0.16);
+      this.spielen(lauf.clip, 0.12);
+      this.aktiv!.timeScale = l.tempo / lauf.tempo;
+      this.pausenUhr = 0;
+      return;
+    }
+    this.spielen(this.stand, 0.16);
+    this.pausenUhr = l.pause ? this.pausenUhr + dt : 0;
+    if (this.satz.pause && this.pausenUhr > TRINKEN_ALLE * 0.3) {
+      this.zwischendurch(this.satz.pause, 'pause');
+      this.pausenUhr = -TRINKEN_ALLE * 0.7;
     }
   }
 
   aktualisieren(dt: number, blickX: number, blickZ: number, l: Lage): void {
-    this.animationWaehlen(l);
+    this.animationWaehlen(l, dt);
+    for (const w of this.bau.wechselteile ?? []) w.teil.visible = w.zeigen(l, this.bewegung?.art ?? null);
     let d = Math.atan2(blickX, blickZ) - this.winkel;
     d -= Math.round(d / (2 * Math.PI)) * 2 * Math.PI;
     const drehung = d * (1 - Math.exp(-dt * 18));
@@ -303,18 +289,24 @@ export class FigurAnsicht {
     this.neigung += (ziel - this.neigung) * (1 - Math.exp(-dt * 12));
     this.koerper.rotation.z = this.neigung + (l.betaeubt ? Math.sin(performance.now() * 0.009) * 0.1 : 0);
     this.schatten += ((l.gefallen ? 0.55 : l.imBusch ? 0.72 : 1) - this.schatten) * (1 - Math.exp(-dt * 10));
-    this.material.color.setScalar(this.schatten);
     this.blitz = Math.max(0, this.blitz - dt * 7);
     const kalt = l.verlangsamt ? 0.16 : 0;
-    this.material.emissive.setRGB(this.blitz * 0.75, this.blitz * 0.6 + kalt * 0.6, this.blitz * 0.5 + kalt);
+    for (const m of this.bau.stoffe) {
+      m.color.setScalar(this.schatten);
+      m.emissive.setRGB(this.blitz * 0.75, this.blitz * 0.6 + kalt * 0.6, this.blitz * 0.5 + kalt);
+    }
     this.mischer.update(dt);
+    // Beim Fahren sitzt die Figur tiefer und etwas weiter vorn
+    const sitzt = l.faehrt && !l.gefallen;
+    this.bau.modell.position.set(0, sitzt ? this.sitz.y : 0, sitzt ? this.sitz.z : 0);
+    this.bau.bewegen?.(dt, l);
   }
 
   entsorgen(): void {
     this.mischer.stopAllAction();
     this.wurzel.removeFromParent();
-    this.textur.dispose();
-    this.material.dispose();
+    this.bau.texturen.forEach((t) => t.dispose());
+    this.bau.stoffe.forEach((m) => m.dispose());
     this.silhouette.dispose();
     this.umrissMaterial.dispose();
   }

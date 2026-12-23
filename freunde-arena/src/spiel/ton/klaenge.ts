@@ -1,0 +1,143 @@
+import { Klang, type Verlauf, huelle, lautfolge, wuerfel } from './bausteine';
+
+interface Rezept {
+  dauer: number;
+  /** Lautstärke von 0 bis 1 im Verhältnis zu den anderen Klängen. */
+  spitze: number;
+  /** Verschiedene Fassungen, damit sich häufige Klänge nicht wie eine Maschine wiederholen. */
+  fassungen?: number;
+  schleife?: boolean;
+  bauen: (k: Klang, z: () => number) => Klang;
+}
+
+/** Kurzes Zischen eines schnellen Gegenstands. */
+const wischen = (k: Klang, von: number, hoch: number, lang: number, laut = 1): Klang =>
+  k.rauschen({ lang, f: [[0, von], [lang * 0.45, hoch], [lang, von * 0.8]], guete: 1.6, laut, form: (t) => Math.sin((Math.PI * t) / lang) ** 2 });
+const aufschlag = (k: Klang, f: number, laut = 1, ab = 0): Klang =>
+  k.ton({ ab, lang: 0.3, f: [[0, f * 2.4], [0.035, f], [0.3, f * 0.6]], laut, halb: 0.055 }).rauschen({ ab, lang: 0.12, f: 1500, art: 'tief', laut: laut * 0.7, halb: 0.018 });
+const muenze = (k: Klang, ab: number, f: number, laut = 1): Klang =>
+  k.metall({ ab, lang: 0.35, f, laut, halb: 0.07, verhaeltnis: [1, 1.47, 2.09, 2.56, 3.4] });
+const trompete = [1, 0.8, 0.72, 0.5, 0.34, 0.22, 0.14, 0.08];
+const note = (halbton: number) => 440 * 2 ** (halbton / 12);
+
+/**
+ * Alle Klänge des Spiels. Sie werden beim Start ausgerechnet, es gibt keine
+ * Tondateien und damit auch keine fremden Lizenzen.
+ */
+export const REZEPTE = {
+  // Bedienung
+  knopf: { dauer: 0.1, spitze: 0.3, bauen: (k) => k.ton({ lang: 0.09, f: [[0, 520], [0.03, 760]], laut: 0.7, halb: 0.018, teile: [1, 0.3] }).rauschen({ lang: 0.03, f: 3200, laut: 0.3, halb: 0.004 }) },
+  abgelehnt: { dauer: 0.2, spitze: 0.3, bauen: (k) => k.ton({ lang: 0.09, f: 190, laut: 0.8, halb: 0.03, teile: [1, 0.5, 0.3] }).ton({ ab: 0.09, lang: 0.11, f: 150, laut: 0.8, halb: 0.03, teile: [1, 0.5, 0.3] }) },
+  bereit: { dauer: 0.3, spitze: 0.18, bauen: (k) => k.ton({ lang: 0.28, f: note(12), laut: 0.6, halb: 0.05, teile: [1, 0, 0.2] }).ton({ ab: 0.05, lang: 0.24, f: note(19), laut: 0.5, halb: 0.05 }) },
+  zaehlen: { dauer: 0.3, spitze: 0.4, bauen: (k) => k.metall({ lang: 0.3, f: 640, laut: 0.8, halb: 0.05, verhaeltnis: [1, 2.76, 5.4] }).ton({ lang: 0.2, f: 320, laut: 0.5, halb: 0.04 }) },
+  gong: { dauer: 1.6, spitze: 0.55, bauen: (k) => k.metall({ lang: 1.6, f: 196, laut: 1, halb: 0.42, verhaeltnis: [1, 1.48, 2.02, 2.74, 3.76, 5.1] }).ton({ lang: 0.6, f: [[0, 130], [0.6, 96]], laut: 0.8, halb: 0.16 }).rauschen({ lang: 0.1, f: 2400, laut: 0.4, halb: 0.02 }) },
+  sieg: {
+    dauer: 2, spitze: 0.5, bauen: (k) => {
+      ([[0, 0, 0.16], [0.16, 0, 0.1], [0.27, 4, 0.16], [0.43, 7, 0.3], [0.74, 4, 0.14], [0.89, 12, 0.95]] as const).forEach(([ab, h, lang]) => {
+        for (const [d, l] of [[0, 0.8], [-5, 0.45], [-12, 0.3]] as const) k.ton({ ab, lang: lang + 0.08, f: note(h + d), laut: l, an: 0.018, halb: lang * 1.1, teile: trompete, zittern: ab > 0.8 ? 0.006 : 0 });
+      });
+      return k.hall(0.35);
+    },
+  },
+  niederlage: { dauer: 1.7, spitze: 0.42, bauen: (k) => { [[0, -5], [0.28, -6], [0.56, -7], [0.84, -9]].forEach(([ab, h], i) => k.ton({ ab, lang: i === 3 ? 0.85 : 0.3, f: i === 3 ? [[0, note(h)], [0.8, note(h - 1.2)]] : note(h), laut: 0.8, an: 0.03, halb: i === 3 ? 0.4 : 0.2, teile: [1, 0.7, 0.5, 0.4, 0.2, 0.1], zittern: i === 3 ? 0.02 : 0 })); return k.hall(0.3); } },
+
+  // Allgemeiner Kampf
+  schritt: { dauer: 0.11, spitze: 0.13, fassungen: 4, bauen: (k, z) => k.rauschen({ lang: 0.1, f: 420 + z() * 220, art: 'tief', laut: 0.9, halb: 0.014 }).rauschen({ ab: 0.012, lang: 0.08, f: 2600 + z() * 900, laut: 0.18, halb: 0.02 }) },
+  schwung: { dauer: 0.24, spitze: 0.3, fassungen: 3, bauen: (k, z) => wischen(k, 420 + z() * 120, 1500 + z() * 500, 0.22) },
+  treffer: { dauer: 0.3, spitze: 0.5, fassungen: 3, bauen: (k, z) => aufschlag(k, 95 + z() * 28).rauschen({ lang: 0.05, f: 2900 + z() * 800, laut: 0.45, halb: 0.008 }).saettigen(2) },
+  wucht: { dauer: 0.55, spitze: 0.72, fassungen: 2, bauen: (k, z) => aufschlag(k, 62 + z() * 10, 1.3).ton({ lang: 0.5, f: [[0, 130], [0.09, 52], [0.5, 38]], laut: 1, halb: 0.13 }).rauschen({ lang: 0.35, f: [[0, 2400], [0.3, 300]], art: 'tief', laut: 0.6, halb: 0.05 }).saettigen(2.4) },
+  sehne: { dauer: 0.4, spitze: 0.36, fassungen: 3, bauen: (k, z) => k.saite({ lang: 0.36, f: 128 + z() * 22, laut: 0.9, dumpf: 0.6 }).rauschen({ ab: 0.01, lang: 0.16, f: [[0, 3200], [0.16, 1100]], laut: 0.5, halb: 0.03 }) },
+  zauber: { dauer: 0.42, spitze: 0.34, fassungen: 3, bauen: (k, z) => k.ton({ lang: 0.36, f: [[0, 340 + z() * 60], [0.12, 780 + z() * 80], [0.36, 540]], laut: 0.6, an: 0.012, halb: 0.09, teile: [1, 0.35, 0.18] }).rauschen({ lang: 0.36, f: [[0, 900], [0.1, 3400], [0.36, 1300]], laut: 0.5, an: 0.02, halb: 0.07, guete: 2 }).hall(0.3) },
+  zischen: { dauer: 0.32, spitze: 0.3, fassungen: 3, bauen: (k, z) => k.rauschen({ lang: 0.3, f: [[0, 5200 + z() * 900], [0.3, 2800]], laut: 0.8, halb: 0.05, guete: 0.9 }).ton({ lang: 0.12, f: [[0, 260], [0.1, 120]], laut: 0.7, halb: 0.03 }) },
+  feuer: { dauer: 0.6, spitze: 0.45, fassungen: 2, bauen: (k, z) => k.rauschen({ lang: 0.58, f: [[0, 260], [0.14, 1150 + z() * 200], [0.58, 280]], art: 'tief', laut: 1, an: 0.06, halb: 0.13 }).rauschen({ lang: 0.5, f: 2600, laut: 0.25, an: 0.05, halb: 0.1 }) },
+  explosion: { dauer: 0.95, spitze: 0.75, fassungen: 2, bauen: (k, z) => k.ton({ lang: 0.6, f: [[0, 150], [0.12, 48], [0.6, 34]], laut: 1.2, halb: 0.14 }).rauschen({ lang: 0.9, f: [[0, 3600 + z() * 500], [0.18, 900], [0.9, 180]], art: 'tief', laut: 1.2, halb: 0.12 }).saettigen(2.2).hall(0.35) },
+  frost: { dauer: 0.7, spitze: 0.4, fassungen: 2, bauen: (k, z) => { for (let i = 0; i < 7; i++) k.metall({ ab: i * 0.028, lang: 0.45, f: 1500 + z() * 1900, laut: 0.35, halb: 0.07 }); return k.rauschen({ lang: 0.4, f: [[0, 7000], [0.4, 3000]], laut: 0.35, halb: 0.07 }).hall(0.4); } },
+  stern: { dauer: 0.6, spitze: 0.5, fassungen: 3, bauen: (k, z) => aufschlag(k, 80 + z() * 14, 1).metall({ lang: 0.55, f: 880 + z() * 260, laut: 0.4, halb: 0.09 }).hall(0.3) },
+  erde: { dauer: 0.8, spitze: 0.66, fassungen: 2, bauen: (k, z) => { aufschlag(k, 52, 1.2); for (let i = 0; i < 7; i++) k.rauschen({ ab: 0.06 + z() * 0.45, lang: 0.09, f: 500 + z() * 900, laut: 0.4, halb: 0.014 }); return k.rauschen({ lang: 0.7, f: 170, art: 'tief', laut: 1.4, halb: 0.16 }).saettigen(2); } },
+  fels: { dauer: 1.3, spitze: 0.9, bauen: (k, z) => { aufschlag(k, 42, 1.4); for (let i = 0; i < 16; i++) k.rauschen({ ab: 0.05 + z() * 0.85, lang: 0.12, f: 350 + z() * 1100, laut: 0.55 * (1 - i / 22), halb: 0.02 }); return k.ton({ lang: 0.9, f: [[0, 110], [0.15, 38], [0.9, 28]], laut: 1.4, halb: 0.22 }).rauschen({ lang: 1.2, f: 210, art: 'tief', laut: 1.6, halb: 0.24 }).saettigen(2.6).hall(0.3); } },
+  kette: { dauer: 0.5, spitze: 0.42, fassungen: 2, bauen: (k, z) => { for (let i = 0; i < 6; i++) k.metall({ ab: i * 0.045 + z() * 0.012, lang: 0.2, f: 1250 + z() * 700, laut: 0.5, halb: 0.025 }); return k; } },
+  staerkung: { dauer: 0.75, spitze: 0.4, bauen: (k) => { [0, 4, 7, 12].forEach((h, i) => k.ton({ ab: i * 0.055, lang: 0.5, f: note(h - 5), laut: 0.5, an: 0.01, halb: 0.12, teile: [1, 0.3, 0.12] })); return k.hall(0.35); } },
+  sprung: { dauer: 0.36, spitze: 0.34, fassungen: 2, bauen: (k, z) => wischen(k, 260, 1050 + z() * 240, 0.34) },
+  gefallen: { dauer: 0.9, spitze: 0.6, bauen: (k) => aufschlag(k, 70, 1).ton({ ab: 0.03, lang: 0.8, f: [[0, 330], [0.75, 98]], laut: 0.55, an: 0.02, halb: 0.2, teile: [1, 0.5, 0.35, 0.2] }).hall(0.3) },
+  belebt: { dauer: 1.1, spitze: 0.45, bauen: (k) => { [0, 3, 7, 10, 15].forEach((h, i) => k.ton({ ab: i * 0.075, lang: 0.7, f: note(h), laut: 0.45, an: 0.015, halb: 0.16, teile: [1, 0.25, 0.1] })); return k.rauschen({ lang: 0.8, f: [[0, 900], [0.8, 4200]], laut: 0.2, an: 0.25, halb: 0.16 }).hall(0.4); } },
+
+  // Aron
+  schnippen: { dauer: 0.2, spitze: 0.3, fassungen: 3, bauen: (k, z) => k.ton({ lang: 0.04, f: [[0, 1700 + z() * 300], [0.02, 900]], laut: 0.7, halb: 0.006 }).rauschen({ ab: 0.01, lang: 0.17, f: [[0, 2200], [0.08, 3800], [0.17, 2400]], laut: 0.45, an: 0.02, halb: 0.035 }) },
+  karte: {
+    dauer: 0.42, spitze: 0.42, fassungen: 3, bauen: (k, z) => {
+      // Papier flattert: Rauschen, das vierzigmal pro Sekunde an- und abschwillt
+      const takt = 38 + z() * 8;
+      return k.rauschen({ lang: 0.05, f: 4200, laut: 0.8, halb: 0.008 }).rauschen({ ab: 0.02, lang: 0.38, f: [[0, 2600], [0.38, 1700]], guete: 0.9, laut: 0.7, form: (t) => huelle(t, 0.02, 0.09) * (0.35 + 0.65 * Math.abs(Math.sin(Math.PI * takt * t))) });
+    },
+  },
+  vokabel: { dauer: 0.6, spitze: 0.5, fassungen: 3, bauen: (k, z) => k.rauschen({ lang: 0.09, f: 1900 + z() * 500, laut: 1, halb: 0.012, guete: 0.8 }).ton({ lang: 0.1, f: [[0, 210], [0.05, 120]], laut: 0.7, halb: 0.02 }).metall({ ab: 0.05, lang: 0.5, f: note(15 + Math.floor(z() * 3) * 2), laut: 0.42, halb: 0.09, verhaeltnis: [1, 2, 3.01] }).hall(0.2) },
+  griff: { dauer: 0.34, spitze: 0.4, fassungen: 2, bauen: (k, z) => k.ton({ lang: 0.3, f: [[0, 190], [0.12, 460 + z() * 60], [0.3, 330]], laut: 0.5, an: 0.01, halb: 0.08, teile: [1, 0.6, 0.3, 0.15] }).rauschen({ lang: 0.26, f: [[0, 700], [0.12, 2100], [0.26, 900]], laut: 0.6, an: 0.03, halb: 0.06 }) },
+  muenzen: { dauer: 0.95, spitze: 0.48, fassungen: 3, bauen: (k, z) => { for (let i = 0; i < 9; i++) muenze(k, 0.02 + i * 0.058 + z() * 0.03, 2300 + z() * 1700, 0.55 - i * 0.025); return k.hall(0.15); } },
+  leer: { dauer: 0.5, spitze: 0.34, bauen: (k) => muenze(k, 0, 1500, 0.4).ton({ ab: 0.12, lang: 0.34, f: [[0, 240], [0.3, 150]], laut: 0.8, an: 0.02, halb: 0.12, teile: [1, 0.7, 0.5, 0.3] }) },
+  hupe: { dauer: 0.62, spitze: 0.42, bauen: (k) => { for (const [ab, lang] of [[0, 0.13], [0.2, 0.36]]) for (const f of [311, 392]) k.ton({ ab, lang, f: [[0, f], [lang * 0.8, f], [lang, f * 0.9]], laut: 0.5, an: 0.012, halb: 0.6, teile: [0.6, 1, 0.8, 0.6, 0.35, 0.2] }); return k; } },
+  motor: {
+    dauer: 1, spitze: 0.34, schleife: true, bauen: (k) => {
+      // Zwölf Zündungen je Sekunde, jede fünfte setzt aus: ein müder Motor
+      const n = 24;
+      for (let i = 0; i < n; i++) {
+        if (i % 5 === 3) continue;
+        k.ton({ ab: i / n, lang: 0.09, f: [[0, 105], [0.09, 62]], laut: 0.9, halb: 0.018, teile: [1, 0.7, 0.4, 0.3] });
+        k.rauschen({ ab: i / n, lang: 1 / n, f: 620, laut: 0.55, halb: 0.01, guete: 0.9 });
+      }
+      return k.saettigen(1.6);
+    },
+  },
+  pause: {
+    dauer: 1.5, spitze: 0.38, bauen: (k, z) => {
+      // Krug abstellen, einschenken, Feuerzeug, erster Zug
+      aufschlag(k, 150, 0.6).metall({ lang: 0.2, f: 900, laut: 0.2, halb: 0.03 });
+      for (let i = 0; i < 6; i++) k.ton({ ab: 0.12 + i * 0.085, lang: 0.08, f: [[0, 330 + i * 38], [0.07, 520 + i * 45]], laut: 0.45, an: 0.012, halb: 0.03 });
+      for (const ab of [0.78, 0.92]) k.rauschen({ ab, lang: 0.03, f: 4600 + z() * 600, laut: 0.8, halb: 0.004 }).ton({ ab, lang: 0.02, f: 2400, laut: 0.4, halb: 0.004 });
+      return k.rauschen({ ab: 0.98, lang: 0.5, f: [[0, 3600], [0.5, 1500]], laut: 0.35, an: 0.09, halb: 0.12 });
+    },
+  },
+  solo: {
+    dauer: 1.35, spitze: 0.72, bauen: (k) => {
+      const hoehe: Verlauf = [[0, 150], [0.2, 172], [0.42, 160], [0.62, 190], [0.95, 232], [1.25, 150]];
+      return k.stimme({ laute: lautfolge('soolo espaaañooool'), hoehe, laut: 1, tempo: 1.08 }).hall(0.3);
+    },
+  },
+  gebrabbel: {
+    dauer: 1.9, spitze: 0.4, fassungen: 2, bauen: (k, z) => {
+      const silben = ['ke', 'no', 'pa', 'ra', 'el', 'ta', 'ko', 'mo', 'es', 'to', 'bi', 'en', 'ka', 'tai', 'po', 'da', 'le', 'si', 'mañ', 'la', 'un', 'pe'];
+      const text = Array.from({ length: 13 }, (_, i) => silben[Math.floor(z() * silben.length)] + (i % 5 === 4 ? ' ' : '')).join('');
+      const hoehe: [number, number][] = Array.from({ length: 12 }, (_, i) => [i * 0.17, 135 + z() * 85]);
+      return k.stimme({ laute: lautfolge(text), hoehe, laut: 1, tempo: 1.15 }).hall(0.2);
+    },
+  },
+  welle: { dauer: 0.4, spitze: 0.34, fassungen: 3, bauen: (k, z) => k.saite({ lang: 0.38, f: note(-9 + Math.floor(z() * 3) * 5), laut: 0.6, dumpf: 0.4 }).saite({ ab: 0.018, lang: 0.36, f: note(-2 + Math.floor(z() * 2) * 5), laut: 0.5, dumpf: 0.35 }).ton({ lang: 0.2, f: [[0, 120], [0.15, 70]], laut: 0.7, halb: 0.05 }) },
+  ole: {
+    dauer: 1.5, spitze: 0.78, bauen: (k) => {
+      aufschlag(k, 58, 1.1);
+      for (const h of [-5, -1, 2, 7]) k.ton({ lang: 0.75, f: [[0, note(h - 0.6)], [0.05, note(h)]], laut: 0.32, an: 0.014, halb: 0.2, teile: trompete, zittern: 0.005 });
+      for (const [ab, h] of [[0.03, 190], [0.05, 238], [0.045, 285]]) k.stimme({ ab, laute: lautfolge('ooleeeee'), hoehe: [[0, h], [0.18, h * 1.25], [0.75, h * 1.02]], laut: 0.6 });
+      return k.rauschen({ lang: 0.9, f: [[0, 5200], [0.9, 2400]], laut: 0.25, halb: 0.16 }).hall(0.4);
+    },
+  },
+} satisfies Record<string, Rezept>;
+export type Klangname = keyof typeof REZEPTE;
+
+/** Rechnet eine Fassung eines Klangs aus. */
+export function klangRechnen(name: Klangname, fassung = 0): Float32Array<ArrayBuffer> {
+  const r: Rezept = REZEPTE[name];
+  const nummer = [...name].reduce((s, c) => (s * 31 + c.charCodeAt(0)) >>> 0, 7) + fassung * 977;
+  const z = wuerfel(nummer);
+  return r.bauen(new Klang(r.dauer, z), z).fertig(r.spitze, r.schleife);
+}
+export const fassungen = (name: Klangname): number => (REZEPTE[name] as Rezept).fassungen ?? 1;
+export const istSchleife = (name: Klangname): boolean => !!(REZEPTE[name] as Rezept).schleife;
+
+/** Start und Einschlag je Geschossbild. */
+export const GESCHOSSTON: Record<string, readonly [Klangname, Klangname]> = {
+  funke: ['zauber', 'zischen'], feuerball: ['feuer', 'explosion'], frost: ['frost', 'frost'], bolzen: ['sehne', 'treffer'], 'bolzen-gross': ['sehne', 'wucht'],
+  splitter: ['sehne', 'treffer'], ramme: ['wucht', 'wucht'], kette: ['kette', 'treffer'], glut: ['schnippen', 'zischen'], vokabelkarte: ['karte', 'vokabel'], hand: ['griff', 'treffer'],
+};
+/** Klang je Welle einer Fläche. Bei `stau` übernimmt der Motor. */
+export const FLAECHENTON: Record<string, Klangname | null> = {
+  hieb: 'wucht', wirbel: 'schwung', glut: 'explosion', sterne: 'stern', erde: 'erde', fels: 'fels', stau: null, spanisch: 'welle',
+};

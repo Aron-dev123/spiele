@@ -1,6 +1,6 @@
 import { championNach } from '../../daten/champions';
 import { type Faehigkeit, KLASSEN, TASTEN, type Taste } from '../../daten/faehigkeiten';
-import { hat, lebt, schild } from '../../regeln/kampf';
+import { hat, lebt, machtPause, schild } from '../../regeln/kampf';
 import type { Ablehnung, Einheit, Spielstand } from '../../regeln/typen';
 import type { Einstellungen } from '../einstellungen';
 import { el } from './dom';
@@ -23,7 +23,7 @@ const GRUND: Record<Ablehnung, string> = {
   abklingzeit: 'Noch nicht bereit', mana: 'Zu wenig Mana', verwurzelt: 'Du wirst festgehalten',
 };
 
-interface Knopf { wurzel: HTMLElement; zeit: HTMLElement; schleier: HTMLElement; taste: HTMLElement; war: boolean }
+interface Knopf { wurzel: HTMLElement; zeit: HTMLElement; schleier: HTMLElement; taste: HTMLElement; vorrat: HTMLElement; war: boolean }
 
 /** Leiste unten mit Leben, Mana und Fähigkeiten, dazu die Teams oben und die große Meldung in der Mitte. */
 export class Kampfanzeige {
@@ -41,6 +41,9 @@ export class Kampfanzeige {
   private readonly manazahl = el('span');
   private readonly uhr = el('time');
   private readonly passivzahl = el('b');
+  private readonly passivfeld = el('div', { class: 'faehigkeit passiv', tabIndex: 0 });
+  /** Wird gerufen, wenn der Countdown springt oder eine Fähigkeit wieder bereit ist. */
+  beiKlang: (was: 'zaehlen' | 'bereit') => void = () => {};
   private meldungUhr = 0;
   private ansageText = '';
 
@@ -53,14 +56,14 @@ export class Kampfanzeige {
     const c = championNach(e.champion);
     const { kampf } = c;
     this.knoepfe.clear();
-    const passiv = el('div', { class: 'faehigkeit passiv', tabIndex: 0 }, symbolbild(kampf.passive.symbol, kampf.klasse), this.passivzahl,
+    this.passivfeld.replaceChildren(symbolbild(kampf.passive.symbol, kampf.klasse), this.passivzahl,
       el('div', { class: 'tipp' }, el('strong', {}, kampf.passive.name), el('em', {}, 'Wirkt von selbst'), el('span', {}, kampf.passive.text)));
     const reihe = TASTEN.map((t) => {
       const f = kampf.faehigkeiten[t];
       const k: Knopf = {
-        wurzel: el('div', { class: `faehigkeit${t === 'r' ? ' ultimate' : ''}`, tabIndex: 0 }), zeit: el('b'), schleier: el('u'), taste: el('kbd', {}, einstellungen.tasten[t]), war: true,
+        wurzel: el('div', { class: `faehigkeit${t === 'r' ? ' ultimate' : ''}`, tabIndex: 0 }), zeit: el('b'), schleier: el('u'), taste: el('kbd', {}, einstellungen.tasten[t]), vorrat: el('small', { hidden: true }), war: true,
       };
-      k.wurzel.append(symbolbild(f.symbol, kampf.klasse), k.schleier, k.zeit, k.taste,
+      k.wurzel.append(symbolbild(f.symbol, kampf.klasse), k.schleier, k.zeit, k.vorrat, k.taste,
         el('div', { class: 'tipp' }, el('strong', {}, f.name), el('em', {}, beschreibung(f)), el('span', {}, f.text)));
       this.knoepfe.set(t, k);
       return k.wurzel;
@@ -68,7 +71,7 @@ export class Kampfanzeige {
     this.leiste.replaceChildren(
       el('div', { class: 'ich' }, el('img', { src: this.portraets.get(c.id)!, alt: '', draggable: false }), el('strong', {}, c.name)),
       el('div', { class: 'mitte' },
-        el('div', { class: 'reihe' }, passiv, ...reihe),
+        el('div', { class: 'reihe' }, this.passivfeld, ...reihe),
         el('div', { class: 'balken-gross leben' }, this.leben, this.schildbalken, this.lebenszahl),
         ...(e.werte.mana ? [el('div', { class: 'balken-gross mana' }, this.mana, this.manazahl)] : [])));
 
@@ -102,6 +105,7 @@ export class Kampfanzeige {
   private ansagen(text: string, art = ''): void {
     if (text === this.ansageText) return;
     this.ansageText = text;
+    if (/^\d+$/.test(text)) this.beiKlang('zaehlen');
     this.ansage.textContent = text;
     this.ansage.className = `ansage ${art}`;
     if (text) this.ansage.animate([{ scale: 1.5, opacity: 0 }, { scale: 1, opacity: 1 }], { duration: 220, easing: 'cubic-bezier(.2,.9,.3,1)' });
@@ -122,6 +126,7 @@ export class Kampfanzeige {
     const wartet = p.art === 'beiKontrolle' ? Math.max(0, e.passiv.bis - takt) / 60 : 0;
     this.passivzahl.textContent = wartet ? String(Math.ceil(wartet))
       : p.art === 'jederNte' || (p.art === 'stapeln' && takt < e.passiv.bis) ? String(e.passiv.zaehler || '') : '';
+    this.passivfeld.classList.toggle('aktiv', machtPause(stand, e) && kampf.phase === 'laeuft');
     for (const [t, k] of this.knoepfe) {
       const f = championNach(e.champion).kampf.faehigkeiten[t];
       const rest = Math.max(0, (e.bereitAb[t] - takt) / 60);
@@ -132,8 +137,16 @@ export class Kampfanzeige {
       k.wurzel.classList.toggle('mana-fehlt', bereit && e.mana < f.kosten);
       k.wurzel.classList.toggle('gesperrt', !lebt(e) || hat(e, 'betaeubt'));
       k.wurzel.classList.toggle('zielt', zielt === t);
-      if (bereit && !k.war) k.wurzel.animate([{ filter: 'brightness(2.4)' }, { filter: 'none' }], { duration: 420 });
+      if (bereit && !k.war) {
+        k.wurzel.animate([{ filter: 'brightness(2.4)' }, { filter: 'none' }], { duration: 420 });
+        if (lebt(e) && kampf.phase === 'laeuft') this.beiKlang('bereit');
+      }
       k.war = bereit;
+      if (f.verbrauchtVorrat && k.vorrat.textContent !== String(e.vorrat)) {
+        k.vorrat.hidden = !e.vorrat;
+        k.vorrat.textContent = String(e.vorrat);
+        if (e.vorrat) k.vorrat.animate([{ scale: 1.7 }, { scale: 1 }], { duration: 200 });
+      }
     }
     for (const u of stand.einheiten) {
       const k = this.karten.get(u.id)!;

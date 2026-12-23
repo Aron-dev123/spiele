@@ -3,14 +3,20 @@ import type { Punkt } from '../../regeln/geometrie';
 import { type Geschoss, TAKT } from '../../regeln/typen';
 import { lichtfleck } from '../welt/stimmung';
 import type { Funken, Funkenart } from './funken';
+import { type Requisit, requisit, requisitenstoff } from './requisiten';
 
 interface Stil {
-  form: 'kugel' | 'bolzen';
+  form: 'kugel' | 'bolzen' | Requisit;
   farbe: number;
   kern: number;
   /** Radius der Kugel oder Länge des Bolzens. */
   groesse: number;
   schein: number;
+  /** Drehung im Flug: flach wie eine Frisbee oder überschlagend, in Umdrehungen je Sekunde. */
+  flach?: number;
+  taumeln?: number;
+  /** Zieht einen Ärmel hinter sich her und schnellt nach dem Treffer zurück. */
+  arm?: number;
   spur?: Funkenart;
   einschlag: Funkenart & { anzahl: number };
 }
@@ -24,20 +30,34 @@ export const STILE: Record<string, Stil> = {
   'bolzen-gross': { form: 'bolzen', farbe: 0x7dffb0, kern: 0xf2fff6, groesse: 1.7, schein: 1.3, spur: { farbe: 0x58f09a, tempo: 0.4, groesse: 0.34, dauer: 0.3, schwere: 0 }, einschlag: { anzahl: 16, farbe: 0x8affb8, tempo: 5, groesse: 0.34, dauer: 0.35 } },
   splitter: { form: 'bolzen', farbe: 0x7dffb0, kern: 0xf2fff6, groesse: 0.6, schein: 0.6, einschlag: { anzahl: 7, farbe: 0x8affb8, tempo: 3.5, groesse: 0.24, dauer: 0.28 } },
   ramme: { form: 'bolzen', farbe: 0x3cff8e, kern: 0xffffff, groesse: 3, schein: 3.4, spur: { farbe: 0x30e87c, tempo: 1.6, groesse: 0.8, dauer: 0.5, schwere: 0, streuung: 0.5 }, einschlag: { anzahl: 40, farbe: 0x70ffa8, tempo: 9, groesse: 0.6, dauer: 0.5 } },
+  glut: { form: 'kippe', farbe: 0xff7a28, kern: 0xffffff, groesse: 1.25, schein: 0.75, taumeln: 3.5, spur: { farbe: 0xff8a3a, tempo: 0.25, groesse: 0.2, dauer: 0.3, schwere: 0.5 }, einschlag: { anzahl: 9, farbe: 0xff9a44, tempo: 3.2, groesse: 0.24, dauer: 0.32 } },
+  vokabelkarte: { form: 'karte', farbe: 0xfff0c8, kern: 0xffffff, groesse: 1, schein: 1.5, flach: 2.6, spur: { farbe: 0xffe9b8, tempo: 0.4, groesse: 0.3, dauer: 0.32, schwere: 0, streuung: 0.2 }, einschlag: { anzahl: 18, farbe: 0xfff6e2, leuchten: 0.25, tempo: 5, groesse: 0.26, dauer: 0.6, schwere: 6 } },
+  hand: { form: 'hand', farbe: 0xffd070, kern: 0xffffff, groesse: 1.35, schein: 1.1, arm: 0xe6cfa4, einschlag: { anzahl: 12, farbe: 0xffd050, tempo: 4, groesse: 0.28, dauer: 0.35 } },
   kette: { form: 'bolzen', farbe: 0xd8d4e0, kern: 0xffffff, groesse: 0.55, schein: 0.6, einschlag: { anzahl: 12, farbe: 0xffe9b0, tempo: 5, groesse: 0.28, dauer: 0.3 } },
 };
 const HOEHE = 1.05;
 const kugel = new THREE.SphereGeometry(1, 14, 10);
 const bolzen = new THREE.ConeGeometry(0.11, 1, 6).rotateX(Math.PI / 2);
 const glied = new THREE.TorusGeometry(0.12, 0.04, 5, 8);
+const aermel = new THREE.CylinderGeometry(0.15, 0.2, 1, 12, 1, true).rotateX(Math.PI / 2);
+const RUECKZUG = 0.22;
+
+interface Bild { wurzel: THREE.Group; koerper: THREE.Object3D; stil: Stil; stoff: THREE.Material[]; uhr: number; arm?: THREE.Mesh }
 
 /** Zeichnet alle fliegenden Geschosse und die Kette zwischen Werfer und Ziel. */
 export class Geschossbilder {
   readonly gruppe = new THREE.Group();
-  private readonly bilder = new Map<number, { wurzel: THREE.Group; stil: Stil; stoff: THREE.Material[]; uhr: number }>();
+  private readonly bilder = new Map<number, Bild>();
+  /** Arme, die nach dem Treffer zurückschnellen. */
+  private readonly rueckzuege: { bild: Bild; von: number; x: number; z: number; alter: number }[] = [];
   private readonly ketten = new THREE.InstancedMesh(glied, new THREE.MeshLambertMaterial({ color: 0xb8b4c4 }), 60);
+  private readonly werfer = new Map<number, number>();
   private readonly schleppen: { von: number; ziel: number; rest: number }[] = [];
   private readonly schein = new THREE.SpriteMaterial({ map: lichtfleck(), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true });
+
+  /** Meldet jedes neue Geschoss einmal, Fächer zählen als eins. */
+  beiStart: (g: Geschoss) => void = () => {};
+  private letzteGruppe = -1;
 
   constructor(private readonly funken: Funken) {
     this.ketten.frustumCulled = false;
@@ -52,23 +72,61 @@ export class Geschossbilder {
 
   leeren(): void {
     for (const [id] of this.bilder) this.entfernen(id);
+    for (const r of this.rueckzuege) this.wegwerfen(r.bild);
+    this.rueckzuege.length = 0;
     this.schleppen.length = 0;
     this.ketten.count = 0;
   }
 
-  private entfernen(id: number): void {
-    const b = this.bilder.get(id)!;
+  private wegwerfen(b: Bild): void {
     b.wurzel.removeFromParent();
+    b.arm?.removeFromParent();
     b.stoff.forEach((s) => s.dispose());
+  }
+
+  private entfernen(id: number): void {
+    this.wegwerfen(this.bilder.get(id)!);
     this.bilder.delete(id);
   }
 
-  private neu(g: Geschoss): { wurzel: THREE.Group; stil: Stil; stoff: THREE.Material[]; uhr: number } {
+  /** Spannt den Ärmel zwischen Schulter und Hand. */
+  private armSpannen(b: Bild, von: Punkt, x: number, z: number): void {
+    if (!b.arm) return;
+    const l = Math.hypot(x - von.x, z - von.z);
+    const lang = Math.max(0.05, l - 0.45);
+    const r = l > 1e-6 ? { x: (x - von.x) / l, z: (z - von.z) / l } : { x: 0, z: 1 };
+    b.arm.position.set(von.x + r.x * lang * 0.5, HOEHE, von.z + r.z * lang * 0.5);
+    b.arm.rotation.y = b.wurzel.rotation.y = Math.atan2(r.x, r.z);
+    b.arm.scale.set(1, 1, lang);
+  }
+
+  private neu(g: Geschoss): Bild {
     const stil = STILE[g.bild];
     if (!stil) throw new Error(`Geschossbild „${g.bild}“ gibt es nicht.`);
     const wurzel = new THREE.Group();
     const kern = new THREE.MeshBasicMaterial({ color: stil.kern });
     const huelle = new THREE.MeshBasicMaterial({ color: stil.farbe, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false });
+    const schein = this.schein.clone();
+    schein.color.set(stil.farbe);
+    const s = new THREE.Sprite(schein);
+    s.scale.setScalar(stil.schein);
+    s.renderOrder = 5;
+    this.gruppe.add(wurzel);
+    if (stil.form !== 'kugel' && stil.form !== 'bolzen') {
+      const koerper = new THREE.Mesh(requisit(stil.form), requisitenstoff);
+      koerper.scale.setScalar(stil.groesse);
+      koerper.castShadow = true;
+      wurzel.add(koerper, s);
+      const stoff: THREE.Material[] = [kern, huelle, schein];
+      let arm: THREE.Mesh | undefined;
+      if (stil.arm) {
+        const tuch = new THREE.MeshLambertMaterial({ color: stil.arm });
+        arm = new THREE.Mesh(aermel, tuch);
+        this.gruppe.add(arm);
+        stoff.push(tuch);
+      }
+      return { wurzel, koerper, stil, stoff, uhr: 0, arm };
+    }
     const form = stil.form === 'kugel' ? kugel : bolzen;
     const a = new THREE.Mesh(form, kern);
     const b = new THREE.Mesh(form, huelle);
@@ -80,14 +138,9 @@ export class Geschossbilder {
       a.scale.set(dick, dick, stil.groesse);
       b.scale.set(dick * 2.1, dick * 2.1, stil.groesse * 1.25);
     }
-    const schein = this.schein.clone();
-    schein.color.set(stil.farbe);
-    const s = new THREE.Sprite(schein);
-    s.scale.setScalar(stil.schein);
-    s.renderOrder = b.renderOrder = 5;
+    b.renderOrder = 5;
     wurzel.add(a, b, s);
-    this.gruppe.add(wurzel);
-    return { wurzel, stil, stoff: [kern, huelle, schein], uhr: 0 };
+    return { wurzel, koerper: a, stil, stoff: [kern, huelle, schein], uhr: 0 };
   }
 
   /** `anteil`: Stand zwischen dem vorigen (0) und dem aktuellen Takt (1). */
@@ -108,19 +161,51 @@ export class Geschossbilder {
     for (const g of geschosse) {
       da.add(g.id);
       let b = this.bilder.get(g.id);
-      if (!b) this.bilder.set(g.id, (b = this.neu(g)));
+      if (!b) {
+        this.bilder.set(g.id, (b = this.neu(g)));
+        if (g.gruppe !== this.letzteGruppe) this.beiStart(g);
+        this.letzteGruppe = g.gruppe;
+      }
       const zurueck = g.tempo * TAKT * (1 - anteil);
       const x = g.x - g.richtungX * zurueck;
       const z = g.z - g.richtungZ * zurueck;
       b.wurzel.position.set(x, HOEHE, z);
       b.wurzel.rotation.y = Math.atan2(g.richtungX, g.richtungZ);
+      if (b.stil.flach) {
+        b.koerper.rotation.y += dt * b.stil.flach * Math.PI * 2;
+        b.koerper.rotation.x = 0.35;
+      }
+      if (b.stil.taumeln) b.koerper.rotation.x += dt * b.stil.taumeln * Math.PI * 2;
+      this.armSpannen(b, ortVon(g.von), x, z);
       if (b.stil.spur && (b.uhr += dt) > 0.014) {
         b.uhr = 0;
         this.funken.streuen(x, HOEHE, z, g.bild === 'ramme' ? 4 : 1, b.stil.spur);
       }
       if (g.bild === 'kette') ketteLegen(ortVon(g.von), { x, z });
     }
-    for (const id of [...this.bilder.keys()]) if (!da.has(id)) this.entfernen(id);
+    for (const [id, b] of [...this.bilder]) {
+      if (da.has(id)) continue;
+      if (b.arm) {
+        const { x, z } = b.wurzel.position;
+        this.rueckzuege.push({ bild: b, von: this.werfer.get(id)!, x, z, alter: 0 });
+        this.bilder.delete(id);
+      } else this.entfernen(id);
+      this.werfer.delete(id);
+    }
+    for (const g of geschosse) if (STILE[g.bild].arm) this.werfer.set(g.id, g.von);
+    for (let i = this.rueckzuege.length - 1; i >= 0; i--) {
+      const r = this.rueckzuege[i];
+      r.alter += dt / RUECKZUG;
+      if (r.alter >= 1) {
+        this.wegwerfen(r.bild);
+        this.rueckzuege.splice(i, 1);
+        continue;
+      }
+      const o = ortVon(r.von);
+      const t = r.alter * r.alter;
+      r.bild.wurzel.position.set(r.x + (o.x - r.x) * t, HOEHE, r.z + (o.z - r.z) * t);
+      this.armSpannen(r.bild, o, r.bild.wurzel.position.x, r.bild.wurzel.position.z);
+    }
     for (let i = this.schleppen.length - 1; i >= 0; i--) {
       const s = this.schleppen[i];
       if ((s.rest -= dt) <= 0) this.schleppen.splice(i, 1);

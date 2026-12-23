@@ -1,0 +1,86 @@
+import * as THREE from 'three';
+import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
+import type { ChampionDaten } from '../../daten/champions';
+import type { Modelle } from '../modelle';
+import { aron } from './aron';
+import { textureUmfaerben, toonStoff } from './stoffe';
+
+/** Was die Figur gerade macht. Daraus ergeben sich Animation und Gegenstände. */
+export interface Lage {
+  laeuft: boolean;
+  tempo: number;
+  imBusch: boolean;
+  gefallen: boolean;
+  wirbelt: boolean;
+  betaeubt: boolean;
+  verlangsamt: boolean;
+  /** Gönnt sich die passive Pause. */
+  pause: boolean;
+  /** Zieht gerade eine Spur hinter sich her, zum Beispiel im Kart. */
+  faehrt: boolean;
+  /** Der Kampf ist gewonnen. */
+  siegt: boolean;
+}
+export const RUHE: Lage = {
+  laeuft: false, tempo: 0, imBusch: false, gefallen: false, wirbelt: false, betaeubt: false, verlangsamt: false, pause: false, faehrt: false, siegt: false,
+};
+
+/** Fertig zusammengesetzte Figur, bevor Umriss und Silhouette dazukommen. */
+export interface Koerper {
+  modell: THREE.Object3D;
+  /** Alle Stoffe. Sie blitzen bei Treffern gemeinsam auf. */
+  stoffe: THREE.MeshToonMaterial[];
+  /** Was beim Entfernen der Figur sonst noch freigegeben werden muss. */
+  texturen: THREE.Texture[];
+  /** Teile, die nur zeitweise zu sehen sind. */
+  wechselteile?: { teil: THREE.Object3D; zeigen: (l: Lage, handlung: string | null) => boolean }[];
+  /** Hier steigt Rauch auf, solange das Teil sichtbar ist. */
+  rauch?: THREE.Object3D;
+  /** Zusätzliche Bewegung je Bild, etwa rollende Räder. */
+  bewegen?: (dt: number, l: Lage) => void;
+}
+
+/** Eigene Animationen eines Champions. Fehlt etwas, gilt die übliche. */
+export interface Animationssatz {
+  steht?: string;
+  laeuft?: { clip: string; tempo: number };
+  /** Wiederholt sich in der Pause alle paar Sekunden. */
+  pause?: string;
+  faehrt?: string;
+  stirbt?: { clip: string; ab: number; tempo: number };
+  /** Erst der Übergang, dann die Schleife. */
+  siegt?: { beginn: string; dann: string };
+}
+
+export interface Aussehen {
+  bauen: (modelle: Modelle) => Koerper;
+  animationen: Animationssatz;
+  /** Höhe und Versatz der Figur beim Fahren, damit sie im Sitz landet. */
+  sitz?: { y: number; z: number };
+}
+
+/** Champions mit eigenem Aussehen. Alle anderen sind umgefärbte Grundfiguren. */
+const EIGENE: Record<string, Aussehen> = { aron };
+
+function grundfigur(champion: ChampionDaten): Aussehen {
+  const { grundfigur: name, farbton, zubehoer } = champion.figur;
+  return {
+    animationen: { steht: champion.kampf.angriffsbewegungen.includes('hieb') ? '2H_Melee_Idle' : 'Idle' },
+    bauen: (modelle) => {
+      const modell = SkeletonUtils.clone(modelle.figuren[name].scene);
+      const netze: THREE.Mesh[] = [];
+      modell.traverse((o) => {
+        if (o instanceof THREE.Mesh) netze.push(o);
+      });
+      const textur = textureUmfaerben((netze[0].material as THREE.MeshStandardMaterial).map!, farbton, name === 'ritter');
+      const stoff = toonStoff({ map: textur });
+      for (const n of netze) {
+        n.material = stoff;
+        if (!(n instanceof THREE.SkinnedMesh) && !zubehoer.includes(n.name)) n.removeFromParent();
+      }
+      return { modell, stoffe: [stoff], texturen: [textur] };
+    },
+  };
+}
+
+export const aussehenVon = (champion: ChampionDaten): Aussehen => EIGENE[champion.id] ?? grundfigur(champion);
