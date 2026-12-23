@@ -36,6 +36,7 @@ button { font: 800 17px/1.1 var(--schrift); color: var(--knochen); border: 0; ba
 #laden.fertig { opacity: 0; visibility: hidden; }
 #laden h1 { font-size: clamp(52px, 9vw, 104px); }
 #laden p { color: var(--staub); max-width: 46ch; }
+.beta { display: inline-block; padding: 0.22em 0.5em 0.2em; border-radius: 0.3em; background: var(--glut); color: var(--tinte); font: 800 0.36em/1 var(--schrift); letter-spacing: 0.08em; vertical-align: 0.62em; }
 .balken { width: min(340px, 70vw); height: 8px; border-radius: 4px; background: var(--platte-hell); overflow: hidden; }
 .balken i { display: block; height: 100%; background: var(--glut); transform: scaleX(0); transform-origin: left; transition: transform 0.25s; }
 #laden form { display: none; justify-items: center; gap: 14px; }

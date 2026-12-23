@@ -18,9 +18,10 @@ Noch nicht dabei: Musik (Etappe 6), Zusatzzauber auf D und F, Items, Runden (Eta
 
 ## Offen
 
-- [ ] Okay für Adi Hü: Aussehen, Fähigkeiten, Ton
+- [ ] Adis Alltagsoutfit ändern (Wunsch vom 23.12.2026): keine Krawatte, schwarzer Rollkragenpullover, helle Jeans, Schokoriegel in der Hand als Waffe
+- [ ] Danach Okay für Adi Hü: Aussehen, Fähigkeiten, Ton
 - [ ] Danach Robin in derselben Qualität, vor Etappe 5
-- [ ] Okay für `main`: Der Nutzer hat am 23.12.2026 „noch nicht“ gesagt. Das Spiel liegt nur auf dem Arbeitszweig
+- [x] Okay für `main`: Das Spiel steht seit dem 23.12.2026 auf Wunsch des Nutzers auf der Webseite, mit Passwort und als BETA gekennzeichnet
 - [ ] Feinabgleich gehört in Etappe 6. Siegquoten der Computer stehen unten
 - [ ] Figuren in Etappe 6 mit acht Champions messen. Gezeichnete Dreiecke samt Umriss: Aron 26.000, Adi 46.000 (Ultimate 38.000), Testfigur 16.000
 - [ ] Edge und Firefox sind nicht getestet, nur Chromium (Grundlage von Chrome und Edge)

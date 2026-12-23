@@ -7,7 +7,7 @@
 - Der Nutzer kann nicht programmieren. Deutsch sprechen, Fachbegriffe kurz erklären, Befehle einzeln zum Kopieren geben und dazu sagen, was danach zu sehen sein sollte.
 - In Etappen arbeiten. Am Ende jeder Etappe selbst im Browser prüfen, sagen, was der Nutzer ausprobieren soll, und auf sein Okay warten. Etappe 7 und 8 erst auf Ansage.
 - Technische Entscheidungen selbst treffen und kurz begründen. Nachfragen nur bei Spielgefühl, Aussehen, Freunden, Kosten und Dingen, die sich schwer rückgängig machen lassen.
-- **Hochladen:** Der Nutzer hat am 23.12.2026 zugestimmt, dass das Spiel mit Passwortabfrage auf einen eigenen Arbeitszweig kommt. Nach `main`, also auf die Webseite, nur nach ausdrücklichem Okay. Das Repository ist öffentlich: Vor jedem Push prüfen, dass nichts Privates dabei ist.
+- **Hochladen:** Der Nutzer hat am 23.12.2026 zugestimmt, dass das Spiel mit Passwortabfrage auf einen eigenen Arbeitszweig kommt. Nach `main`, also auf die Webseite, nur nach ausdrücklichem Okay. Das gab es am 23.12.2026 für den Stand mit Aron und Adi Hü, als BETA gekennzeichnet und mit Passwort. Für jeden neuen Stand wieder fragen. Das Repository ist öffentlich: Vor jedem Push prüfen, dass nichts Privates dabei ist.
 - Das Passwort steht absichtlich nirgends im Klartext. Wer es braucht, fragt den Nutzer.
 - `Freunde.md` und `freunde-bilder/` sind privat und stehen in `.gitignore`. Fotos nie an andere Dienste schicken, nie ins Spiel übernehmen.
 - Im Spiel nur Spitznamen, keine Arbeitgeber, Marken oder Namen weiterer Personen ohne deren Okay. Championkonzepte immer in Dreiergruppen vorschlagen und erst nach Freigabe einbauen. Tabus beachten.

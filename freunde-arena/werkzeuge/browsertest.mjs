@@ -97,10 +97,10 @@ async function gruppeLaufen(titel, pruefungen, grob) {
 
   const adresse = `file://${datei}?grafik=niedrig`;
   await seite.goto(adresse);
-  await pruefe('fragt nach dem Passwort und weist falsche ab', async () => {
+  await pruefe('zeigt BETA, fragt nach dem Passwort und weist falsche ab', async () => {
     await seite.fill('#passwort', 'falsch');
     await seite.keyboard.press('Enter');
-    return (await seite.textContent('#laden [role=alert]')) === 'Das Passwort stimmt nicht.' && !(await seite.evaluate(() => window.arena));
+    return (await seite.isVisible('#laden .beta')) && (await seite.textContent('#laden [role=alert]')) === 'Das Passwort stimmt nicht.' && !(await seite.evaluate(() => window.arena));
   });
   const passwort = process.env.ARENA_PASSWORT;
   if (!passwort) throw new Error('Bitte das Passwort in der Umgebungsvariable ARENA_PASSWORT angeben.');

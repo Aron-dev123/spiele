@@ -66,7 +66,7 @@ export class Oberflaeche {
     }
     this.faehigkeitenseite.append(this.faehigkeiten, this.erklaerung);
     this.menue = el('section', { class: 'menue' },
-      el('header', {}, el('h1', {}, 'Freunde-Arena')),
+      el('header', {}, el('h1', {}, 'Freunde-Arena ', el('span', { class: 'beta' }, 'BETA'))),
       el('div', { class: 'vorstellung' },
         this.name, this.titel, this.klasse, this.reiter, this.faehigkeitenseite, this.personenseite,
         el('div', { class: 'knoepfe' },
