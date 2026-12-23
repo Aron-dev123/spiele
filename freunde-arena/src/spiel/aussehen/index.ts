@@ -6,6 +6,7 @@ import { adiHue } from './adi-hue';
 import { aron } from './aron';
 import { GASTFIGUREN } from './gaeste';
 import { janik } from './janik';
+import { janko } from './janko';
 import { kusi } from './kusi';
 import { robin } from './robin';
 import { textureUmfaerben, toonStoff } from './stoffe';
@@ -93,7 +94,7 @@ export interface Aussehen {
 export type Vorbild = Pick<ChampionDaten, 'id' | 'figur'> & Partial<Pick<ChampionDaten, 'kampf'>>;
 
 /** Champions und Gaststars mit eigenem Aussehen. Alle anderen sind umgefärbte Grundfiguren. */
-const EIGENE: Record<string, Aussehen> = { aron, 'adi-hue': adiHue, robin, meggl: kusi, j: janik, ...GASTFIGUREN };
+const EIGENE: Record<string, Aussehen> = { aron, 'adi-hue': adiHue, robin, meggl: kusi, j: janik, janko, ...GASTFIGUREN };
 
 function grundfigur(champion: Vorbild): Aussehen {
   const { grundfigur: name, farbton, zubehoer } = champion.figur;
