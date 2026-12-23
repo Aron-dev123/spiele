@@ -2,9 +2,9 @@
 
 ## Stand
 
-**Etappe 5 (alle 14 Freunde) läuft.** Etappe 1 bis 4 sind abgenommen, ebenso Aron, Adi Hü, Robin und Kusi (23.12.2026). Janik und Janko sind eingebaut und geprüft, ihr Okay steht noch aus. Der Stand mit Kusi, Arons neuem Outfit und Janik steht mit Passwort und BETA auf der Webseite, Janko bisher nur auf dem Arbeitszweig. Die Fähigkeiten aller übrigen Freunde sind freigegeben. Als Nächstes kommt Bastü, dafür fehlen noch die Bilder. Bis zum Einbau spielen die anderen mit Testfiguren.
+**Etappe 5 (alle 14 Freunde) läuft.** Etappe 1 bis 4 sind abgenommen, ebenso Aron, Adi Hü, Robin, Kusi, Janik und Janko (23.12.2026). Bastü ist eingebaut und geprüft, sein Okay steht noch aus. Der Stand mit Janko und Bastü steht auf Wunsch des Nutzers mit Passwort und BETA auf der Webseite. Die Fähigkeiten aller übrigen Freunde sind freigegeben. Als Nächstes kommt Cedi, dafür fehlen noch die Bilder. Bis zum Einbau spielen die anderen mit Testfiguren.
 
-Geprüft mit 473 Regel-, Daten- und Klangtests und 168 Prüfungen im Browser (Chromium), darunter ein ganzes Match von der ersten Runde bis zum Endstand.
+Geprüft mit 508 Regel-, Daten- und Klangtests und 179 Prüfungen im Browser (Chromium), darunter ein ganzes Match von der ersten Runde bis zum Endstand.
 
 - Ablauf: Championauswahl, auf Wunsch mit Partner, dann Runden aus Vorbereitung, Kampf und Rundenergebnis, bis ein Team übrig ist. Es laufen immer zwei Kämpfe gleichzeitig. Wer früher fertig ist, schaut beim anderen zu. Bei drei Teams setzt reihum eines aus.
 - Festzelt vor Runde 2 und 8: Drei Gaststars stehen zur Wahl, alle laufen auf eines der drei Felder, dann wird jemand gezogen. Der Gast auf seinem Feld bleibt bis zum Ende des Matchs. Zwölf Gaststars, alle erfunden. Fünf greifen in den Kampf ein, sieben ändern eine Regel für alle.
@@ -16,7 +16,7 @@ Geprüft mit 473 Regel-, Daten- und Klangtests und 168 Prüfungen im Browser (Ch
 - Husch schlägt mit goldenem Blitz am Start und am Ziel ein.
 - Zwölf Grundwerte stehen im Kampf links in der Leiste und im Shop unter der Figur, Kills, Tode und Vorlagen oben rechts.
 - „Nur ein Kampf“ im Menü startet weiterhin den einzelnen Testkampf ohne Shop. Die Karte lässt sich daneben aussuchen.
-- 113 Klänge. Geprüft sind nur Messwerte, gehört hat sie noch niemand.
+- 123 Klänge. Geprüft sind nur Messwerte, gehört hat sie noch niemand.
 
 Noch nicht dabei: Musik, Schwierigkeitsstufen, Übungsmodus, Einführung, Pings (alles Etappe 6).
 
@@ -29,20 +29,23 @@ Noch nicht dabei: Musik, Schwierigkeitsstufen, Übungsmodus, Einführung, Pings 
 - [x] `NEUER_CHAMPION.md` geschrieben, Tests und Messungen hängen nicht mehr an den Testfiguren der Freunde
 - [x] Vorschläge für zehn weitere Freunde sind freigegeben (23.12.2026)
 - [x] Freigabe des Vorschlags für Joel, seine E heißt „Umsetzen“
-- [ ] Bilder je Person vom Nutzer, danach Einbau in Dreiergruppen. Bilder von Kusi, Janik und Janko sind da, als Nächstes fehlt Bastü
+- [ ] Bilder je Person vom Nutzer, danach Einbau in Dreiergruppen. Bilder von Kusi, Janik, Janko und Bastü sind da, als Nächstes fehlt Cedi. Danach Julian, Tim München, Chiggi, Heiko, Kev und Joel
 - [x] Okay für Kusi (23.12.2026)
 - [x] Okay für Arons neues Outfit (Wunsch vom 23.12.2026): Karate-Anzug mit Stirnband, keine Cap, Jonglierbälle statt Bierkrug
 - [x] Aron wirft beim normalen Angriff Jonglierbälle statt Kippen zu schnippen (Wunsch vom 23.12.2026)
 - [x] Okay für `main` mit Kusi, dem neuen Aron und Janik (Nutzer, 23.12.2026)
-- [ ] Okay für Janik: Aussehen und Spielgefühl
+- [x] Okay für Janik (23.12.2026)
 - [x] Janko ist als 14. Freund dabei (23.12.2026). Klassen: Assassine und Kämpfer je drei, die übrigen je zwei
-- [ ] Okay für Janko: Aussehen und Spielgefühl
-- [ ] Okay für `main` mit Janko
+- [x] Okay für Janko (23.12.2026)
+- [x] Okay für `main` mit Janko und Bastü, sobald Bastü fertig ist (Nutzer, 23.12.2026)
+- [ ] Okay für Bastü: Aussehen und Spielgefühl
 - [ ] Adi Hü ist im Match zu schwach, wenn der Computer ihn spielt: etwa 34 % gewonnene Kämpfe. Gehört in den Feinabgleich von Etappe 6
 - [x] Okay für `main`: Das Spiel steht seit dem 23.12.2026 auf Wunsch des Nutzers auf der Webseite, mit Passwort und als BETA gekennzeichnet
 - [ ] Janik ist bei „Nur ein Kampf“ zu stark: 93 % gewonnene Kämpfe, im Match 47 %. Gehört in den Feinabgleich von Etappe 6
 - [ ] Feinabgleich gehört in Etappe 6. Siegquoten der Computer stehen unten
-- [ ] Figuren in Etappe 6 mit acht Champions messen. Gezeichnete Dreiecke samt Umriss: Aron 26.000, Adi 50.000 (Ultimate 38.000), Robin 50.000, Janko 86.000, Testfigur 16.000
+- [ ] Figuren in Etappe 6 mit acht Champions messen. Gezeichnete Dreiecke samt Umriss: Aron 26.000, Adi 50.000 (Ultimate 38.000), Robin 50.000, Janko 86.000, Bastü 111.000, Testfigur 16.000. Janko und Bastü sind damit die schwersten, bei Bastü machen die einzelnen Haarsträhnen viel aus
+- [x] Start beschleunigt (23.12.2026): Die Porträts brauchten zu lange, weil die Grafikprogramme für jede Figur neu übersetzt wurden. In der Testumgebung dauert der Start jetzt 6 statt 17 Sekunden
+- [ ] In Etappe 6 prüfen, ob beim Rundenwechsel dasselbe passiert
 - [ ] Edge und Firefox sind nicht getestet, nur Chromium (Grundlage von Chrome und Edge)
 - [ ] Partnerinnen als Gaststars kommen erst später (Nutzer, 23.12.2026)
 
@@ -89,6 +92,10 @@ Geklärt: Angriffsbewegung bleibt A mit Linksklick. Die Bilder kamen im Chat und
 | Jankos Herzen | zählen je Treffer des Partners, höchstens alle 0,35 s eines | sonst bringen schnelle Schützen und Brand viel mehr als Kämpfer |
 | Jankos Filter | geht auf ihn selbst, wenn der Partner weiter als 9 m weg oder gefallen ist | sonst wäre die Taste im Einzelkampf tot |
 | Jankos Handy und Filter | rot-weiß karierte Hülle, Blumenkranz als Filter, kein App-Name und kein Logo | keine Marken im Spiel |
+| Bastüs Umbuchen | Bastü zahlt nur drei Fünftel des übernommenen Schadens und übernimmt nichts mehr, sobald er weniger als ein Fünftel seines Lebens hat | sonst stirbt er an der eigenen Hilfe |
+| Bastüs Überstunden | kosten nie das letzte Leben. Ohne Partner im Umkreis von 10 m wirken W und E auf ihn selbst | sonst wären beide Tasten im Einzelkampf tot |
+| Bastüs Jahresabschluss | die laufende Summe steht über seinem Kopf und am Knopf, gezählt werden höchstens 1600 Schaden | man soll sehen, worauf man spielt. Ohne Grenze entscheidet eine lange Runde allein |
+| Bastüs Überstunden ohne schnelleren Angriff | die geplanten 20 % Angriffstempo für den Partner sind gestrichen | doppelt so schnelle Abklingzeiten reichen, beides zusammen war zu stark |
 | Janiks Startnummer | 42 und sein Name, kein Veranstalter | keine Marken im Spiel. 42 steht für den Marathon |
 | Robins Tabelle | heißt im Spiel nur „Pivot-Tabelle“ | kein Programmname, die Formelfehler versteht trotzdem jeder |
 | Shop | ein Regal je Klasse, dazu „Für dich“, „Schuhe“ und „Alle“ (ohne Schuhe) | Wunsch des Nutzers. Blass ist nur, was einem Champion gar nichts bringt, etwa Mana ohne Mana |
@@ -232,6 +239,20 @@ Leben 1520, Laufen 4,3 m/s, Angriff 56, Zaubermacht 60, 0,8 Angriffe pro Sekunde
 | Gleich wieder weg (R) | beide heilen 230 Leben und 8 % des vollen Lebens, sind 3 s unsichtbar und 20 % schneller | 55 s |
 
 Gemessen in 120 Matches zwischen Computern: 48 % der Kämpfe gewonnen, in jedem Abschnitt des Matchs zwischen 45 und 51 %. Zum Vergleich in 75 davon: Robin 57 %, Janik 55 %, Aron 52 %, Kusi 49 %, Adi Hü 38 %. Im Einzelkampf mit den Testklassen 63 %. Je Kampf bringt sein Partner ihm etwa 32 Herzen, die Story wird knapp dreimal voll.
+
+### Bastü
+
+Leben 1760, Laufen 4,25 m/s, Angriff 60, Zaubermacht 60, 0,78 Angriffe pro Sekunde, Rüstung 36, Magieschutz 36, Reichweite 5 m. Kein Mana.
+
+| Fähigkeit | Wirkung | Abklingzeit |
+|---|---|---|
+| Leicht zu überreden | setzt der Partner eine Fähigkeit ein, wirkt Bastüs nächste in den folgenden 6 s um 30 % stärker oder länger | keine |
+| Schweißausbruch (Q) | Pfütze mit 2,2 m Radius für 4 s, bis 7 m weit. Jeder Gegner rutscht einmal aus: 87 Schaden und 0,85 s am Boden. Danach je halbe Sekunde 17 Schaden und 30 % langsamer | 10 s |
+| Überstunden (W) | kostet 6 % des Lebens. Die Abklingzeiten des Partners laufen 4 s lang doppelt so schnell | 12 s |
+| Umbuchen (E) | 5 s lang gehen 45 % des Schadens am Partner auf Bastü, der davon drei Fünftel zahlt | 13 s |
+| Jahresabschluss (R) | 5 s lang wird der Schaden von beiden gezählt, höchstens 1600. Dann heilen beide 156 Leben und ein Viertel der Summe, Gegner in 5 m Umkreis bekommen genauso viel Schaden und sind 1,5 s um 40 % langsamer | 60 s |
+
+Gemessen in 152 Matches zwischen Computern: 52 % der Kämpfe gewonnen. In Runde 1 und 2 sind es 39 %, weil sein Ultimate noch fehlt, danach 55 bis 57 %. Zum Vergleich in denselben Matches: Janik 58 %, Janko 53 %, Robin 52 %, Kusi 50 %, Aron 47 %, Adi Hü 38 %. Im Einzelkampf mit den Testklassen gewinnt er 77 %, das ist zu viel und gehört wie bei Janik in den Feinabgleich von Etappe 6. Je Kampf setzt er Q gut viermal, W und E je dreimal und R einmal ein und wird siebenmal überredet.
 
 ### Match
 

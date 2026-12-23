@@ -1281,6 +1281,8 @@ gruppe('Match bedienen', async ({ seite, pruefe, warte }) => {
   });
   await pruefe('Augmentwahl bleibt auch mit langen Texten in kleinen Fenstern bedienbar', async () => {
     const echt = (await ich()).angebot;
+    const kartennamen = () => seite.$$eval('.augmentkarte strong', (n) => n.map((k) => k.textContent).join());
+    const echteNamen = await kartennamen();
     const anbieten = (angebot) => seite.evaluate((x) => (window.arena.match.spieler(0).angebot = x), angebot);
     const falsch = [];
     for (const [width, height] of [[1000, 600], [1366, 625], [1280, 720]]) {
@@ -1296,7 +1298,8 @@ gruppe('Match bedienen', async ({ seite, pruefe, warte }) => {
     }
     await seite.setViewportSize({ width: 1000, height: 600 });
     await anbieten(echt);
-    await warte((id) => window.arena.match.spieler(0).angebot.ids[0] === id && document.querySelector('.augmentkarte strong').textContent !== 'Nachtmensch', echt.ids[0]);
+    // Auf die echten Namen warten: „Nachtmensch“ kann auch ausgelost worden sein
+    await warte((namen) => [...document.querySelectorAll('.augmentkarte strong')].map((k) => k.textContent).join() === namen, echteNamen);
     if (falsch.length) throw new Error(`nicht bei ${falsch.join(', ')}`);
   });
   await pruefe('Augment: jede der drei Karten lässt sich genau einmal neu würfeln', async () => {
