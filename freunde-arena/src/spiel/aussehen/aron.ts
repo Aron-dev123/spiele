@@ -4,7 +4,7 @@ import type { Modelle } from '../modelle';
 import { drachen } from './adi-stoffe';
 import { karateaermel, karatejacke } from './aron-stoffe';
 import type { Aussehen, Koerper } from './index';
-import { V, glut, glutstoff, kartachse, quader, rohr, stern, zigarette } from './bauteile';
+import { BALLFARBEN, V, glut, jonglierball, glutstoff, kartachse, quader, rohr, stern, zigarette } from './bauteile';
 import { KOPFMITTE, RAD, aufKopf, buendeln, gefaerbt, gitter, rundum, schale, straehne } from './form';
 import { type Profil, arm, armgewicht, beingewicht, rumpfForm, rumpfgewicht, umfangVon, zusatzFuer } from './koerper';
 import { gesichtsteile, haaransatz, kopfformen } from './kopf';
@@ -213,18 +213,11 @@ const laternenhuelle = einmal(() => buendeln([
 const laternenlicht = new THREE.CylinderGeometry(0.095, 0.095, 0.22, 12).translate(0, -0.2, 0);
 const laternenstoff = new THREE.MeshBasicMaterial({ color: 0xff2a22 });
 
-/** Jonglierball aus acht Stoffstreifen, abwechselnd bunt und hell. */
-const ball = (bunt: number): THREE.BufferGeometry => {
-  const [a, b] = [bunt, 0xfff6e4].map((f) => new THREE.Color(f));
-  return gitter(24, 12, (u, v) => {
-    const [w, h] = [u * Math.PI * 2, (v - 0.5) * Math.PI];
-    return { ort: V(Math.cos(w) * Math.cos(h), Math.sin(h), Math.sin(w) * Math.cos(h)).multiplyScalar(BALL), farbe: Math.floor(u * 5.999) % 2 ? a : b };
-  });
-};
-const BALL = 0.115;
-const baelle = einmal(() => [0xe0392f, 0xf5b81e, 0x2f7fd0].map(ball));
-/** Alle drei in einer Hand: zwei unten, einer obendrauf. */
-const handvoll = einmal(() => buendeln([[-0.1, 0.07, 0.03], [0.11, 0.07, 0], [0.005, 0.25, 0.015]].map(([x, y, z], i) => baelle(0)[i].clone().rotateZ(i).translate(x, y, z))));
+const baelle = einmal(() => BALLFARBEN.map((f) => jonglierball(f)));
+const [unten, oben] = [[[-0.1, 0.07, 0.03], [0.11, 0.07, 0]], [[0.005, 0.25, 0.015]]];
+const inDieHand = (orte: number[][], ab: number) => buendeln(orte.map(([x, y, z], i) => baelle(0)[i + ab].clone().rotateZ(i + ab).translate(x, y, z)));
+/** Alle drei in einer Hand: zwei unten, einer obendrauf. Der obere fliegt beim Angriff. */
+const handvoll = einmal(() => [inDieHand(unten, 0), inDieHand(oben, 2)]);
 /** Sekunden, die ein Ball von einer Hand zur anderen braucht. Ein Drittel davon ruht er in der Hand. */
 const WURF = 0.92;
 const RUHT = 0.32;
@@ -286,7 +279,11 @@ function bauen(modelle: Modelle): Koerper {
 
   const faecher = netz(karten(0));
   faecher.rotation.set(0, Math.PI / 2, 0);
-  const inDerHand = netz(handvoll(0));
+  const inDerHand = new THREE.Group();
+  const obenauf = new THREE.Group();
+  obenauf.name = 'Wurfball';
+  obenauf.add(netz(handvoll(0)[1]));
+  inDerHand.add(netz(handvoll(0)[0]), obenauf);
   inDerHand.rotation.set(0, Math.PI / 2, 0);
   an('handslotr', faecher, inDerHand);
   // Das Wörterbuch hängt im Original genauso an der linken Hand
@@ -332,6 +329,7 @@ function bauen(modelle: Modelle): Koerper {
       { teil: amOhr, zeigen: (l) => !l.pause && !l.siegt },
       { teil: luft, zeigen: () => spielt > 0.55 },
       { teil: inDerHand, zeigen: (l, handlung) => spielt <= 0.55 && !l.faehrt && handlung !== 'karte' },
+      { teil: obenauf, zeigen: (_, handlung, getroffen) => handlung !== 'ballwurf' || !getroffen },
       { teil: faecher, zeigen: (l, handlung, getroffen) => handlung === 'karte' && !getroffen && !l.gefallen },
       { teil: buch, zeigen: kampfbereit },
     ],

@@ -30,7 +30,7 @@ const BEWEGUNGEN: Record<Bewegung, { clip: string; ab: number; kontakt: number }
   rolle: { clip: 'Dodge_Forward', ab: 0, kontakt: 0.05 },
   sprung: { clip: 'Jump_Full_Short', ab: 0.1, kontakt: 0.4 },
   wirbel: { clip: '2H_Melee_Attack_Spinning', ab: 0, kontakt: 0.05 },
-  schnippen: { clip: '1H_Ranged_Shoot', ab: 0.03, kontakt: 0.24 },
+  ballwurf: { clip: 'Throw', ab: 0.42, kontakt: 0.74 },
   karte: { clip: 'Throw', ab: 0.42, kontakt: 0.74 },
   griff: { clip: 'Unarmed_Melee_Attack_Punch_A', ab: 0.28, kontakt: 0.49 },
   rede: { clip: 'Cheer', ab: 0, kontakt: 0.28 },

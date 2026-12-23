@@ -4,7 +4,7 @@ import type { ChampionDaten } from './typen';
 export const meggl: ChampionDaten = {
   id: 'meggl',
   name: 'Kusi',
-  status: 'vorschlag',
+  status: 'freigegeben',
   titel: 'Der Dickschädel vom Calisthenics-Park',
   geschichte:
     'Kusi macht mehr Klimmzüge vor dem Frühstück als andere im ganzen Jahr. Sein Kopf passt durch keine normale Tür, dafür durch jede Mauer. '

@@ -2,9 +2,9 @@
 
 ## Stand
 
-**Etappe 5 (alle 14 Freunde) läuft.** Etappe 1 bis 4 sind abgenommen, ebenso Aron, Adi Hü und Robin (23.12.2026). Der Stand mit dem ganzen Match steht mit Passwort und BETA auf der Webseite. Die Fähigkeiten aller übrigen Freunde sind freigegeben. Kusi ist eingebaut und wartet auf das Okay, ebenso Arons neues Outfit. Beides liegt nur auf dem Arbeitszweig. Als Nächstes kommen Janik und Janko, dafür fehlen noch die Bilder. Bis zum Einbau spielen die anderen mit Testfiguren.
+**Etappe 5 (alle 14 Freunde) läuft.** Etappe 1 bis 4 sind abgenommen, ebenso Aron, Adi Hü, Robin und Kusi (23.12.2026). Der Stand mit dem ganzen Match steht mit Passwort und BETA auf der Webseite. Die Fähigkeiten aller übrigen Freunde sind freigegeben. Kusi und Arons neues Outfit sind abgenommen, liegen aber nur auf dem Arbeitszweig und noch nicht auf der Webseite. Als Nächstes kommen Janik und Janko, dafür fehlen noch die Bilder. Bis zum Einbau spielen die anderen mit Testfiguren.
 
-Geprüft mit 418 Regel-, Daten- und Klangtests und 147 Prüfungen im Browser (Chromium), darunter ein ganzes Match von der ersten Runde bis zum Endstand.
+Geprüft mit 421 Regel-, Daten- und Klangtests und 148 Prüfungen im Browser (Chromium), darunter ein ganzes Match von der ersten Runde bis zum Endstand.
 
 - Ablauf: Championauswahl, auf Wunsch mit Partner, dann Runden aus Vorbereitung, Kampf und Rundenergebnis, bis ein Team übrig ist. Es laufen immer zwei Kämpfe gleichzeitig. Wer früher fertig ist, schaut beim anderen zu. Bei drei Teams setzt reihum eines aus.
 - Festzelt vor Runde 2 und 8: Drei Gaststars stehen zur Wahl, alle laufen auf eines der drei Felder, dann wird jemand gezogen. Der Gast auf seinem Feld bleibt bis zum Ende des Matchs. Zwölf Gaststars, alle erfunden. Fünf greifen in den Kampf ein, sieben ändern eine Regel für alle.
@@ -16,7 +16,7 @@ Geprüft mit 418 Regel-, Daten- und Klangtests und 147 Prüfungen im Browser (Ch
 - Husch schlägt mit goldenem Blitz am Start und am Ziel ein.
 - Zwölf Grundwerte stehen im Kampf links in der Leiste und im Shop unter der Figur, Kills, Tode und Vorlagen oben rechts.
 - „Nur ein Kampf“ im Menü startet weiterhin den einzelnen Testkampf ohne Shop. Die Karte lässt sich daneben aussuchen.
-- 95 Klänge. Geprüft sind nur Messwerte, gehört hat sie noch niemand.
+- 96 Klänge. Geprüft sind nur Messwerte, gehört hat sie noch niemand.
 
 Noch nicht dabei: Musik, Schwierigkeitsstufen, Übungsmodus, Einführung, Pings (alles Etappe 6).
 
@@ -30,9 +30,10 @@ Noch nicht dabei: Musik, Schwierigkeitsstufen, Übungsmodus, Einführung, Pings 
 - [x] Vorschläge für zehn weitere Freunde sind freigegeben (23.12.2026)
 - [x] Freigabe des Vorschlags für Joel, seine E heißt „Umsetzen“
 - [ ] Bilder je Person vom Nutzer, danach Einbau in Dreiergruppen. Bilder von Kusi sind da, es fehlen als Nächstes Janik und Janko
-- [ ] Okay für Kusi (erste Dreiergruppe zusammen mit Janik und Janko)
-- [ ] Okay für Arons neues Outfit (Wunsch vom 23.12.2026): Karate-Anzug mit Stirnband, keine Cap, Jonglierbälle statt Bierkrug
-- [ ] Offene Frage: Soll Aron beim normalen Angriff Jonglierbälle werfen statt Kippen zu schnippen?
+- [x] Okay für Kusi (23.12.2026)
+- [x] Okay für Arons neues Outfit (Wunsch vom 23.12.2026): Karate-Anzug mit Stirnband, keine Cap, Jonglierbälle statt Bierkrug
+- [x] Aron wirft beim normalen Angriff Jonglierbälle statt Kippen zu schnippen (Wunsch vom 23.12.2026)
+- [ ] Okay für `main` mit Kusi und dem neuen Aron
 - [ ] Janko kommt als 14. Freund dazu. Klassen dann: Assassine und Kämpfer je drei, die übrigen je zwei
 - [ ] Adi Hü ist im Match zu schwach, wenn der Computer ihn spielt: etwa 34 % gewonnene Kämpfe. Gehört in den Feinabgleich von Etappe 6
 - [x] Okay für `main`: Das Spiel steht seit dem 23.12.2026 auf Wunsch des Nutzers auf der Webseite, mit Passwort und als BETA gekennzeichnet
@@ -72,7 +73,7 @@ Geklärt: Angriffsbewegung bleibt A mit Linksklick. Die Bilder kamen im Chat und
 | Langsame Rechner | Auflösung sinkt von selbst bis auf 60 %, wenn die Bildrate unter 52 bleibt | Ziel sind 60 Bilder pro Sekunde |
 | Ton | im Programm berechnet statt Tondateien | keine fremden Lizenzen, die Spieldatei bleibt klein |
 | Arons Stimme | spanisch klingendes Gebrabbel aus Lauten | keine Sprachaufnahme nötig, klingt auf jedem Rechner gleich |
-| Arons normaler Angriff | weggeschnippte Kippe | der Vorschlag nannte keinen, passt zu Arons Pausen |
+| Arons normaler Angriff | wirft Jonglierbälle, abwechselnd rot, gelb und blau. Sie prallen vom Ziel ab | Wunsch des Nutzers, vorher schnippte er Kippen. Schaden, Tempo und Reichweite sind gleich geblieben |
 | Adis Puls | Anzeige in Schlägen pro Minute von 60 bis 180, intern 0 bis 100 | sofort verständlich, ein Strich zeigt die Hälfte |
 | Tanzfläche und Stroboskop | weiche Farbwechsel und ein einzelner Lichtimpuls, kein Flackern | Flackerlicht kann Anfälle auslösen |
 | Adis Riegel | erfundene Verpackung ohne Aufschrift | keine Marken im Spiel, nur die gewünschten Farben |

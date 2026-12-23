@@ -887,7 +887,7 @@ export class Spiel {
           }
           if (x.bild === 'riegel') this.effekte.papier.platzen(x, 1, PAPIER, 12, 0.7);
           geschosse.einschlagen(x.bild, x.x, x.z);
-          if (GESCHOSSTON[x.bild]) this.ton.spielen(GESCHOSSTON[x.bild][1], { ort: x, laut: x.bild === 'glut' || x.bild === 'funke' ? 0.7 : 1 });
+          if (GESCHOSSTON[x.bild]) this.ton.spielen(GESCHOSSTON[x.bild][1], { ort: x, laut: x.bild === 'jonglierball' || x.bild === 'funke' ? 0.7 : 1 });
           if ((x.bild === 'kette' || x.bild === 'seil') && ziel) geschosse.ketteSpannen(x.einheit, x.ziel, 0.35, x.bild);
           if (x.bild === 'klebeband' && ziel) ziel.geklebt = true;
           if (x.bild === 'ramme') this.kamera.wackeln(0.25);

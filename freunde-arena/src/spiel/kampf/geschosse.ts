@@ -6,11 +6,13 @@ import type { Funken, Funkenart } from './funken';
 import { type Requisit, VOR_FIGUREN, requisit, requisitenstoff } from './requisiten';
 
 interface Stil {
-  form: 'kugel' | 'bolzen' | Requisit;
+  /** Bei mehreren Gegenständen wechselt es von Wurf zu Wurf. */
+  form: 'kugel' | 'bolzen' | Requisit | readonly Requisit[];
   farbe: number;
   kern: number;
   /** Radius der Kugel oder Länge des Bolzens. */
   groesse: number;
+  /** Größe des Lichtscheins. Mit 0 bleibt die Farbe des Gegenstands erkennbar. */
   schein: number;
   /** Drehung im Flug: flach wie eine Frisbee oder überschlagend, in Umdrehungen je Sekunde. */
   flach?: number;
@@ -19,6 +21,8 @@ interface Stil {
   geneigt?: number;
   /** Zieht einen Ärmel hinter sich her und schnellt nach dem Treffer zurück. */
   arm?: number;
+  /** Springt vom Ziel ab und hüpft noch einmal auf dem Boden. */
+  prallt?: boolean;
   spur?: Funkenart;
   einschlag: Funkenart & { anzahl: number };
 }
@@ -32,7 +36,7 @@ export const STILE: Record<string, Stil> = {
   'bolzen-gross': { form: 'bolzen', farbe: 0x7dffb0, kern: 0xf2fff6, groesse: 1.7, schein: 1.3, spur: { farbe: 0x58f09a, tempo: 0.4, groesse: 0.34, dauer: 0.3, schwere: 0 }, einschlag: { anzahl: 16, farbe: 0x8affb8, tempo: 5, groesse: 0.34, dauer: 0.35 } },
   splitter: { form: 'bolzen', farbe: 0x7dffb0, kern: 0xf2fff6, groesse: 0.6, schein: 0.6, einschlag: { anzahl: 7, farbe: 0x8affb8, tempo: 3.5, groesse: 0.24, dauer: 0.28 } },
   ramme: { form: 'bolzen', farbe: 0x3cff8e, kern: 0xffffff, groesse: 3, schein: 3.4, spur: { farbe: 0x30e87c, tempo: 1.6, groesse: 0.8, dauer: 0.5, schwere: 0, streuung: 0.5 }, einschlag: { anzahl: 40, farbe: 0x70ffa8, tempo: 9, groesse: 0.6, dauer: 0.5 } },
-  glut: { form: 'kippe', farbe: 0xff7a28, kern: 0xffffff, groesse: 1.25, schein: 0.75, taumeln: 3.5, spur: { farbe: 0xff8a3a, tempo: 0.25, groesse: 0.2, dauer: 0.3, schwere: 0.5 }, einschlag: { anzahl: 9, farbe: 0xff9a44, tempo: 3.2, groesse: 0.24, dauer: 0.32 } },
+  jonglierball: { form: ['ballRot', 'ballGelb', 'ballBlau'], prallt: true, farbe: 0xfff0d0, kern: 0xffffff, groesse: 1.35, schein: 0, taumeln: 1.7, spur: { farbe: 0xfff0d0, leuchten: 0.2, tempo: 0.15, groesse: 0.17, dauer: 0.22, schwere: 0 }, einschlag: { anzahl: 7, farbe: 0xfff0d8, leuchten: 0.4, tempo: 3, groesse: 0.2, dauer: 0.3 } },
   vokabelkarte: { form: 'karte', farbe: 0xfff0c8, kern: 0xffffff, groesse: 1, schein: 1.5, flach: 2.6, spur: { farbe: 0xffe9b8, tempo: 0.4, groesse: 0.3, dauer: 0.32, schwere: 0, streuung: 0.2 }, einschlag: { anzahl: 18, farbe: 0xfff6e2, leuchten: 0.25, tempo: 5, groesse: 0.26, dauer: 0.6, schwere: 6 } },
   hand: { form: 'hand', farbe: 0xffd070, kern: 0xffffff, groesse: 1.35, schein: 1.1, arm: 0xe6cfa4, einschlag: { anzahl: 12, farbe: 0xffd050, tempo: 4, groesse: 0.28, dauer: 0.35 } },
   spielkarte: { form: 'spielkarte', farbe: 0xd8d0ff, kern: 0xffffff, groesse: 0.95, schein: 1.1, flach: 4, spur: { farbe: 0xc8bcff, tempo: 0.3, groesse: 0.24, dauer: 0.24, schwere: 0, streuung: 0.12 }, einschlag: { anzahl: 12, farbe: 0xf4f0ff, leuchten: 0.4, tempo: 5, groesse: 0.24, dauer: 0.35, schwere: 5 } },
@@ -49,6 +53,8 @@ const bolzen = new THREE.ConeGeometry(0.11, 1, 6).rotateX(Math.PI / 2);
 const glied = new THREE.TorusGeometry(0.12, 0.04, 5, 8);
 const aermel = new THREE.CylinderGeometry(0.15, 0.2, 1, 12, 1, true).rotateX(Math.PI / 2);
 const RUECKZUG = 0.22;
+/** Abprallen: Sekunden bis zum Verschwinden, Fallbeschleunigung und Höhe eines liegenden Balls. */
+const ABPRALL = { dauer: 0.75, schwere: 15, boden: 0.23 };
 /** Geschosse, die an einer Kette oder einem Seil hängen, mit der Farbe der Glieder. */
 const GLIEDER: Record<string, THREE.Color | undefined> = { kette: new THREE.Color(0xb8b4c4), seil: new THREE.Color(0xff8a3a) };
 
@@ -60,6 +66,7 @@ export class Geschossbilder {
   private readonly bilder = new Map<number, Bild>();
   /** Arme, die nach dem Treffer zurückschnellen. */
   private readonly rueckzuege: { bild: Bild; von: number; x: number; z: number; alter: number }[] = [];
+  private readonly abpraller: { bild: Bild; vx: number; vy: number; vz: number; alter: number }[] = [];
   private readonly ketten = new THREE.InstancedMesh(glied, new THREE.MeshLambertMaterial({ color: 0xffffff }), 60);
   private readonly werfer = new Map<number, number>();
   private readonly schleppen: { von: number; ziel: number; rest: number; farbe: THREE.Color }[] = [];
@@ -84,7 +91,8 @@ export class Geschossbilder {
   leeren(): void {
     for (const [id] of this.bilder) this.entfernen(id);
     for (const r of this.rueckzuege) this.wegwerfen(r.bild);
-    this.rueckzuege.length = 0;
+    for (const a of this.abpraller) this.wegwerfen(a.bild);
+    this.rueckzuege.length = this.abpraller.length = 0;
     this.schleppen.length = 0;
     this.ketten.count = 0;
   }
@@ -121,10 +129,11 @@ export class Geschossbilder {
     schein.color.set(stil.farbe);
     const s = new THREE.Sprite(schein);
     s.scale.setScalar(stil.schein);
+    s.visible = stil.schein > 0;
     s.renderOrder = 5;
     this.gruppe.add(wurzel);
     if (stil.form !== 'kugel' && stil.form !== 'bolzen') {
-      const koerper = new THREE.Mesh(requisit(stil.form), requisitenstoff);
+      const koerper = new THREE.Mesh(requisit(typeof stil.form === 'string' ? stil.form : stil.form[g.id % stil.form.length]), requisitenstoff);
       koerper.scale.setScalar(stil.groesse);
       koerper.castShadow = true;
       koerper.renderOrder = VOR_FIGUREN;
@@ -206,6 +215,11 @@ export class Geschossbilder {
         const { x, z } = b.wurzel.position;
         this.rueckzuege.push({ bild: b, von: this.werfer.get(id)!, x, z, alter: 0 });
         this.bilder.delete(id);
+      } else if (b.stil.prallt) {
+        const w = b.wurzel.rotation.y;
+        const seite = ((id * 7) % 5) / 2 - 1;
+        this.abpraller.push({ bild: b, vx: -Math.sin(w) * 2.4 + Math.cos(w) * seite, vy: 4.2, vz: -Math.cos(w) * 2.4 - Math.sin(w) * seite, alter: 0 });
+        this.bilder.delete(id);
       } else this.entfernen(id);
       this.werfer.delete(id);
     }
@@ -222,6 +236,23 @@ export class Geschossbilder {
       const t = r.alter * r.alter;
       r.bild.wurzel.position.set(r.x + (o.x - r.x) * t, HOEHE, r.z + (o.z - r.z) * t);
       this.armSpannen(r.bild, o, r.bild.wurzel.position.x, r.bild.wurzel.position.z);
+    }
+    for (let i = this.abpraller.length - 1; i >= 0; i--) {
+      const a = this.abpraller[i];
+      const o = a.bild.wurzel.position;
+      if ((a.alter += dt) >= ABPRALL.dauer) {
+        this.wegwerfen(a.bild);
+        this.abpraller.splice(i, 1);
+        continue;
+      }
+      a.vy -= ABPRALL.schwere * dt;
+      o.set(o.x + a.vx * dt, o.y + a.vy * dt, o.z + a.vz * dt);
+      if (o.y < ABPRALL.boden && a.vy < 0) {
+        o.y = ABPRALL.boden;
+        a.vy *= -0.5;
+      }
+      a.bild.koerper.rotation.x -= dt * 9;
+      a.bild.wurzel.scale.setScalar(Math.min(1, (ABPRALL.dauer - a.alter) / 0.15));
     }
     for (let i = this.schleppen.length - 1; i >= 0; i--) {
       const s = this.schleppen[i];

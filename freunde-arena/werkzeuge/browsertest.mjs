@@ -111,13 +111,11 @@ async function gruppeLaufen(titel, pruefungen, grob) {
     await seite.evaluate((k) => (window.arena.einstellungen.karte = k), karte);
     await seite.click('text=Nur ein Kampf');
     await warte(() => window.arena.simulation);
-    // Die Gegner werden ausgelost. Kämpfer haben kein Mana, Adi hat einen Puls: Ist es einer von ihnen, wird neu gelost
-    if (gegnerMitMana) {
-      await seite.evaluate(() => {
-        const ohne = (e) => !e.werte.mana || e.champion === 'adi-hue';
-        while (ohne(window.arena.simulation.einheit(2))) window.arena.starten();
-      });
-    }
+    // Die Gegner werden ausgelost. Kusi ist auch im Gebüsch zu sehen, Kämpfer haben kein Mana, Adi hat einen Puls: Passt der Gegner nicht, wird neu gelost
+    await seite.evaluate((mana) => {
+      const passt = (e) => e.champion !== 'meggl' && (!mana || (e.werte.mana > 0 && e.champion !== 'adi-hue'));
+      while (!passt(window.arena.simulation.einheit(2))) window.arena.starten();
+    }, gegnerMitMana);
     if (allein) {
       await seite.evaluate(() => {
         const { stand, navigation } = window.arena.simulation;
@@ -395,6 +393,22 @@ gruppe('Aron', async ({ seite, pruefe, warte, figur, bildpunkt, klick, starten, 
   await stellen(0, -2, 0);
   await stellen(2, 2, 0, { leben: 3000, mana: 300 });
   await stellen(3, 3.4, 1.6, { leben: 3000 });
+  await pruefe('im normalen Angriff wirft er einen Jonglierball, der in seiner Hand kurz fehlt', async () => {
+    const leben = () => seite.evaluate(() => window.arena.simulation.einheit(2).leben);
+    const vorher = await leben();
+    const fehlte = seite.evaluate(async () => {
+      for (let i = 0; i < 400; i++) {
+        await new Promise((f) => requestAnimationFrame(f));
+        if (!window.arena.darsteller.get(0).ansicht.wurzel.getObjectByName('Wurfball').visible) return true;
+      }
+      return false;
+    });
+    await seite.evaluate(() => window.arena.befehle.push({ art: 'angreifen', einheit: 0, ziel: 2 }));
+    await gespielt('ballwurf');
+    await gespielt('ballklaps');
+    await seite.keyboard.press('s');
+    return (await fehlte) && (await leben()) < vorher;
+  });
   await pruefe('Q trifft, der Gegner bekommt eine Vokabel und Aron merkt sich ein Wort', async () => {
     await auf('q', 2, 0);
     await warte(() => window.arena.simulation.einheit(0).vorrat === 1);

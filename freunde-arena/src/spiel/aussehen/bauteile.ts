@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { buendeln, gefaerbt } from './form';
+import { buendeln, gefaerbt, gitter } from './form';
 import { einmal } from './teile';
 
 /** Kleinteile, die mehrere Figuren benutzen. */
@@ -26,6 +26,15 @@ export const rohr = (r: number, von: THREE.Vector3, nach: THREE.Vector3, farbe: 
   return gefaerbt(g.translate(...von.clone().add(nach).multiplyScalar(0.5).toArray()), farbe);
 };
 
+export const BALLFARBEN = [0xe0392f, 0xf5b81e, 0x2f7fd0];
+/** Jonglierball aus sechs Stoffstreifen, abwechselnd bunt und hell. */
+export const jonglierball = (bunt: number, radius = 0.115): THREE.BufferGeometry => {
+  const [a, b] = [bunt, 0xfff6e4].map((f) => new THREE.Color(f));
+  return gitter(24, 12, (u, v) => {
+    const [w, h] = [u * Math.PI * 2, (v - 0.5) * Math.PI];
+    return { ort: V(Math.cos(w) * Math.cos(h), Math.sin(h), Math.sin(w) * Math.cos(h)).multiplyScalar(radius), farbe: Math.floor(u * 5.999) % 2 ? a : b };
+  });
+};
 
 export const zigarette = einmal(() => buendeln([
   rohr(0.024, V(0, 0, 0), V(0, 0, 0.17), PAPIER, 0.03), rohr(0.026, V(0, 0, -0.03), V(0, 0, 0.012), 0xd8a058),

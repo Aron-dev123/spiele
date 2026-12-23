@@ -92,7 +92,9 @@ export const REZEPTE = {
   belebt: { dauer: 1.1, spitze: 0.36, bauen: (k) => { [0, 3, 7, 10, 15].forEach((h, i) => k.ton({ ab: i * 0.075, lang: 0.7, f: note(h), laut: 0.45, an: 0.015, halb: 0.16, teile: [1, 0.25, 0.1] })); return k.rauschen({ lang: 0.8, f: [[0, 900], [0.8, 4200]], laut: 0.2, an: 0.25, halb: 0.16 }).hall(0.4); } },
 
   // Aron
-  schnippen: { dauer: 0.2, spitze: 0.3, fassungen: 3, bauen: (k, z) => k.ton({ lang: 0.04, f: [[0, 1700 + z() * 300], [0.02, 900]], laut: 0.7, halb: 0.006 }).rauschen({ ab: 0.01, lang: 0.17, f: [[0, 2200], [0.08, 3800], [0.17, 2400]], laut: 0.45, an: 0.02, halb: 0.035 }) },
+  // Kurzes Sausen beim Werfen, dumpfer Klaps beim Treffen: ein mit Körnern gefüllter Stoffball
+  ballwurf: { dauer: 0.22, spitze: 0.26, fassungen: 3, bauen: (k, z) => wischen(k, 520 + z() * 80, 1500 + z() * 300, 0.2) },
+  ballklaps: { dauer: 0.2, spitze: 0.42, fassungen: 3, bauen: (k, z) => k.ton({ lang: 0.12, f: [[0, 300 + z() * 50], [0.08, 150]], laut: 0.9, halb: 0.022, teile: [1, 0.25] }).rauschen({ lang: 0.09, f: 1100 + z() * 300, art: 'tief', laut: 0.9, halb: 0.014 }).rauschen({ ab: 0.02, lang: 0.12, f: 3800, laut: 0.18, halb: 0.03 }) },
   karte: {
     dauer: 0.42, spitze: 0.42, fassungen: 3, bauen: (k, z) => {
       // Papier flattert: Rauschen, das vierzigmal pro Sekunde an- und abschwillt
@@ -307,7 +309,7 @@ export const istSchleife = (name: Klangname): boolean => !!(REZEPTE[name] as Rez
 /** Start und Einschlag je Geschossbild. */
 export const GESCHOSSTON: Record<string, readonly [Klangname, Klangname]> = {
   funke: ['zauber', 'zischen'], feuerball: ['feuer', 'explosion'], frost: ['frost', 'frost'], bolzen: ['sehne', 'treffer'], 'bolzen-gross': ['sehne', 'wucht'],
-  splitter: ['sehne', 'treffer'], ramme: ['wucht', 'wucht'], kette: ['kette', 'treffer'], glut: ['schnippen', 'zischen'], vokabelkarte: ['karte', 'vokabel'], hand: ['griff', 'treffer'],
+  splitter: ['sehne', 'treffer'], ramme: ['wucht', 'wucht'], kette: ['kette', 'treffer'], jonglierball: ['ballwurf', 'ballklaps'], vokabelkarte: ['karte', 'vokabel'], hand: ['griff', 'treffer'],
   spielkarte: ['kartenwurf', 'kartentreffer'], herzbube: ['herzwurf', 'herztreffer'], riegel: ['papier', 'kleben'], tabelle: ['tabelle', 'fehlerton'], seil: ['lasso', 'griff'], klebeband: ['klebeband', 'kleben'],
 };
 /** Klang je Welle einer Fläche. Bei `stau` übernimmt der Motor. */

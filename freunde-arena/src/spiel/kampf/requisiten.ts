@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { BALLFARBEN, jonglierball } from '../aussehen/bauteile';
 import { buendeln, gefaerbt } from '../aussehen/form';
 
 const kasten = (b: number, h: number, t: number, x: number, y: number, z: number, farbe: number, rund = 0.01): THREE.BufferGeometry =>
@@ -43,12 +44,10 @@ export const REQUISITEN = {
     ...finger(-0.2, -0.02, 0.17, 0.07, -0.95),
     gefaerbt(new THREE.CylinderGeometry(0.2, 0.23, 0.2, 14).rotateX(Math.PI / 2).translate(0, 0, -0.27), 0xe8d6b2, 0.85),
   ]),
-  /** Weggeschnippte Kippe. */
-  kippe: () => buendeln([
-    gefaerbt(new THREE.CylinderGeometry(0.055, 0.055, 0.26, 8).rotateX(Math.PI / 2).translate(0, 0, -0.05), 0xfaf2e0, 0.9),
-    gefaerbt(new THREE.CylinderGeometry(0.057, 0.057, 0.12, 8).rotateX(Math.PI / 2).translate(0, 0, -0.2), 0xd89a50, 0.9),
-    gefaerbt(new THREE.SphereGeometry(0.075, 8, 6).translate(0, 0, 0.1), 0xff7a28, 1),
-  ]),
+  /** Arons Jonglierbälle. */
+  ballRot: () => jonglierball(BALLFARBEN[0], 0.17),
+  ballGelb: () => jonglierball(BALLFARBEN[1], 0.17),
+  ballBlau: () => jonglierball(BALLFARBEN[2], 0.17),
   /** Pik-Karte aus Adis Blatt. */
   spielkarte: () => buendeln([
     ...spielkarte(0xe8e0d0), aufdruck(herzform(0.36), 0, -0.03, 0x241c2c, true), kasten(0.05, 0.03, 0.14, 0, 0.022, 0.15, 0x241c2c, 0.004), kasten(0.18, 0.03, 0.03, 0, 0.022, 0.22, 0x241c2c, 0.004),

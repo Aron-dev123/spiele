@@ -76,6 +76,7 @@ Bezeichner und Kommentare sind deutsch. Maße in Metern, x nach rechts, z zur Ka
 - Wer im Test Runden mit `match.schritt([])` überspringt, muss die Ansicht selbst nachziehen (`wahlZeigen()`), denn die Meldungen gehen dabei verloren.
 - Neue Mauer- oder Säulenarten in den Namensfilter von `HINDERNISSE_VERGLEICHEN` im Browsertest aufnehmen, sonst gelten sie als unsichtbar.
 - Leuchteffekte, die nur Licht dazuzählen, verblassen auf Eis und Sand. Soll eine Farbe erhalten bleiben, muss der Effekt teilweise decken wie in `husch.ts`.
+- Geschosse mit `schein: 0` haben keinen Lichtschein. Das braucht jeder Gegenstand, dessen Farbe man erkennen soll. `prallt` lässt ihn nach dem Treffer abspringen, mehrere Namen in `form` wechseln sich ab.
 - Sprechblasen über `translate` setzen, nicht über `transform`. Sonst fliegen sie beim Aufploppen quer über den Bildschirm.
 - `FigurAnsicht.entsorgen()` muss auch das Skelett freigeben, jedes hat eine eigene Textur.
 - `freunde-arena.html` im Hauptordner ist eine gebaute Kopie. Nie von Hand ändern, sondern `npm run veroeffentlichen` laufen lassen.

@@ -45,8 +45,8 @@ export const aron: ChampionDaten = {
       leben: 1340, mana: 420, manaProSekunde: 12, angriff: 52, macht: 90, angriffeProSekunde: 0.72, reichweite: 5.5,
       ruestung: 24, widerstand: 32, tempo: 4.0,
     },
-    angriffsbild: 'glut',
-    angriffsbewegungen: ['schnippen'],
+    angriffsbild: 'jonglierball',
+    angriffsbewegungen: ['ballwurf'],
     passive: {
       art: 'pause', name: 'Erst mal Pause', symbol: 'pause',
       text: 'Wenn du drei Sekunden lang weder angreifst noch zauberst, jongliert Aron erst einmal, Zigarette im Mundwinkel. Bis zur nächsten Tat füllt sich sein Mana viel schneller.',
