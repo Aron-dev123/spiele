@@ -44,6 +44,12 @@ const BEWEGUNGEN: Record<Bewegung, { clip: string; ab: number; kontakt: number }
   vorhalten: { clip: 'Punch_A_gespiegelt', ab: 0.28, kontakt: 0.49 },
   packen: { clip: 'Interact', ab: 0.1, kontakt: 0.5 },
   werfen: { clip: '2H_Melee_Attack_Chop', ab: 0.6, kontakt: 0.83 },
+  klimmzug: { clip: 'Jump_Full_Short', ab: 0.1, kontakt: 0.4 },
+  wischen: { clip: '2H_Melee_Attack_Spinning', ab: 0, kontakt: 0.12 },
+  aufklappen: { clip: 'Interact', ab: 0.1, kontakt: 0.4 },
+  // Den Rest der Haltung gibt die Figur selbst dazu
+  telefonieren: { clip: 'Unarmed_Idle', ab: 0, kontakt: 0.5 },
+  kopfnuss: { clip: 'Unarmed_Idle', ab: 0, kontakt: 0.4 },
 };
 const TRINKEN_ALLE = 3.4;
 
@@ -109,7 +115,7 @@ export class FigurAnsicht {
   private sicht = 1;
   private stand: string;
   /** Laufende einmalige Bewegung: bis `kontakt` läuft sie im Takt des Ausholens, danach normal aus. */
-  private bewegung: { aktion: THREE.AnimationAction; kontakt: number; art: string } | null = null;
+  private bewegung: { aktion: THREE.AnimationAction; ab: number; kontakt: number; art: string } | null = null;
   private blitz = 0;
   private lagGerade = false;
   private betaeubtGerade = false;
@@ -192,7 +198,7 @@ export class FigurAnsicht {
     this.spielen(b.clip, Math.min(0.08, dauer * 0.4), true);
     this.aktiv!.time = b.ab;
     this.aktiv!.timeScale = dauer > 0 ? (b.kontakt - b.ab) / dauer : 1;
-    this.bewegung = { aktion: this.aktiv!, kontakt: b.kontakt, art };
+    this.bewegung = { aktion: this.aktiv!, ab: b.ab, kontakt: b.kontakt, art };
   }
 
   /** Kurzer Jubel, zum Beispiel beim Auswählen im Menü. */
@@ -238,7 +244,7 @@ export class FigurAnsicht {
     this.spielen(clip, 0.12, true);
     this.aktiv!.time = ab;
     this.aktiv!.timeScale = tempo;
-    this.bewegung = { aktion: this.aktiv!, kontakt: 0, art };
+    this.bewegung = { aktion: this.aktiv!, ab, kontakt: 0, art };
   }
 
   private animationWaehlen(l: Lage, dt: number): void {
@@ -264,6 +270,11 @@ export class FigurAnsicht {
       return;
     }
     this.siegtGerade = false;
+    if (l.arbeitet) {
+      this.bewegung = null;
+      this.spielen(this.satz.arbeitet ?? this.stand, 0.1);
+      return;
+    }
     if (l.getragen || l.fliegt !== null) {
       // Strampeln
       this.bewegung = null;
@@ -335,7 +346,8 @@ export class FigurAnsicht {
     // Beim Fahren sitzt die Figur tiefer und etwas weiter vorn
     const sitzt = l.faehrt && !l.gefallen;
     this.bau.modell.position.set(0, sitzt ? this.sitz.y : 0, sitzt ? this.sitz.z : 0);
-    this.bau.bewegen?.(dt, l, this.bewegung?.art ?? null);
+    const h = this.bewegung;
+    this.bau.bewegen?.(dt, l, h?.art ?? null, h ? (h.aktion.time - h.ab) / Math.max(0.01, h.kontakt - h.ab) : 0);
   }
 
   /** Dreht die Figur um ihre Körpermitte. Liegend sinkt die Mitte so weit, dass sie auf dem Boden aufliegt. */

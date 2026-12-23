@@ -92,6 +92,8 @@ const EIGENE_ZETTEL: Record<string, string[]> = {
   'adi-hue': ['akkuschrauber', 'doenermesser', 'bierbankbein', 'brecheisen', 'motorsense', 'bollerwagen'],
   // Er heilt sich durch Schaden, also früh zuschlagen können und lange stehen bleiben
   robin: ['bierbankbein', 'warnweste', 'doenermesser', 'suppentopf', 'motorsense', 'kuehlbox'],
+  // Er steht mitten im Getümmel, also trifft er mit dem Presslufthammer immer mehrere
+  meggl: ['presslufthammer', 'bierbankbein', 'warnweste', 'doenermesser', 'suppentopf', 'motorsense'],
 };
 export const empfehlungen = (c: ChampionDaten): string[] => EIGENE_ZETTEL[c.id] ?? ZETTEL[c.kampf.klasse];
 

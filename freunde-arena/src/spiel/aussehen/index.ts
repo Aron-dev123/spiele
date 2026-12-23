@@ -5,6 +5,7 @@ import type { Modelle } from '../modelle';
 import { adiHue } from './adi-hue';
 import { aron } from './aron';
 import { GASTFIGUREN } from './gaeste';
+import { kusi } from './kusi';
 import { robin } from './robin';
 import { textureUmfaerben, toonStoff } from './stoffe';
 
@@ -40,11 +41,13 @@ export interface Lage {
   getarnt: boolean;
   /** Puls von 0 bis 1. */
   puls: number;
+  /** Sitzt als Doppelgänger am Laptop. */
+  arbeitet: boolean;
 }
 export const RUHE: Lage = {
   laeuft: false, tempo: 0, imBusch: false, gefallen: false, wirbelt: false, betaeubt: false, verlangsamt: false, pause: false, faehrt: false, rast: false, traegt: false,
   getragen: false, verwirrt: false, fliegt: null, siegt: false,
-  verwandelt: false, ausgerastet: false, getarnt: false, puls: 0,
+  verwandelt: false, ausgerastet: false, getarnt: false, puls: 0, arbeitet: false,
 };
 
 /** Fertig zusammengesetzte Figur, bevor Umriss und Silhouette dazukommen. */
@@ -58,8 +61,8 @@ export interface Koerper {
   wechselteile?: { teil: THREE.Object3D; zeigen: (l: Lage, handlung: string | null, getroffen: boolean) => boolean }[];
   /** Hier steigt Rauch auf, solange das Teil sichtbar ist. */
   rauch?: THREE.Object3D;
-  /** Zusätzliche Bewegung je Bild, etwa rollende Räder. */
-  bewegen?: (dt: number, l: Lage, handlung: string | null) => void;
+  /** Zusätzliche Bewegung je Bild, etwa rollende Räder. `fortschritt` der Handlung: 0 am Anfang, 1 im Moment des Treffers, danach größer. */
+  bewegen?: (dt: number, l: Lage, handlung: string | null, fortschritt: number) => void;
 }
 
 /** Eigene Animationen eines Champions. Fehlt etwas, gilt die übliche. */
@@ -71,6 +74,8 @@ export interface Animationssatz {
   /** Wiederholt sich in der Pause alle paar Sekunden. */
   pause?: string;
   faehrt?: string;
+  /** Als Doppelgänger, der so tut, als hätte er zu tun. */
+  arbeitet?: string;
   stirbt?: { clip: string; ab: number; tempo: number };
   /** Erst der Übergang, dann die Schleife. */
   siegt?: { beginn: string; dann: string };
@@ -87,7 +92,7 @@ export interface Aussehen {
 export type Vorbild = Pick<ChampionDaten, 'id' | 'figur'> & Partial<Pick<ChampionDaten, 'kampf'>>;
 
 /** Champions und Gaststars mit eigenem Aussehen. Alle anderen sind umgefärbte Grundfiguren. */
-const EIGENE: Record<string, Aussehen> = { aron, 'adi-hue': adiHue, robin, ...GASTFIGUREN };
+const EIGENE: Record<string, Aussehen> = { aron, 'adi-hue': adiHue, robin, meggl: kusi, ...GASTFIGUREN };
 
 function grundfigur(champion: Vorbild): Aussehen {
   const { grundfigur: name, farbton, zubehoer } = champion.figur;

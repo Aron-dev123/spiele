@@ -4,7 +4,7 @@ import { KNALL } from '../daten/pflanzen';
 import { type Punkt, abstand } from './geometrie';
 import type { KartenDaten } from './karte';
 import {
-  BELEBUNG, type Lauf, aufTaste, ausserGefecht, belebbar, bezahlbar, faehigkeit, flaechenDaten, hat, inForm, inGriffweite, laufTempo, lebt, pulsdaten, richtungNach, sichtbarFuer,
+  BELEBUNG, type Lauf, aufTaste, ausserGefecht, belebbar, bezahlbar, faehigkeit, flaechenDaten, hat, inForm, inGriffweite, laufTempo, lebt, pulsdaten, richtungNach, schmutzig, sichtbarFuer,
 } from './kampf';
 import { type Befehl, type Einheit, inTakten } from './typen';
 import { ganzeZahl, naechsteZahl } from './zufall';
@@ -45,6 +45,12 @@ function denken(l: Lauf & { karte: KartenDaten }, e: Einheit): Befehl | null {
   const weit = (p: Punkt) => abstand(e, p);
   const partner = stand.einheiten.find((u) => u.team === e.team && u.id !== e.id) ?? null;
   const gegner = stand.einheiten.filter((u) => u.team !== e.team && lebt(u) && !hat(u, 'entrueckt') && sichtbarFuer(stand, e.team, u));
+  // Auf einen Doppelgänger fällt er herein, solange er das Original nicht sieht
+  for (const a of stand.attrappen) {
+    if (a.team === e.team || gegner.some((g) => g.id === a.von)) continue;
+    const original = stand.einheiten.find((u) => u.id === a.von)!;
+    gegner.push({ ...original, id: a.id, x: a.x, z: a.z, blickX: a.blickX, blickZ: a.blickZ, leben: a.leben, weg: [], heimweg: [], zustaende: [], handlung: null, verschiebung: null, traegt: null, spur: null });
+  }
   const naechster = gegner.reduce<Einheit | null>((a, b) => (!a || weit(b) < weit(a) ? b : a), null);
 
   if (e.traegt) return tragen(l, e, gegner);
@@ -210,6 +216,11 @@ function zielpunkt(
       return d <= weite ? zielen(l, e, f, ziel) : null;
     case 'umsich':
       return d <= weite ? ziel : null;
+    case 'putzen': {
+      const b = f.bausteine.find((x) => x.art === 'partner');
+      const partnerDreckig = !!partner && !!b && lebt(partner) && abstand(partner, e) <= b.radius && schmutzig(partner);
+      return d <= weite || schmutzig(e) || partnerDreckig ? ziel : null;
+    }
     case 'heran':
       return d > e.werte.reichweite + 0.8 && d <= weite && !hat(e, 'verwurzelt') ? zielen(l, e, f, ziel) : null;
     case 'weg': {

@@ -33,7 +33,7 @@ export function symbolbild(name: string, klasse: string): HTMLElement {
 
 const GRUND: Record<Ablehnung, string> = {
   abklingzeit: 'Noch nicht bereit', mana: 'Zu wenig Mana', verwurzelt: 'Du wirst festgehalten', ausgerastet: 'Du bist auf hundertachtzig',
-  verwirrt: 'Du blickst gerade nicht durch', haendeVoll: 'Du hast die Hände voll', gesperrt: 'In dieser Runde nicht mehr',
+  verwirrt: 'Du blickst gerade nicht durch', haendeVoll: 'Du hast die Hände voll', heimwaerts: 'Du musst nach Hause', gesperrt: 'In dieser Runde nicht mehr',
 };
 /** Ultimate und Husch sind manchmal eine ganze Runde lang gesperrt. */
 const GESPERRTTEXT: Partial<Record<Ausloesetaste, string>> = { r: 'Die Ultimate gibt es ab Runde 3', d: 'Husch ist erst in einer späteren Runde wieder da' };
@@ -287,7 +287,7 @@ export class Kampfanzeige {
       k.wurzel.classList.toggle('mana-fehlt', bereit && !bezahlbar(e, f));
       // Diese Fähigkeit bringt den Puls auf hundertachtzig
       k.wurzel.classList.toggle('heiss', !!puls && bereit && !wild && !hat(e, 'verwandelt') && f.kosten > 0 && e.mana + f.kosten >= e.werte.mana);
-      k.wurzel.classList.toggle('gesperrt', !lebt(e) || wild || hat(e, 'betaeubt') || hat(e, 'verwirrt') || hat(e, 'getragen') || (!!e.traegt && !wurf));
+      k.wurzel.classList.toggle('gesperrt', !lebt(e) || wild || hat(e, 'betaeubt') || hat(e, 'verwirrt') || hat(e, 'heimwaerts') || hat(e, 'getragen') || (!!e.traegt && !wurf));
       k.wurzel.classList.toggle('zielt', zielt === t);
       if (bereit && !k.war) {
         k.wurzel.animate([{ filter: 'brightness(2.4)' }, { filter: 'none' }], { duration: 420 });

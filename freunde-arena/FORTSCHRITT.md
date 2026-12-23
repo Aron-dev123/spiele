@@ -2,9 +2,9 @@
 
 ## Stand
 
-**Etappe 5 (alle 13 Freunde) läuft.** Etappe 1 bis 4 sind abgenommen, ebenso Aron, Adi Hü und Robin (23.12.2026). Der Stand mit dem ganzen Match steht mit Passwort und BETA auf der Webseite. Für zehn weitere Freunde sind die Fähigkeiten freigegeben, als Nächstes kommen die Bilder. Bis zum Einbau spielen sie mit Testfiguren.
+**Etappe 5 (alle 14 Freunde) läuft.** Etappe 1 bis 4 sind abgenommen, ebenso Aron, Adi Hü und Robin (23.12.2026). Der Stand mit dem ganzen Match steht mit Passwort und BETA auf der Webseite. Die Fähigkeiten aller übrigen Freunde sind freigegeben. Kusi ist eingebaut und wartet auf das Okay, ebenso Arons neues Outfit. Beides liegt nur auf dem Arbeitszweig. Als Nächstes kommen Janik und Janko, dafür fehlen noch die Bilder. Bis zum Einbau spielen die anderen mit Testfiguren.
 
-Geprüft mit 394 Regel-, Daten- und Klangtests und 136 Prüfungen im Browser (Chromium), darunter ein ganzes Match von der ersten Runde bis zum Endstand.
+Geprüft mit 418 Regel-, Daten- und Klangtests und 147 Prüfungen im Browser (Chromium), darunter ein ganzes Match von der ersten Runde bis zum Endstand.
 
 - Ablauf: Championauswahl, auf Wunsch mit Partner, dann Runden aus Vorbereitung, Kampf und Rundenergebnis, bis ein Team übrig ist. Es laufen immer zwei Kämpfe gleichzeitig. Wer früher fertig ist, schaut beim anderen zu. Bei drei Teams setzt reihum eines aus.
 - Festzelt vor Runde 2 und 8: Drei Gaststars stehen zur Wahl, alle laufen auf eines der drei Felder, dann wird jemand gezogen. Der Gast auf seinem Feld bleibt bis zum Ende des Matchs. Zwölf Gaststars, alle erfunden. Fünf greifen in den Kampf ein, sieben ändern eine Regel für alle.
@@ -16,7 +16,7 @@ Geprüft mit 394 Regel-, Daten- und Klangtests und 136 Prüfungen im Browser (Ch
 - Husch schlägt mit goldenem Blitz am Start und am Ziel ein.
 - Zwölf Grundwerte stehen im Kampf links in der Leiste und im Shop unter der Figur, Kills, Tode und Vorlagen oben rechts.
 - „Nur ein Kampf“ im Menü startet weiterhin den einzelnen Testkampf ohne Shop. Die Karte lässt sich daneben aussuchen.
-- 88 Klänge. Geprüft sind nur Messwerte, gehört hat sie noch niemand.
+- 95 Klänge. Geprüft sind nur Messwerte, gehört hat sie noch niemand.
 
 Noch nicht dabei: Musik, Schwierigkeitsstufen, Übungsmodus, Einführung, Pings (alles Etappe 6).
 
@@ -28,8 +28,11 @@ Noch nicht dabei: Musik, Schwierigkeitsstufen, Übungsmodus, Einführung, Pings 
 - [x] Okay für Etappe 4 (ganzes Match) mit den Änderungen vom 23.12.2026, steht so auch auf der Webseite
 - [x] `NEUER_CHAMPION.md` geschrieben, Tests und Messungen hängen nicht mehr an den Testfiguren der Freunde
 - [x] Vorschläge für zehn weitere Freunde sind freigegeben (23.12.2026)
-- [ ] Bilder je Person vom Nutzer, danach Einbau in Dreiergruppen
-- [ ] Freigabe des Vorschlags für Joel
+- [x] Freigabe des Vorschlags für Joel, seine E heißt „Umsetzen“
+- [ ] Bilder je Person vom Nutzer, danach Einbau in Dreiergruppen. Bilder von Kusi sind da, es fehlen als Nächstes Janik und Janko
+- [ ] Okay für Kusi (erste Dreiergruppe zusammen mit Janik und Janko)
+- [ ] Okay für Arons neues Outfit (Wunsch vom 23.12.2026): Karate-Anzug mit Stirnband, keine Cap, Jonglierbälle statt Bierkrug
+- [ ] Offene Frage: Soll Aron beim normalen Angriff Jonglierbälle werfen statt Kippen zu schnippen?
 - [ ] Janko kommt als 14. Freund dazu. Klassen dann: Assassine und Kämpfer je drei, die übrigen je zwei
 - [ ] Adi Hü ist im Match zu schwach, wenn der Computer ihn spielt: etwa 34 % gewonnene Kämpfe. Gehört in den Feinabgleich von Etappe 6
 - [x] Okay für `main`: Das Spiel steht seit dem 23.12.2026 auf Wunsch des Nutzers auf der Webseite, mit Passwort und als BETA gekennzeichnet
@@ -46,7 +49,7 @@ Geklärt: Angriffsbewegung bleibt A mit Linksklick. Die Bilder kamen im Chat und
 2. Kampf mit vier Testklassen, 2 gegen 2: abgenommen
 3. Stilprobe: Aron in Endqualität: abgenommen. Dazu vorgezogen: Adi Hü (abgenommen), Robin (abgenommen)
 4. Ganzes Match: abgenommen
-5. Alle 13 Freunde, dazu `NEUER_CHAMPION.md`: läuft
+5. Alle 14 Freunde, dazu `NEUER_CHAMPION.md`: läuft
 6. Feinschliff
 7. Online-Test (erst auf Ansage)
 8. Online für Freunde (erst auf Ansage, vorher an das Einverständnis aller Freunde erinnern)
@@ -61,7 +64,7 @@ Geklärt: Angriffsbewegung bleibt A mit Linksklick. Die Bilder kamen im Chat und
 | Zugang | einfache Passwortabfrage bis zur Fertigstellung | Wunsch des Nutzers. Hält nur zufällige Besucher ab, weil der Quelltext öffentlich ist |
 | Takt | 60 Rechenschritte pro Sekunde | Klicks wirken schon im nächsten Rechenschritt |
 | Wegfindung | Ecke zu Ecke statt Raster | wirklich kürzeste Wege, kein Zickzack |
-| Anzahl Freunde | 13 statt 12 | Liste des Nutzers |
+| Anzahl Freunde | 14 statt 12 | Liste des Nutzers, Janko kam am 23.12.2026 dazu |
 | Mauerhöhe | 1,6 m, dazu Silhouette hinter Mauern | bei 2,1 m verschwanden Figuren dahinter |
 | Fähigkeiten | aus Bausteinen in Datendateien zusammengesetzt | neue Champions brauchen meist keinen neuen Spielcode, Computer und Anzeige verstehen sie sofort |
 | Teamfarben | eigene Figur gelbgrün, Partner blau, Gegner orangerot, Gegnerflächen gestreift | auch bei Rot-Grün-Schwäche zu unterscheiden |
@@ -74,6 +77,8 @@ Geklärt: Angriffsbewegung bleibt A mit Linksklick. Die Bilder kamen im Chat und
 | Tanzfläche und Stroboskop | weiche Farbwechsel und ein einzelner Lichtimpuls, kein Flackern | Flackerlicht kann Anfälle auslösen |
 | Adis Riegel | erfundene Verpackung ohne Aufschrift | keine Marken im Spiel, nur die gewünschten Farben |
 | Robins Bierglas | Form, Goldrand und blaues Etikett wie auf dem Bild, darauf eine goldene 1 | keine Marken im Spiel, passt zur Cap |
+| Arons Outfit | weißer Karate-Anzug, Stirnband mit erfundenem Muster, schwarzer Gürtel | Wunsch des Nutzers. Nur die Richtung stammt aus einem bekannten Film, Name und Figur kommen nicht vor |
+| Kusis Doppelgänger | hält drei Treffer oder 3,5 s, für Gegner heißt er „Kusi“, für das eigene Team „Doppelgänger“ | Gegner sollen darauf hereinfallen, der Partner nicht |
 | Robins Tabelle | heißt im Spiel nur „Pivot-Tabelle“ | kein Programmname, die Formelfehler versteht trotzdem jeder |
 | Shop | ein Regal je Klasse, dazu „Für dich“, „Schuhe“ und „Alle“ (ohne Schuhe) | Wunsch des Nutzers. Blass ist nur, was einem Champion gar nichts bringt, etwa Mana ohne Mana |
 | Markennamen der Schuhe | echte Namen als Text, neutral gezeichnete Schuhe ohne Logos und Streifen | Entscheidung des Nutzers vom 23.12.2026, das Restrisiko ist ihm bekannt. Vor Etappe 8 noch einmal ansprechen |
@@ -174,6 +179,20 @@ Leben 1620, Laufen 4,4 m/s, Angriff 74, Rüstung 42, Magieschutz 38, Reichweite 
 | Auf den Arm genommen (R) | trägt bis 2,5 s, Wurf bis 7 m mit 127 Schaden, bei der Landung 144 für alle in 2,4 m und 0,8 s betäubt | 45 s, daneben 5 s |
 
 Am 23.12.2026 gestärkt, weil er im Match nur noch 42 bis 44 % der Kämpfe gewann: Leben 1540 auf 1620, Rüstung 40 auf 42, Magieschutz 36 auf 38, Heilung je Person 5 auf 6,5 %, Anteil des Angriffs bei Q 35 auf 45 %, bei der Rechnung 65 auf 90 %, bei Vollgas 45 auf 60 %. Dazu ein besserer Einkaufszettel für den Computer.
+
+### Kusi
+
+Leben 1760, Laufen 4,4 m/s, Angriff 82, 0,92 Schläge pro Sekunde, Rüstung 42, Magieschutz 38, Reichweite 1,8 m. Kein Mana.
+
+| Fähigkeit | Wirkung | Abklingzeit |
+|---|---|---|
+| Dickschädel | jeder vierte Schlag macht 132 Schaden zusätzlich und betäubt 0,6 s. Im Gebüsch sehen ihn die Gegner | keine |
+| Muscle-up (Q) | Sprung bis 5,6 m, 153 Schaden, 1,3 s um 30 % langsamer | 7 s |
+| Großputz (W) | 138 Schaden in 2,7 m. Nimmt Bremsen, Fesseln und Feuer von ihm und dem Partner in 5 m, beide 1,6 s um 22 % schneller | 8 s |
+| Homeoffice (E) | Doppelgänger für 3 Treffer oder 3,5 s, er selbst 2,2 s unsichtbar und 20 % schneller | 15 s |
+| Leonie ruft an: ab nach Hause! (R) | 253 Schaden im Kegel bis 6,2 m, wer getroffen ist, läuft 2 s nach Hause | 45 s |
+
+Beim Einbau angehoben, weil er im Match anfangs zu oft verlor: Leben 1640 auf 1760, Angriff 74 auf 82, Schläge pro Sekunde 0,85 auf 0,92, Schaden aller Fähigkeiten, Wartezeit von Q und W. Gemessen in 180 Matches zwischen Computern: 48 % der Kämpfe gewonnen, 15 % der Matches, Platz 2,63 im Schnitt. Im Einzelkampf mit den Testklassen 63 % (Kämpfer der Testklasse 60 %).
 
 ### Match
 

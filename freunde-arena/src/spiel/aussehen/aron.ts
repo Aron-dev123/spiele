@@ -1,36 +1,98 @@
 import * as THREE from 'three';
 import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
 import type { Modelle } from '../modelle';
+import { drachen } from './adi-stoffe';
+import { karateaermel, karatejacke } from './aron-stoffe';
 import type { Aussehen, Koerper } from './index';
 import { V, glut, glutstoff, kartachse, quader, rohr, stern, zigarette } from './bauteile';
-import { KOPFMITTE, RAD, aufKopf, buendeln, gefaerbt, kopfAbtasten, schale, straehne } from './form';
+import { KOPFMITTE, RAD, aufKopf, buendeln, gefaerbt, gitter, rundum, schale, straehne } from './form';
+import { type Profil, arm, armgewicht, beingewicht, rumpfForm, rumpfgewicht, umfangVon, zusatzFuer } from './koerper';
+import { gesichtsteile, haaransatz, kopfformen } from './kopf';
 import { farbfelder, toonStoff } from './stoffe';
-import { cap } from './kopf';
-import { dreieckeBehalten, einmal, koerperteilUebernehmen, netzMitNamen, stoffMarkieren } from './teile';
+import { type Gewichte, dreieckeBehalten, einmal, haeuten, netzMitNamen } from './teile';
 
 const HAAR = 0xa9784a;
 const BART = 0x8f5233;
-const KAPPE = 0x7d1f35;
-/** Unterkante der Kappe: vorn höher als im Nacken. */
-const kante = (seite: number): number => 13 + 9 * Math.cos(seite * RAD);
+const HAUT = '#f3bf9c';
+const HAND = '#f7cdb0';
+const LEINEN = 0xf3ead6;
+const GUERTEL = 0x2d2b34;
+const BLAU = 0x33539c;
 
-/** Kappe, Bart, Haarspitzen: alles, was fest am Kopf sitzt, in einem Netz. */
+// ---------- Kopf ----------
+
+const ansatz = haaransatz([[0, 37], [44, 35], [57, 22], [67, -3], [79, -8], [87, 12], [104, 13], [117, -6], [136, -25], [180, -31]]);
+/** Mitte des Stirnbands je Richtung: vorn hoch auf der Stirn, hinten tiefer. */
+const bandhoehe = (seite: number): number => 23 + 9 * Math.cos(seite * RAD);
+
+/** Haare, Stirnband, Bart: alles, was fest am Kopf sitzt, in einem Netz. */
 const kopfschmuck = einmal((modelle: Modelle): THREE.BufferGeometry => {
-  const ritter = netzMitNamen(modelle.figuren.ritter.scene, 'Knight_Head').geometry;
-  const form = kopfAbtasten(ritter, (m) => m.y < 1.98 && Math.abs(m.x) < 0.56);
-  const haut = kopfAbtasten(dreieckeBehalten(ritter, (feld) => feld === '0,0'), (m) => Math.abs(m.x) < 0.5);
+  const { gesicht, schaedel } = kopfformen(modelle);
   const teile: THREE.BufferGeometry[] = [];
+  const [dunkel, hell, haut] = [0x7f5630, 0xc08d58, 0xe0a684].map((f) => new THREE.Color(f));
 
-  const { teile: kappe, kuppel } = cap(form, kante, KAPPE);
-  teile.push(...kappe);
-  // Weißer Stern vorn, wo sonst ein Markenzeichen säße
-  const [tief, hoch] = [kuppel(0, 0.42), kuppel(0, 0.78)];
-  const mitte = tief.clone().add(hoch).multiplyScalar(0.5);
-  teile.push(gefaerbt(stern(0.115, 0.03).rotateX(-Math.atan2(tief.z - hoch.z, hoch.y - tief.y)).translate(0, mitte.y + 0.005, mitte.z + 0.005), 0xfff6e8, 0.95));
+  // Verstrubbelt: Der Schopf ist unruhig, überall stehen Büschel ab
+  teile.push(schale(schaedel, 88, 20, (u, v) => {
+    const seite = u * 360;
+    const unten = ansatz(seite);
+    const hoch = unten + (90 - unten) * v;
+    const wirr = Math.sin(seite * 0.21 + hoch * 0.16) * 0.5 + Math.sin(seite * 0.37 - hoch * 0.24 + 1) * 0.35 * Math.cos(hoch * RAD);
+    const saum = THREE.MathUtils.smoothstep(v, 0, 0.2);
+    // Unter dem Band liegt das Haar an
+    const druck = 1 - 0.75 * Math.exp(-(((hoch - bandhoehe(seite)) / 8) ** 2));
+    return {
+      seite, hoch, dicke: (0.07 + wirr * 0.022) * saum * druck - 0.008 * (1 - saum),
+      farbe: dunkel.clone().lerp(hell, 0.45 + wirr * 0.5).lerp(haut, (1 - saum) * 0.25),
+    };
+  }));
+  const bueschel: [number, number, number, number, number, number][] = [
+    // Richtung, Höhe, wie weit hinaus, wie weit hinauf, zur Seite, Dicke
+    [0, 58, 0.16, 0.12, 0.1, 0.085], [28, 52, 0.18, 0.08, 0.1, 0.08], [-26, 54, 0.17, 0.11, -0.09, 0.085], [54, 50, 0.18, 0.06, 0.05, 0.08], [-54, 50, 0.19, 0.06, -0.04, 0.08],
+    [14, 74, 0.08, 0.17, 0.12, 0.09], [-40, 74, 0.1, 0.17, -0.08, 0.09], [70, 72, 0.12, 0.13, 0.05, 0.09], [-100, 70, 0.14, 0.13, -0.05, 0.09], [150, 74, 0.1, 0.15, 0.06, 0.09], [-150, 72, 0.12, 0.14, -0.05, 0.09],
+    [88, 46, 0.2, 0.05, 0, 0.08], [-88, 46, 0.2, 0.05, 0, 0.08], [118, 48, 0.19, 0.06, 0, 0.085], [-120, 47, 0.19, 0.06, 0, 0.085], [152, 48, 0.18, 0.05, 0, 0.085], [-154, 48, 0.18, 0.05, 0, 0.085], [180, 52, 0.18, 0.08, 0, 0.09],
+    // Unter dem Band
+    [104, 0, 0.13, -0.11, 0, 0.06], [122, -3, 0.15, -0.1, 0, 0.064], [140, -8, 0.14, -0.13, 0, 0.066], [160, -11, 0.15, -0.12, 0, 0.068], [180, -12, 0.14, -0.15, 0, 0.068],
+    [-104, 0, 0.13, -0.11, 0, 0.06], [-122, -3, 0.15, -0.1, 0, 0.064], [-140, -8, 0.14, -0.13, 0, 0.066], [-160, -11, 0.15, -0.12, 0, 0.068],
+  ];
+  bueschel.forEach(([seite, hoch, raus, hinauf, quer, dick], i) => {
+    const von = aufKopf(schaedel, seite, hoch, 0);
+    const aussen = V(Math.sin(seite * RAD), 0, Math.cos(seite * RAD));
+    teile.push(straehne(von, von.clone().addScaledVector(aussen, raus).add(V(quer, hinauf, 0)), dick, [HAAR, 0xb98450, 0x946539][i % 3], aussen.clone().multiplyScalar(0.05).add(V(0, 0.04, 0))));
+  });
+  // Zwei Fransen fallen neben dem Stern über das Band
+  for (const [seite, quer] of [[-24, -0.04], [-33, -0.08]]) {
+    const von = aufKopf(schaedel, seite, 47, 0.05);
+    teile.push(straehne(von, aufKopf(gesicht, seite + quer * 60, 25, 0.075), 0.045, HAAR, V(quer * 0.5, 0.02, 0.09)));
+  }
+
+  // Stirnband mit blauem Rand, hinten verknotet, die Enden flattern
+  const [stoff, rand] = [0xfdf8ec, BLAU].map((f) => new THREE.Color(f));
+  const auf = (seite: number, hoch: number, ab: number) => {
+    let r = 0;
+    for (const d of [-14, -7, 0, 7, 14]) r += schaedel(seite + d, hoch) / 5;
+    const h = hoch * RAD;
+    return V(Math.sin(seite * RAD) * Math.cos(h), Math.sin(h), Math.cos(seite * RAD) * Math.cos(h)).multiplyScalar(r + ab).add(KOPFMITTE);
+  };
+  teile.push(gitter(64, 6, (u, v) => {
+    const seite = u * 360;
+    const ab = 0.03 + 0.032 * Math.sin(Math.PI * Math.min(1, Math.max(0, v))) ** 0.4;
+    return { ort: auf(seite, bandhoehe(seite) + (v - 0.5) * 13, ab), farbe: v < 0.2 || v > 0.8 ? rand : stoff };
+  }));
+  const vorn = auf(0, bandhoehe(0), 0.066);
+  teile.push(gefaerbt(stern(0.07, 0.02).rotateX(-0.42).translate(vorn.x, vorn.y, vorn.z - 0.008), BLAU, 1));
+  const knoten = auf(180, bandhoehe(180), 0.08);
+  teile.push(gefaerbt(new THREE.SphereGeometry(0.075, 12, 9).scale(1.2, 0.9, 0.8).translate(knoten.x, knoten.y, knoten.z), 0xfdf8ec, 0.8));
+  for (const s of [-1, 1]) {
+    teile.push(gitter(3, 8, (u, v) => {
+      const breit = 0.045 + v * 0.03;
+      const welle = Math.sin(v * 4.4 + s) * 0.035;
+      return { ort: knoten.clone().add(V(s * (0.03 + v * 0.15) + (u - 0.5) * 2 * breit, -v * 0.42 + (u - 0.5) * s * 0.05, -0.03 - v * 0.13 + welle)), farbe: v > 0.84 ? rand : stoff };
+    }));
+  }
 
   // Kurzer Vollbart: an den Schläfen dünn, am Kinn dicht
   const bart = new THREE.Color(BART);
-  teile.push(schale(haut, 44, 18, (u, v) => {
+  teile.push(schale(gesicht, 44, 18, (u, v) => {
     const seite = (u - 0.5) * 176;
     const s = Math.abs(seite);
     const oben = s < 24 ? -15.5 - s * 0.06 : s < 52 ? -17 - (s - 24) * 0.02 : -17.5 + (s - 52) * 0.68;
@@ -46,38 +108,75 @@ const kopfschmuck = einmal((modelle: Modelle): THREE.BufferGeometry => {
     };
   }));
 
-  // Strubbelige Haare schauen unter der Kappe heraus
-  const spitzen: [number, number, number, number, number][] = [
-    [-62, 11, 0.13, -0.10, 0.055], [-72, 9, 0.15, -0.14, 0.06], [62, 11, 0.13, -0.11, 0.055], [73, 9, 0.16, -0.13, 0.06],
-    [104, 4, 0.13, -0.12, 0.065], [122, 3, 0.15, -0.10, 0.07], [140, 2, 0.14, -0.14, 0.07], [158, 1, 0.16, -0.12, 0.075], [177, 0, 0.15, -0.15, 0.075],
-    [196, 1, 0.16, -0.11, 0.075], [214, 2, 0.14, -0.14, 0.07], [233, 3, 0.16, -0.10, 0.07], [252, 4, 0.13, -0.13, 0.065],
-  ];
-  for (const [seite, hoch, raus, runter, dick] of spitzen) {
-    const von = aufKopf(form, seite, hoch, -0.03);
-    const aussen = V(Math.sin(seite * RAD), 0, Math.cos(seite * RAD));
-    teile.push(straehne(von, von.clone().addScaledVector(aussen, raus).add(V(0, runter, 0)), dick, HAAR, aussen.clone().multiplyScalar(0.05)));
-  }
   return buendeln(teile).translate(0, -1.241, 0);
 });
 
-/** Netze eines Kopfs ohne Haare, die unter der Kappe herausstehen würden. */
-const gesicht = einmal((modelle: Modelle) =>
-  dreieckeBehalten(netzMitNamen(modelle.figuren.ritter.scene, 'Knight_Head').geometry, (feld, m) =>
-    feld !== '1,0' || m.y < KOPFMITTE.y + Math.tan(kante(Math.atan2(m.x, m.z) / RAD) * RAD) * Math.hypot(m.x, m.z) + 0.02 || (m.z > 0.35 && m.y < 1.84)));
-const HEMDTEILE = ['Mage_Body', 'Mage_ArmLeft', 'Mage_ArmRight'] as const;
-const kleidung = einmal((modelle: Modelle) => new Map(HEMDTEILE.map((name) => {
-  const roh = netzMitNamen(modelle.figuren.magier.scene, name).geometry;
-  // Knopfleiste und Saum der Robe bekommen die Farbe von Hemd und Jacke
-  return [name, stoffMarkieren(roh.clone(), '0,1', (feld, m) =>
-    Number(feld === '0,1' || (name === 'Mage_Body' && ((feld === '3,0' && Math.abs(m.x) < 0.08 && m.y > 0.74 && m.y < 3) || (feld === '4,0' && m.y < 0.56)))))];
-})));
-const umhang = einmal((modelle: Modelle) => stoffMarkieren(netzMitNamen(modelle.figuren.magier.scene, 'Mage_Cape').geometry.clone(), '2,1', () => 2));
+// ---------- Körper ----------
 
-/** Leere Hosentaschen: Das Futter hängt heraus. */
-const taschen = einmal(() => buendeln([-1, 1].map((s) => {
-  const g = new THREE.SphereGeometry(0.1, 10, 8).scale(0.75, 1.25, 0.5);
-  return gefaerbt(g.rotateZ(s * 0.25).translate(s * 0.34, 0.33, 0.24), 0xf4ecdc, 0.8);
-})).translate(0, -0.406, 0));
+/** Weite Jacke, die über dem Gürtel etwas bauscht und darunter absteht. */
+const JACKE: Profil = [
+  [1.27, 0.12, 0.12], [1.215, 0.2, 0.165], [1.16, 0.3, 0.215], [1.09, 0.362, 0.264], [0.99, 0.384, 0.298], [0.88, 0.382, 0.306], [0.77, 0.376, 0.305], [0.7, 0.35, 0.284], [0.65, 0.346, 0.28], [0.6, 0.366, 0.296], [0.52, 0.402, 0.328], [0.45, 0.428, 0.35],
+];
+const umfang = umfangVon(JACKE);
+
+/** Schwarzer Gürtel mit Knoten und zwei Enden. */
+const guertel = einmal(() => {
+  const farbe = new THREE.Color(GUERTEL);
+  const reif = rundum(40, 5, (u, v) => {
+    const w = (0.5 - u) * Math.PI * 2;
+    const y = 0.712 - v * 0.085;
+    const [b, t] = umfang(y);
+    const ab = 0.016 + 0.018 * Math.sin(v * Math.PI);
+    return { ort: V(Math.sin(w) * (b + ab), y, Math.cos(w) * (t + ab)), farbe: farbe.clone().multiplyScalar(v === 0 || v === 1 ? 0.7 : 1.12) };
+  });
+  const z = umfang(0.67)[1] + 0.04;
+  const enden = [-1, 1].map((s) => gitter(2, 6, (u, v) => ({
+    ort: V(s * (0.03 + v * 0.1) + (u - 0.5) * 0.085, 0.665 - v * 0.27, z + 0.012 + Math.sin(v * 2.2) * 0.075 + (s > 0 ? 0.01 : 0)), farbe: v > 0.88 ? new THREE.Color(0xe0a92e) : farbe.clone().multiplyScalar(1.2 - v * 0.25),
+  })));
+  return buendeln([reif, quader(0.115, 0.1, 0.075, 0, 0.67, z, 0x3a3844, 0.03), ...enden]);
+});
+
+/** Weite Hose, die über dem Knöchel endet. */
+const hosenbein = (s: 1 | -1) => {
+  // Höhe, Halbmesser, Helligkeit
+  const profil: [number, number, number][] = [[0.6, 0.12, 0.86], [0.54, 0.16, 0.9], [0.46, 0.17, 0.94], [0.38, 0.176, 0.97], [0.31, 0.18, 1], [0.25, 0.184, 0.98], [0.2, 0.19, 1], [0.165, 0.192, 1.02], [0.15, 0.188, 0.8], [0.17, 0.13, 0.5]];
+  return rundum(28, profil.length - 1, (u, v) => {
+    const w = (0.5 - u) * Math.PI * 2;
+    const [y, r, hell] = profil[Math.round(v * (profil.length - 1))];
+    const falte = Math.sin(w * 3 + y * 30) * 0.007;
+    const innen = Math.max(0, -s * Math.sin(w)) * 0.034;
+    return { ort: V(s * 0.18 + Math.sin(w) * (r + falte - innen), y, Math.cos(w) * (r + falte) + 0.012), farbe: new THREE.Color(LEINEN).multiplyScalar(hell * (1 + falte * 9)) };
+  });
+};
+/** Strohsandale: dicke Sohle und zwei Riemen über dem hellen Socken. */
+const sandale = einmal((_: 0) => ({ 1: sandalenform(1), [-1]: sandalenform(-1) }) as Record<1 | -1, THREE.BufferGeometry>);
+const sandalenform = (s: 1 | -1): THREE.BufferGeometry => buendeln([
+  gefaerbt(new THREE.CylinderGeometry(0.165, 0.165, 0.055, 22).scale(1, 1, 1.45).translate(s * 0.18, 0.02, 0.075), 0xc99a5a, 0.7),
+  // Riemen: von beiden Seiten zur Mitte und dort zwischen den Zehen hinunter
+  ...[-1, 1].map((x) => gefaerbt(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(V(s * 0.17 + x * 0.142, 0.04, 0.13), V(s * 0.17 + x * 0.12, 0.17, 0.17), V(s * 0.17, 0.142, 0.235)), 10, 0.02, 6), 0x7a2f34, 0.8)),
+  gefaerbt(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(V(s * 0.17, 0.145, 0.225), V(s * 0.17, 0.12, 0.31), V(s * 0.17, 0.04, 0.31)), 8, 0.02, 6), 0x7a2f34, 0.8),
+]);
+
+const koerperteile = einmal((modelle: Modelle) => {
+  const barbar = (name: string, felder: string[]) =>
+    dreieckeBehalten(netzMitNamen(modelle.figuren.barbar.scene, name).geometry, (feld) => felder.includes(feld));
+  const skelett = (netzMitNamen(modelle.figuren.barbar.scene, 'Barbarian_Body') as THREE.SkinnedMesh).skeleton;
+  const haut = (g: THREE.BufferGeometry, w: Gewichte) => haeuten(skelett, g, w);
+  const je = <T>(f: (s: 1 | -1, n: 'l' | 'r') => T) => ({ l: f(1, 'l'), r: f(-1, 'r') });
+  return {
+    jacke: haut(rumpfForm(JACKE)(0, 0), rumpfgewicht),
+    guertel: haut(guertel(0), rumpfgewicht),
+    aermel: je((s, n) => haut(arm(s, 0.14, 0.62, 0.1), armgewicht(n))),
+    arme: je((s, n) => haut(arm(s, 0.3, 0.8), armgewicht(n))),
+    hose: je((s, n) => haut(hosenbein(s), beingewicht(n))),
+    sandalen: je((s, n) => haut(sandale(0)[s], () => [[`foot${n}`, 1]])),
+    haende: ['Barbarian_ArmLeft', 'Barbarian_ArmRight'].map((n) => barbar(n, ['7,2'])),
+    schuhe: ['Barbarian_LegLeft', 'Barbarian_LegRight'].map((n) => barbar(n, ['3,2'])),
+    huefte: barbar('Barbarian_Body', ['7,1']),
+  };
+});
+
+// ---------- Gegenstände ----------
 
 /** Drei Karteikarten als Fächer in der Hand. */
 const karten = einmal(() => buendeln([-1, 0, 1].map((i) => {
@@ -114,45 +213,64 @@ const laternenhuelle = einmal(() => buendeln([
 const laternenlicht = new THREE.CylinderGeometry(0.095, 0.095, 0.22, 12).translate(0, -0.2, 0);
 const laternenstoff = new THREE.MeshBasicMaterial({ color: 0xff2a22 });
 
+/** Jonglierball aus acht Stoffstreifen, abwechselnd bunt und hell. */
+const ball = (bunt: number): THREE.BufferGeometry => {
+  const [a, b] = [bunt, 0xfff6e4].map((f) => new THREE.Color(f));
+  return gitter(24, 12, (u, v) => {
+    const [w, h] = [u * Math.PI * 2, (v - 0.5) * Math.PI];
+    return { ort: V(Math.cos(w) * Math.cos(h), Math.sin(h), Math.sin(w) * Math.cos(h)).multiplyScalar(BALL), farbe: Math.floor(u * 5.999) % 2 ? a : b };
+  });
+};
+const BALL = 0.115;
+const baelle = einmal(() => [0xe0392f, 0xf5b81e, 0x2f7fd0].map(ball));
+/** Alle drei in einer Hand: zwei unten, einer obendrauf. */
+const handvoll = einmal(() => buendeln([[-0.1, 0.07, 0.03], [0.11, 0.07, 0], [0.005, 0.25, 0.015]].map(([x, y, z], i) => baelle(0)[i].clone().rotateZ(i).translate(x, y, z))));
+/** Sekunden, die ein Ball von einer Hand zur anderen braucht. Ein Drittel davon ruht er in der Hand. */
+const WURF = 0.92;
+const RUHT = 0.32;
+
 function bauen(modelle: Modelle): Koerper {
-  const modell = SkeletonUtils.clone(modelle.figuren.magier.scene);
-  const bild = (figur: 'magier' | 'ritter' | 'barbar', teil: string) =>
-    (netzMitNamen(modelle.figuren[figur].scene, teil).material as THREE.MeshStandardMaterial).map!;
-  const texturen = [
-    farbfelder(bild('magier', 'Mage_Body'), {
-      '0,1': '#ffffff', '1,1': '#ffffff', '2,1': '#ffffff', '4,0': '#d9c7a4', '5,0': '#8a5a38', '7,1': '#46597c', '3,2': '#7a5238',
-      '1,2': '#c03a34', '2,2': '#2f4f9e',
-    }),
-    farbfelder(bild('ritter', 'Knight_Head'), { '1,0': `#${HAAR.toString(16)}`, '0,0': '#f3bf9c' }),
-  ];
-  const karo = { grund: '#f3ead8', streifen: '#c9a877', linie: '#8a6a4a', mass: 0.17 };
-  const [stoff, kopfstoff] = texturen.map((map) => toonStoff({ map }));
-  const jacke = toonStoff({ map: texturen[0], muster: { karo, hemd: '#8fc4ea' }, beidseitig: true });
+  const modell = SkeletonUtils.clone(modelle.figuren.barbar.scene);
+  const { skeleton: skelett, bindMatrix } = netzMitNamen(modell, 'Barbarian_Body') as THREE.SkinnedMesh;
+  const bindung = bindMatrix.clone();
+  const alt: THREE.Mesh[] = [];
+  modell.traverse((o) => {
+    if (o instanceof THREE.Mesh) alt.push(o);
+  });
+  alt.forEach((o) => o.removeFromParent());
+
+  const bild = (figur: 'ritter' | 'barbar' | 'magier', teil: string) => (netzMitNamen(modelle.figuren[figur].scene, teil).material as THREE.MeshStandardMaterial).map!;
+  const texturen = {
+    kopf: farbfelder(bild('ritter', 'Knight_Head'), { '0,0': HAUT, '1,0': '#8a5f38' }),
+    barbar: farbfelder(bild('barbar', 'Barbarian_Body'), { '7,2': HAND, '7,1': '#e8dcc2', '3,2': '#fbf5e6' }),
+    jacke: karatejacke(HAUT), aermel: karateaermel(), arm: drachen(HAUT, false),
+  };
+  const stoffe = {
+    kopf: toonStoff({ map: texturen.kopf }), barbar: toonStoff({ map: texturen.barbar }), arm: toonStoff({ map: texturen.arm }),
+    jacke: toonStoff({ map: texturen.jacke, beidseitig: true }), aermel: toonStoff({ map: texturen.aermel, beidseitig: true }), buch: toonStoff({ map: bild('magier', 'Mage_Body') }),
+  };
   const farbig = toonStoff({ farbig: true, beidseitig: true });
 
-  const netze: THREE.Mesh[] = [];
-  modell.traverse((o) => {
-    if (o instanceof THREE.Mesh) netze.push(o);
-  });
-  for (const n of netze) {
-    const kleid = kleidung(modelle).get(n.name as (typeof HEMDTEILE)[number]);
-    n.material = stoff;
-    if (kleid) {
-      n.geometry = kleid;
-      n.material = jacke;
-    } else if (n.name === 'Mage_Cape') {
-      n.geometry = umhang(modelle);
-      n.material = jacke;
-    } else if (!['Spellbook_open', 'Mage_LegLeft', 'Mage_LegRight', 'Mage_Head'].includes(n.name)) n.removeFromParent();
+  const g = koerperteile(modelle);
+  const haut = (form: THREE.BufferGeometry, stoff: THREE.Material) => {
+    const n = new THREE.SkinnedMesh(form, stoff);
+    n.bind(skelett, bindung);
+    modell.add(n);
+  };
+  gesichtsteile(modelle).forEach((f) => haut(f, stoffe.kopf));
+  [...g.haende, ...g.schuhe, g.huefte].forEach((f) => haut(f, stoffe.barbar));
+  haut(g.jacke, stoffe.jacke);
+  haut(g.guertel, farbig);
+  for (const s of ['l', 'r'] as const) {
+    haut(g.aermel[s], stoffe.aermel);
+    haut(g.arme[s], stoffe.arm);
+    haut(g.hose[s], farbig);
+    haut(g.sandalen[s], farbig);
   }
-  const alterKopf = netzMitNamen(modell, 'Mage_Head');
-  koerperteilUebernehmen(alterKopf, netzMitNamen(modelle.figuren.ritter.scene, 'Knight_Head'), gesicht(modelle), kopfstoff);
-  alterKopf.removeFromParent();
 
   const an = (knochen: string, ...teile: THREE.Object3D[]) => modell.getObjectByName(knochen)!.add(...teile);
-  const netz = (g: THREE.BufferGeometry, m: THREE.Material = farbig) => new THREE.Mesh(g, m);
+  const netz = (f: THREE.BufferGeometry, m: THREE.Material = farbig) => new THREE.Mesh(f, m);
   an('head', netz(kopfschmuck(modelle)));
-  an('hips', netz(taschen(0)));
 
   const rauch = new THREE.Object3D();
   rauch.position.set(0, 0.02, 0.2);
@@ -162,17 +280,28 @@ function bauen(modelle: Modelle): Koerper {
   imMund.rotation.set(0.1, 0.75, 0);
   imMund.scale.setScalar(1.2);
   const amOhr = netz(zigarette(0));
-  amOhr.position.set(0.49, 0.5, -0.1);
+  amOhr.position.set(0.53, 0.47, -0.12);
   amOhr.rotation.set(-0.35, 0.08, 0);
   an('head', imMund, amOhr);
 
-  const krugVorlage = netzMitNamen(modelle.figuren.barbar.scene, 'Mug');
-  const krug = netz(krugVorlage.geometry, toonStoff({ map: bild('barbar', 'Mug') }));
-  krug.position.set(0, 0.04, 0);
   const faecher = netz(karten(0));
   faecher.rotation.set(0, Math.PI / 2, 0);
-  an('handslotr', krug, faecher);
-  const buch = netzMitNamen(modell, 'Spellbook_open');
+  const inDerHand = netz(handvoll(0));
+  inDerHand.rotation.set(0, Math.PI / 2, 0);
+  an('handslotr', faecher, inDerHand);
+  // Das Wörterbuch hängt im Original genauso an der linken Hand
+  const vorlage = netzMitNamen(modelle.figuren.magier.scene, 'Spellbook_open');
+  const buch = netz(vorlage.geometry, stoffe.buch);
+  buch.position.copy(vorlage.position);
+  buch.quaternion.copy(vorlage.quaternion);
+  buch.scale.copy(vorlage.scale);
+  an(vorlage.parent!.name, buch);
+  const luft = new THREE.Group();
+  luft.name = 'Jonglage';
+  inDerHand.name = 'Bälle';
+  const fliegend = baelle(0).map((f) => netz(f));
+  luft.add(...fliegend);
+  modell.add(luft);
 
   const wagen = new THREE.Group();
   const [vorn, hinten] = [netz(vorderachse(0)), netz(hinterachse(0))];
@@ -184,28 +313,53 @@ function bauen(modelle: Modelle): Koerper {
   wagen.add(netz(kart(0)), vorn, hinten, laterne);
   modell.add(wagen);
 
-  const arme = ['l', 'r'].map((s) => modell.getObjectByName(`upperarm${s}`)!);
-  const hand = modell.getObjectByName('handslotr')!;
-  const [q, q2, ort] = [new THREE.Quaternion(), new THREE.Quaternion(), new THREE.Vector3()];
+  const zusatz = zusatzFuer(modell, skelett);
+  const genick = zusatz('head');
+  const arme = (['l', 'r'] as const).map((s) => ({
+    s: s === 'l' ? 1 : -1, oben: zusatz(`upperarm${s}`), unten: zusatz(`lowerarm${s}`), knochen: modell.getObjectByName(`upperarm${s}`)!, hand: modell.getObjectByName(`handslot${s}`)!, ort: V(0, 0, 0),
+  }));
+  const d = new THREE.Quaternion();
+  const drehung = (x: number, y: number, z: number) => d.setFromEuler(new THREE.Euler(x, y, z, 'YXZ'));
   let zeit = 0;
+  /** Wie sehr er gerade jongliert, von 0 bis 1. */
+  let spielt = 0;
   const kampfbereit = (l: { pause: boolean; faehrt: boolean; siegt: boolean }) => !l.pause && !l.faehrt && !l.siegt;
   return {
-    modell, stoffe: [stoff, kopfstoff, jacke, farbig, krug.material as THREE.MeshToonMaterial], texturen, rauch,
+    modell, stoffe: [...Object.values(stoffe), farbig], texturen: Object.values(texturen), rauch,
     wechselteile: [
       { teil: wagen, zeigen: (l) => l.faehrt && !l.gefallen },
       { teil: imMund, zeigen: (l) => (l.pause || l.siegt) && !l.gefallen },
       { teil: amOhr, zeigen: (l) => !l.pause && !l.siegt },
-      { teil: krug, zeigen: (l) => (l.pause || l.siegt) && !l.faehrt },
-      { teil: faecher, zeigen: (l) => kampfbereit(l) && !l.gefallen },
+      { teil: luft, zeigen: () => spielt > 0.55 },
+      { teil: inDerHand, zeigen: (l, handlung) => spielt <= 0.55 && !l.faehrt && handlung !== 'karte' },
+      { teil: faecher, zeigen: (l, handlung, getroffen) => handlung === 'karte' && !getroffen && !l.gefallen },
       { teil: buch, zeigen: kampfbereit },
     ],
-    bewegen: (dt, l) => {
+    bewegen: (dt, l, handlung) => {
       zeit += dt;
-      if (krug.visible) {
-        // Der Krug bleibt aufrecht und kippt nur beim Trinken zum Mund
-        hand.updateWorldMatrix(true, false);
-        const kippen = THREE.MathUtils.smoothstep(modell.worldToLocal(hand.getWorldPosition(ort)).y, 0.85, 1.12) * 1.1;
-        krug.quaternion.copy(hand.getWorldQuaternion(q).invert()).multiply(modell.getWorldQuaternion(q2)).multiply(q.setFromAxisAngle(V(-0.5, 0, -0.86), kippen));
+      const an = (l.pause || l.siegt) && !l.faehrt && !l.gefallen && !handlung;
+      spielt += (Number(an) - spielt) * (1 - Math.exp(-dt * (an ? 7 : 22)));
+      if (spielt > 0.01) {
+        // Die Hände kreisen gegenläufig: innen werfen, außen fangen
+        const takt = (zeit / WURF) * 1.5;
+        for (const a of arme) {
+          const w = (takt + (a.s > 0 ? 0.5 : 0)) * Math.PI * 2;
+          a.oben.stellen(drehung(0, a.s * -0.5, a.s * (-0.92 + Math.cos(w) * 0.09)), spielt);
+          a.unten.stellen(drehung(0, a.s * (-0.98 + Math.sin(w) * 0.16), a.s * 0.42), spielt);
+        }
+        // Der Blick folgt den Bällen
+        genick.drehen(-0.13 * spielt, Math.sin(takt * Math.PI) * 0.07 * spielt, 0);
+        modell.updateWorldMatrix(true, true);
+        for (const a of arme) modell.worldToLocal(a.hand.getWorldPosition(a.ort));
+        fliegend.forEach((b, i) => {
+          const p = (zeit / WURF + (i * 2) / 3) % 2;
+          const [von, nach] = p < 1 ? [arme[1], arme[0]] : [arme[0], arme[1]];
+          const t = Math.max(0, ((p % 1) - RUHT) / (1 - RUHT));
+          b.position.lerpVectors(von.ort, nach.ort, t);
+          b.position.y += 0.1 + 4 * t * (1 - t) * 1.12;
+          b.position.z += 0.05 + Math.sin(t * Math.PI) * 0.24;
+          b.rotation.set(zeit * 5 + i, i * 2, zeit * 3);
+        });
       }
       if (!wagen.visible) return;
       const { y, z } = SITZ;
@@ -215,7 +369,7 @@ function bauen(modelle: Modelle): Koerper {
       hinten.rotation.x += (dt * (l.laeuft ? l.tempo : 0)) / 0.25;
       laterne.rotation.set(Math.sin(zeit * 4.1) * 0.22 + (l.laeuft ? 0.3 : 0), 0, Math.sin(zeit * 5.3) * 0.2);
       // Hände ans Lenkrad
-      arme.forEach((a, i) => a.rotateX(0.9).rotateY(i ? -0.3 : 0.3).rotateZ(i ? 0.6 : -0.6));
+      for (const a of arme) a.knochen.rotateX(0.9).rotateY(a.s * 0.3).rotateZ(a.s * -0.6);
     },
   };
 }
@@ -226,7 +380,7 @@ export const aron: Aussehen = {
   bauen,
   sitz: SITZ,
   animationen: {
-    steht: 'Idle', laeuft: { clip: 'Running_B', tempo: 2.6 }, pause: 'Use_Item', faehrt: 'Sit_Chair_Idle',
+    steht: 'Idle', laeuft: { clip: 'Running_B', tempo: 2.6 }, faehrt: 'Sit_Chair_Idle',
     stirbt: { clip: 'Death_B', ab: 0.85, tempo: 1.25 }, siegt: { beginn: 'Sit_Floor_Down', dann: 'Sit_Floor_Idle' },
   },
 };

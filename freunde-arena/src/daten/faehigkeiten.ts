@@ -35,11 +35,12 @@ export type Schadensart = 'koerper' | 'magie';
  * stark: macht mehr Schaden. unverwundbar: nimmt keinen Schaden. entrueckt: zwischen zwei Portalen, nichts und niemand erreicht die Figur.
  * wund: Heilung wirkt schwächer. brennt: verliert ständig Leben. zerlegt: Rüstung und Magieschutz zählen weniger.
  * abgeschirmt: Die nächste gegnerische Fähigkeit prallt ab.
+ * heimwaerts: läuft zum eigenen Startplatz und kann weder angreifen noch zaubern. Endet, sobald die Figur dort ist.
  */
 export const ZUSTAENDE = [
   'betaeubt', 'verwurzelt', 'verlangsamt', 'schneller', 'schild', 'abwehr', 'unaufhaltsam', 'angriffstempo', 'markiert',
   'geblendet', 'getarnt', 'ausgerastet', 'verwandelt', 'verwirrt', 'getragen', 'stark', 'unverwundbar', 'entrueckt',
-  'wund', 'brennt', 'zerlegt', 'abgeschirmt',
+  'wund', 'brennt', 'zerlegt', 'abgeschirmt', 'heimwaerts',
 ] as const;
 export type Zustandsart = (typeof ZUSTAENDE)[number];
 
@@ -70,6 +71,8 @@ export type Wirkung =
   | { art: 'heilung'; menge: number; anteil?: number }
   /** Kürzt die laufenden Wartezeiten von Q, W und E um diesen Anteil, die der Ultimate um `ultimate`. */
   | { art: 'abkuehlen'; anteil: number; ultimate?: number }
+  /** Wischt weg, was bremst oder brennt. */
+  | { art: 'reinigen' }
   /** Lässt den Puls der eigenen Figur steigen oder sinken. */
   | { art: 'puls'; menge: number }
   /** `seite` stößt quer zur Blickrichtung zur Seite. `hoch`: So viele Meter fliegt das Ziel dabei in die Luft, nur fürs Bild. */
@@ -122,6 +125,8 @@ export type Baustein =
     bisZiel?: boolean;
     /** Die Figur sitzt dabei im Kart. */
     imKart?: boolean;
+    /** Scheitelhöhe in Metern, nur fürs Bild. Ohne Angabe flach, mit Landung hoch. */
+    hoch?: number;
     landung?: FlaechenDaten;
   }
   /**
@@ -139,6 +144,11 @@ export type Baustein =
   }
   /** Die Figur zieht eine Zeit lang Flächen hinter sich her, je `alleMeter` gelaufene Meter eine. */
   | { art: 'spur'; dauer: number; alleMeter: number; flaeche: FlaechenDaten }
+  /**
+   * Lässt am eigenen Platz einen Doppelgänger zurück. Gegner können ihn angreifen, er hält `treffer` Schläge aus
+   * und fängt Geschosse ab, die sonst weitergeflogen wären.
+   */
+  | { art: 'attrappe'; dauer: number; treffer: number }
   /** Setzt die Figur sofort an den Zielpunkt, auch über Mauern hinweg. */
   | { art: 'versetzen'; weite: number }
   | { art: 'selbst'; wirkungen: Wirkung[] }
@@ -148,13 +158,13 @@ export type Baustein =
 export type Bewegung =
   | 'schlag' | 'hieb' | 'wuchthieb' | 'armbrust' | 'zauber' | 'heben' | 'ritual' | 'wurf' | 'stampfen' | 'block' | 'rolle' | 'sprung' | 'wirbel'
   | 'karte' | 'schnippen' | 'griff' | 'rede' | 'faustRechts' | 'faustLinks' | 'haken' | 'tritt' | 'arme'
-  | 'ausschenken' | 'vorhalten' | 'packen' | 'werfen' | 'krug';
+  | 'ausschenken' | 'vorhalten' | 'packen' | 'werfen' | 'krug' | 'klimmzug' | 'wischen' | 'aufklappen' | 'telefonieren' | 'kopfnuss';
 
 /**
  * hilfe: heilt dich oder den Partner. notfall: rettet das eigene Leben. sprung: heran, wenn es für einen Kill reicht, sonst zur Flucht.
- * tempo: hinterher oder davon. nachladen: wenn Q, W und E gerade verbraucht sind.
+ * tempo: hinterher oder davon. nachladen: wenn Q, W und E gerade verbraucht sind. putzen: wie umsich, dazu immer, wenn du oder der Partner gebremst seid oder brennt.
  */
-export type Zweck = 'treffen' | 'umsich' | 'heran' | 'weg' | 'schutz' | 'tarnen' | 'hilfe' | 'notfall' | 'sprung' | 'tempo' | 'nachladen';
+export type Zweck = 'treffen' | 'umsich' | 'heran' | 'weg' | 'schutz' | 'tarnen' | 'hilfe' | 'notfall' | 'sprung' | 'tempo' | 'nachladen' | 'putzen';
 
 export interface Faehigkeit {
   name: string;
@@ -183,7 +193,7 @@ export type Passive = { name: string; symbol: string; text: string } & (
   /** Jeder Angriffstreffer stapelt einen Zustand auf die eigene Figur. */
   | { art: 'stapeln'; zustand: 'angriffstempo'; jeStapel: number; hoechstens: number; dauer: number }
   /** Jeder n-te Angriffstreffer ist stärker. */
-  | { art: 'jederNte'; n: number; bonus: Wirkung[] }
+  | { art: 'jederNte'; n: number; bonus: Wirkung[]; /** Eigene Bewegung für den besonderen Schlag. */ bewegung?: Bewegung }
   /** Wer einen Gegner betäubt, festhält oder zieht, bekommt eine Wirkung. */
   | { art: 'beiKontrolle'; abklingzeit: number; wirkungen: Wirkung[] }
   /** Jeder Treffer heilt um einen Anteil des Schadens, für jede sichtbare Figur im Umkreis um `jePerson` mehr. */
@@ -256,6 +266,8 @@ export interface KampfDaten {
   faehigkeiten: Record<Taste, Faehigkeit>;
   /** Diese Fähigkeiten gelten, solange die Figur verwandelt ist. */
   verwandelt?: Partial<Record<Taste, Faehigkeit>>;
+  /** Schaut aus jedem Gebüsch heraus: Dort kann sich die Figur nicht verstecken. */
+  ragtHeraus?: boolean;
   /** Angriffsbewegungen in der verwandelten Form. Fehlen sie, bleiben es dieselben. */
   angriffsbewegungenVerwandelt?: Bewegung[];
 }
@@ -293,6 +305,7 @@ export function kampfPruefen(k: KampfDaten): string[] {
   };
   const alle = [k.faehigkeiten, k.verwandelt ?? {}].flatMap((s) => TASTEN.flatMap((t) => (s[t] ? [[t, s[t]] as const] : [])));
   if (k.passive.art === 'puls') wirkungen('Ausraster', [...k.passive.bonus, ...k.passive.ausraster.wirkungen]);
+  if (k.passive.art === 'jederNte') wirkungen(k.passive.name, k.passive.bonus);
   for (const [t, f] of alle) {
     const ort = `${t.toUpperCase()} „${f.name}“`;
     if (!f.name || !f.text) fehler.push(`${ort}: Name oder Text fehlt.`);
@@ -309,6 +322,10 @@ export function kampfPruefen(k: KampfDaten): string[] {
       }
       if (b.art === 'selbst' || b.art === 'partner') wirkungen(ort, b.wirkungen);
       if (b.art === 'sprung') wirkungen(ort, [...(b.treffer ?? []), ...(b.landung?.treffer ?? [])]);
+      if (b.art === 'attrappe') {
+        zwischen(`${ort}: Dauer des Doppelgängers`, b.dauer, 0.5, 8);
+        zwischen(`${ort}: Treffer des Doppelgängers`, b.treffer, 1, 6);
+      }
       if (b.art === 'packen') {
         wirkungen(ort, [...b.wurf.treffer, ...b.wurf.landung.treffer]);
         zwischen(`${ort}: Tragen`, b.dauer, 0.5, 4);

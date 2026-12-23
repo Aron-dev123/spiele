@@ -26,7 +26,7 @@ export const kaempfer: KampfDaten = {
     },
     w: {
       symbol: 'schaedel',
-      name: 'Dickschädel', text: 'Gibt dir einen Schild und für kurze Zeit mehr Tempo.',
+      name: 'Zähne zusammenbeißen', text: 'Gibt dir einen Schild und für kurze Zeit mehr Tempo.',
       abklingzeit: 13, kosten: 0, reichweite: 0, ausholen: 0,
       bausteine: [{
         art: 'selbst', wirkungen: [

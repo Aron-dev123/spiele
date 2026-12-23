@@ -1,6 +1,6 @@
 # Einen neuen Champion einbauen
 
-Anleitung für alle, die am Programm arbeiten. Vorlagen sind `aron.ts` (Magier), `adi-hue.ts` (Puls und Verwandlung) und `robin.ts` (Packen und Werfen).
+Anleitung für alle, die am Programm arbeiten. Vorlagen sind `aron.ts` (Magier), `adi-hue.ts` (Puls und Verwandlung), `robin.ts` (Packen und Werfen) und `meggl.ts` (Doppelgänger, jeder vierte Schlag).
 
 Ein neuer Freund braucht eine Datendatei, eine Figur und höchstens einen neuen Baustein. Der Kern der Regeln bleibt, wie er ist.
 
@@ -29,7 +29,7 @@ Die Datei gibt es schon als Testfigur. `testfigur(...)` durch ein vollständiges
 | `kampf.faehigkeiten` | Q, W, E, R als Listen aus Bausteinen |
 | `figur` | Grundfigur und Farbton. Der Farbton färbt auch den Hintergrund des Porträts |
 
-Die Bausteine stehen mit Erklärung in `src/daten/faehigkeiten.ts`: `geschoss`, `flaeche`, `sprung`, `packen`, `spur`, `versetzen`, `selbst` und `partner`. Ihre Wirkungen sind Schaden, Zustand, Brand, Zerlegen, Sammeln, Manaraub, Heilung, Abkühlen, Puls, Stoß und Später.
+Die Bausteine stehen mit Erklärung in `src/daten/faehigkeiten.ts`: `geschoss`, `flaeche`, `sprung`, `packen`, `spur`, `versetzen`, `attrappe`, `selbst` und `partner`. Ihre Wirkungen sind Schaden, Zustand, Brand, Zerlegen, Sammeln, Manaraub, Heilung, Abkühlen, Reinigen, Puls, Stoß und Später.
 
 `computer` nicht vergessen: `zweck` und `weite` sagen dem Computer, wann er die Fähigkeit benutzt.
 
@@ -37,7 +37,7 @@ Reicht das nicht, kommt genau ein neuer Baustein dazu: Typ und Prüfung in `faeh
 
 ## 3. Einkauf: `src/daten/items/index.ts`
 
-Passt der Einkaufszettel der Klasse nicht, einen eigenen mit genau sechs Items in `EIGENE_ZETTEL` eintragen. Für andere Schuhe gibt es `EIGENE_SCHUHTIPPS`.
+Passt der Einkaufszettel der Klasse nicht, einen eigenen mit genau sechs Items in `EIGENE_ZETTEL` eintragen. Alle sechs müssen zur Klasse passen, sonst schlägt der Ausrüstungstest an. Für andere Schuhe gibt es `EIGENE_SCHUHTIPPS`.
 
 ## 4. Bilder und Töne
 

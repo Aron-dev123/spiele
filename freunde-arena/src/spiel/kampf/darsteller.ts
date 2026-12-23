@@ -89,6 +89,8 @@ export class Darsteller {
   /** Dreht sich gegen die Figur, damit Zettel immer zur Kamera zeigen. */
   private readonly aufrecht = new THREE.Group();
   private readonly bon = new THREE.Mesh(requisit('rechnung'), requisitenstoff);
+  /** Klingelt neben dem Kopf, solange jemand nach Hause muss. */
+  private readonly handy = new THREE.Mesh(requisit('handy'), requisitenstoff);
   private readonly tabelle = new THREE.Mesh(requisit('tabelle'), requisitenstoff);
   private readonly klo = new THREE.Mesh(requisit('klohaeuschen'), requisitenstoff);
   private kloSeit = 0;
@@ -110,11 +112,11 @@ export class Darsteller {
     this.huelle.visible = false;
     this.ansicht.wurzel.add(this.ring.netz, this.fleck, this.sterne, this.huelle, this.fessel, this.aufrecht, this.tabelle, this.klo);
     this.klo.castShadow = true;
-    this.aufrecht.add(this.bon);
+    this.aufrecht.add(this.bon, this.handy);
     // Klebt ihm vor der Nase, die Zahlen zeigen zu ihm und nach außen
     this.tabelle.position.set(0, 1.7, 0.74);
     this.tabelle.scale.setScalar(1.25);
-    for (const m of [this.bon, this.tabelle, this.klo]) {
+    for (const m of [this.bon, this.handy, this.tabelle, this.klo]) {
       m.renderOrder = VOR_FIGUREN;
       m.visible = false;
     }
@@ -130,7 +132,10 @@ export class Darsteller {
   angreifen(e: Einheit, dauer: number): void {
     const { kampf } = championNach(e.champion);
     const b = (hat(e, 'verwandelt') && kampf.angriffsbewegungenVerwandelt) || kampf.angriffsbewegungen;
-    this.ansicht.ausholen(b[this.angriffe++ % b.length], dauer);
+    const p = kampf.passive;
+    // Der besondere Schlag, etwa Kusis Kopfnuss
+    if (p.art === 'jederNte' && p.bewegung && (e.passiv.zaehler + 1) % p.n === 0) this.ansicht.ausholen(p.bewegung, dauer);
+    else this.ansicht.ausholen(b[this.angriffe++ % b.length], dauer);
   }
 
   aktualisieren(dt: number, e: Einheit, anteil: number, stand: Spielstand): void {
@@ -156,7 +161,8 @@ export class Darsteller {
     this.fleck.visible = !getragen && !imPortal;
     const betaeubt = hat(e, 'betaeubt');
     const verwirrt = hat(e, 'verwirrt');
-    this.laeuft = kaempft && lebt(e) && (e.weg.length > 0 || verwirrt) && !e.handlung && !v && laufTempo(e) > 0;
+    const heim = hat(e, 'heimwaerts');
+    this.laeuft = kaempft && lebt(e) && (e.weg.length > 0 || verwirrt || heim) && !e.handlung && !v && laufTempo(e) > 0;
     const imKart = (taste: Ausloesetaste, verwandelt: boolean) => faehigkeit(e, taste, verwandelt).bausteine.some((b) => b.art === 'sprung' && b.imKart);
     this.rast = !!v?.eigen && !!v.taste && imKart(v.taste, v.verwandelt);
     // Schon beim Ausholen sitzt sie drin
@@ -167,7 +173,7 @@ export class Darsteller {
       wirbelt: hat(e, 'unaufhaltsam') && !v, verlangsamt: hat(e, 'verlangsamt'),
       pause: kaempft && machtPause(stand, e), faehrt: e.spur !== null || this.rast || steigtEin, rast: this.rast,
       traegt: e.traegt !== null, getragen, verwirrt, fliegt: geworfen && lebt(e) ? t : null, siegt: stand.kampf.phase === 'vorbei' && stand.kampf.sieger === e.team,
-      verwandelt: hat(e, 'verwandelt'), ausgerastet: hat(e, 'ausgerastet'), getarnt: hat(e, 'getarnt'), puls: pulsdaten(e) ? e.mana / e.werte.mana : 0,
+      verwandelt: hat(e, 'verwandelt'), ausgerastet: hat(e, 'ausgerastet'), getarnt: hat(e, 'getarnt'), puls: pulsdaten(e) ? e.mana / e.werte.mana : 0, arbeitet: false,
     });
     const geblendet = hat(e, 'geblendet');
     // Im Klohäuschen kann niemand etwas tun, ihm aber auch niemand etwas
@@ -213,10 +219,18 @@ export class Darsteller {
     // Der Bon wird länger und länger, bis er fällig ist
     const offen = stand.spaeter.filter((s) => s.ziel === e.id && s.zeichen === 'rechnung');
     this.bon.visible = offen.length > 0 && lebt(e);
+    this.aufrecht.rotation.y = -this.ansicht.wurzel.rotation.y;
+    this.handy.visible = heim && lebt(e);
+    if (this.handy.visible) {
+      // Klingelt in Stößen und zappelt dabei
+      const stoss = Math.max(0, Math.sin(this.zeit * 9));
+      this.handy.position.set(-0.85, 2.35 + stoss * 0.07, 0.3);
+      this.handy.rotation.set(-0.25, 0.25, 0.16 + Math.sin(this.zeit * 62) * 0.16 * stoss);
+      this.handy.scale.setScalar(1.25 + stoss * 0.1);
+    }
     if (this.bon.visible) {
       const s = offen[0];
       const reif = THREE.MathUtils.clamp((takt + anteil - s.beginn) / (s.faellig - s.beginn), 0, 1);
-      this.aufrecht.rotation.y = -this.ansicht.wurzel.rotation.y;
       this.bon.position.set(0.86, 2.55, 0.25);
       this.bon.scale.set(1.15, 0.25 + 1.05 * reif, 1);
       this.bon.rotation.set(-0.35, 0, Math.sin(this.zeit * (6 + reif * 16)) * (0.04 + reif * 0.07));

@@ -39,7 +39,9 @@ Nike, Adidas, Autry, Puma, New Balance, Timberland, Birkenstock und Crocs sind M
 
 Boden, Gebüsch, Laub, Effekte, Mauszeiger und Symbole sind im Programm selbst erzeugt, ebenso Eiswände, Schneemänner, Palmen, Kakteen, Sandstein, Basalt, Lava, Teiche, Laternen, Portale und das Festzelt der Karten nach dem Herbsthof. Dasselbe gilt für alle Töne: Sie werden beim Start berechnet (`src/spiel/ton/`), es gibt keine Tondateien.
 
-Arons Kappe, Haare, Bart, Jacke, Bücher, Kart, Karteikarte, Hand, Münzen und Leitkegel sind ebenfalls im Programm gebaut. Körper und Bewegungen darunter stammen von der KayKit-Figur `Mage.glb`.
+Arons Haare, Bart, Stirnband, Karate-Anzug, Gürtel, Sandalen, Jonglierbälle, Bücher, Kart, Karteikarte, Hand, Münzen und Leitkegel sind ebenfalls im Programm gebaut oder gezeichnet. Gesicht, Hände und Fußform stammen aus `Knight.glb` und `Barbarian.glb`. Stern und Muster auf Stirnband und Rücken sind erfunden.
+
+Bei Kusi sind Haare, Schnauzer, Sonnenbrille, Schmuck, Halstuch, Shirt, Weste, Shorts, Tattoos, Uhr, Mopp, Laptop, Handy und Klimmzugstange im Programm gebaut oder gezeichnet. Gesicht, Hände und Schuhe stammen aus `Knight.glb` und `Barbarian.glb`. Schriftzüge und Marken kommen nicht vor.
 
 Bei Adi Hü sind Rumpf, Arme, Haare, Schnurrbart, Brille, Kleidung, Tattoo, Riegel und Spielkarten im Programm gebaut oder gezeichnet. Gesicht, Hände und Beine stammen aus `Knight.glb` und `Barbarian.glb`, die Verpackung der Riegel ist erfunden.
 

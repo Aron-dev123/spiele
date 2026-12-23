@@ -2,14 +2,14 @@ import * as THREE from 'three';
 import { championNach } from '../../daten/champions';
 import type { Zustandsart } from '../../daten/faehigkeiten';
 import { hat, lebt, pulsdaten, schild } from '../../regeln/kampf';
-import type { Einheit } from '../../regeln/typen';
+import { ATTRAPPE, type Einheit, type Spielstand } from '../../regeln/typen';
 import { el } from '../oberflaeche/dom';
 import type { Darsteller } from './darsteller';
 import type { Seite } from './farben';
 
 /** Texte über der Figur, wenn sie einen Zustand bekommt. */
 const ZUSTANDSTEXT: Partial<Record<Zustandsart, string>> = {
-  betaeubt: 'Betäubt', verwurzelt: 'Festgehalten', unaufhaltsam: 'Unaufhaltsam', abwehr: 'Abwehr', geblendet: 'Geblendet', verwirrt: 'Verwirrt',
+  betaeubt: 'Betäubt', verwurzelt: 'Festgehalten', unaufhaltsam: 'Unaufhaltsam', abwehr: 'Abwehr', geblendet: 'Geblendet', verwirrt: 'Verwirrt', heimwaerts: 'Ab nach Hause!',
 };
 /** Schildchen unter dem Lebensbalken, solange ein Zustand anhält. */
 const DAUERZEICHEN: Partial<Record<Zustandsart, string>> = { brennt: 'Brennt', wund: 'Wund', zerlegt: 'Weich', abgeschirmt: 'Schutz' };
@@ -34,6 +34,7 @@ export class Ueberkopf {
   private readonly sprueche = new Map<number, { e: HTMLElement; d: Darsteller; rest: number }>();
   private readonly texte: { e: HTMLElement; x: number; y: number; z: number; alter: number; seite: number }[] = [];
   private naechster = 0;
+  private seite: (e: Einheit) => Seite = () => 'feind';
   private readonly v = new THREE.Vector3();
 
   constructor() {
@@ -46,17 +47,40 @@ export class Ueberkopf {
 
   aufbauen(einheiten: readonly Einheit[], seite: (e: Einheit) => Seite): void {
     this.leeren();
-    for (const e of einheiten) {
-      const b: Balken = {
-        leben: el('i', { class: 'leben' }), nachlauf: el('i', { class: 'nachlauf' }), schild: el('i', { class: 'schild' }),
-        mana: el('i', { class: 'mana' }), zeichen: el('div', { class: 'dauerzeichen' }), zeichenstand: '', wurzel: el('div', { class: `balkenkopf ${seite(e)}` }),
-      };
-      const striche = `--strich: ${(100 * LEBEN_JE_STRICH) / e.werte.leben}%`;
-      b.wurzel.append(el('span', {}, championNach(e.champion).name),
-        el('div', { class: 'lebensleiste', style: striche }, b.nachlauf, b.leben, b.schild, el('s', {})),
-        ...(e.werte.mana ? [el('div', { class: `manaleiste${pulsdaten(e) ? ' puls' : ''}` }, b.mana)] : []), b.zeichen);
-      this.wurzel.append(b.wurzel);
-      this.balken.set(e.id, b);
+    this.seite = seite;
+    for (const e of einheiten) this.balkenBauen(e.id, e, championNach(e.champion).name);
+  }
+
+  private balkenBauen(id: number, e: Einheit, name: string): Balken {
+    const b: Balken = {
+      leben: el('i', { class: 'leben' }), nachlauf: el('i', { class: 'nachlauf' }), schild: el('i', { class: 'schild' }),
+      mana: el('i', { class: 'mana' }), zeichen: el('div', { class: 'dauerzeichen' }), zeichenstand: '', wurzel: el('div', { class: `balkenkopf ${this.seite(e)}` }),
+    };
+    const striche = `--strich: ${(100 * LEBEN_JE_STRICH) / e.werte.leben}%`;
+    b.wurzel.append(el('span', {}, name),
+      el('div', { class: 'lebensleiste', style: striche }, b.nachlauf, b.leben, b.schild, el('s', {})),
+      ...(e.werte.mana ? [el('div', { class: `manaleiste${pulsdaten(e) ? ' puls' : ''}` }, b.mana)] : []), b.zeichen);
+    this.wurzel.append(b.wurzel);
+    this.balken.set(id, b);
+    return b;
+  }
+
+  /** Balken über Doppelgängern. Gegner sehen den Namen des echten, das eigene Team liest, was dahintersteckt. */
+  attrappenZeigen(stand: Spielstand, bild: (id: number) => { ort: THREE.Vector3 } | null, kamera: THREE.Camera): void {
+    for (const [id, b] of this.balken) {
+      if (id < ATTRAPPE || stand.attrappen.some((a) => a.id === id)) continue;
+      b.wurzel.remove();
+      this.balken.delete(id);
+    }
+    for (const a of stand.attrappen) {
+      const e = stand.einheiten.find((u) => u.id === a.von)!;
+      const ort = bild(a.id)?.ort;
+      if (!ort) continue;
+      const b = this.balken.get(a.id) ?? this.balkenBauen(a.id, e, this.seite(e) === 'feind' ? championNach(e.champion).name : 'Doppelgänger');
+      b.leben.style.transform = b.nachlauf.style.transform = `scaleX(${Math.min(1, a.leben / e.werte.leben)})`;
+      b.schild.style.transform = 'scaleX(0)';
+      const p = this.aufBild(ort.x, 2.35 * e.groesse, ort.z, kamera);
+      b.wurzel.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px) translate(-50%, -100%)`;
     }
   }
 

@@ -3,6 +3,7 @@ import type { Punkt } from '../../regeln/geometrie';
 import { BELEBUNG, belebbar, faehigkeit, flaechenDaten, hat, pulsdaten, sichtbarFuer } from '../../regeln/kampf';
 import type { Flaeche, Herkunft, Spielstand } from '../../regeln/typen';
 import { TEAMFARBEN } from './farben';
+import { Aufsteller } from './aufsteller';
 import { Flaechenbilder, Wellenbilder } from './flaechen';
 import { Funken } from './funken';
 import { Geschossbilder } from './geschosse';
@@ -13,7 +14,7 @@ import { NEON, Papierfetzen, Tanzboden } from './tanzflaeche';
 const sternform = new THREE.OctahedronGeometry(0.24);
 const FALLZEIT = 0.42;
 /** Alle Flächenbilder, die `welle` zeichnen kann. */
-export const FLAECHENBILDER = ['hieb', 'wirbel', 'glut', 'sterne', 'erde', 'fels', 'stau', 'spanisch', 'tanzflaeche', 'stroboskop', 'shots', 'bauchlandung', 'maehen', 'rakete', 'rauswurf', 'knoedel', 'laubwind', 'halteverbot', 'drop', 'luftstoss', 'nass'];
+export const FLAECHENBILDER = ['hieb', 'wirbel', 'glut', 'sterne', 'erde', 'fels', 'stau', 'spanisch', 'tanzflaeche', 'stroboskop', 'shots', 'bauchlandung', 'maehen', 'rakete', 'rauswurf', 'knoedel', 'laubwind', 'halteverbot', 'drop', 'luftstoss', 'nass', 'putzen', 'anruf'];
 /** Freundliche Farbe für Flächen, in die man hineinlaufen will. */
 const GUTE_FLAECHE: Record<string, number> = { knoedel: 0x8affa0, drop: 0xff6ae0 };
 /** Rot, Weiß, Blau: Jede Welle hat ihre eigene Farbe. */
@@ -29,6 +30,7 @@ export class Kampfeffekte {
   readonly glaeser = new Muenzregen('schnaps');
   readonly papier = new Papierfetzen();
   readonly huschlicht = new Huschlicht();
+  readonly aufsteller = new Aufsteller();
   private readonly tanzboden = new Tanzboden();
   private readonly kegel = new Leitkegel();
   private readonly schrift = new Schriftkreis();
@@ -39,7 +41,7 @@ export class Kampfeffekte {
   private zeit = 0;
 
   constructor() {
-    this.gruppe.add(this.funken.netz, this.geschosse.gruppe, this.wellen.gruppe, this.flaechen.gruppe, this.muenzen.netz, this.glaeser.netz, this.kegel.netz, this.schrift.gruppe, this.papier.netz, this.tanzboden.gruppe, this.huschlicht.gruppe);
+    this.gruppe.add(this.funken.netz, this.geschosse.gruppe, this.wellen.gruppe, this.flaechen.gruppe, this.muenzen.netz, this.glaeser.netz, this.kegel.netz, this.schrift.gruppe, this.papier.netz, this.tanzboden.gruppe, this.huschlicht.gruppe, this.aufsteller.gruppe);
     for (let i = 0; i < 26; i++) {
       const netz = new THREE.Mesh(sternform, this.sternstoff);
       netz.visible = false;
@@ -64,6 +66,7 @@ export class Kampfeffekte {
     this.muenzen.leeren();
     this.glaeser.leeren();
     this.huschlicht.leeren();
+    this.aufsteller.leeren();
     this.gestartet.clear();
     for (const s of this.sterne) s.netz.visible = false;
   }
@@ -142,6 +145,7 @@ export class Kampfeffekte {
     this.muenzen.aktualisieren(dt, ortVon);
     this.glaeser.aktualisieren(dt, ortVon);
     this.huschlicht.aktualisieren(dt);
+    this.aufsteller.aktualisieren(dt);
     for (const s of this.sterne) {
       if (!s.netz.visible) continue;
       s.rest -= dt;
@@ -273,6 +277,27 @@ export class Kampfeffekte {
           this.funken.streuen(w.x + Math.sin(a) * 0.8, 0.8, w.z + Math.cos(a) * 0.8, 1, { farbe: 0xeef6ff, leuchten: 0.15, tempo: 0.6, schwere: 0, groesse: 0.7, dauer: 0.45, wind: { x: Math.sin(a) * r * 2, z: Math.cos(a) * r * 2 } });
         }
         return 0.08;
+      }
+      case 'putzen':
+        // Nasse Wischspur, Tropfen und Seifenblasen
+        this.wellen.zeigen(w, r, 0x9fe4ff, 0.4, { hoehe: 0.35, hiebGrad: 330 });
+        this.wellen.zeigen(w, r, 0x6ac4ee, 0.5);
+        this.funken.streuen(w.x, 0.25, w.z, 26, { farbe: 0x9adcff, leuchten: 0.3, tempo: 5, hoch: 2.4, schwere: 12, groesse: 0.24, dauer: 0.55, streuung: r * 0.6 });
+        this.funken.streuen(w.x, 0.3, w.z, 16, { farbe: 0xf4fcff, leuchten: 0.12, tempo: 0.7, hoch: 1.5, schwere: -0.3, groesse: 0.55, dauer: 1.2, streuung: r * 0.85 });
+        return 0.05;
+      case 'anruf': {
+        // Schallwellen aus dem Handy
+        const grad = d.form.art === 'kegel' ? d.form.grad : 360;
+        const richtung = { x: w.richtungX, z: w.richtungZ };
+        this.wellen.zeigen(w, r, 0xff3f7a, 0.7, { hoehe: 0.12, lichtGrad: grad, richtung });
+        this.wellen.zeigen(w, r * 0.72, 0xffb0c8, 0.5, { hoehe: 1, lichtGrad: grad * 0.75, richtung });
+        const mitte = Math.atan2(w.richtungX, w.richtungZ);
+        for (let i = 0; i < 27; i++) {
+          const a = mitte + (((i % 9) / 8 - 0.5) * grad * Math.PI) / 180;
+          const weit = 0.7 + Math.floor(i / 9) * 0.75;
+          this.funken.streuen(w.x + Math.sin(a) * weit, 1.1, w.z + Math.cos(a) * weit, 1, { farbe: i % 2 ? 0xff5a8a : 0xffe0ea, leuchten: 0.5, tempo: 0.3, schwere: 0, groesse: 0.5, dauer: 0.5, wind: { x: Math.sin(a) * r * 1.5, z: Math.cos(a) * r * 1.5 } });
+        }
+        return 0.12;
       }
       case 'nass':
         this.wellen.zeigen(w, r, 0x7ac8ff, 0.45);

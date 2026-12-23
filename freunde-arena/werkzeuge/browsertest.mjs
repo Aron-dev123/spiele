@@ -431,6 +431,16 @@ gruppe('Aron', async ({ seite, pruefe, warte, figur, bildpunkt, klick, starten, 
     await warte(() => document.querySelector('.faehigkeit.passiv.aktiv'));
     await gespielt('pause');
   });
+  await pruefe('in der Pause jongliert er, beim Loslaufen hat er die Bälle wieder in der Hand', async () => {
+    const zeigt = (jongliert) => warte((ja) => {
+      const teil = (n) => window.arena.darsteller.get(0).ansicht.wurzel.getObjectByName(n).visible;
+      return teil('Jonglage') === ja && teil('Bälle') === !ja;
+    }, jongliert);
+    await zeigt(true);
+    await klick(2, 1);
+    await zeigt(false);
+    await seite.keyboard.press('s');
+  });
   await pruefe('M schaltet den Ton aus und wieder an', async () => {
     const an = () => seite.evaluate(() => window.arena.einstellungen.ton);
     await seite.keyboard.press('m');
@@ -670,6 +680,139 @@ gruppe('Robin', async ({ seite, pruefe, warte, figur, bildpunkt, starten, stelle
     await zeigt('Bierglas', true);
     const x = await seite.evaluate(() => window.arena.simulation.einheit(2).x);
     return x > 2 && (await gegner()) < vorher && `${Math.round(vorher - (await gegner()))} Schaden`;
+  });
+});
+gruppe('Kusi', async ({ seite, pruefe, warte, bildpunkt, starten, stellen }) => {
+  const gespielt = (name) => warte((n) => window.arena.ton.gespielt[n] > 0, name);
+  const auf = async (taste, x, z) => {
+    const p = await bildpunkt(x, z);
+    await seite.mouse.move(p.x, p.y);
+    await seite.keyboard.press(taste);
+  };
+  const hat = (id, art) => warte(([i, a]) => window.arena.simulation.einheit(i).zustaende.some((z) => z.art === a), [id, art]);
+  const frisch = (x = -1.5, mehr = {}) => stellen(0, x, 0, { zustaende: [], bereitAb: { q: 0, w: 0, e: 0, r: 0 }, ...mehr });
+  const gegner = () => seite.evaluate(() => window.arena.simulation.einheit(2).leben);
+  /** Schreibt mit, ob ein Gegenstand in den nächsten Bildern zu sehen war. */
+  const sah = (name) => seite.evaluate(async (n) => {
+    for (let i = 0; i < 400; i++) {
+      await new Promise((f) => requestAnimationFrame(f));
+      if (window.arena.darsteller.get(0).ansicht.wurzel.getObjectByName(n).visible) return true;
+    }
+    return false;
+  }, name);
+
+  await seite.click('.riege button:has-text("Kusi")');
+  await pruefe('Championseite zeigt Titel und alle fünf Fähigkeiten', async () => {
+    const namen = [];
+    for (const k of await seite.$$('.faehigkeiten button')) {
+      await k.hover();
+      namen.push(await seite.textContent('.erklaerung strong'));
+    }
+    return (await seite.textContent('.vorstellung .titel')) === 'Der Dickschädel vom Calisthenics-Park'
+      && namen.join() === 'Dickschädel,Muscle-up,Großputz,Homeoffice,Leonie ruft an: ab nach Hause!';
+  });
+  await starten();
+  await warte(() => window.arena.ton.bereit);
+  await stellen(2, 0, 0, { leben: 6000, werte: { ...(await seite.evaluate(() => window.arena.simulation.einheit(2).werte)), leben: 6000 } });
+  await pruefe('jeder vierte Schlag ist eine Kopfnuss und betäubt', async () => {
+    await frisch(-1.5, { passiv: { ...(await seite.evaluate(() => window.arena.simulation.einheit(0).passiv)), zaehler: 3 } });
+    await seite.evaluate(() => window.arena.befehle.push({ art: 'angreifen', einheit: 0, ziel: 2 }));
+    await hat(2, 'betaeubt');
+    await gespielt('kopfnuss');
+    await seite.keyboard.press('s');
+  });
+  await pruefe('Q stellt eine Stange auf und bringt ihn mit den Füßen voran zum Gegner', async () => {
+    await stellen(2, 1.5, 0);
+    await frisch(-3);
+    const vorher = await gegner();
+    const stange = seite.evaluate(async () => {
+      for (let i = 0; i < 400; i++) {
+        await new Promise((f) => requestAnimationFrame(f));
+        if (window.arena.effekte.aufsteller.gruppe.children.some((n) => n.visible)) return true;
+      }
+      return false;
+    });
+    await auf('q', 1.5, 0);
+    await hat(2, 'verlangsamt');
+    await gespielt('klimmzug');
+    return (await stange) && (await gegner()) < vorher && `${Math.round(vorher - (await gegner()))} Schaden`;
+  });
+  await pruefe('W wischt mit dem Mopp und putzt Bremsen und Feuer von ihm und seinem Partner', async () => {
+    await stellen(2, 0, 0);
+    const klebt = () => seite.evaluate(() => {
+      const { stand } = window.arena.simulation;
+      return ['verlangsamt', 'verwurzelt', 'brennt'].map((art) => ({ art, von: 2, bis: stand.takt + 1200, staerke: 0.3, rest: 0 }));
+    });
+    await stellen(1, -2.5, 1, { zustaende: await klebt() });
+    await frisch(-1.5, { zustaende: await klebt() });
+    const vorher = await gegner();
+    const mopp = sah('Mopp');
+    await auf('w', 0, 0);
+    await hat(1, 'schneller');
+    await gespielt('wischen');
+    await gespielt('sauber');
+    const rest = await seite.evaluate(() => [0, 1].flatMap((i) => window.arena.simulation.einheit(i).zustaende.map((z) => z.art)).filter((a) => a !== 'schneller'));
+    if (rest.length) throw new Error(`Übrig: ${rest}`);
+    return (await mopp) && (await gegner()) < vorher;
+  });
+  await pruefe('E lässt einen Doppelgänger am Laptop zurück, und er selbst ist unsichtbar', async () => {
+    await stellen(2, 2.5, 0);
+    await frisch(-1.5);
+    await auf('e', 0, 0);
+    await hat(0, 'getarnt');
+    await gespielt('laptop');
+    await warte(() => {
+      const b = window.arena.attrappen.bild(100);
+      return b?.ansicht.wurzel.visible && b.ansicht.wurzel.getObjectByName('Laptop').visible && document.querySelectorAll('.balkenkopf.ich').length === 2;
+    });
+  });
+  await pruefe('der Doppelgänger fängt drei Schläge ab und meldet sich dann ab', async () => {
+    const leben = await seite.evaluate(() => window.arena.simulation.einheit(0).leben);
+    await stellen(2, -0.4, 0);
+    await seite.evaluate(() => {
+      const { stand } = window.arena.simulation;
+      stand.attrappen[0].bis = stand.takt + 6000;
+      window.arena.befehle.push({ art: 'bewegen', einheit: 0, ziel: { x: -4, z: 2 } }, { art: 'angreifen', einheit: 2, ziel: 100 });
+    });
+    await warte(() => window.arena.simulation.stand.attrappen.length === 0);
+    await gespielt('abgemeldet');
+    await warte(() => document.querySelectorAll('.balkenkopf.ich').length === 1);
+    return (await seite.evaluate(() => window.arena.simulation.einheit(0).leben)) >= leben;
+  });
+  await pruefe('auch gegnerische Doppelgänger lassen sich anklicken', async () => {
+    await stellen(2, 3, -2);
+    await frisch(-3);
+    await seite.evaluate(() => {
+      const { arena } = window;
+      const { stand } = arena.simulation;
+      arena.attrappen.aufbauen(arena.modelle, [{ id: 2, champion: 'meggl' }], () => 'feind');
+      stand.attrappen.push({ id: 102, von: 2, team: stand.einheiten[2].team, x: 0, z: 0, blickX: -1, blickZ: 0, treffer: 3, leben: 900, beginn: stand.takt, bis: stand.takt + 6000 });
+    });
+    await warte(() => window.arena.attrappen.bild(102)?.ansicht.wurzel.visible);
+    const p = await bildpunkt(0, 0);
+    await seite.mouse.move(p.x, p.y - 20);
+    await warte(() => window.arena.unterMaus === 102);
+    await seite.mouse.click(p.x, p.y - 20, { button: 'right' });
+    await warte(() => (window.arena.simulation.stand.attrappen[0]?.treffer ?? 0) < 3);
+    await seite.keyboard.press('s');
+    await seite.evaluate(() => {
+      window.arena.simulation.stand.attrappen = [];
+    });
+  });
+  await pruefe('R lässt das Handy klingeln, und der Gegner läuft nach Hause', async () => {
+    await stellen(2, 1.5, 0, { zustaende: [] });
+    await frisch(-1.5);
+    const vorher = await gegner();
+    const handy = sah('Handy');
+    await auf('r', 1.5, 0);
+    await hat(2, 'heimwaerts');
+    await gespielt('klingeln');
+    await warte(() => window.arena.darsteller.get(2).handy.visible);
+    await warte(() => {
+      const e = window.arena.simulation.einheit(2);
+      return Math.hypot(e.x - 1.5, e.z) > 1.5;
+    });
+    return (await handy) && (await gegner()) < vorher && `${Math.round(vorher - (await gegner()))} Schaden`;
   });
 });
 gruppe('Ganze Kämpfe', async ({ seite, pruefe }) => {

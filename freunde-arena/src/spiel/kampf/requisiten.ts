@@ -193,6 +193,40 @@ export const REQUISITEN = {
       gefaerbt(new THREE.CylinderGeometry(0.02, 0.02, r, 5).rotateZ(0.4).translate(x - r * 0.18, y + r * 1.15, z), 0xf4ead0, 1), gefaerbt(new THREE.SphereGeometry(0.045, 6, 5).translate(x - r * 0.38, y + r * 1.62, z), 0xffe86a, 1),
     ]),
   ]),
+  /** Wischmopp, der Stiel zeigt nach oben und der Ursprung ist der Griff. */
+  mopp: () => buendeln([
+    gefaerbt(new THREE.CylinderGeometry(0.03, 0.03, 1.5, 8).translate(0, -0.3, 0), 0xe0a85a, 0.8), gefaerbt(new THREE.CylinderGeometry(0.034, 0.034, 0.2, 8).translate(0, 0.38, 0), 0x2fa6c8, 0.85),
+    kasten(0.34, 0.09, 0.13, 0, -1.06, 0, 0x2fa6c8, 0.03),
+    ...Array.from({ length: 18 }, (_, i) => {
+      const [x, z] = [((i % 6) - 2.5) * 0.062, (Math.floor(i / 6) - 1) * 0.055];
+      return gefaerbt(new THREE.CapsuleGeometry(0.034, 0.2, 3, 7).rotateZ(x * 2.2).rotateX(-z * 6).translate(x * 1.5, -1.2 - (i % 2) * 0.03, z * 1.6), [0xffffff, 0xe6f2f6, 0xd4e6ee][i % 3], 0.75);
+    }),
+  ]),
+  /** Aufgeklappter Laptop. Der Bildschirm zeigt nach hinten, der Deckel mit einem Smiley nach vorn (+z). */
+  laptop: () => buendeln([
+    kasten(0.66, 0.035, 0.44, 0, 0, 0, 0xaab0be, 0.014), kasten(0.56, 0.01, 0.22, 0, 0.02, 0.05, 0x3a3e4a, 0.004), kasten(0.18, 0.008, 0.1, 0, 0.02, -0.14, 0x8f95a4, 0.003),
+    ...[
+      kasten(0.66, 0.46, 0.03, 0, 0.23, 0, 0xc2c7d4, 0.014), kasten(0.58, 0.38, 0.006, 0, 0.235, -0.017, 0x9ad4ff, 0.002),
+      ...[0, 1, 2].map((i) => kasten(0.3 - i * 0.06, 0.03, 0.006, -0.08 - i * 0.03, 0.33 - i * 0.08, -0.021, 0xffffff, 0.002)),
+      gefaerbt(new THREE.TorusGeometry(0.062, 0.012, 6, 18, Math.PI).rotateZ(Math.PI).translate(0, 0.225, 0.017), 0xffffff, 1), ...[-0.04, 0.04].map((x) => gefaerbt(new THREE.SphereGeometry(0.016, 8, 6).translate(x, 0.27, 0.016), 0xffffff, 1)),
+    ].map((g) => g.rotateX(0.3).translate(0, 0.012, 0.21)),
+  ]),
+  /** Klingelndes Handy: rotes Herz auf dem Bildschirm, darunter Annehmen und Ablehnen. */
+  handy: () => {
+    const seite = (z: number, s: number) => [
+      kasten(0.27, 0.5, 0.012, 0, 0, z, 0xffe3ec, 0.004), gefaerbt(new THREE.ExtrudeGeometry(herzform(0.2), { depth: 0.01, bevelEnabled: false, curveSegments: 6 }).rotateY(s < 0 ? Math.PI : 0).translate(0, 0.09, z + s * 0.006), 0xff3f6e, 1),
+      ...[[-0.065, 0xe8383c], [0.065, 0x35b858]].map(([x, f]) => gefaerbt(new THREE.CylinderGeometry(0.042, 0.042, 0.016, 14).rotateX(Math.PI / 2).translate(x, -0.15, z + s * 0.004), f, 1)),
+    ];
+    return buendeln([kasten(0.32, 0.58, 0.05, 0, 0, 0, 0x26242e, 0.022), ...seite(0.024, 1), ...seite(-0.024, -1)]);
+  },
+  /** Reckstange aus dem Park. Vorn ist +z, dorthin schwingt er sich. */
+  klimmzugstange: () => buendeln([
+    gefaerbt(new THREE.CylinderGeometry(0.045, 0.045, 2.3, 10).rotateZ(Math.PI / 2).translate(0, 3, 0), 0xe4e8f0, 0.8),
+    ...[-1, 1].flatMap((s) => [
+      gefaerbt(new THREE.CylinderGeometry(0.075, 0.085, 3.08, 10).translate(s * 1.12, 1.54, 0), 0xf2a020, 0.72), kasten(0.32, 0.06, 0.32, s * 1.12, 0.03, 0, 0x55525e, 0.015),
+      gefaerbt(new THREE.SphereGeometry(0.1, 12, 9).translate(s * 1.12, 3.08, 0), 0x2f2c38, 0.9), ...[-0.32, 0.32].map((x) => gefaerbt(new THREE.CylinderGeometry(0.058, 0.058, 0.26, 10).rotateZ(Math.PI / 2).translate(x * s, 3, 0), 0x2f2c38, 1)),
+    ]),
+  ]),
   /** Zwölf Steine im Kreis mit vier Pfosten: der Rand eines Portals. */
   portalrand: () => buendeln([
     ...Array.from({ length: 16 }, (_, i) => {

@@ -18,7 +18,7 @@ import { naechsteZahl, zufallAusStartwert } from '../src/regeln/zufall';
 describe('Championdateien', () => {
   it('enthalten alle 13 Freunde in der gewünschten Reihenfolge', () => {
     expect(CHAMPIONS.map((c) => c.name)).toEqual([
-      'Aron', 'Robin', 'Meggl', 'Adi Hü', 'Bastü', 'Cedi', 'Julian', 'Heiko', 'Joel', 'Kev', 'Chiggi', 'J',
+      'Aron', 'Robin', 'Kusi', 'Adi Hü', 'Bastü', 'Cedi', 'Julian', 'Heiko', 'Joel', 'Kev', 'Chiggi', 'J',
       'Tim München Master',
     ]);
   });

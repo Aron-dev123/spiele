@@ -133,6 +133,9 @@ export interface Einheit {
   /** Takt, ab dem die Figur wieder durch ein Portal darf. */
   portalAb: number;
   weg: Punkt[];
+  /** Startplatz in diesem Kampf und der Weg dorthin, solange die Figur nach Hause geschickt ist. */
+  heimat: Punkt;
+  heimweg: Punkt[];
   /** Ziel der Angriffsbewegung, damit es nach einem Kampf unterwegs weitergeht. */
   auftragsziel: Punkt | null;
   stufe: number;
@@ -276,9 +279,28 @@ export interface Pflanze {
   z: number;
 }
 
+/** Ein Doppelgänger steht für seinen Besitzer da. Gegner können ihn angreifen wie eine Figur. */
+export interface Attrappe {
+  /** `ATTRAPPE` plus Id des Besitzers, damit sie nie mit einer Figur verwechselt wird. */
+  id: number;
+  von: number;
+  team: number;
+  x: number;
+  z: number;
+  blickX: number;
+  blickZ: number;
+  /** So viele Treffer hält sie noch aus. */
+  treffer: number;
+  /** Angezeigtes Leben: das des Besitzers in dem Moment, als er sie aufgestellt hat. */
+  leben: number;
+  beginn: number;
+  bis: number;
+}
+export const ATTRAPPE = 100;
+
 /** Vollständiger Spielstand: nur einfache Daten, lässt sich als JSON speichern und übertragen. */
 export interface Spielstand {
-  version: 7;
+  version: 8;
   takt: number;
   karte: string;
   zufall: ZufallsZustand;
@@ -293,6 +315,7 @@ export interface Spielstand {
   /** Mit Ring, Pflanzen und Gaststar? Tests und Messungen können ohne. */
   ereignisse: { ring: boolean; pflanzen: boolean; portale: boolean; gast: string | null };
   pflanzen: Pflanze[];
+  attrappen: Attrappe[];
   /** Takte, in denen das Nächste wächst: Brezelsträucher je Seite, Knallerbsen je Ort. */
   beete: { brezelstrauch: number[]; knallerbsen: number[] };
   /** Die zwei Portale dieses Kampfes, ohne Portale leer. */
@@ -301,7 +324,7 @@ export interface Spielstand {
   gastAb: number;
 }
 
-export type Ablehnung = 'abklingzeit' | 'mana' | 'verwurzelt' | 'ausgerastet' | 'verwirrt' | 'haendeVoll' | 'gesperrt';
+export type Ablehnung = 'abklingzeit' | 'mana' | 'verwurzelt' | 'ausgerastet' | 'verwirrt' | 'heimwaerts' | 'haendeVoll' | 'gesperrt';
 
 /** Meldungen eines Takts an Grafik und Ton. */
 export type Ereignis =
@@ -362,7 +385,15 @@ export type Ereignis =
   | { art: 'portalHeraus'; einheit: number; x: number; z: number }
   /** Das Portal lässt diese Figur erst in `rest` Sekunden wieder durch. */
   | { art: 'portalWartet'; einheit: number; rest: number }
-  | { art: 'gastTritt'; gast: string };
+  | { art: 'gastTritt'; gast: string }
+  /** Ein Doppelgänger steht jetzt da, hat einen Treffer abbekommen oder ist weg. */
+  | { art: 'attrappeSteht'; einheit: number; x: number; z: number }
+  | { art: 'attrappeTrifft'; einheit: number; attrappe: number; x: number; z: number }
+  | { art: 'attrappeWeg'; einheit: number; durch: number; x: number; z: number }
+  /** Bremsen und Feuer sind weggewischt. */
+  | { art: 'gereinigt'; einheit: number; ziel: number }
+  /** Wer nach Hause geschickt wurde, ist dort angekommen. */
+  | { art: 'daheim'; einheit: number };
 
 export interface Platzbelegung {
   platz: number;

@@ -6,7 +6,7 @@ import { GRUNDAUSSTATTUNG, RIESE, ausloesen, eigenheit, stapelSchritt, werteBere
 import { computerBefehle } from './computer';
 import { type Punkt, abstand } from './geometrie';
 import {
-  AUSHOLANTEIL, BELEBUNG, GESPERRT, angriffAusfuehren, aufTaste, angriffsdauer, ausserGefecht, belebbar, bezahlbar, brandSchritt, enttarnen, faehigkeit, faehigkeitAusfuehren, flaechenSchritt,
+  AUSHOLANTEIL, BELEBUNG, GESPERRT, angriffAusfuehren, attrappenSchritt, aufTaste, angriffsdauer, ausserGefecht, belebbar, bezahlbar, brandSchritt, enttarnen, faehigkeit, faehigkeitAusfuehren, flaechenSchritt,
   geschosseSchritt, hat, kampfdaten, laufTempo, lebt, loslassen, machtPause, pauseBeenden, portalBetreten, pulsGeben, pulsSchritt, pulsdaten, richtungNach, sichtbarFuer, spaeterSchritt,
   spurSchritt, tragenSchritt, verschiebungSchritt, wartezeit, werfen,
 } from './kampf';
@@ -14,7 +14,7 @@ import { gastSchritt, pflanzenSchritt, portaleZiehen, ringSchritt } from './kart
 import { type KartenDaten, inBusch } from './karte';
 import { Navigation } from './navigation';
 import {
-  type Ablehnung, type Ausstattung, type Befehl, type Einheit, type Ereignis, NIEMAND, type Platzbelegung, type Spielstand, type Steuerung, TAKT, inTakten,
+  ATTRAPPE, type Ablehnung, type Attrappe, type Ausstattung, type Befehl, type Einheit, type Ereignis, NIEMAND, type Platzbelegung, type Spielstand, type Steuerung, TAKT, inTakten,
 } from './typen';
 import { ganzeZahl, zufallAusStartwert } from './zufall';
 
@@ -88,7 +88,7 @@ export class Simulation {
       return {
         id: e.idNachPlatz ? b.platz : i, platz: b.platz, team, champion: b.champion, steuerung: b.steuerung,
         x: start.x, z: start.z, blickX: -start.x / l, blickZ: -start.z / l,
-        auftrag: 'nichts', auftragsnummer: 0, portalAb: 0, weg: [], auftragsziel: null,
+        auftrag: 'nichts', auftragsnummer: 0, portalAb: 0, weg: [], heimat: { x: start.x, z: start.z }, heimweg: [], auftragsziel: null,
         stufe: a.stufe, items: [...a.items], augments: [...a.augments], zauber: { d: 'husch', f: eigenheit(a, 'ersetztF') ?? 'fersengeld' },
         groesse: (eigenheit(a, 'groesse') ?? 1) * (a.riese ? RIESE.groesse : 1), ausloeser: {}, nachZauber: false, trotzVerbraucht: false, verfolger: null, beteiligt: {}, huschPause: a.huschPause,
         pakete: [...a.pakete], riese: a.riese, stapel: Object.fromEntries(Object.entries(a.stapel).map(([id, n]) => [id, { n, ab: 0, bis: 0 }])),
@@ -105,10 +105,10 @@ export class Simulation {
     });
     const ereignisse = { ring: false, pflanzen: false, portale: false, gast: null, ...e.ereignisse };
     return new Simulation({
-      version: 7, takt: 0, karte: e.karte, zufall, naechsteId: 1,
+      version: 8, takt: 0, karte: e.karte, zufall, naechsteId: 1,
       kampf: { phase: e.frei ? 'frei' : beginn ? 'vorbereitung' : 'laeuft', seit: 0, beginn, sieger: null },
       einheiten, geschosse: [], flaechen: [], spaeter: [],
-      ring: null, ereignisse, pflanzen: [], beete: { brezelstrauch: [], knallerbsen: [] }, portale: ereignisse.portale ? portaleZiehen(karte, zufall) : [], gastAb: 0,
+      ring: null, ereignisse, pflanzen: [], attrappen: [], beete: { brezelstrauch: [], knallerbsen: [] }, portale: ereignisse.portale ? portaleZiehen(karte, zufall) : [], gastAb: 0,
     });
   }
 
@@ -118,7 +118,7 @@ export class Simulation {
 
   static laden(text: string): Simulation {
     const stand = JSON.parse(text) as Spielstand;
-    if (stand.version !== 7) throw new Error('Dieser Spielstand stammt aus einer anderen Version.');
+    if (stand.version !== 8) throw new Error('Dieser Spielstand stammt aus einer anderen Version.');
     return new Simulation(stand);
   }
 
@@ -162,6 +162,7 @@ export class Simulation {
       for (const e of reihe) this.einheitSchritt(e);
       geschosseSchritt(this);
       flaechenSchritt(this);
+      attrappenSchritt(this);
       spaeterSchritt(this);
       ringSchritt(this);
       pflanzenSchritt(this);
@@ -198,8 +199,8 @@ export class Simulation {
         return;
       }
       case 'angreifen': {
-        const ziel = this.einheit(b.ziel);
-        if (!ziel || ziel.team === e.team || !lebt(ziel) || !sichtbarFuer(this.stand, e.team, ziel)) return;
+        const ziel = this.angreifbar(b.ziel);
+        if (!ziel || ziel.team === e.team || !this.taugt(e, ziel)) return;
         if (e.traegt) {
           // Mit einem Gegner auf dem Arm schlägt niemand zu, aber hinlaufen geht
           Object.assign(e, { auftrag: 'bewegen', angriffsziel: null, auftragsziel: null, weg: this.navigation.findeWeg(e, ziel) });
@@ -249,6 +250,7 @@ export class Simulation {
     if (warten > inTakten(VORMERKEN)) return ablehnen('abklingzeit');
     if (hat(e, 'ausgerastet')) return ablehnen('ausgerastet');
     if (hat(e, 'verwirrt')) return ablehnen('verwirrt');
+    if (hat(e, 'heimwaerts')) return ablehnen('heimwaerts');
     if (e.traegt) return ablehnen('haendeVoll');
     if (!bezahlbar(e, f)) return ablehnen('mana');
     const beschaeftigt = !!e.verschiebung || holtAus(e) || ausserGefecht(e);
@@ -309,7 +311,8 @@ export class Simulation {
         e.handlung = null;
         this.ereignisse.push({ art: 'abgebrochen', einheit: e.id });
       } else this.angriffAbbrechen(e);
-      if (hat(e, 'verwirrt') && laufTempo(e) > 0) this.irren(e);
+      if (hat(e, 'heimwaerts')) this.heimlaufen(e);
+      else if (hat(e, 'verwirrt') && laufTempo(e) > 0) this.irren(e);
       return;
     }
     if (e.handlung?.art === 'faehigkeit') {
@@ -395,11 +398,20 @@ export class Simulation {
     this.ereignisse.push({ art: 'angriffBeginnt', einheit: e.id, ziel, dauer: dauer * AUSHOLANTEIL });
   }
 
+  private angreifbar(id: number): Einheit | Attrappe | undefined {
+    return id >= ATTRAPPE ? this.stand.attrappen.find((a) => a.id === id) : this.einheit(id);
+  }
+
+  /** Lässt sich das gerade angreifen? Doppelgänger stehen offen da, solange es sie gibt. */
+  private taugt(e: Einheit, u: Einheit | Attrappe | undefined): u is Einheit | Attrappe {
+    return !!u && (!('steuerung' in u) || (lebt(u) && !hat(u, 'entrueckt') && sichtbarFuer(this.stand, e.team, u)));
+  }
+
   private angreifen(e: Einheit): void {
     const { stand } = this;
     const { takt } = stand;
-    const nach = (id: number | null) => (id === null ? undefined : this.einheit(id));
-    const taugt = (u: Einheit | undefined) => !!u && lebt(u) && !hat(u, 'entrueckt') && sichtbarFuer(stand, e.team, u);
+    const nach = (id: number | null) => (id === null ? undefined : this.angreifbar(id));
+    const taugt = (u: Einheit | Attrappe | undefined) => this.taugt(e, u);
     if (e.handlung?.art === 'angriff') {
       const ziel = nach(e.handlung.ziel);
       if (!ziel || !taugt(ziel) || abstand(e, ziel) > e.werte.reichweite + 1.2) {
@@ -415,8 +427,8 @@ export class Simulation {
     const sucht = e.auftrag === 'angriffsbewegung' || (e.auftrag === 'nichts' && takt >= e.ruheBis && !hat(e, 'getarnt'));
     const suchweite = e.auftrag === 'nichts' ? e.werte.reichweite : Math.max(5, e.werte.reichweite + 1.5);
     if (e.angriffsziel !== null) {
-      const alt = nach(e.angriffsziel)!;
-      if (!taugt(alt) || (sucht && abstand(e, alt) > suchweite + 1.5)) {
+      const alt = nach(e.angriffsziel);
+      if (!alt || !taugt(alt) || (sucht && abstand(e, alt) > suchweite + 1.5)) {
         e.angriffsziel = null;
         e.weg = [];
         if (e.auftrag === 'angreifen') e.auftrag = 'nichts';
@@ -424,7 +436,7 @@ export class Simulation {
     }
     if (e.angriffsziel === null && sucht) {
       let bester = suchweite;
-      for (const u of stand.einheiten) {
+      for (const u of [...stand.einheiten, ...stand.attrappen]) {
         const d = abstand(e, u);
         if (u.team !== e.team && d <= bester && taugt(u)) {
           bester = d;
@@ -498,6 +510,7 @@ export class Simulation {
     this.stand.geschosse = [];
     this.stand.flaechen = [];
     this.stand.spaeter = [];
+    this.stand.attrappen = [];
     for (const e of einheiten) loslassen(this, e);
     for (const e of einheiten) {
       Object.assign(e, { weg: [], auftrag: 'nichts', angriffsziel: null, handlung: null, vormerkung: null, verschiebung: null, zustaende: [], spur: null });
@@ -511,7 +524,7 @@ export class Simulation {
    */
   private irren(e: Einheit): void {
     const { stand } = this;
-    const ziel = e.weg.length ? e.weg[e.weg.length - 1] : e.angriffsziel === null ? e.auftragsziel : this.einheit(e.angriffsziel)!;
+    const ziel = e.weg.length ? e.weg[e.weg.length - 1] : (e.angriffsziel === null ? null : this.angreifbar(e.angriffsziel)) ?? e.auftragsziel;
     // Wer gar nichts vorhat, torkelt in irgendeine Richtung los
     const irgendwo = e.zustaende.find((z) => z.art === 'verwirrt')!.bis * 1.7 + e.id;
     const weg = richtungNach(ziel ?? e, e, { x: Math.cos(irgendwo), z: Math.sin(irgendwo) });
@@ -530,6 +543,28 @@ export class Simulation {
     }
     // Der alte Weg stimmt nicht mehr, wenn sie wieder klar denken kann
     if (e.weg.length && (stand.takt + e.id) % 6 === 0) e.weg = this.navigation.findeWeg(e, e.weg[e.weg.length - 1]);
+  }
+
+  /** Auf dem Weg nach Hause: Die Figur läuft zu ihrem Startplatz. Dort ist sie wieder frei. */
+  private heimlaufen(e: Einheit): void {
+    let rest = laufTempo(e) * TAKT;
+    if (abstand(e, e.heimat) < 0.4) {
+      e.zustaende = e.zustaende.filter((z) => z.art !== 'heimwaerts');
+      this.ereignisse.push({ art: 'daheim', einheit: e.id });
+      return;
+    }
+    if (!e.heimweg.length || (this.stand.takt + e.id) % 20 === 0) e.heimweg = this.navigation.findeWeg(e, e.heimat);
+    while (rest > 0 && e.heimweg.length) {
+      const ecke = e.heimweg[0];
+      const d = abstand(e, ecke);
+      this.hinsehen(e, ecke);
+      const weit = Math.min(d, rest);
+      Object.assign(e, d <= rest ? { x: ecke.x, z: ecke.z } : { x: e.x + e.blickX * weit, z: e.z + e.blickZ * weit });
+      rest -= weit;
+      if (d <= weit) e.heimweg.shift();
+    }
+    // Der alte Weg stimmt danach nicht mehr
+    if (e.weg.length && (this.stand.takt + e.id) % 6 === 0) e.weg = this.navigation.findeWeg(e, e.weg[e.weg.length - 1]);
   }
 
   private bewegen(e: Einheit): void {
