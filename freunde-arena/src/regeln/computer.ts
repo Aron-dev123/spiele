@@ -1,4 +1,4 @@
-import { ALLE_TASTEN, type Ausloesetaste, FERNKAMPF_AB, type Faehigkeit } from '../daten/faehigkeiten';
+import { ALLE_TASTEN, type Ausloesetaste, FERNKAMPF_AB, type Faehigkeit, TASTEN } from '../daten/faehigkeiten';
 import { gastflaeche } from '../daten/gaeste';
 import { KNALL } from '../daten/pflanzen';
 import { type Punkt, abstand } from './geometrie';
@@ -21,6 +21,8 @@ const AUSWEICHEN = 0.18;
 const ZIELFEHLER = 0.6;
 /** Ab diesem Anteil des eigenen Lebens belebt ein Computerspieler den Partner auch unter Beschuss. */
 const WAGNIS = 0.4;
+/** Unter diesem Anteil seines Lebens nutzt ein Computerspieler eine Tarnung zum Weglaufen. */
+const RUECKZUG = 0.5;
 /** So viel Platz lässt ein Computerspieler bis zum Rand des Rings. */
 const RINGRAND = 1.2;
 
@@ -49,7 +51,7 @@ function denken(l: Lauf & { karte: KartenDaten }, e: Einheit): Befehl | null {
   for (const a of stand.attrappen) {
     if (a.team === e.team || gegner.some((g) => g.id === a.von)) continue;
     const original = stand.einheiten.find((u) => u.id === a.von)!;
-    gegner.push({ ...original, id: a.id, x: a.x, z: a.z, blickX: a.blickX, blickZ: a.blickZ, leben: a.leben, weg: [], heimweg: [], zustaende: [], handlung: null, verschiebung: null, traegt: null, spur: null, runde: null });
+    gegner.push({ ...original, id: a.id, x: a.x, z: a.z, blickX: a.blickX, blickZ: a.blickZ, leben: a.leben, weg: [], heimweg: [], zustaende: [], handlung: null, verschiebung: null, traegt: null, spur: null, runde: null, faehrte: null });
   }
   const naechster = gegner.reduce<Einheit | null>((a, b) => (!a || weit(b) < weit(a) ? b : a), null);
 
@@ -131,6 +133,14 @@ function denken(l: Lauf & { karte: KartenDaten }, e: Einheit): Befehl | null {
     const schlagen = p.art === 'laufen' && e.passiv.zaehler >= p.meter && d <= e.werte.reichweite + 0.3 && stand.takt >= e.angriffAb;
     if (e.handlung) return null;
     if (!schlagen) return laufen(durchlaufen(l, e, ziel));
+  }
+
+  // Unsichtbar und angeschlagen: erst einmal weg hier, statt sich mit einem Angriff zu verraten
+  if (hat(e, 'getarnt') && e.leben < e.werte.leben * RUECKZUG) {
+    const r = richtungNach(naechster, e, { x: e.blickX, z: e.blickZ });
+    const weg = { x: e.x + r.x * 5, z: e.z + r.z * 5 };
+    const raus = !l.navigation.istFrei(weg) || (ring && abstand(weg, ring) > ring.radius - RINGRAND);
+    return laufen(raus ? l.navigation.naechsterFreierPunkt({ x: e.x - r.z * 4, z: e.z + r.x * 4 }) : weg);
   }
 
   // Fernkämpfer gehen zwischen zwei Angriffen einen Schritt zurück. Wer gerade eine Spur zieht, läuft damit davon.
@@ -220,7 +230,7 @@ function zielpunkt(
   const d = abstand(e, ziel);
   const nah = abstand(e, naechster);
   const { zweck, weite } = f.computer;
-  if (t === 'r') {
+  if (t === 'r' && zweck !== 'retten') {
     const lohnt = ziel.leben < ziel.werte.leben * 0.7 || gegner.filter((g) => abstand(g, ziel) < 3).length > 1 || e.leben < e.werte.leben * 0.5;
     if (!lohnt) return null;
   }
@@ -263,6 +273,12 @@ function zielpunkt(
       const braucht = (u: Einheit | null) => !!u && lebt(u) && abstand(u, e) <= weite && u.leben < u.werte.leben * 0.62;
       return braucht(e) || braucht(partner) ? ziel : null;
     }
+    case 'retten': {
+      const eng = (u: Einheit | null) => !!u && lebt(u) && abstand(u, e) <= weite && u.leben < u.werte.leben * 0.42 && l.stand.takt - u.letzterSchaden < 60;
+      return eng(e) || eng(partner) ? ziel : null;
+    }
+    case 'wittern':
+      return d <= weite && d > 4.5 ? ziel : null;
     case 'notfall':
       return nah <= weite && e.leben < e.werte.leben * 0.28 && l.stand.takt - e.letzterSchaden < 40 ? ziel : null;
     case 'sprung': {
@@ -301,6 +317,15 @@ function zielen(l: Lauf, e: Einheit, f: Faehigkeit, ziel: Einheit): Punkt {
 function suchen(l: Lauf & { karte: KartenDaten }, e: Einheit, partner: Einheit | null): Befehl | null {
   const hin = (ziel: Punkt): Befehl => ({ art: 'angriffsbewegung', einheit: e.id, ziel });
   const gemerkt = e.computer.zuletztGesehen;
+  // Niemand zu sehen? Dann hilft ein guter Riecher
+  if (l.stand.takt - l.stand.kampf.beginn > 60 * 5) {
+    for (const t of TASTEN) {
+      const f = faehigkeit(e, t);
+      if (f.computer.zweck === 'wittern' && l.stand.takt >= e.bereitAb[t] && bezahlbar(e, f) && !hat(e, 'getarnt') && naechsteZahl(l.stand.zufall) < ENTSCHLOSSENHEIT) {
+        return { art: 'faehigkeit', einheit: e.id, taste: t, ziel: { x: e.x + e.blickX, z: e.z + e.blickZ } };
+      }
+    }
+  }
   if (partner && lebt(partner) && partner.steuerung === 'mensch') {
     // Neben dem Partner laufen, nicht in ihm
     const seite = e.platz % 2 ? 1 : -1;

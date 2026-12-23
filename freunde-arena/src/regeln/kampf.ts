@@ -121,10 +121,10 @@ export function pauseBeenden(stand: Spielstand, e: Einheit): void {
 }
 
 export const schild = (e: Einheit): number => e.zustaende.reduce((s, z) => s + (z.art === 'schild' ? z.staerke : 0), 0);
-/** Zuschlag aufs Tempo durch gelaufene Meter und die Schlussrunde. */
+/** Zuschlag aufs Tempo durch gelaufene Meter, die Schlussrunde und eine Fährte. */
 export function laufzuschlag(e: Einheit): number {
   const p = kampfdaten(e).passive;
-  return (p.art === 'laufen' ? (p.tempo * e.passiv.zaehler) / p.meter : 0) + (e.runde?.tempo ?? 0);
+  return (p.art === 'laufen' ? (p.tempo * e.passiv.zaehler) / p.meter : 0) + (e.runde?.tempo ?? 0) + (e.faehrte?.dran ? e.faehrte.tempo : 0);
 }
 const tragetempo = (e: Einheit): number => (e.traegt ? bausteinVon<'packen'>(e, e.traegt).tempo : 1);
 export const laufTempo = (e: Einheit): number =>
@@ -132,9 +132,9 @@ export const laufTempo = (e: Einheit): number =>
     : e.werte.tempo * (1 + staerke(e, 'schneller') + laufzuschlag(e)) * (1 - staerke(e, 'verlangsamt')) * tragetempo(e) * (hat(e, 'verwirrt') ? IRRTEMPO : hat(e, 'heimwaerts') ? HEIMTEMPO : 1);
 export const angriffsdauer = (e: Einheit): number => 1 / (e.werte.angriffeProSekunde * (1 + staerke(e, 'angriffstempo')));
 
-/** Sehen die Figuren eines Teams diese Figur? Gebüsch verbirgt, außer man steht mit darin oder direkt daneben. */
+/** Sehen die Figuren eines Teams diese Figur? Gebüsch verbirgt, außer man steht mit darin oder direkt daneben. Wer gewittert ist, bleibt immer sichtbar. */
 export function sichtbarFuer(stand: Spielstand, team: number, ziel: Einheit): boolean {
-  if (ziel.team === team || !lebt(ziel)) return true;
+  if (ziel.team === team || !lebt(ziel) || hat(ziel, 'gewittert')) return true;
   if (hat(ziel, 'getarnt')) return false;
   if (!ziel.busch || stand.takt < ziel.enttarntBis || kampfdaten(ziel).ragtHeraus) return true;
   return stand.einheiten.some((e) => e.team === team && lebt(e) && (e.busch === ziel.busch || abstand(e, ziel) < 1.6));
@@ -224,7 +224,7 @@ function stuerzen(l: Lauf, e: Einheit, von: Einheit | null): void {
   loslassen(l, e);
   Object.assign(e, {
     leben: 0, gefallen: l.stand.takt, belebung: 0, weg: [], auftrag: 'nichts', auftragsziel: null, angriffsziel: null,
-    handlung: null, vormerkung: null, verschiebung: null, zustaende: [], spur: null, traegt: null, runde: null,
+    handlung: null, vormerkung: null, verschiebung: null, zustaende: [], spur: null, traegt: null, runde: null, faehrte: null,
   });
   if (kampfdaten(e).passive.art === 'laufen') e.passiv.zaehler = 0;
   if (pulsdaten(e)) e.mana = 0;
@@ -439,7 +439,7 @@ export function wirken(
         break;
       }
       case 'heilung':
-        heilen(l, von, ziel, w.menge * stufe + (w.anteil ?? 0) * ziel.werte.leben);
+        heilen(l, von, ziel, w.menge * stufe + (w.macht ?? 0) * (von?.werte.macht ?? 0) + (w.anteil ?? 0) * ziel.werte.leben);
         break;
       case 'abkuehlen':
         for (const t of w.nur ?? TASTEN) {
@@ -449,7 +449,7 @@ export function wirken(
         }
         break;
       case 'zustand': {
-        const wert = w.zustand === 'schild' ? ((w.staerke ?? 0) * stufe + (w.anteil ?? 0) * ziel.werte.leben) * zuwendung(von, ziel) : w.staerke;
+        const wert = w.zustand === 'schild' ? ((w.staerke ?? 0) * stufe + (w.macht ?? 0) * (von?.werte.macht ?? 0) + (w.anteil ?? 0) * ziel.werte.leben) * zuwendung(von, ziel) : w.staerke;
         zustandGeben(l, von, ziel, w.zustand, w.dauer + (w.jeVorrat ?? 0) * vorrat, wert);
         break;
       }
@@ -518,12 +518,28 @@ export function faehigkeitTrifft(l: Lauf, von: Einheit, ziel: Einheit, liste: re
   wirken(l, von, ziel, liste, ursprung, vorrat);
   if (lebt(von)) ausloesen(l, von, 'faehigkeit', ziel);
   if (lebt(ziel)) ausloesen(l, ziel, 'getroffen', von);
+  mitfilmen(l, von, ziel);
   const p = kampfdaten(von).passive;
   if (p.art === 'markieren') zustandGeben(l, von, ziel, 'markiert', p.dauer);
   const kontrolle = liste.some((w) => w.art === 'stoss' || (w.art === 'zustand' && ['betaeubt', 'verwurzelt', 'verwirrt', 'heimwaerts'].includes(w.zustand)));
   if (p.art === 'beiKontrolle' && kontrolle && !immun && lebt(von) && l.stand.takt >= von.passiv.bis) {
     von.passiv.bis = l.stand.takt + inTakten(p.abklingzeit);
     wirken(l, von, von, p.wirkungen, von);
+  }
+}
+
+/** Ein Treffer von `von` bringt dem filmenden Partner ein Herz. Sind genug beisammen, haben beide etwas davon. */
+function mitfilmen(l: Lauf, von: Einheit, ziel: Einheit): void {
+  for (const e of l.stand.einheiten) {
+    const p = kampfdaten(e).passive;
+    if (p.art !== 'mitfilmen' || e.team !== von.team || e.id === von.id || !lebt(e) || l.stand.takt < e.passiv.bis) continue;
+    e.passiv.bis = l.stand.takt + inTakten(p.pause);
+    e.passiv.zaehler++;
+    l.ereignisse.push({ art: 'herz', einheit: e.id, von: von.id, ziel: ziel.id, herzen: e.passiv.zaehler });
+    if (e.passiv.zaehler < p.n) continue;
+    e.passiv.zaehler = 0;
+    l.ereignisse.push({ art: 'storyVoll', einheit: e.id, partner: von.id });
+    for (const u of [e, von]) wirken(l, e, u, p.wirkungen, e);
   }
 }
 
@@ -565,6 +581,7 @@ export function angriffTrifft(l: Lauf, von: Einheit, ziel: Einheit): void {
     wirken(l, von, e, zusatz, von, 0, 'angriff');
   };
   schlagen(ziel);
+  mitfilmen(l, von, ziel);
   if (lebt(von)) ausloesen(l, von, 'angriff', ziel);
   if (lebt(von) && kritisch) ausloesen(l, von, 'krit', ziel);
   von.nachZauber = false;
@@ -748,11 +765,21 @@ function bausteinAusfuehren(l: Lauf, e: Einheit, her: Herkunft, b: Baustein, zie
     case 'selbst':
       wirken(l, e, e, b.wirkungen, e);
       return;
-    case 'partner':
-      for (const p of stand.einheiten) {
-        if (p.team === e.team && p.id !== e.id && abstand(p, e) <= b.radius) wirken(l, e, p, b.wirkungen, e);
-      }
+    case 'partner': {
+      const da = stand.einheiten.filter((p) => p.team === e.team && p.id !== e.id && lebt(p) && abstand(p, e) <= b.radius);
+      for (const p of !da.length && b.sonstSelbst ? [e] : da) wirken(l, e, p, b.wirkungen, e);
       return;
+    }
+    case 'wittern': {
+      const ziele = stand.einheiten.filter((g) => g.team !== e.team && lebt(g) && !hat(g, 'entrueckt') && abstand(g, e) <= b.radius);
+      const versteckt = ziele.filter((g) => !sichtbarFuer(stand, e.team, g)).map((g) => g.id);
+      for (const g of ziele) zustandGeben(l, e, g, 'gewittert', b.dauer);
+      if (ziele.length) {
+        for (const u of stand.einheiten) if (u.team === e.team && lebt(u)) u.faehrte = { tempo: b.tempo, bis: stand.takt + inTakten(b.dauer), dran: false };
+      }
+      l.ereignisse.push({ art: 'witterung', einheit: e.id, ziele: ziele.map((g) => g.id), versteckt, dauer: b.dauer });
+      return;
+    }
   }
 }
 
@@ -777,6 +804,26 @@ export function spurSchritt(l: Lauf, e: Einheit): void {
   const r = richtungNach(s.letzte, e, { x: e.blickX, z: e.blickZ });
   flaecheLegen(l, e, s, b.flaeche, s.letzte, r);
   s.letzte = { x: e.x, z: e.z };
+}
+
+/** So genau muss die Richtung stimmen: höchstens 60 Grad daneben. */
+const FAEHRTENWINKEL = 0.5;
+
+/** Schaut, ob eine Figur mit Witterung gerade auf einen der gewitterten Gegner zuläuft. */
+export function faehrtenSchritt(l: Lauf, e: Einheit): void {
+  const { faehrte } = e;
+  if (!faehrte) return;
+  if (l.stand.takt >= faehrte.bis) {
+    e.faehrte = null;
+    return;
+  }
+  // Um Mauern herum zählt der nächste Wegpunkt nicht als falsche Richtung, solange der Weg zu ihm führt
+  const ende = e.weg.at(-1);
+  faehrte.dran = l.stand.einheiten.some((g) => {
+    if (g.team === e.team || !lebt(g) || !hat(g, 'gewittert')) return false;
+    const r = richtungNach(e, g, { x: e.blickX, z: e.blickZ });
+    return r.x * e.blickX + r.z * e.blickZ >= FAEHRTENWINKEL || (!!ende && abstand(ende, g) < 1.5);
+  });
 }
 
 /** Mehr zählt in einem Takt nicht als gelaufen, sonst wäre ein Husch schon der halbe Marathon. */

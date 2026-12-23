@@ -189,6 +189,8 @@ export interface Einheit {
   spur: (Herkunft & { bis: number; letzte: Punkt }) | null;
   /** Laufende Schlussrunde: `tempo` ist der Zuschlag in diesem Moment, `mal` zählt die Überrundungen, `wieder` ist der Takt je Gegner, ab dem er noch einmal drankommt. */
   runde: (Herkunft & { beginn: number; bis: number; tempo: number; mal: number; wieder: Record<string, number> }) | null;
+  /** Auf der Fährte eines gewitterten Gegners: `tempo` ist der Zuschlag, `dran` heißt, dass es gerade auf ihn zugeht. */
+  faehrte: { tempo: number; bis: number; dran: boolean } | null;
   /** Wen die Figur gerade auf dem Arm hat und bis wann höchstens. */
   traegt: (Herkunft & { ziel: number; bis: number }) | null;
   /** Id des Gebüschs, in dem die Figur steht. */
@@ -304,7 +306,7 @@ export const ATTRAPPE = 100;
 
 /** Vollständiger Spielstand: nur einfache Daten, lässt sich als JSON speichern und übertragen. */
 export interface Spielstand {
-  version: 9;
+  version: 10;
   takt: number;
   karte: string;
   zufall: ZufallsZustand;
@@ -371,6 +373,12 @@ export type Ereignis =
   | { art: 'ueberrundet'; einheit: number; ziel: number; mal: number; x: number; z: number }
   /** Die Schlussrunde ist gelaufen. */
   | { art: 'zieleinlauf'; einheit: number; x: number; z: number; blickX: number; blickZ: number }
+  /** `einheit` hat einen Treffer ihres Partners `von` gefilmt. `herzen` ist der Stand danach. */
+  | { art: 'herz'; einheit: number; von: number; ziel: number; herzen: number }
+  /** Genug Herzen: Beide bekommen etwas davon. */
+  | { art: 'storyVoll'; einheit: number; partner: number }
+  /** `einheit` nimmt Witterung auf. `versteckt` sind die Gegner, die ihr Team bis eben nicht gesehen hat. */
+  | { art: 'witterung'; einheit: number; ziele: number[]; versteckt: number[]; dauer: number }
   | { art: 'gepackt'; einheit: number; ziel: number }
   | { art: 'insLeere'; einheit: number }
   | { art: 'geworfen'; einheit: number; ziel: number; x: number; z: number }

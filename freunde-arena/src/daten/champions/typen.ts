@@ -16,6 +16,7 @@ export const ANLAESSE = {
   q: 'Q', w: 'W', e: 'E', r: 'Ultimate', pause: 'Pause beginnt', leer: 'nichts zu holen', voll: 'Vorrat voll',
   rastet: 'rastet aus', trumpf: 'Trumpf trifft', daneben: 'Trumpf daneben', strobo: 'W verwandelt', tanz: 'E verwandelt',
   wurf: 'wirft einen Gegner', rechnung: 'Rechnung wird fällig', kopfnuss: 'verstärkter Schlag', enttarnt: 'Doppelgänger geplatzt',
+  story: 'Story voll', gefunden: 'Versteckten Gegner gewittert',
   gewonnen: 'Wette gewonnen', verloren: 'Wette verloren', ziel: 'Schlussrunde geschafft',
 } as const;
 export type Anlass = keyof typeof ANLAESSE;

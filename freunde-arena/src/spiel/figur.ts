@@ -53,6 +53,11 @@ const BEWEGUNGEN: Record<Bewegung, { clip: string; ab: number; kontakt: number }
   sprint: { clip: 'Running_B', ab: 0, kontakt: 0.05 },
   verneigen: { clip: 'Unarmed_Idle', ab: 0, kontakt: 0.4 },
   startschuss: { clip: 'Unarmed_Idle', ab: 0, kontakt: 0.4 },
+  tippen: { clip: 'Unarmed_Idle', ab: 0, kontakt: 0.4 },
+  selfie: { clip: 'Unarmed_Idle', ab: 0, kontakt: 0.4 },
+  filtern: { clip: 'Unarmed_Idle', ab: 0, kontakt: 0.3 },
+  schnuppern: { clip: 'Unarmed_Idle', ab: 0, kontakt: 0.3 },
+  gruppenbild: { clip: 'Unarmed_Idle', ab: 0, kontakt: 0.5 },
 };
 const TRINKEN_ALLE = 3.4;
 

@@ -5,6 +5,7 @@ import { cedi } from './cedi';
 import { chiggi } from './chiggi';
 import { heiko } from './heiko';
 import { j } from './j';
+import { janko } from './janko';
 import { joel } from './joel';
 import { julian } from './julian';
 import { kev } from './kev';
@@ -18,7 +19,7 @@ export type { ChampionDaten, Grundfigur } from './typen';
 
 /** Alle Champions in der Reihenfolge der Auswahl. */
 export const CHAMPIONS: readonly ChampionDaten[] = [
-  aron, robin, meggl, adiHue, bastue, cedi, julian, heiko, joel, kev, chiggi, j, tim,
+  aron, robin, meggl, adiHue, bastue, cedi, julian, heiko, joel, kev, chiggi, j, tim, janko,
 ];
 
 const nachId = new Map([...CHAMPIONS, ...TESTCHAMPIONS].map((c) => [c.id, c]));

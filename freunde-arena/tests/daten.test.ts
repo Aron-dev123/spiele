@@ -16,10 +16,10 @@ import { SYMBOLNAMEN } from '../src/spiel/oberflaeche/symbole';
 import { naechsteZahl, zufallAusStartwert } from '../src/regeln/zufall';
 
 describe('Championdateien', () => {
-  it('enthalten alle 13 Freunde in der gewünschten Reihenfolge', () => {
+  it('enthalten alle 14 Freunde in der gewünschten Reihenfolge', () => {
     expect(CHAMPIONS.map((c) => c.name)).toEqual([
       'Aron', 'Robin', 'Kusi', 'Adi Hü', 'Bastü', 'Cedi', 'Julian', 'Heiko', 'Joel', 'Kev', 'Chiggi', 'Janik',
-      'Tim München Master',
+      'Tim München Master', 'Janko',
     ]);
   });
 
