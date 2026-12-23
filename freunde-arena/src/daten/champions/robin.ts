@@ -37,14 +37,14 @@ export const robin: ChampionDaten = {
   kampf: {
     klasse: 'kaempfer',
     werte: {
-      leben: 1540, mana: 0, manaProSekunde: 0, angriff: 74, macht: 0, angriffeProSekunde: 0.85, reichweite: 1.8,
-      ruestung: 40, widerstand: 36, tempo: 4.4,
+      leben: 1620, mana: 0, manaProSekunde: 0, angriff: 74, macht: 0, angriffeProSekunde: 0.85, reichweite: 1.8,
+      ruestung: 42, widerstand: 38, tempo: 4.4,
     },
     angriffsbewegungen: ['krug', 'schlag'],
     passive: {
       art: 'gesellschaft', name: 'In Gesellschaft', symbol: 'gesellschaft',
       text: 'Jeder Treffer heilt Robin um einen Teil des Schadens. Je mehr Leute um ihn herumstehen, Freunde wie Gegner, desto mehr.',
-      radius: 4.2, jePerson: 0.05, hoechstens: 7,
+      radius: 4.2, jePerson: 0.065, hoechstens: 7,
     },
     faehigkeiten: {
       q: {
@@ -54,8 +54,8 @@ export const robin: ChampionDaten = {
         bausteine: [{
           art: 'flaeche', ort: 'selbst', bild: 'shots', form: { art: 'kegel', radius: 3.2, grad: 125 }, verzoegerung: 0,
           treffer: [
-            { art: 'schaden', typ: 'koerper', grund: 35, angriff: 0.35 },
-            { art: 'spaeter', zeichen: 'rechnung', nach: 1.4, wirkungen: [{ art: 'schaden', typ: 'koerper', grund: 60, angriff: 0.65 }] },
+            { art: 'schaden', typ: 'koerper', grund: 35, angriff: 0.45 },
+            { art: 'spaeter', zeichen: 'rechnung', nach: 1.4, wirkungen: [{ art: 'schaden', typ: 'koerper', grund: 60, angriff: 0.9 }] },
           ],
         }],
         computer: { zweck: 'umsich', weite: 2.8 },
@@ -80,7 +80,7 @@ export const robin: ChampionDaten = {
         bausteine: [{
           art: 'sprung', weite: 10, tempo: 14, durch: true, bisZiel: true, imKart: true,
           treffer: [
-            { art: 'schaden', typ: 'koerper', grund: 60, angriff: 0.45 },
+            { art: 'schaden', typ: 'koerper', grund: 60, angriff: 0.6 },
             { art: 'stoss', richtung: 'seite', weite: 1.3, dauer: 0.42, hoch: 0.9 },
             { art: 'zustand', zustand: 'verlangsamt', dauer: 1.4, staerke: 0.3 },
           ],

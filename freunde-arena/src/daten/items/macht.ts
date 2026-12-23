@@ -48,4 +48,80 @@ export const MACHT: ItemDaten[] = [
       computer: { zweck: 'notfall', weite: 6 },
     },
   },
+  {
+    id: 'lupe', name: 'Riesenlupe', symbol: 'lupe', gruppe: 'macht', preis: 1650,
+    text: 'Macht alles größer, was du schon hast.',
+    werte: { macht: 52, machtAnteil: 0.2 }, klassen: ['magier'],
+  },
+  {
+    id: 'wunderkerze', name: 'Wunderkerze', symbol: 'wunderkerze', gruppe: 'macht', preis: 1300,
+    text: 'Deine Fähigkeiten setzen Gegner drei Sekunden lang in Brand.',
+    werte: { macht: 40, leben: 160 }, klassen: ['magier', 'unterstuetzer'],
+    ausloeser: [{ wann: 'faehigkeit', aufZiel: [{ art: 'brand', dauer: 3, grund: 8, macht: 0.04, zielleben: 0.007 }] }],
+  },
+  {
+    id: 'saure-gurken', name: 'Saure Gurken', symbol: 'saure-gurken', gruppe: 'macht', preis: 1150,
+    text: 'Deine Fähigkeiten verderben den Appetit: Vier Sekunden lang heilt alles beim Gegner nur noch gut halb so viel.',
+    werte: { macht: 36, leben: 200 }, klassen: ['magier', 'unterstuetzer'],
+    ausloeser: [{ wann: 'faehigkeit', aufZiel: [{ art: 'zustand', zustand: 'wund', dauer: 4, staerke: 0.4 }] }],
+  },
+  {
+    id: 'taschenrechner', name: 'Taschenrechner', symbol: 'taschenrechner', gruppe: 'macht', preis: 1300,
+    text: 'Dein erster Angriff nach jeder Fähigkeit rechnet ab und macht viel magischen Schaden.',
+    werte: { macht: 42, tempo: 0.05, eile: 0.05 }, klassen: ['magier'],
+    ausloeser: [{ wann: 'angriff', nachZauber: true, pause: 1.5, farbe: 0x8ad0ff, aufZiel: [{ art: 'schaden', typ: 'magie', grund: 30, macht: 0.45 }] }],
+  },
+  {
+    id: 'powerbank', name: 'Powerbank', symbol: 'powerbank', gruppe: 'macht', preis: 1300,
+    text: 'Jede Fähigkeit, die trifft, lädt dich weiter auf: bis zu achtmal 6 Zaubermacht, solange du dranbleibst.',
+    werte: { macht: 34, leben: 200 }, klassen: ['magier', 'unterstuetzer'],
+    stapel: { wann: 'faehigkeit', je: { macht: 6 }, hoechstens: 8, dauer: 6 },
+  },
+  {
+    id: 'poesiealbum', name: 'Poesiealbum', symbol: 'poesiealbum', gruppe: 'macht', preis: 1100,
+    text: 'Jeder gefallene Gegner, an dem du beteiligt warst, bringt dir bis zum Ende des Matchs 6 Zaubermacht, höchstens zwölfmal.',
+    werte: { macht: 26, leben: 120 }, klassen: ['magier', 'unterstuetzer'],
+    stapel: { wann: 'beteiligt', je: { macht: 6 }, hoechstens: 12, bleibt: true },
+  },
+  {
+    id: 'bibliotheksausweis', name: 'Bibliotheksausweis', symbol: 'bibliotheksausweis', gruppe: 'macht', preis: 1250,
+    text: 'Wissen ist Macht: Je größer dein Vorrat an Mana, desto stärker zauberst du.',
+    werte: { macht: 26, mana: 320, manaProSekunde: 4, manaZuMacht: 0.05 }, klassen: ['magier', 'unterstuetzer'], nurMana: true,
+  },
+  {
+    id: 'brennglas', name: 'Brennglas', symbol: 'brennglas', gruppe: 'macht', preis: 1300,
+    text: 'Gegner unter zwei Fünfteln ihres Lebens nehmen von dir 18 Prozent mehr Schaden.',
+    werte: { macht: 46, eile: 0.06 }, klassen: ['magier'], eigen: { henker: { unter: 0.4, mehr: 0.18 } },
+  },
+  {
+    id: 'kopfhoerer', name: 'Dicke Kopfhörer', symbol: 'kopfhoerer', gruppe: 'macht', preis: 1350,
+    text: 'Alle 22 Sekunden hörst du einfach nicht hin: Die nächste gegnerische Fähigkeit prallt an dir ab.',
+    werte: { macht: 42, widerstand: 22, leben: 80 }, klassen: ['magier', 'unterstuetzer'],
+    ausloeser: [{ wann: 'uhr', pause: 22, aufMich: [{ art: 'zustand', zustand: 'abgeschirmt', dauer: 21 }] }],
+  },
+  {
+    id: 'raeucherstaebchen', name: 'Räucherstäbchen', symbol: 'raeucherstaebchen', gruppe: 'macht', preis: 1350,
+    text: 'Je länger du kämpfst, desto wacher wirst du: Jede Fähigkeit, die trifft, heilt mehr als die davor.',
+    werte: { macht: 38, leben: 220, sog: 0.05 }, klassen: ['magier', 'unterstuetzer'],
+    stapel: { wann: 'faehigkeit', je: { sog: 0.02 }, hoechstens: 5, dauer: 7 },
+  },
+  {
+    id: 'luftpumpe', name: 'Luftpumpe', symbol: 'luftpumpe', gruppe: 'macht', preis: 1250,
+    text: 'Benutzen: Ein kräftiger Stoß bläst alle Gegner vor dir weg.',
+    werte: { macht: 36, leben: 160, eile: 0.05 }, klassen: ['magier', 'unterstuetzer', 'schuetze'],
+    aktiv: {
+      text: 'Bläst alle Gegner vor dir weg.', bewegung: 'zauber', abklingzeit: 24, reichweite: 4.5, ausholen: 0.15,
+      bausteine: [{
+        art: 'flaeche', ort: 'selbst', bild: 'luftstoss', form: { art: 'kegel', radius: 4.6, grad: 70 }, verzoegerung: 0,
+        treffer: [{ art: 'schaden', typ: 'magie', grund: 50, macht: 0.25 }, { art: 'stoss', richtung: 'weg', weite: 3.6, dauer: 0.35, hoch: 0.5 }],
+      }],
+      computer: { zweck: 'weg', weite: 3.6 },
+    },
+  },
+  {
+    id: 'zauberwuerfel', name: 'Zauberwürfel', symbol: 'zauberwuerfel', gruppe: 'macht', preis: 1300,
+    text: 'Nach deiner Ultimate machst du sechs Sekunden lang 15 Prozent mehr Schaden.',
+    werte: { macht: 42, ultimateEile: 0.28, leben: 80 }, klassen: ['magier', 'unterstuetzer'],
+    ausloeser: [{ wann: 'ultimate', farbe: 0xffc94a, aufMich: [{ art: 'zustand', zustand: 'stark', dauer: 6, staerke: 0.15 }] }],
+  },
 ];

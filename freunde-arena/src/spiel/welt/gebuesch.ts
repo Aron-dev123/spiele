@@ -2,9 +2,12 @@ import * as THREE from 'three';
 import type { KartenDaten } from '../../regeln/karte';
 import { naechsteZahl, zufallAusStartwert } from '../../regeln/zufall';
 import { verlauf } from '../modelle';
+import { STILE } from './stile';
 
 /** So viele Figuren können gleichzeitig Blätter zur Seite drücken. */
 const FIGUREN = 4;
+/** Feste Obergrenze, damit alle Karten denselben Schattierer benutzen. */
+const BUESCHE = 12;
 
 /** Ein Büschel aus gebogenen Blättern mit Farbverlauf von dunkel (unten) nach hell. */
 function bueschel(): THREE.BufferGeometry {
@@ -51,6 +54,8 @@ export class Gebuesch {
     uZeit: { value: 0 },
     uFiguren: { value: Array.from({ length: FIGUREN }, () => new THREE.Vector3(999, 0, 999)) },
     uSicht: { value: null as unknown as Float32Array },
+    uUnten: { value: new THREE.Color() }, uObenA: { value: new THREE.Color() }, uObenB: { value: new THREE.Color() },
+    uSpitze: { value: new THREE.Color() }, uSpitzenmenge: { value: 0 },
   };
 
   constructor(private readonly karte: KartenDaten) {
@@ -78,7 +83,14 @@ export class Gebuesch {
         }
       }
     });
-    this.sicht = new Float32Array(Math.max(1, karte.buesche.length)).fill(1);
+    if (karte.buesche.length > BUESCHE) throw new Error(`„${karte.name}“ hat mehr als ${BUESCHE} Gebüsche.`);
+    this.sicht = new Float32Array(BUESCHE).fill(1);
+    const { busch } = STILE[karte.stil];
+    this.werte.uUnten.value.set(busch.unten);
+    this.werte.uObenA.value.set(busch.oben[0]);
+    this.werte.uObenB.value.set(busch.oben[1]);
+    this.werte.uSpitze.value.set(busch.spitze);
+    this.werte.uSpitzenmenge.value = busch.spitzenmenge;
     this.werte.uSicht.value = this.sicht;
 
     const geometrie = bueschel();
@@ -90,7 +102,7 @@ export class Gebuesch {
       s.vertexShader = s.vertexShader
         .replace('#include <common>', `#include <common>
           attribute float aHoehe; attribute float aBusch; attribute float aTon;
-          uniform float uZeit; uniform vec3 uFiguren[${FIGUREN}]; uniform float uSicht[${this.sicht.length}];
+          uniform float uZeit; uniform vec3 uFiguren[${FIGUREN}]; uniform float uSicht[${BUESCHE}];
           varying float vHoehe; varying float vTon; varying float vSicht;`)
         .replace('#include <project_vertex>', `
           vHoehe = aHoehe; vTon = aTon; vSicht = uSicht[int(aBusch + .5)];
@@ -106,19 +118,25 @@ export class Gebuesch {
           gl_Position = projectionMatrix * mvPosition;`)
         .replace('#include <worldpos_vertex>', 'vec4 worldPosition = modelMatrix * ort;');
       s.fragmentShader = s.fragmentShader
-        .replace('#include <common>', '#include <common>\nvarying float vHoehe; varying float vTon; varying float vSicht;')
+        .replace('#include <common>', '#include <common>\nvarying float vHoehe; varying float vTon; varying float vSicht; uniform vec3 uUnten, uObenA, uObenB, uSpitze; uniform float uSpitzenmenge;')
         .replace('#include <normal_fragment_begin>', 'vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;')
         .replace('#include <map_fragment>', `
           // Raster statt echter Transparenz: schnell und ohne Sortierfehler
           vec2 px = mod(gl_FragCoord.xy, 4.); float muster = mod(px.x * 2. + px.y * 5. + floor(px.x / 2.) * 3., 16.) / 16.;
           if (muster > vSicht) discard;
-          vec3 unten = vec3(.035, .085, .045), oben = mix(vec3(.16, .36, .12), vec3(.36, .46, .12), vTon * vTon);
-          diffuseColor.rgb = mix(unten, oben, smoothstep(0., .95, vHoehe));`);
+          diffuseColor.rgb = mix(uUnten, mix(uObenA, uObenB, vTon * vTon), smoothstep(0., .95, vHoehe));
+          diffuseColor.rgb = mix(diffuseColor.rgb, uSpitze, smoothstep(.6, .95, vHoehe) * uSpitzenmenge * smoothstep(.1, .5, vTon));`);
     };
     this.netz = new THREE.InstancedMesh(geometrie, material, lagen.length);
     lagen.forEach((l, i) => this.netz.setMatrixAt(i, l.m));
     this.netz.receiveShadow = true;
     this.netz.frustumCulled = false;
+  }
+
+  entsorgen(): void {
+    this.netz.geometry.dispose();
+    (this.netz.material as THREE.Material).dispose();
+    this.netz.dispose();
   }
 
   /** `figuren` nur mit sichtbaren Figuren füllen: Bewegte Blätter würden einen versteckten Gegner verraten. */

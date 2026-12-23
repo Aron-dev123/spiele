@@ -7,7 +7,12 @@ import { type Punkt, type Vieleck, rechteck, regelmaessigesVieleck, vieleck } fr
 export type Hindernis =
   | { art: 'mauer'; id: string; x: number; z: number; laenge: number; grad: number; teile: Mauerteil[] }
   | { art: 'saeule'; id: string; x: number; z: number; radius: number }
-  | { art: 'fels'; id: string; x: number; z: number; breite: number; tiefe: number; grad: number };
+  | { art: 'fels'; id: string; x: number; z: number; breite: number; tiefe: number; grad: number }
+  /** Wasser oder Lava: Niemand kommt hindurch, aber man sieht und schießt darüber. */
+  | { art: 'becken'; id: string; x: number; z: number; radiusX: number; radiusZ: number; grad: number };
+
+/** Nur fürs Aussehen: Boden, Licht, Mauern und alles rundherum. */
+export type Kartenstil = 'herbst' | 'frost' | 'oase' | 'glut' | 'teich' | 'zelt';
 
 /** Nur fürs Aussehen: Bauteile einer Mauer von links nach rechts, zusammen so lang wie die Mauer. */
 export type Mauerteil = 'ganz' | 'rissig' | 'halb' | 'auslauf-links' | 'auslauf-rechts';
@@ -27,14 +32,19 @@ export interface Busch {
 
 export interface KartenDaten {
   id: string;
+  stil: Kartenstil;
   name: string;
   beschreibung: string;
   /** Konvexe Außengrenze des begehbaren Bodens. */
   grenze: Punkt[];
   hindernisse: Hindernis[];
   buesche: Busch[];
-  /** Hier wachsen Pflanzen. Immer zwei hintereinander liegen sich gegenüber. */
+  /** Hier wachsen Brezelsträucher. Immer zwei hintereinander liegen sich gegenüber. */
   beete: Punkt[];
+  /** Hier stehen Knallerbsenbüsche. */
+  knallerbsen: Punkt[];
+  /** Mögliche Portale. Je Kampf wird ein gegenüberliegendes Paar gezogen. */
+  portale: Punkt[][];
   /** Startfelder, je Seite zwei Plätze. */
   startfelder: Punkt[][];
 }
@@ -63,6 +73,15 @@ export function umriss(h: Hindernis): Vieleck {
           [b - eb, t], [-b + eb, t], [-b, t - et], [-b, -t + et],
         ].map(([u, v]) => ({ x: h.x + u * c + v * s, z: h.z - u * s + v * c })),
       );
+    }
+    case 'becken': {
+      const w = (h.grad * Math.PI) / 180;
+      const [c, s] = [Math.cos(w), Math.sin(w)];
+      return vieleck(Array.from({ length: 14 }, (_, i) => {
+        const a = (i / 14) * 2 * Math.PI;
+        const [u, v] = [Math.cos(a) * h.radiusX, Math.sin(a) * h.radiusZ];
+        return { x: h.x + u * c + v * s, z: h.z - u * s + v * c };
+      }));
     }
   }
 }

@@ -1,5 +1,6 @@
 import { ALLE_TASTEN, type Ausloesetaste, FERNKAMPF_AB, type Faehigkeit } from '../daten/faehigkeiten';
-import { gastNach } from '../daten/gaeste';
+import { gastflaeche } from '../daten/gaeste';
+import { KNALL } from '../daten/pflanzen';
 import { type Punkt, abstand } from './geometrie';
 import type { KartenDaten } from './karte';
 import {
@@ -43,7 +44,7 @@ function denken(l: Lauf & { karte: KartenDaten }, e: Einheit): Befehl | null {
   const laufen = (ziel: Punkt): Befehl => ({ art: 'bewegen', einheit: e.id, ziel });
   const weit = (p: Punkt) => abstand(e, p);
   const partner = stand.einheiten.find((u) => u.team === e.team && u.id !== e.id) ?? null;
-  const gegner = stand.einheiten.filter((u) => u.team !== e.team && lebt(u) && sichtbarFuer(stand, e.team, u));
+  const gegner = stand.einheiten.filter((u) => u.team !== e.team && lebt(u) && !hat(u, 'entrueckt') && sichtbarFuer(stand, e.team, u));
   const naechster = gegner.reduce<Einheit | null>((a, b) => (!a || weit(b) < weit(a) ? b : a), null);
 
   if (e.traegt) return tragen(l, e, gegner);
@@ -51,7 +52,7 @@ function denken(l: Lauf & { karte: KartenDaten }, e: Einheit): Befehl | null {
   // Aus angekündigten Flächen herauslaufen, wenn die Reaktion reicht, und zu guten hingehen
   for (const f of stand.flaechen) {
     const d = flaechenDaten(stand, f);
-    if (f.gast && gastNach(f.gast).gut) {
+    if (f.gast && gastflaeche(f.gast).gut) {
       const lohnt = f.gast !== 'oma-hilde' || e.leben < e.werte.leben * 0.88;
       const weite = weit(f);
       if (lohnt && weite < Math.min(9, laufTempo(e) * ((f.naechsteWelle - stand.takt) / 60) + d.form.radius) && weite > d.form.radius * 0.7) return laufen(f);
@@ -86,15 +87,12 @@ function denken(l: Lauf & { karte: KartenDaten }, e: Einheit): Befehl | null {
     }
   }
 
-  // Pflanzen ernten, wenn sie nützen und gerade niemand zuschlägt
-  if (!belebt) {
-    const platz = naechster ? weit(naechster) : 99;
-    const beute = stand.pflanzen.find((p) => {
-      if (ring && abstand(p, ring) > ring.radius - 1) return false;
-      return weit(p) < Math.min(8, platz) && (p.art === 'brezelstrauch' ? e.leben < e.werte.leben * 0.7 : weit(p) < 4.5);
-    });
-    if (beute) return laufen(beute);
-  }
+  // Schon auf dem Weg durchs Portal oder an der Pflanze: dabei bleiben, solange es sinnvoll ist
+  if (e.auftrag === 'portal' && !belebt) return null;
+  const pflanze = belebt ? null : pflanzeWaehlen(l, e, naechster, partner);
+  if (pflanze !== null) return { art: 'pfluecken', einheit: e.id, pflanze };
+  const portal = belebt ? null : portalWaehlen(l, e, gegner, partner);
+  if (portal !== null) return { art: 'portal', einheit: e.id, portal };
 
   if (!naechster) return belebt ? null : suchen(l, e, partner);
 
@@ -132,6 +130,46 @@ function denken(l: Lauf & { karte: KartenDaten }, e: Einheit): Befehl | null {
     return laufen(l.navigation.istFrei(zurueck) && !(amRand || (ring && abstand(zurueck, ring) > ring.radius - RINGRAND)) ? zurueck : { x: e.x - r.z * 3 * seite, z: e.z + r.x * 3 * seite });
   }
   return { art: 'angreifen', einheit: e.id, ziel: ziel.id };
+}
+
+/** Lohnt sich gerade eine Pflanze? Brezeln, wenn Leben oder Fähigkeiten fehlen, Knallerbsen zum Loswerden eines Verfolgers. */
+function pflanzeWaehlen(l: Lauf, e: Einheit, naechster: Einheit | null, partner: Einheit | null): number | null {
+  const { ring, pflanzen, takt } = l.stand;
+  const gefahr = naechster ? abstand(e, naechster) : 99;
+  const fehlt = 1 - e.leben / e.werte.leben;
+  const wartet = (['q', 'w', 'e'] as const).filter((t) => e.bereitAb[t] > takt + 120).length;
+  for (const p of pflanzen) {
+    const d = abstand(e, p);
+    if (ring && abstand(p, ring) > ring.radius - 0.6) continue;
+    if (p.art === 'knallerbsen') {
+      // Nur schlagen, wenn der Gegner mit im Kreis steht und man selbst angeschlagen ist, aber nicht der Partner
+      const erwischt = naechster && abstand(naechster, p) < KNALL.radius * 0.85;
+      if (erwischt && fehlt > 0.6 && d < e.werte.reichweite + 0.6 && !(partner && lebt(partner) && abstand(partner, p) < KNALL.radius)) return p.id;
+      continue;
+    }
+    // Wer schon daran nagt, isst auf, außer ihm steht jemand auf den Füßen
+    const dabei = e.auftrag === 'pfluecken' && e.auftragsnummer === p.id;
+    const noetig = fehlt > (dabei ? 0.12 : 0.3) || (wartet >= 2 && gefahr > 5);
+    if (noetig && d - e.werte.reichweite < Math.min(8, gefahr + (dabei ? 2 : -0.5))) return p.id;
+  }
+  return null;
+}
+
+/** Durchs Portal geht es zum Abhauen oder wenn der Weg zum Partner oder zum Gegner dadurch viel kürzer wird. */
+function portalWaehlen(l: Lauf, e: Einheit, gegner: Einheit[], partner: Einheit | null): number | null {
+  const { portale, ring, takt } = l.stand;
+  if (!portale.length || takt < e.portalAb || e.traegt || hat(e, 'verwurzelt')) return null;
+  const nah = gegner.reduce((m, g) => Math.min(m, abstand(e, g)), 99);
+  for (const nr of [0, 1]) {
+    const [hier, dort] = [portale[nr], portale[1 - nr]];
+    if (ring && abstand(dort, ring) > ring.radius - 0.5) continue;
+    const hin = abstand(e, hier);
+    const drueben = gegner.some((g) => abstand(g, dort) < 6);
+    if (e.leben < e.werte.leben * 0.25 && nah < 6 && hin < 5.5 && !drueben) return nr;
+    const hilfe = partner && lebt(partner) && gegner.some((g) => abstand(g, partner) < 5) ? partner : null;
+    if (hilfe && nah > 7 && abstand(e, hilfe) > 14 && hin + abstand(dort, hilfe) < abstand(e, hilfe) * 0.55) return nr;
+  }
+  return null;
 }
 
 /** Mit einem Gegner auf dem Arm: zu den anderen laufen und ihn hineinwerfen. Ist keiner da, wirft er ihn einfach weg. */

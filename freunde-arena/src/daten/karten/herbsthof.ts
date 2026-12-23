@@ -1,14 +1,7 @@
 import type { Busch, Hindernis, KartenDaten } from '../../regeln/karte';
+import { gedreht, paar, start } from './hilfen';
 
-/**
- * Der Herbsthof: verfallener Burghof im Herbstwald. Jedes Hindernis und jeder
- * Busch steht doppelt, um 180° gedreht, damit beide Seiten gleich gut dran sind.
- */
-const gedreht = <T extends { id: string; x: number; z: number }>(t: T): T[] => [
-  { ...t, id: `${t.id}-a` },
-  { ...t, id: `${t.id}-b`, x: -t.x, z: -t.z, ...('grad' in t ? { grad: (t.grad as number) + 180 } : {}) },
-];
-
+/** Der Herbsthof: verfallener Burghof im Herbstwald, ausgewogen mit Mauern, Säulen und Gebüsch. */
 const hindernisse: Hindernis[] = [
   // Schräge Mauer vor jeder Startseite
   ...gedreht<Hindernis>({ art: 'mauer', id: 'schraeg', x: -8.6, z: -3.4, laenge: 6, grad: 62, teile: ['rissig', 'auslauf-rechts'] }),
@@ -30,6 +23,7 @@ const D = 12 / Math.SQRT2;
 
 export const herbsthof: KartenDaten = {
   id: 'herbsthof',
+  stil: 'herbst',
   name: 'Herbsthof',
   beschreibung: 'Ein verfallener Burghof mitten im Herbstwald.',
   // Achteck: Kanten von 20, 12 und 12 Metern, passend zu den 4 Meter langen Brüstungen
@@ -39,10 +33,8 @@ export const herbsthof: KartenDaten = {
   ],
   hindernisse,
   buesche,
-  // Ein Paar umkämpft am oberen und unteren Rand, eines nahe an den Startseiten
-  beete: [{ x: 4.5, z: -11.4 }, { x: -4.5, z: 11.4 }, { x: 11.6, z: -2.6 }, { x: -11.6, z: 2.6 }],
-  startfelder: [
-    [{ x: -16, z: -1.3 }, { x: -16, z: 1.3 }],
-    [{ x: 16, z: 1.3 }, { x: 16, z: -1.3 }],
-  ],
+  beete: [...paar(4.5, -11.4), ...paar(11.6, -2.6)],
+  knallerbsen: paar(9.2, 9.4),
+  portale: [paar(-16.4, -6.2), paar(-12.6, 8.4)],
+  startfelder: start(16),
 };

@@ -4,7 +4,7 @@ import { SELTENHEITEN, teilPruefen, wertzeilen } from '../src/daten/ausruestung'
 import { CHAMPIONS, championNach } from '../src/daten/champions';
 import { ITEMS, PAKETE, PRISMATISCH, SHOP, alleItemsPruefen, empfehlungen, itemNach, passt } from '../src/daten/items';
 import { GRUNDAUSSTATTUNG, werteBerechnen } from '../src/regeln/ausruestung';
-import { hat, schild, staerke, wartezeit } from '../src/regeln/kampf';
+import { hat, heilen, schadenZufuegen, schild, staerke, wartezeit } from '../src/regeln/kampf';
 import { Simulation } from '../src/regeln/simulation';
 import type { Ausstattung, Einheit } from '../src/regeln/typen';
 import { weiter } from './hilfen';
@@ -34,9 +34,13 @@ describe('Datendateien', () => {
     expect(alleAugmentsPruefen()).toEqual([]);
   });
 
-  it('enthalten rund 30 Items und 30 Augments, von jeder Seltenheit zehn', () => {
-    expect(SHOP.length).toBeGreaterThanOrEqual(28);
-    expect(PRISMATISCH.length).toBeGreaterThanOrEqual(6);
+  it('enthalten viele Items, die meisten mit eigener Wirkung, und 30 Augments, von jeder Seltenheit zehn', () => {
+    expect(SHOP.length).toBeGreaterThanOrEqual(70);
+    expect(PRISMATISCH.length).toBeGreaterThanOrEqual(24);
+    const gross = SHOP.filter((i) => i.preis >= 1000);
+    expect(gross.filter((i) => i.text).length / gross.length).toBeGreaterThan(0.8);
+    expect(new Set(ITEMS.map((i) => i.name)).size).toBe(ITEMS.length);
+    expect(new Set(ITEMS.map((i) => i.text).filter(Boolean)).size).toBe(ITEMS.filter((i) => i.text).length);
     expect(AUGMENTS.length).toBe(30);
     for (const s of Object.keys(SELTENHEITEN)) expect(AUGMENTS.filter((a) => a.seltenheit === s)).toHaveLength(10);
   });
@@ -44,9 +48,10 @@ describe('Datendateien', () => {
   it('bieten jedem Champion genug Auswahl', () => {
     for (const c of CHAMPIONS) {
       for (const s of Object.keys(SELTENHEITEN)) expect(AUGMENTS.filter((a) => a.seltenheit === s && passt(a, c)).length, `${c.name} ${s}`).toBeGreaterThanOrEqual(6);
-      expect(SHOP.filter((i) => passt(i, c)).length, c.name).toBeGreaterThanOrEqual(9);
-      expect(PRISMATISCH.filter((i) => passt(i, c)).length, c.name).toBeGreaterThanOrEqual(3);
-      expect(PAKETE.filter((p) => passt(p, c)).length, c.name).toBeGreaterThanOrEqual(3);
+      expect(SHOP.filter((i) => i.preis >= 1000 && passt(i, c)).length, c.name).toBeGreaterThanOrEqual(16);
+      // Drei Karten, jede einmal gewürfelt: Dafür braucht es mindestens sechs verschiedene
+      expect(PRISMATISCH.filter((i) => passt(i, c)).length, c.name).toBeGreaterThanOrEqual(9);
+      for (const gross of [false, true]) expect(PAKETE.filter((p) => !!p.gross === gross && passt(p, c)).length, c.name).toBeGreaterThanOrEqual(5);
       for (const id of empfehlungen(c)) expect(passt(itemNach(id), c), `${c.name}: ${id}`).toBe(true);
     }
   });
@@ -283,5 +288,135 @@ describe('Zauber', () => {
     expect(druecke(t, 'r', 5, 0).some((e) => e.art === 'abgelehnt' && e.grund === 'abklingzeit')).toBe(true);
     weiter(t, 2);
     expect(druecke(t, 'r', 5, 0).some((e) => e.art === 'faehigkeitBeginnt')).toBe(true);
+  });
+});
+
+describe('Passive Wirkungen', () => {
+  const heil = (s: Simulation, id: number) => weiter(s, 0.05).filter((x) => x.art === 'heilung' && x.ziel === id);
+
+  it('Stapel wachsen mit Treffern und fallen nach einer Pause wieder ab', () => {
+    const s = buehne('julian', { items: ['nagelpistole'] }, [['tim', 3, 0]]);
+    s.einheit(2)!.werte.leben = s.einheit(2)!.leben = 1e5;
+    const vorher = ich(s).werte.angriffeProSekunde;
+    haue(s, 7);
+    expect(ich(s).stapel.nagelpistole.n).toBe(6);
+    expect(ich(s).werte.angriffeProSekunde).toBeGreaterThan(vorher * 1.2);
+    weiter(s, 4.5, [{ art: 'bewegen', einheit: 0, ziel: { x: 0, z: -6 } }]);
+    expect(ich(s).stapel.nagelpistole.n).toBe(0);
+    expect(ich(s).werte.angriffeProSekunde).toBeCloseTo(vorher);
+  });
+
+  it('die Mastgans macht alle acht Sekunden dicker, das Leben kommt sofort dazu', () => {
+    const s = buehne('heiko', { items: ['mastgans'], stapel: { mastgans: 2 } }, [['tim', 1.5, 0]]);
+    s.einheit(2)!.werte.leben = s.einheit(2)!.leben = 1e5;
+    const { leben } = ich(s).werte;
+    expect(leben).toBe(werteBerechnen(championNach('heiko'), { ...GRUNDAUSSTATTUNG, items: ['mastgans'] }).leben + 28);
+    haue(s, 10);
+    expect(ich(s).stapel.mastgans.n).toBe(4);
+    expect(ich(s).werte.leben).toBe(leben + 28);
+    expect(ich(s).leben).toBe(ich(s).werte.leben);
+  });
+
+  it('Wunden schwächen jede Heilung, die Wärmflasche stärkt sie', () => {
+    const menge = (items: string[], wund: boolean) => {
+      const s = buehne('heiko', { items }, [['tim', 9, 0]]);
+      const e = ich(s);
+      if (wund) e.zustaende.push({ art: 'wund', bis: 1e6, staerke: 0.4, von: 2 });
+      e.leben = 100;
+      heilen(s, null, e, 100);
+      return e.leben - 100;
+    };
+    expect(menge([], false)).toBeCloseTo(100);
+    expect(menge([], true)).toBeCloseTo(60);
+    expect(menge(['waermflasche'], false)).toBeCloseTo(125);
+    const s = buehne('heiko', { items: ['rostiger-nagel'] }, [['tim', 1.5, 0]]);
+    haue(s, 1);
+    expect(staerke(s.einheit(2)!, 'wund')).toBe(0.4);
+  });
+
+  it('wer brennt, verliert weiter Leben, und der Schaden zählt für den, der gezündelt hat', () => {
+    const s = buehne('joel', { items: ['wunderkerze'] }, [['heiko', 4, 0]]);
+    const g = s.einheit(2)!;
+    druecke(s, 'q', 4, 0, 1);
+    expect(hat(g, 'brennt')).toBe(true);
+    const [leben, schaden] = [g.leben, ich(s).statistik.schaden];
+    weiter(s, 1.5);
+    expect(g.leben).toBeLessThan(leben - 10);
+    expect(ich(s).statistik.schaden).toBeGreaterThan(schaden);
+    weiter(s, 3);
+    expect(hat(g, 'brennt')).toBe(false);
+  });
+
+  it('der Fleischklopfer zerlegt die Abwehr bis zu einem Viertel, davon hat jeder etwas', () => {
+    const s = buehne('julian', { items: ['fleischklopfer'] }, [['tim', 3, 0]], ['joel', 0, 3]);
+    const g = s.einheit(2)!;
+    g.werte.leben = g.leben = 1e5;
+    const treffer = () => { const vor = g.leben; schadenZufuegen(s, s.einheit(1)!, g, 1000, 'koerper'); return vor - g.leben; };
+    const vorher = treffer();
+    haue(s, 9);
+    expect(staerke(g, 'zerlegt')).toBeCloseTo(0.25);
+    expect(treffer()).toBeGreaterThan(vorher * 1.03);
+  });
+
+  it('der Blitzableiter lässt genau eine gegnerische Fähigkeit abprallen', () => {
+    const s = buehne('heiko', { items: ['blitzableiter'] }, [['joel', 4, 0]]);
+    weiter(s, 0.1);
+    expect(hat(ich(s), 'abgeschirmt')).toBe(true);
+    const zaubern = () => weiter(s, 1.2, [{ art: 'faehigkeit', einheit: 2, taste: 'q', ziel: { x: 0, z: 0 } }]);
+    expect(zaubern().some((x) => x.art === 'abgeprallt')).toBe(true);
+    expect(ich(s).leben).toBe(ich(s).werte.leben);
+    s.einheit(2)!.bereitAb.q = 0;
+    zaubern();
+    expect(ich(s).leben).toBeLessThan(ich(s).werte.leben);
+  });
+
+  it('der Staubsauger macht aus zu viel Heilung einen Schild, aber nicht mehr als erlaubt', () => {
+    const s = buehne('julian', { items: ['staubsauger'] }, [['tim', 3, 0]]);
+    s.einheit(2)!.werte.leben = s.einheit(2)!.leben = 1e5;
+    haue(s, 3);
+    expect(schild(ich(s))).toBeGreaterThan(0);
+    heilen(s, null, ich(s), 5000);
+    expect(schild(ich(s))).toBeCloseTo(ich(s).werte.leben * 0.15);
+    expect(heil(s, 0)).toEqual([]);
+  });
+
+  it('mehr Schaden gibt es gegen dicke, gebremste oder fast volle Gegner und mit Tempo', () => {
+    const macht = (items: string[], vorher: (s: Simulation) => void = () => {}) => {
+      const s = buehne('heiko', { items }, [['tim', 1.5, 0]]);
+      const g = s.einheit(2)!;
+      vorher(s);
+      Object.assign(ich(s).werte, { durchschlag: 0 });
+      const vor = g.leben;
+      schadenZufuegen(s, ich(s), g, 100, 'koerper');
+      return vor - g.leben;
+    };
+    const dick = (s: Simulation) => { s.einheit(2)!.werte.leben = s.einheit(2)!.leben = 3500; };
+    const lahm = (s: Simulation) => { s.einheit(2)!.zustaende.push({ art: 'verlangsamt', bis: 1e6, staerke: 0.2, von: 0 }); };
+    const normal = macht([]);
+    expect(macht(['vorschlaghammer'], dick) / normal).toBeCloseTo(1.18, 2);
+    expect(macht(['bolzenschneider']) / normal).toBeCloseTo(1.16, 2);
+    expect(macht(['mausefalle']) / normal).toBeCloseTo(1, 5);
+    expect(macht(['mausefalle'], lahm) / normal).toBeCloseTo(1.2, 2);
+    expect(macht(['rollschuhe']) / normal).toBeCloseTo(1.14, 2);
+  });
+
+  it('kritische Treffer, Riesenlupe, Schubkarre und Bibliotheksausweis rechnen richtig', () => {
+    const w = (c: string, items: string[]) => werteBerechnen(championNach(c), { ...GRUNDAUSSTATTUNG, items });
+    expect(w('joel', ['lupe']).macht).toBeCloseTo((championNach('joel').kampf.werte.macht + 52) * 1.2);
+    const s = w('heiko', ['schubkarre']);
+    expect(s.angriff).toBeCloseTo(championNach('heiko').kampf.werte.angriff + s.leben * 0.012);
+    const b = w('joel', ['bibliotheksausweis']);
+    expect(b.macht).toBeCloseTo(championNach('joel').kampf.werte.macht + 26 + b.mana * 0.05);
+    expect(w('julian', ['kreissaege']).kritSchaden).toBeCloseTo(0.35);
+  });
+
+  it('das Tandem fährt nur zu zweit, die Fernbedienung verkürzt den Zauber auf F', () => {
+    const s = buehne('heiko', { items: ['tandem', 'fernbedienung'] }, [['tim', 15, 0]], ['joel', 3, 0]);
+    weiter(s, 0.5);
+    expect(hat(ich(s), 'stark') && hat(s.einheit(1)!, 'stark')).toBe(true);
+    s.einheit(1)!.x = -14;
+    weiter(s, 3);
+    expect(hat(ich(s), 'stark') || hat(s.einheit(1)!, 'stark')).toBe(false);
+    expect(wartezeit(ich(s), 'f')).toBeCloseTo(40 / 1.6);
   });
 });

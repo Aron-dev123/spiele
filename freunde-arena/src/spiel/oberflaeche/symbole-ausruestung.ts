@@ -91,6 +91,7 @@ export const AUSRUESTUNG: Record<string, string> = {
   fersengeld: '<path fill="H" d="M10 5h12l1 17c7 3 14 4 19 8v6H9z"/><path fill="A" d="M8 8C2 9 0 14 2 20c2-2 4-3 7-3zM8 17c-5 1-7 5-5 10 2-2 3-2 6-2z"/><path d="M8 41h36" stroke="A" stroke-width="4"/>',
   // Shop
   paket: `<path fill="#c89a5a" d="M5 16 24 7l19 9v22L24 47 5 38z"/><path fill="#a87a40" d="M24 25v22l19-9V16z"/><path d="M5 16l19 9 19-9M14 11.500l19 9v7" stroke="H" stroke-width="2.500"/>${PFEIL(14, 24, 'H').replace('l7 9', 'l5 7').replace('h-4v8h-6v-8h-4z', 'h-3v6h-4v-6h-3z')}`,
+  tuete: '<path fill="#c89a5a" d="M9 14h30l3 31H6z"/><path fill="#a87a40" d="M39 14l3 31H31l1-31z"/><path fill="#e8c890" d="M9 14l4-5 4 5 4-5 4 5 4-5 4 5 3-5 3 5v3H9z"/><path d="M17 27c0-8 12-7 12 0 0 5-6 4-6 8" stroke="H" stroke-width="4"/><path d="M23 40.200v.2" stroke="H" stroke-width="4.500"/><path fill="A" d="M37 1l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/>',
   ueberraschung: '<rect x="6" y="6" width="36" height="37" rx="6" fill="A"/><path d="M17 19c0-10 15-9 15 0 0 6-7 6-7 11" stroke="H" stroke-width="5"/><path d="M25 37.500v.2" stroke="H" stroke-width="5.500"/>',
   schloss: '<path d="M15 22v-6a9 9 0 0 1 18 0v6" stroke="H" stroke-width="4.500"/><rect x="10" y="21" width="28" height="22" rx="4" fill="H"/><path d="M24 29v6" stroke="F" stroke-width="4"/>',
 };

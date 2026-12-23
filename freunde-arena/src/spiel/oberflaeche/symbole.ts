@@ -1,4 +1,5 @@
 import { AUSRUESTUNG } from './symbole-ausruestung';
+import { NEUE_ITEMS, WERTZEICHEN } from './symbole-neu';
 
 /**
  * Selbst gezeichnete Symbole für Fähigkeiten, 48 × 48 Punkte. `H` steht für die
@@ -9,6 +10,8 @@ const STERN = (x: number, y: number, r: number) =>
 
 const ZEICHNUNGEN: Record<string, string> = {
   ...AUSRUESTUNG,
+  ...NEUE_ITEMS,
+  ...WERTZEICHEN,
   feuerball: '<path d="M8 40c4-11 9-16 15-19" stroke="A" stroke-width="5"/><path d="M16 42c2-7 6-11 11-14" stroke="H" stroke-width="3"/><circle cx="31" cy="18" r="10" fill="A"/><circle cx="32" cy="17" r="5.5" fill="H"/>',
   glutkreis: '<ellipse cx="24" cy="36" rx="18" ry="7" stroke="A" stroke-width="3"/><path fill="A" d="M24 6c7 8 10 13 10 19a10 10 0 0 1-20 0c0-4 2-7 4-9 1 3 2 4 4 5 0-6 0-10 2-15z"/><path fill="H" d="M24 21c3 4 5 6 5 9a5 5 0 0 1-10 0c0-3 3-5 5-9z"/>',
   frost: '<g stroke="H" stroke-width="3"><path d="M24 6v36M8.400 15l31.200 18M39.600 15 8.400 33"/><path d="m19 9 5 5 5-5M19 39l5-5 5 5M8 22l6-2-1-6M40 26l-6 2 1 6M40 22l-6-2 1-6M8 26l6 2-1 6" stroke="A" stroke-width="2.500"/></g>',
@@ -65,6 +68,10 @@ export function symbol(name: string, klasse: string): string {
     .replace(/<(path|circle|ellipse|rect)(?![^>]*fill=)/g, '<$1 fill="none"');
   return `<svg viewBox="0 0 48 48" aria-hidden="true" stroke-linecap="round" stroke-linejoin="round"><rect width="48" height="48" fill=${hsl(38, 20)}/><circle cx="24" cy="24" r="21" fill=${hsl(42, 27)}/>${innen}</svg>`;
 }
+
+/** Nur die Zeichnung ohne Hintergrund, für kleine Zeichen neben Zahlen. */
+export const zeichen = (name: string): string =>
+  `<svg viewBox="0 0 48 48" aria-hidden="true" stroke-linecap="round" stroke-linejoin="round">${ZEICHNUNGEN[name].replace(/"H"/g, '"#fff4de"').replace(/"F"/g, '"#3a3148"')}</svg>`;
 
 /** Für den Test: Zu jedem Namen muss es eine Zeichnung geben. */
 export const SYMBOLNAMEN = Object.keys(ZEICHNUNGEN);

@@ -1,26 +1,25 @@
 import * as THREE from 'three';
 import { type GastDaten, gastNach } from '../../daten/gaeste';
-import { PFLANZEN, type PflanzenId } from '../../daten/pflanzen';
+import { KNALL, PFLANZEN, PORTAL } from '../../daten/pflanzen';
 import type { Punkt } from '../../regeln/geometrie';
 import { flaechenDaten } from '../../regeln/kampf';
 import type { KartenDaten } from '../../regeln/karte';
-import type { Spielstand } from '../../regeln/typen';
+import { type Einheit, type Spielstand, inTakten } from '../../regeln/typen';
 import { fussfleck } from '../effekte';
 import { FigurAnsicht, RUHE } from '../figur';
 import type { Modelle } from '../modelle';
 import type { Wellenbilder } from './flaechen';
 import type { Funken } from './funken';
-import { type Requisit, VOR_FIGUREN, requisit, requisitenstoff } from './requisiten';
+import { Portalbilder } from './portale';
+import { BREZELN, type Requisit, VOR_FIGUREN, requisit, requisitenstoff } from './requisiten';
 import { NEON } from './tanzflaeche';
 
 /** Farbe des Rings. Violett kommt sonst weder bei Teams noch im Laub vor. */
 export const RINGFARBE = 0x8a52ff;
-/** Hier steht der Gaststar, wenn er nichts tut: auf einer Bierkiste hinter der nördlichen Brüstung. */
-/** Zwischen den beiden Türmen, links neben Uhr und Porträts. */
-const STANDPLATZ = { x: -3.4, z: -15.7, hoch: 0.95 };
+/** So hoch ist die Bierkiste, auf der ein Gaststar steht. */
+const KISTENHOEHE = 0.95;
 /** So lange vor dem Aufschlag fällt der Knödel sichtbar vom Himmel. */
 const KNOEDELFALL = 0.5;
-const PFLANZENBILD: Record<PflanzenId, Requisit> = { brezelstrauch: 'brezelstrauch', kaffeekraut: 'kaffeekraut' };
 const GASTBILD: Record<string, Requisit | undefined> = { knoedel: 'knoedel', halteverbot: 'halteverbot', drop: 'lautsprecher' };
 
 const ringboden = () => new THREE.ShaderMaterial({
@@ -52,41 +51,56 @@ const ringwand = (boden: THREE.ShaderMaterial) => new THREE.ShaderMaterial({
   transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
 });
 
+interface Pflanzenbild {
+  gruppe: THREE.Group;
+  brezeln: THREE.Mesh[];
+  alter: number;
+  /** Sekunden seit dem letzten Treffer, für das Wackeln. */
+  seitTreffer: number;
+}
 interface Aufsteller { netz: THREE.Mesh; alter: number; weg: number | null; bild: string; x: number; z: number }
+
+/** Was sich auf der Karte anklicken lässt, außer Gegnern. */
+export type Kartenziel = { art: 'pflanze'; id: number } | { art: 'portal'; id: number };
 
 /** Alles, was von der Karte selbst kommt: der schrumpfende Ring, die Beete und der Gaststar. */
 export class Kartenbilder {
   readonly gruppe = new THREE.Group();
   private readonly boden = new THREE.Mesh(new THREE.PlaneGeometry(90, 90).rotateX(-Math.PI / 2), ringboden());
   private readonly wand = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 96, 1, true).translate(0, 0.5, 0), ringwand(this.boden.material));
-  private readonly pflanzen = new Map<number, { netz: THREE.Mesh; schein: THREE.Mesh; alter: number }>();
+  private readonly pflanzen = new Map<number, Pflanzenbild>();
+  readonly portale = new Portalbilder();
   private readonly aufsteller = new Map<number, Aufsteller>();
   private gast: { daten: GastDaten; figur: FigurAnsicht; fleck: THREE.Mesh; blick: Punkt; besuch: number } | null = null;
   private readonly beete = new THREE.Group();
   private readonly kiste = new THREE.Mesh(requisit('bierkiste'), requisitenstoff);
   private readonly stuerme: { x: number; z: number; rx: number; rz: number; halb: number; alter: number }[] = [];
   private zeit = 0;
+  private grenze: KartenDaten['grenze'] = [];
+  /** Hier steht der Gaststar, wenn er nichts tut: hinter der nördlichen Brüstung zwischen den beiden Türmen, links neben der Uhr. */
+  private standplatz: Punkt = { x: -3.4, z: -15.7 };
 
-  constructor(private readonly modelle: Modelle, private readonly karte: KartenDaten, private readonly funken: Funken, private readonly wellen: Wellenbilder) {
+  constructor(private readonly modelle: Modelle, private readonly funken: Funken, private readonly wellen: Wellenbilder) {
     this.boden.position.y = 0.07;
     this.boden.renderOrder = 3;
     this.wand.renderOrder = 5;
     this.boden.visible = this.wand.visible = this.kiste.visible = false;
     this.kiste.castShadow = true;
-    this.kiste.position.set(STANDPLATZ.x, 0, STANDPLATZ.z);
-    for (const b of karte.beete) {
+    this.gruppe.add(this.beete, this.boden, this.wand, this.kiste, this.portale.gruppe);
+  }
+
+  aufbauen(karte: KartenDaten, { ereignisse: { gast, pflanzen }, portale }: Spielstand): void {
+    this.leeren();
+    this.grenze = karte.grenze;
+    this.standplatz = { x: -3.4, z: Math.min(...karte.grenze.map((p) => p.z)) - 1.2 };
+    this.kiste.position.set(this.standplatz.x, 0, this.standplatz.z);
+    for (const b of pflanzen ? [...karte.beete, ...karte.knallerbsen] : []) {
       const beet = new THREE.Mesh(requisit('beet'), requisitenstoff);
       beet.position.set(b.x, 0, b.z);
       beet.receiveShadow = true;
       this.beete.add(beet);
     }
-    this.gruppe.add(this.beete, this.boden, this.wand, this.kiste);
-    this.beete.visible = false;
-  }
-
-  aufbauen({ gast, pflanzen }: Spielstand['ereignisse']): void {
-    this.leeren();
-    this.beete.visible = pflanzen;
+    this.portale.aufbauen(portale);
     if (!gast) return;
     const daten = gastNach(gast);
     const figur = new FigurAnsicht(this.modelle, daten);
@@ -95,7 +109,7 @@ export class Kartenbilder {
     this.gast = { daten, figur, fleck, blick: { x: 0, z: 1 }, besuch: 0 };
     this.kiste.visible = true;
     this.gruppe.add(figur.wurzel, fleck);
-    this.hinstellen(STANDPLATZ, STANDPLATZ.hoch);
+    this.hinstellen(this.standplatz, KISTENHOEHE);
   }
 
   private hinstellen(p: Punkt, hoch: number): void {
@@ -104,9 +118,11 @@ export class Kartenbilder {
   }
 
   leeren(): void {
-    this.boden.visible = this.wand.visible = this.kiste.visible = this.beete.visible = false;
+    this.boden.visible = this.wand.visible = this.kiste.visible = false;
+    this.beete.clear();
+    this.portale.leeren();
     (this.boden.material as THREE.ShaderMaterial).uniforms.uAlpha.value = 0;
-    for (const p of this.pflanzen.values()) p.netz.removeFromParent();
+    for (const p of this.pflanzen.values()) p.gruppe.removeFromParent();
     this.pflanzen.clear();
     for (const a of this.aufsteller.values()) a.netz.removeFromParent();
     this.aufsteller.clear();
@@ -120,13 +136,14 @@ export class Kartenbilder {
   gastTritt(stand: Spielstand): void {
     if (!this.gast) return;
     const { daten, figur } = this.gast;
-    figur.ausholen(daten.ort === 'wind' ? 'vorhalten' : 'rede', daten.ort === 'wind' ? 0.5 : 0.3);
-    if (daten.ort !== 'wind') return;
+    const wind = daten.auftritt?.ort === 'wind' ? daten.auftritt : null;
+    figur.ausholen(wind ? 'vorhalten' : 'rede', wind ? 0.5 : 0.3);
+    if (!wind) return;
     const f = stand.flaechen.filter((x) => x.gast === daten.id).pop();
     if (!f) return;
     // Von innen entlang der Windrichtung zurück bis an die Brüstung
     const quer = { x: f.x + f.richtungX * 19, z: f.z + f.richtungZ * 19 };
-    const g = this.karte.grenze;
+    const g = this.grenze;
     let weit = 16;
     g.forEach((a, i) => {
       const b = g[(i + 1) % g.length];
@@ -141,7 +158,7 @@ export class Kartenbilder {
     this.hinstellen(ort, 0);
     this.gast.blick = { x: f.richtungX, z: f.richtungZ };
     figur.blickSetzen(f.richtungX, f.richtungZ);
-    this.gast.besuch = daten.flaeche.verzoegerung + 1.1;
+    this.gast.besuch = wind.flaeche.verzoegerung + 1.1;
     this.funken.streuen(ort.x, 0.5, ort.z, 14, { farbe: 0xb8a888, leuchten: 0.05, tempo: 2.4, hoch: 1.4, schwere: 0, groesse: 1.1, dauer: 0.7, streuung: 0.5 });
   }
 
@@ -155,10 +172,13 @@ export class Kartenbilder {
     return !!stand.ring && Math.hypot(p.x - stand.ring.x, p.z - stand.ring.z) > stand.ring.radius;
   }
 
-  aktualisieren(stand: Spielstand, dt: number, anteil: number): void {
+  /** `ich`: die eigene Figur, beim Zuschauen null. `ziel`: Pflanze oder Portal unter der Maus. */
+  aktualisieren(stand: Spielstand, dt: number, anteil: number, ich: Einheit | null, ziel: Kartenziel | null): void {
     this.zeit += dt;
     this.ringZeichnen(stand, dt);
-    this.pflanzenZeichnen(stand, dt);
+    this.pflanzenZeichnen(stand, dt, ziel?.art === 'pflanze' ? ziel.id : null);
+    const pause = ich ? Math.max(0, ich.portalAb - stand.takt) : 0;
+    this.portale.aktualisieren(this.zeit, pause ? Math.min(0.999, 1 - pause / inTakten(PORTAL.abklingzeit)) : 1, ziel?.art === 'portal');
     this.gastflaechenZeichnen(stand, dt, anteil);
     for (const s of [...this.stuerme]) {
       s.alter += dt;
@@ -177,12 +197,12 @@ export class Kartenbilder {
     const { figur, daten } = this.gast;
     if (this.gast.besuch > 0 && (this.gast.besuch -= dt) <= 0) {
       this.gast.blick = { x: 0, z: 1 };
-      this.hinstellen(STANDPLATZ, STANDPLATZ.hoch);
+      this.hinstellen(this.standplatz, KISTENHOEHE);
       figur.blickSetzen(0, 1);
     }
     figur.aktualisieren(dt, this.gast.blick.x, this.gast.blick.z, { ...RUHE, siegt: false });
     // Der DJ wippt im Takt
-    if (daten.id === 'dj-bassbert') figur.wurzel.position.y = STANDPLATZ.hoch + Math.abs(Math.sin(this.zeit * 7)) * 0.09;
+    if (daten.id === 'dj-bassbert') figur.wurzel.position.y = KISTENHOEHE + Math.abs(Math.sin(this.zeit * 7)) * 0.09;
   }
 
   private ringZeichnen(stand: Spielstand, dt: number): void {
@@ -198,33 +218,75 @@ export class Kartenbilder {
     this.wand.scale.set(Math.max(0.01, ring.radius), 2.4, Math.max(0.01, ring.radius));
   }
 
-  private pflanzenZeichnen(stand: Spielstand, dt: number): void {
+  /** Pflanze unter diesem Bodenpunkt. Der Strauch ist hoch, deshalb zählt auch, was dahinter liegt. */
+  pflanzeBei(stand: Spielstand, p: Punkt): number | null {
+    let beste: { id: number; weite: number } | null = null;
+    for (const x of stand.pflanzen) {
+      const dz = p.z - x.z;
+      const weite = Math.hypot(p.x - x.x, dz < 0 ? Math.max(0, -dz - 0.75) : dz);
+      if (weite < 1.05 && (!beste || weite < beste.weite)) beste = { id: x.id, weite };
+    }
+    return beste?.id ?? null;
+  }
+
+  private pflanzenZeichnen(stand: Spielstand, dt: number, unterMaus: number | null): void {
     for (const p of stand.pflanzen) {
       let b = this.pflanzen.get(p.id);
       if (!b) {
-        const netz = new THREE.Mesh(requisit(PFLANZENBILD[p.art]), requisitenstoff);
-        netz.position.set(p.x, 0.04, p.z);
-        netz.castShadow = true;
-        netz.renderOrder = VOR_FIGUREN;
+        const teil = (art: Requisit) => {
+          const m = new THREE.Mesh(requisit(art), requisitenstoff);
+          m.castShadow = true;
+          m.renderOrder = VOR_FIGUREN;
+          return m;
+        };
+        const gruppe = new THREE.Group();
+        gruppe.position.set(p.x, 0.04, p.z);
+        const brezeln = p.art === 'brezelstrauch' ? BREZELN.map(([x, y, z, kipp, seite]) => {
+          const m = teil('brezel');
+          m.position.set(x, y, z);
+          m.rotation.set(kipp, seite, 0, 'YXZ');
+          m.scale.setScalar(1.2);
+          return m;
+        }) : [];
         const schein = fussfleck();
         (schein.material as THREE.MeshBasicMaterial).color.set(PFLANZEN[p.art].farbe);
         schein.position.y = 0.03;
         schein.scale.setScalar(1.9);
-        netz.add(schein);
-        this.gruppe.add(netz);
-        this.pflanzen.set(p.id, (b = { netz, schein, alter: 0 }));
+        gruppe.add(teil(p.art), ...brezeln, schein);
+        this.gruppe.add(gruppe);
+        this.pflanzen.set(p.id, (b = { gruppe, brezeln, alter: 0, seitTreffer: 9 }));
       }
       b.alter += dt;
+      b.seitTreffer += dt;
+      b.brezeln.forEach((m, i) => (m.visible = i < p.leben));
       const t = Math.min(1, b.alter / 0.7);
-      b.netz.scale.setScalar(Math.max(0.01, t < 1 ? 1.12 * Math.sin(t * 1.9) : 1.06));
-      b.netz.rotation.z = Math.sin(this.zeit * 1.7 + p.id) * 0.04;
+      // Knallkugeln pulsieren, als könnten sie jeden Moment platzen
+      const prall = p.art === 'knallerbsen' ? 0.035 * Math.sin(this.zeit * 5 + p.id) : 0;
+      b.gruppe.scale.setScalar(Math.max(0.01, (t < 1 ? 1.12 * Math.sin(t * 1.9) : 1.06 + prall) * (unterMaus === p.id ? 1.12 : 1)));
+      b.gruppe.rotation.z = Math.sin(this.zeit * 1.7 + p.id) * 0.04 + Math.sin(b.seitTreffer * 34) * 0.22 * Math.exp(-b.seitTreffer * 7);
       if (Math.random() < dt * 3) this.funken.streuen(p.x, 0.9, p.z, 1, { farbe: PFLANZEN[p.art].farbe, tempo: 0.3, hoch: 0.9, schwere: 0, groesse: 0.2, dauer: 0.9, streuung: 0.5 });
     }
     for (const [id, b] of this.pflanzen) {
       if (stand.pflanzen.some((p) => p.id === id)) continue;
-      b.netz.removeFromParent();
+      b.gruppe.removeFromParent();
       this.pflanzen.delete(id);
     }
+  }
+
+  /** Eine Pflanze wurde getroffen: Der Strauch wackelt, die Knallerbsen fliegen in alle Richtungen. */
+  getroffen(x: { pflanze: number; was: keyof typeof PFLANZEN; x: number; z: number }): void {
+    const b = this.pflanzen.get(x.pflanze);
+    if (b) b.seitTreffer = 0;
+    if (x.was === 'brezelstrauch') {
+      this.wellen.zeigen(x, 1.3, PFLANZEN.brezelstrauch.farbe, 0.35);
+      this.funken.streuen(x.x, 0.9, x.z, 9, { farbe: 0xe0a050, leuchten: 0.1, tempo: 3.4, hoch: 3, schwere: 12, groesse: 0.24, dauer: 0.6, streuung: 0.3 });
+      this.funken.streuen(x.x, 0.7, x.z, 9, { farbe: 0x6cbc54, leuchten: 0.05, tempo: 2.6, hoch: 2.4, schwere: 7, groesse: 0.24, dauer: 0.7, streuung: 0.4 });
+      return;
+    }
+    this.wellen.zeigen(x, KNALL.radius, 0xffa040, 0.45);
+    this.wellen.zeigen(x, KNALL.radius * 0.7, 0xfff0c0, 0.3, { hoehe: 0.7 });
+    [0xff7a3a, 0xffc04a, 0xff5a3a].forEach((farbe) => this.funken.streuen(x.x, 0.6, x.z, 14, { farbe, tempo: 8, hoch: 4, schwere: 10, groesse: 0.42, dauer: 0.65, streuung: 0.4 }));
+    this.funken.streuen(x.x, 0.4, x.z, 14, { farbe: 0xd8d0ca, leuchten: 0.05, tempo: 3.4, hoch: 1, schwere: -0.3, groesse: 1.1, dauer: 0.9, streuung: 0.6 });
   }
 
   /** Fallende Knödel, Halteverbotsschilder und die Box des DJs. */

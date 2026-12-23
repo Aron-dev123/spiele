@@ -1,10 +1,10 @@
 import { gastNach } from '../daten/gaeste';
 import { PFLANZEN, PFLANZENZEIT, type PflanzenId } from '../daten/pflanzen';
 import { type Punkt, abstand } from './geometrie';
-import { type Lauf, lebt, schadenZufuegen, wirken } from './kampf';
+import { type Lauf, lebt, schadenZufuegen, zustandGeben } from './kampf';
 import type { KartenDaten } from './karte';
 import { type Flaeche, NIEMAND, inTakten } from './typen';
-import { ganzeZahl, naechsteZahl } from './zufall';
+import { type ZufallsZustand, ganzeZahl, naechsteZahl } from './zufall';
 
 type Kartenlauf = Lauf & { karte: KartenDaten };
 
@@ -41,28 +41,33 @@ export function ringSchritt(l: Lauf): void {
   }
 }
 
+/** Zieht das Portalpaar für einen Kampf. */
+export const portaleZiehen = (karte: KartenDaten, zufall: ZufallsZustand): Punkt[] =>
+  (karte.portale.length ? karte.portale[ganzeZahl(zufall, karte.portale.length)].map((p) => ({ x: p.x, z: p.z })) : []);
+
+/** Lässt Pflanzen wachsen. Brezelsträucher stehen immer einmal auf jeder Seite, Knallerbsen an festen Orten. */
 export function pflanzenSchritt(l: Kartenlauf): void {
-  const { stand } = l;
-  if (!stand.ereignisse.pflanzen) return;
-  const { beete } = l.karte;
-  if (!stand.beete.length) stand.beete = beete.map(() => stand.kampf.beginn + inTakten(PFLANZENZEIT.erst));
-  const arten = Object.keys(PFLANZEN) as PflanzenId[];
-  // Gegenüberliegende Beete stehen nebeneinander in der Liste und tragen beim ersten Mal dasselbe, damit keine Seite Glück hat
-  let paar = arten[0];
-  beete.forEach((b, i) => {
-    if (stand.takt !== stand.beete[i]) return;
-    if (i % 2 === 0 || stand.takt !== stand.beete[i - 1]) paar = arten[ganzeZahl(stand.zufall, arten.length)];
+  const { stand, karte } = l;
+  if (!stand.ereignisse.pflanzen || !karte.beete.length) return;
+  const { beete, takt } = stand;
+  if (!beete.brezelstrauch.length) {
+    beete.brezelstrauch = [0, 1].map(() => stand.kampf.beginn + inTakten(PFLANZENZEIT.brezelstrauch.erst));
+    beete.knallerbsen = karte.knallerbsen.map(() => stand.kampf.beginn + inTakten(PFLANZENZEIT.knallerbsen.erst));
+  }
+  const wachsen = (art: PflanzenId, beet: number, ort: Punkt) => {
     const id = stand.naechsteId++;
-    stand.pflanzen.push({ id, beet: i, art: paar, x: b.x, z: b.z });
+    stand.pflanzen.push({ id, beet, art, leben: PFLANZEN[art].leben, x: ort.x, z: ort.z });
     l.ereignisse.push({ art: 'gewachsen', pflanze: id });
-  });
-  stand.pflanzen = stand.pflanzen.filter((p) => {
-    const e = stand.einheiten.filter((u) => lebt(u) && abstand(u, p) <= PFLANZENZEIT.radius).sort((a, b) => abstand(a, p) - abstand(b, p))[0];
-    if (!e) return true;
-    l.ereignisse.push({ art: 'geerntet', einheit: e.id, pflanze: p.art, x: p.x, z: p.z });
-    wirken(l, e, e, PFLANZEN[p.art].wirkungen, p, 0, 'effekt');
-    stand.beete[p.beet] = stand.takt + inTakten(PFLANZENZEIT.nach);
-    return false;
+  };
+  // Beide Seiten bekommen beim ersten Mal denselben Platz, danach wechselt er
+  let paar = -1;
+  for (const seite of [0, 1]) {
+    if (takt !== beete.brezelstrauch[seite]) continue;
+    if (paar < 0) paar = ganzeZahl(stand.zufall, karte.beete.length / 2);
+    wachsen('brezelstrauch', seite, karte.beete[paar * 2 + seite]);
+  }
+  beete.knallerbsen.forEach((t, i) => {
+    if (takt === t) wachsen('knallerbsen', i, karte.knallerbsen[i]);
   });
 }
 
@@ -70,15 +75,21 @@ export function pflanzenSchritt(l: Kartenlauf): void {
 export function gastSchritt(l: Kartenlauf): void {
   const { stand } = l;
   if (!stand.ereignisse.gast) return;
-  const g = gastNach(stand.ereignisse.gast);
+  const { id: wer, auftritt: g } = gastNach(stand.ereignisse.gast);
+  if (!g) return;
   if (!stand.gastAb) stand.gastAb = stand.kampf.beginn + inTakten(g.erst);
   if (stand.takt < stand.gastAb) return;
   stand.gastAb = stand.takt + inTakten(g.alle);
-  l.ereignisse.push({ art: 'gastTritt', gast: g.id });
+  l.ereignisse.push({ art: 'gastTritt', gast: wer });
+  if (g.ort === 'alle') {
+    for (const e of stand.einheiten) for (const z of g.zustaende) zustandGeben(l, null, e, z.zustand, z.dauer, z.staerke);
+    return;
+  }
+  const { flaeche } = g;
   const legen = (ort: Punkt, richtung: Punkt = { x: 0, z: 1 }) => {
     const f: Flaeche = {
-      id: stand.naechsteId++, von: NIEMAND, gast: g.id, team: NIEMAND, taste: 'q', nr: 0, verwandelt: false, x: ort.x, z: ort.z,
-      richtungX: richtung.x, richtungZ: richtung.z, beginn: stand.takt, naechsteWelle: stand.takt + inTakten(g.flaeche.verzoegerung), wellen: 1, vorrat: 0,
+      id: stand.naechsteId++, von: NIEMAND, gast: wer, team: NIEMAND, taste: 'q', nr: 0, verwandelt: false, x: ort.x, z: ort.z,
+      richtungX: richtung.x, richtungZ: richtung.z, beginn: stand.takt, naechsteWelle: stand.takt + inTakten(flaeche.verzoegerung), wellen: 1, vorrat: 0,
     };
     stand.flaechen.push(f);
   };

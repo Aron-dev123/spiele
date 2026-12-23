@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { GAESTE, alleGaestePruefen, gastNach } from '../src/daten/gaeste';
+import { GAESTE, alleGaestePruefen } from '../src/daten/gaeste';
 import { karteNach, KARTEN } from '../src/daten/karten';
-import { PFLANZENZEIT } from '../src/daten/pflanzen';
+import { BISS, KNALL, PFLANZENZEIT, PORTAL } from '../src/daten/pflanzen';
 import { abstand } from '../src/regeln/geometrie';
-import { hat, staerke } from '../src/regeln/kampf';
+import { hat, sichtbarFuer, staerke, wartezeit } from '../src/regeln/kampf';
 import { RING, ringRadius } from '../src/regeln/kartenereignisse';
 import { Simulation, navigationFuer } from '../src/regeln/simulation';
 import type { Spielstand } from '../src/regeln/typen';
@@ -58,54 +58,176 @@ describe('Ring', () => {
   });
 });
 
+describe('Karten', () => {
+  it.each(KARTEN.map((k) => [k.id]))('%s ist auf beiden Seiten gleich und überall erreichbar', (id) => {
+    const k = karteNach(id);
+    const n = navigationFuer(k);
+    const orte = [...k.beete, ...k.knallerbsen, ...k.portale.flat(), ...k.startfelder.flat()];
+    for (const o of orte) {
+      expect(n.istFrei(o), JSON.stringify(o)).toBe(true);
+      const weg = n.findeWeg(k.startfelder[0][0], o);
+      expect(weg.length ? weg.at(-1) : k.startfelder[0][0]).toMatchObject({ x: expect.closeTo(o.x, 3), z: expect.closeTo(o.z, 3) });
+    }
+    for (const liste of [k.beete, k.knallerbsen, ...k.portale]) {
+      expect(liste.length % 2).toBe(0);
+      liste.forEach((b, i) => i % 2 && expect([b.x + liste[i - 1].x, b.z + liste[i - 1].z]).toEqual([0, 0]));
+    }
+    // Jeder Ort, an dem man laufen kann, ist gedreht auch frei. So hat keine Seite einen Vorteil
+    for (let x = -18; x <= 18; x += 0.75) for (let z = -14; z <= 14; z += 0.75) expect(n.istFrei({ x, z }), `${x} ${z}`).toBe(n.istFrei({ x: -x, z: -z }));
+    expect(k.portale.length).toBeGreaterThanOrEqual(2);
+    expect(k.beete.length).toBeGreaterThanOrEqual(4);
+    // Nichts steht sich im Weg
+    orte.forEach((a, i) => orte.slice(i + 1).forEach((b) => expect(abstand(a, b), JSON.stringify([a, b])).toBeGreaterThan(1.7)));
+  });
+
+  it('versperren mit Wasser nur den Weg, nicht den Schuss', () => {
+    const s = Simulation.neu({
+      startwert: 1, karte: 'frostlichtung', belegung: [{ platz: 0, champion: 'heiko', steuerung: 'mensch' }, { platz: 2, champion: 'tim', steuerung: 'mensch' }],
+    });
+    for (const e of s.stand.einheiten) e.ruheBis = 1e9;
+    const [a, b] = s.stand.einheiten;
+    Object.assign(a, { x: -5.6, z: 2.6 });
+    Object.assign(b, { x: -5.6, z: 8.8 });
+    a.werte.reichweite = 7;
+    expect(s.navigation.findeWeg(a, b).length).toBeGreaterThan(1);
+    s.schritt([{ art: 'angreifen', einheit: 0, ziel: 1 }]);
+    weiter(s, 1.5);
+    expect(abstand(a, { x: -5.6, z: 2.6 })).toBeLessThan(0.01);
+    expect(b.leben).toBeLessThan(b.werte.leben);
+  });
+});
+
 describe('Pflanzen', () => {
-  it('haben freie, gegenüberliegende Beete', () => {
-    for (const k of KARTEN) {
-      expect(k.beete.length % 2).toBe(0);
-      k.beete.forEach((b, i) => {
-        expect(navigationFuer(k).istFrei(b), `${k.name} ${i}`).toBe(true);
-        if (i % 2) expect([b.x + k.beete[i - 1].x, b.z + k.beete[i - 1].z]).toEqual([0, 0]);
-      });
+  const amStrauch = (champion: string) => {
+    const s = Simulation.neu({
+      startwert: 1, karte: 'herbsthof', ereignisse: { pflanzen: true },
+      belegung: [{ platz: 0, champion, steuerung: 'mensch' }, { platz: 2, champion: 'tim', steuerung: 'mensch' }],
+    });
+    for (const e of s.stand.einheiten) e.ruheBis = 1e9;
+    weiter(s, PFLANZENZEIT.brezelstrauch.erst + 0.1);
+    const p = s.stand.pflanzen.find((x) => x.art === 'brezelstrauch')!;
+    return { s, p, e: s.einheit(0)! };
+  };
+
+  it('wachsen auf beiden Seiten gegenüber und erst nach 25 Sekunden nach', () => {
+    const { s, p, e } = amStrauch('heiko');
+    const [a, b] = s.stand.pflanzen.filter((x) => x.art === 'brezelstrauch');
+    expect([a.x + b.x, a.z + b.z]).toEqual([0, 0]);
+    expect(s.stand.pflanzen.filter((x) => x.art === 'knallerbsen')).toHaveLength(2);
+    Object.assign(e, { x: p.x, z: p.z });
+    weiter(s, 1);
+    // Vorbeilaufen allein bringt nichts
+    expect(p.leben).toBe(3);
+    s.schritt([{ art: 'pfluecken', einheit: 0, pflanze: p.id }]);
+    weiter(s, 6);
+    expect(s.stand.pflanzen).not.toContain(p);
+    expect(s.stand.pflanzen.filter((x) => x.art === 'brezelstrauch')).toHaveLength(1);
+    weiter(s, PFLANZENZEIT.brezelstrauch.nach);
+    expect(s.stand.pflanzen.filter((x) => x.art === 'brezelstrauch')).toHaveLength(2);
+  });
+
+  it.each(['heiko', 'joel'])('halten drei Angriffe aus, heilen, schützen und verkürzen die Wartezeiten (%s)', (champion) => {
+    const { s, p, e } = amStrauch(champion);
+    Object.assign(e, { x: p.x + 3, z: p.z, leben: 200, mana: 0 });
+    const jetzt = s.stand.takt;
+    e.bereitAb.q = jetzt + 60 * 60;
+    s.schritt([{ art: 'pfluecken', einheit: 0, pflanze: p.id }]);
+    const m = weiter(s, 8);
+    const bisse = m.filter((x) => x.art === 'geerntet');
+    expect(bisse.map((x) => x.art === 'geerntet' && x.rest)).toEqual([2, 1, 0]);
+    expect(e.leben).toBeCloseTo(200 + 3 * e.werte.leben * BISS.heilung, 0);
+    expect(m.filter((x) => x.art === 'heilung')).toHaveLength(3);
+    if (e.werte.mana) expect(e.mana).toBeGreaterThan(0);
+    // Ein Fünftel der vollen Wartezeit je Biss, nicht nur des Rests
+    expect(e.bereitAb.q).toBeCloseTo(jetzt + 60 * 60 - 3 * Math.round(wartezeit(e, 'q') * BISS.erstattung * 60), -1);
+    expect(e.auftrag).toBe('nichts');
+  });
+
+  it('geben einen Schild, der Schaden abfängt', () => {
+    const { s, p, e } = amStrauch('heiko');
+    Object.assign(e, { x: p.x + 1, z: p.z });
+    s.schritt([{ art: 'pfluecken', einheit: 0, pflanze: p.id }]);
+    while (p.leben === 3) s.schritt([]);
+    expect(staerke(e, 'schild')).toBeCloseTo(e.werte.leben * BISS.schild, 0);
+  });
+
+  it('Knallerbsen schleudern beide Seiten davon, auch über Mauern', () => {
+    const { s, e } = amStrauch('heiko');
+    const p = s.stand.pflanzen.find((x) => x.art === 'knallerbsen')!;
+    const gegner = s.einheit(1)!;
+    Object.assign(e, { x: p.x - 1, z: p.z });
+    Object.assign(gegner, { x: p.x, z: p.z - 1.5 });
+    s.schritt([{ art: 'pfluecken', einheit: 0, pflanze: p.id }]);
+    weiter(s, 1.8);
+    for (const u of [e, gegner]) {
+      expect(abstand(u, p)).toBeGreaterThan(KNALL.radius + 1);
+      expect(s.navigation.istFrei(u)).toBe(true);
+      expect(u.leben).toBe(u.werte.leben);
     }
   });
 
-  it('wachsen paarweise gleich, werden im Vorbeigehen geerntet und wachsen nach', () => {
-    const s = duell({ pflanzen: true });
-    weiter(s, PFLANZENZEIT.erst + 0.1);
-    const { pflanzen } = s.stand;
-    expect(pflanzen).toHaveLength(karteNach('herbsthof').beete.length);
-    expect(pflanzen[0].art).toBe(pflanzen[1].art);
-    expect(pflanzen[2].art).toBe(pflanzen[3].art);
-    const p = { ...pflanzen[0], art: 'brezelstrauch' as const };
-    pflanzen[0] = p;
-    const e = s.einheit(0)!;
-    Object.assign(e, { x: p.x, z: p.z, leben: 300 });
-    expect(weiter(s, 0.1).some((x) => x.art === 'geerntet' && x.einheit === 0)).toBe(true);
-    expect(e.leben).toBeCloseTo(300 + 40 + e.werte.leben * 0.11, 0);
-    expect(s.stand.pflanzen).toHaveLength(3);
-    e.x = 0;
-    weiter(s, PFLANZENZEIT.nach + 0.1);
-    expect(s.stand.pflanzen).toHaveLength(4);
+  it('lassen sich für einen Gegner in Ruhe stehen lassen', () => {
+    const { s, p, e } = amStrauch('heiko');
+    Object.assign(e, { x: p.x + 1, z: p.z });
+    s.schritt([{ art: 'pfluecken', einheit: 0, pflanze: p.id }]);
+    weiter(s, 0.1);
+    s.schritt([{ art: 'angreifen', einheit: 0, ziel: 1 }]);
+    weiter(s, 1.5);
+    expect(p.leben).toBe(3);
+    expect(e.auftrag).toBe('angreifen');
+  });
+});
+
+describe('Portale', () => {
+  const mitPortal = (startwert = 1) => {
+    const s = duell({ portale: true }, startwert);
+    return { s, e: s.einheit(0)!, g: s.einheit(1)!, p: s.stand.portale };
+  };
+
+  it('stehen sich gegenüber und wechseln von Kampf zu Kampf', () => {
+    const orte = new Set<string>();
+    for (let i = 0; i < 20; i++) {
+      const { p } = mitPortal(i);
+      expect(p).toHaveLength(2);
+      expect([p[0].x + p[1].x, p[0].z + p[1].z]).toEqual([0, 0]);
+      orte.add(JSON.stringify(p[0]));
+    }
+    expect(orte.size).toBe(karteNach('herbsthof').portale.length);
+    expect(duell({}).stand.portale).toEqual([]);
   });
 
-  it('Kaffeekraut halbiert die Wartezeiten', () => {
-    const s = duell({ pflanzen: true });
-    const e = s.einheit(0)!;
-    Object.assign(e, { x: 5, z: 0 });
-    e.bereitAb.q = 600;
-    s.stand.pflanzen.push({ id: 99, beet: 0, art: 'kaffeekraut', x: 5, z: 0 });
-    s.stand.beete = [1e6, 1e6, 1e6, 1e6];
-    weiter(s, 0.05);
-    expect(e.bereitAb.q).toBeGreaterThan(290);
-    expect(e.bereitAb.q).toBeLessThan(310);
+  it('bringen einen hinüber, unterwegs trifft einen nichts, danach ist Pause', () => {
+    const { s, e, g, p } = mitPortal();
+    Object.assign(e, { x: p[0].x * 0.8, z: p[0].z * 0.8 });
+    s.schritt([{ art: 'portal', einheit: 0, portal: 0 }]);
+    let m = weiter(s, 1.2);
+    expect(m.some((x) => x.art === 'portalHinein' && x.einheit === 0)).toBe(true);
+    expect(hat(e, 'entrueckt')).toBe(true);
+    // Mitten im Flug: weder angreifbar noch von Befehlen zu erreichen
+    Object.assign(g, { x: e.x, z: e.z });
+    s.schritt([{ art: 'angreifen', einheit: 1, ziel: 0 }, { art: 'bewegen', einheit: 0, ziel: { x: 0, z: 0 } }]);
+    m = weiter(s, 0.3);
+    expect(e.leben).toBe(e.werte.leben);
+    m = weiter(s, 1.5);
+    expect(m.some((x) => x.art === 'portalHeraus')).toBe(true);
+    expect(hat(e, 'entrueckt')).toBe(false);
+    const raus = m.find((x) => x.art === 'portalHeraus')!;
+    expect(raus.art === 'portalHeraus' && abstand(raus, p[1])).toBeLessThan(PORTAL.radius);
+    Object.assign(e, { x: raus.art === 'portalHeraus' && raus.x, z: raus.art === 'portalHeraus' && raus.z });
+    m = s.schritt([{ art: 'portal', einheit: 0, portal: 1 }]);
+    m = [...m, ...weiter(s, 0.2)];
+    const wartet = m.find((x) => x.art === 'portalWartet');
+    expect(wartet?.art === 'portalWartet' && wartet.rest).toBeGreaterThan(5);
+    weiter(s, PORTAL.abklingzeit);
+    expect(s.schritt([{ art: 'portal', einheit: 0, portal: 1 }]).some((x) => x.art === 'portalHinein')).toBe(true);
   });
 });
 
 describe('Gaststars', () => {
   it('haben fehlerfreie Daten', () => expect(alleGaestePruefen()).toEqual([]));
 
-  it.each(GAESTE.map((g) => [g.id]))('%s kündigt sich an und behandelt beide Teams gleich', (id) => {
-    const g = gastNach(id);
+  const mitFlaeche = GAESTE.flatMap((g) => (g.auftritt && g.auftritt.ort !== 'alle' ? [{ id: g.id, g: g.auftritt }] : []));
+  it.each(mitFlaeche)('$id kündigt sich an und behandelt beide Teams gleich', ({ id, g }) => {
     for (let startwert = 1; startwert < 12; startwert++) {
       const s = duell({ gast: id }, startwert);
       const m = weiter(s, g.erst + 0.1);
@@ -123,6 +245,22 @@ describe('Gaststars', () => {
       if (id === 'dj-bassbert') expect(staerke(b, 'stark')).toBeGreaterThan(0);
       if (id === 'frau-streng') expect(hat(a, 'verwurzelt') && hat(b, 'verwurzelt')).toBe(true);
       if (id === 'hausmeister-schorsch') expect(a.verschiebung).not.toBeNull();
+    }
+  });
+
+  it('Zauber-Zenzi macht alle auf einmal unsichtbar, wer zuschlägt, ist wieder zu sehen', () => {
+    const s = duell({ gast: 'zauber-zenzi' });
+    weiter(s, 10.1);
+    for (const e of s.stand.einheiten) expect(hat(e, 'getarnt')).toBe(true);
+    expect(sichtbarFuer(s.stand, 0, s.einheit(1)!)).toBe(false);
+    weiter(s, 3.1);
+    for (const e of s.stand.einheiten) expect(hat(e, 'getarnt')).toBe(false);
+  });
+
+  it('greifen mit reinen Matchregeln nicht in den Kampf ein', () => {
+    for (const g of GAESTE.filter((x) => x.matchregel)) {
+      const s = duell({ gast: g.id });
+      expect(weiter(s, 25).filter((e) => e.art === 'gastTritt'), g.id).toEqual([]);
     }
   });
 

@@ -49,7 +49,7 @@ export class Eingabe {
     document.documentElement.addEventListener('pointerleave', () => (this.zeiger = null));
     window.addEventListener('pointerdown', (e) => {
       // Auch auf den Fähigkeitssymbolen klickt man auf den Boden dahinter
-      if (e.target === flaeche || (e.target as Element).closest?.('.faehigkeit')) this.druecken(e);
+      if (e.target === flaeche || (e.target as Element).closest?.('.faehigkeit, .grundwerte')) this.druecken(e);
     });
     window.addEventListener('pointerup', (e) => {
       if (e.button === 2) this.rechtsSeit = -1;

@@ -9,7 +9,8 @@ import type { Ablehnung, Einheit, Spielstand } from '../../regeln/typen';
 import type { Einstellungen } from '../einstellungen';
 import { pulsfarbe } from '../kampf/ueberkopf';
 import { el } from './dom';
-import { wertzeilen } from '../../daten/ausruestung';
+import { type AugmentDaten, type ItemDaten, wertzeilen } from '../../daten/ausruestung';
+import { Grundwerte } from './grundwerte';
 import { symbol } from './symbole';
 
 export const zahl = (n: number) => String(Math.round(n * 10) / 10).replace('.', ',');
@@ -56,6 +57,9 @@ export class Kampfanzeige {
   private readonly meldung = el('p', { class: 'meldung', role: 'status' });
   private readonly knoepfe = new Map<Ausloesetaste, Knopf>();
   private zuschauen = false;
+  private readonly grundwerte = new Grundwerte();
+  /** Wie viele Stapel ein Item oder Augment gerade hat. */
+  private readonly stapel = new Map<string, HTMLElement>();
   private readonly karten = new Map<number, { wurzel: HTMLElement; leben: HTMLElement }>();
   private readonly leben = el('i');
   private readonly schildbalken = el('i', { class: 'schild' });
@@ -90,6 +94,13 @@ export class Kampfanzeige {
     const { kampf } = c;
     const puls = pulsdaten(e);
     this.knoepfe.clear();
+    this.stapel.clear();
+    const stapelzahl = (t: ItemDaten | AugmentDaten) => {
+      if (!t.stapel) return false;
+      const s = el('small', { class: 'stapel', hidden: true });
+      this.stapel.set(t.id, s);
+      return s;
+    };
     this.passivfeld.replaceChildren(symbolbild(kampf.passive.symbol, kampf.klasse), this.passivzahl,
       el('div', { class: 'tipp' }, el('strong', {}, kampf.passive.name), el('em', {}, 'Wirkt von selbst'), el('span', {}, kampf.passive.text)));
     const knopf = (t: Ausloesetaste, art: string, klasse: string) => {
@@ -108,15 +119,16 @@ export class Kampfanzeige {
       if (!e.items[i]) return el('div', { class: 'faehigkeit fach leer' });
       const d = itemNach(e.items[i]);
       if (aufTaste(e, t)) return knopf(t, d.gruppe, 'fach');
-      return el('div', { class: 'faehigkeit fach', tabIndex: 0 }, symbolbild(d.symbol, d.gruppe),
+      return el('div', { class: 'faehigkeit fach', tabIndex: 0 }, symbolbild(d.symbol, d.gruppe), stapelzahl(d),
         el('div', { class: 'tipp' }, el('strong', {}, d.name), el('em', {}, wertzeilen(d.werte ?? {}).join(', ')), el('span', {}, d.text)));
     });
     const augments = e.augments.map((id) => {
       const a = augmentNach(id);
-      return el('div', { class: 'faehigkeit augment', tabIndex: 0 }, symbolbild(a.symbol, a.seltenheit),
+      return el('div', { class: 'faehigkeit augment', tabIndex: 0 }, symbolbild(a.symbol, a.seltenheit), stapelzahl(a),
         el('div', { class: 'tipp' }, el('strong', {}, a.name), el('em', {}, wertzeilen(a.werte ?? {}).join(', ')), el('span', {}, a.text)));
     });
     this.leiste.replaceChildren(...[
+      this.grundwerte.wurzel,
       el('div', { class: 'ich' }, el('img', { src: this.portraets.get(c.id)!, alt: '', draggable: false }), el('strong', {}, c.name)),
       el('div', { class: 'mitte' },
         el('div', { class: 'reihe' }, this.passivfeld, ...reihe, el('div', { class: 'zauberpaar' }, ...zauber)),
@@ -146,7 +158,7 @@ export class Kampfanzeige {
   gastZeigen(g: GastDaten, spruch: string | null, sekunden: number): void {
     this.gast.replaceChildren(el('img', { src: this.portraets.get(g.id)!, alt: '', draggable: false }),
       el('div', {}, el('strong', {}, g.name), spruch ? el('q', {}, spruch) : el('span', {}, g.regel)));
-    this.gast.classList.toggle('gut', g.gut);
+    this.gast.classList.toggle('gut', !g.auftritt || g.auftritt.ort === 'alle' || g.auftritt.gut);
     this.gast.classList.add('offen');
     window.clearTimeout(this.gastUhr);
     this.gastUhr = window.setTimeout(() => this.gast.classList.remove('offen'), sekunden * 1000);
@@ -215,6 +227,13 @@ export class Kampfanzeige {
 
   private leisteAuffrischen(stand: Spielstand, e: Einheit, zielt: Ausloesetaste | null): void {
     const { kampf, takt } = stand;
+    this.grundwerte.zeigen(e.werte, e);
+    for (const [id, s] of this.stapel) {
+      const n = e.stapel[id]?.n ?? 0;
+      if (s.textContent === String(n)) continue;
+      s.textContent = String(n);
+      s.hidden = !n;
+    }
     const voll = Math.max(e.werte.leben, e.leben + schild(e));
     this.leben.style.transform = `scaleX(${e.leben / voll})`;
     this.schildbalken.style.transform = `translateX(${(e.leben / voll) * 100}%) scaleX(${schild(e) / voll})`;

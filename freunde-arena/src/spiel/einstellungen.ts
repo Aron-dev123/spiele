@@ -1,5 +1,6 @@
 import { CHAMPIONS } from '../daten/champions';
 import { ALLE_TASTEN } from '../daten/faehigkeiten';
+import { KARTEN } from '../daten/karten';
 
 export const AKTIONEN = {
   q: 'Fähigkeit 1',
@@ -51,6 +52,8 @@ export interface Einstellungen {
   champion: string;
   /** Wunschpartner im Match, null für einen zufälligen. */
   partner: string | null;
+  /** Karte für einzelne Kämpfe, leer für eine zufällige. */
+  karte: string;
 }
 
 export const STANDARD: Einstellungen = {
@@ -70,6 +73,7 @@ export const STANDARD: Einstellungen = {
   },
   champion: CHAMPIONS[0].id,
   partner: null,
+  karte: '',
 };
 
 const SPEICHERORT = 'freunde-arena-einstellungen';
@@ -92,6 +96,7 @@ export function einstellungenLaden(): Einstellungen {
   if (typeof roh.lautstaerke === 'number') e.lautstaerke = Math.min(1, Math.max(0, roh.lautstaerke));
   if (CHAMPIONS.some((c) => c.id === roh.champion)) e.champion = roh.champion!;
   if (CHAMPIONS.some((c) => c.id === roh.partner)) e.partner = roh.partner!;
+  if (KARTEN.some((k) => k.id === roh.karte)) e.karte = roh.karte!;
   for (const a of AKTIONSREIHE) {
     const t = roh.tasten?.[a];
     // Über tasteBelegen, damit alte Einstellungen nicht mit neuen Tasten zusammenstoßen

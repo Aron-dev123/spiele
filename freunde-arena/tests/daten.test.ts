@@ -63,8 +63,9 @@ describe('Items, Augments und Gaststars', () => {
     }
     for (const g of GAESTE) {
       expect(Object.keys(GASTFIGUREN), g.name).toContain(g.id);
-      expect(FLAECHENBILDER, g.name).toContain(g.flaeche.bild);
-      expect(Object.keys(FLAECHENTON), g.name).toContain(g.flaeche.bild);
+      if (!g.auftritt || g.auftritt.ort === 'alle') continue;
+      expect(FLAECHENBILDER, g.name).toContain(g.auftritt.flaeche.bild);
+      expect(Object.keys(FLAECHENTON), g.name).toContain(g.auftritt.flaeche.bild);
     }
   });
 });

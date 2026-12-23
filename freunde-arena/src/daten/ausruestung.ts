@@ -38,6 +38,16 @@ export interface Wertbonus {
   reichweite?: number;
   /** Mehr Reichweite für Nahkämpfer, in Metern. */
   armlaenge?: number;
+  /** Zusätzlicher Schaden kritischer Treffer. */
+  kritSchaden?: number;
+  /** Jede Heilung, die man bekommt, ist um diesen Anteil größer. */
+  heilplus?: number;
+  /** Zuschlag auf die gesamte Zaubermacht. */
+  machtAnteil?: number;
+  /** Dieser Anteil vom Leben oder Mana kommt als Angriff oder Zaubermacht dazu. */
+  lebenZuAngriff?: number;
+  lebenZuMacht?: number;
+  manaZuMacht?: number;
 }
 
 export const WERTNAMEN: Record<keyof Wertbonus, { name: string; anteil?: boolean; einheit?: string }> = {
@@ -47,6 +57,9 @@ export const WERTNAMEN: Record<keyof Wertbonus, { name: string; anteil?: boolean
   ultimateEile: { name: 'Eile für die Ultimate', anteil: true }, krit: { name: 'Chance auf kritische Treffer', anteil: true },
   lebensraub: { name: 'Lebensraub', anteil: true }, sog: { name: 'Heilung durch Fähigkeiten', anteil: true },
   durchschlag: { name: 'Durchschlag', anteil: true }, zaehigkeit: { name: 'Zähigkeit', anteil: true },
+  kritSchaden: { name: 'Schaden kritischer Treffer', anteil: true }, heilplus: { name: 'Heilung, die du bekommst', anteil: true },
+  machtAnteil: { name: 'der gesamten Zaubermacht', anteil: true }, lebenZuAngriff: { name: 'vom Leben als Angriff', anteil: true },
+  lebenZuMacht: { name: 'vom Leben als Zaubermacht', anteil: true }, manaZuMacht: { name: 'vom Mana als Zaubermacht', anteil: true },
   reichweite: { name: 'Reichweite für Fernkämpfer', einheit: ' m' }, armlaenge: { name: 'Reichweite für Nahkämpfer', einheit: ' m' },
 };
 
@@ -54,7 +67,7 @@ export const WERTNAMEN: Record<keyof Wertbonus, { name: string; anteil?: boolean
 export function wertzeilen(w: Wertbonus): string[] {
   return (Object.entries(w) as [keyof Wertbonus, number][]).map(([k, v]) => {
     const { name, anteil, einheit } = WERTNAMEN[k];
-    const betrag = String(anteil ? Math.round(Math.abs(v) * 100) : Math.abs(v)).replace('.', ',');
+    const betrag = String(anteil ? Math.round(Math.abs(v) * 1000) / 10 : Math.abs(v)).replace('.', ',');
     return `${v < 0 ? '−' : '+'}${betrag}${anteil ? ' %' : einheit ?? ''} ${name}`;
   });
 }
@@ -62,6 +75,8 @@ export function wertzeilen(w: Wertbonus): string[] {
 export type Anlass =
   /** Eigener Angriff trifft. */
   | 'angriff'
+  /** Eigener Angriff trifft kritisch. */
+  | 'krit'
   /** Eigene Fähigkeit trifft einen Gegner. */
   | 'faehigkeit'
   /** Eigene Fähigkeit (Q bis R) geht los. */
@@ -72,9 +87,13 @@ export type Anlass =
   /** Angriff oder Fähigkeit eines Gegners hat getroffen. */
   | 'getroffen'
   | 'kill'
+  /** Ein Gegner fällt, und man war daran beteiligt: Kill oder Vorlage. */
+  | 'beteiligt'
   /** Vom Partner wiederbelebt. */
   | 'belebt'
   | 'kampfbeginn'
+  /** Runde gewonnen. Nur für Stapel, die bleiben. */
+  | 'sieg'
   /** Das eigene Leben ist unter den Anteil `unter` gefallen. */
   | 'notfall'
   /** Alle `pause` Sekunden von selbst. */
@@ -95,12 +114,27 @@ export interface Ausloeser {
   aufMich?: Wirkung[];
   /** Wirkung auf den Partner im Umkreis von 7 Metern. */
   aufPartner?: Wirkung[];
+  /** Nur, wenn der Partner im Umkreis von 7 Metern steht. */
+  mitPartner?: boolean;
   /** Wirkung auf alle Gegner um die eigene Figur. */
   umMich?: { radius: number; wirkungen: Wirkung[] };
   /** Wirkung auf alle anderen Gegner um das Ziel. */
   umZiel?: { radius: number; wirkungen: Wirkung[] };
   /** Farbe der sichtbaren Welle. Ohne Farbe bleibt der Effekt still. */
   farbe?: number;
+}
+
+/** Etwas, das mit der Zeit stärker wird: Bei jedem Anlass kommt ein Stapel mit den Werten `je` dazu. */
+export interface Stapel {
+  wann: Anlass;
+  je: Wertbonus;
+  hoechstens: number;
+  /** Mindestens so viele Sekunden zwischen zwei Stapeln. */
+  pause?: number;
+  /** So viele Sekunden nach dem letzten Stapel ist alles wieder weg. */
+  dauer?: number;
+  /** Bleibt über die Runden bis zum Ende des Matchs. */
+  bleibt?: boolean;
 }
 
 export interface Eigenheiten {
@@ -110,6 +144,18 @@ export interface Eigenheiten {
   trotz?: { dauer: number; leben: number };
   /** Mehr Schaden gegen Gegner, die unter diesem Anteil ihres Lebens sind. */
   henker?: { unter: number; mehr: number };
+  /** Mehr Schaden gegen Gegner, die noch über diesem Anteil ihres Lebens sind. */
+  auftakt?: { ueber: number; mehr: number };
+  /** Bis zu so viel mehr Schaden, je mehr Leben das Ziel insgesamt hat. Voll zählt es ab 3500. */
+  riesentoeter?: number;
+  /** Mehr Schaden gegen alle, die festgehalten, verlangsamt oder betäubt sind. */
+  gegenGebremste?: number;
+  /** Jedes Prozent Lauftempo über dem normalen macht ein Prozent mehr Schaden, höchstens so viel. */
+  schwung?: number;
+  /** Heilung über das volle Leben hinaus wird zum Schild, höchstens dieser Anteil vom Leben. */
+  ueberheilung?: number;
+  /** Der Zauber auf F ist um diesen Anteil schneller wieder bereit. */
+  zauberEile?: number;
   /** Mehr Schaden, immer. */
   mehrSchaden?: number;
   /** Auch Fähigkeiten können kritisch treffen. */
@@ -141,6 +187,7 @@ interface Teil extends Eignung {
   text: string;
   werte?: Wertbonus;
   ausloeser?: Ausloeser[];
+  stapel?: Stapel;
   eigen?: Eigenheiten;
 }
 
@@ -169,7 +216,7 @@ export function teilPruefen(t: ItemDaten | AugmentDaten): string[] {
   const sagen = (s: string) => fehler.push(`${t.id || '(ohne Id)'}: ${s}`);
   if (!/^[a-z][a-z0-9-]*$/.test(t.id)) sagen('Die Id darf nur Kleinbuchstaben, Ziffern und Bindestriche enthalten.');
   if (!t.name.trim() || !t.symbol) sagen('Name oder Symbol fehlt.');
-  const wirkt = !!t.ausloeser?.length || !!t.eigen || ('aktiv' in t && !!t.aktiv);
+  const wirkt = !!t.ausloeser?.length || !!t.eigen || !!t.stapel || ('aktiv' in t && !!t.aktiv);
   if (wirkt && !t.text.trim()) sagen('Der Text zur Wirkung fehlt.');
   if (!wirkt && !t.werte) sagen('Bewirkt nichts.');
   for (const [k, v] of Object.entries(t.werte ?? {})) {
@@ -181,6 +228,9 @@ export function teilPruefen(t: ItemDaten | AugmentDaten): string[] {
     if (a.wann === 'notfall' && !(a.unter && a.pause)) sagen('Ein Notfall braucht einen Anteil und eine Pause.');
     if (!a.aufZiel && !a.aufMich && !a.aufPartner && !a.umMich && !a.umZiel) sagen('Ein Auslöser hat keine Wirkung.');
   }
+  const { stapel } = t;
+  if (stapel && !(stapel.hoechstens >= 2 && Object.keys(stapel.je).every((k) => k in WERTNAMEN))) sagen('Die Stapel sind falsch beschrieben.');
+  if (stapel && !!stapel.dauer === !!stapel.bleibt) sagen('Stapel halten entweder eine Zeit lang oder bis zum Ende des Matchs.');
   if ('preis' in t && !(t.preis >= 300 && t.preis <= 3000)) sagen(`Der Preis ${t.preis} liegt nicht zwischen 300 und 3000.`);
   return fehler;
 }

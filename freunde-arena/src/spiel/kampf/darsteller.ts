@@ -136,7 +136,7 @@ export class Darsteller {
   aktualisieren(dt: number, e: Einheit, anteil: number, stand: Spielstand): void {
     const { takt } = stand;
     // Vor und nach dem Kampf stehen alle still
-    const kaempft = stand.kampf.phase === 'laeuft';
+    const kaempft = stand.kampf.phase === 'laeuft' || stand.kampf.phase === 'frei';
     this.zeit += dt;
     this.ort.set(this.vorher.x + (e.x - this.vorher.x) * anteil, 0, this.vorher.z + (e.z - this.vorher.z) * anteil);
     const v = e.verschiebung;
@@ -150,13 +150,15 @@ export class Darsteller {
     this.ansicht.wurzel.position.set(this.ort.x + e.blickX * ARM.vorn * this.aufArm, this.hoehe, this.ort.z + e.blickZ * ARM.vorn * this.aufArm);
     this.ansicht.wurzel.visible = this.sichtbar;
     for (const m of [this.ring.netz, this.fleck]) m.position.y = 0.033 - this.hoehe;
-    this.ring.netz.visible = lebt(e) && !getragen;
-    this.fleck.visible = !getragen;
+    // Im Portal ist nur ein Lichtball unterwegs, den malt `Spiel`
+    const imPortal = !!v?.portal;
+    this.ring.netz.visible = lebt(e) && !getragen && !imPortal;
+    this.fleck.visible = !getragen && !imPortal;
     const betaeubt = hat(e, 'betaeubt');
     const verwirrt = hat(e, 'verwirrt');
     this.laeuft = kaempft && lebt(e) && (e.weg.length > 0 || verwirrt) && !e.handlung && !v && laufTempo(e) > 0;
     const imKart = (taste: Ausloesetaste, verwandelt: boolean) => faehigkeit(e, taste, verwandelt).bausteine.some((b) => b.art === 'sprung' && b.imKart);
-    this.rast = !!v?.eigen && imKart(v.taste!, v.verwandelt);
+    this.rast = !!v?.eigen && !!v.taste && imKart(v.taste, v.verwandelt);
     // Schon beim Ausholen sitzt sie drin
     const steigtEin = e.handlung?.art === 'faehigkeit' && imKart(e.handlung.taste, e.handlung.verwandelt);
     // Getragen liegt sie quer vor dem anderen
@@ -172,7 +174,7 @@ export class Darsteller {
     const imKlo = betaeubt && hat(e, 'unverwundbar') && lebt(e);
     this.kloSeit = imKlo ? this.kloSeit + dt : 0;
     this.klo.visible = imKlo;
-    this.ansicht.verstecken(this.kloSeit > 0.12);
+    this.ansicht.verstecken(this.kloSeit > 0.12 || imPortal);
     if (imKlo) {
       const gross = Math.min(1, this.kloSeit / 0.14);
       this.klo.scale.set(1, gross * (1 + 0.12 * Math.max(0, Math.sin(this.kloSeit * 18)) * Math.exp(-this.kloSeit * 9)), 1);

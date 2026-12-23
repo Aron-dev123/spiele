@@ -57,4 +57,78 @@ export const ANGRIFF: ItemDaten[] = [
       computer: { zweck: 'umsich', weite: 2.4 },
     },
   },
+  {
+    id: 'vorschlaghammer', name: 'Vorschlaghammer', symbol: 'vorschlaghammer', gruppe: 'angriff', preis: 1350,
+    text: 'Je mehr Leben dein Gegner insgesamt hat, desto härter triffst du ihn, bis zu 18 Prozent.',
+    werte: { angriff: 22, durchschlag: 0.12 }, klassen: ['kaempfer', 'schuetze', 'assassine'], eigen: { riesentoeter: 0.18 },
+  },
+  {
+    id: 'kreissaege', name: 'Kreissäge', symbol: 'kreissaege', gruppe: 'angriff', preis: 1450,
+    text: 'Kritische Treffer reißen noch tiefere Löcher als sonst.',
+    werte: { angriff: 18, krit: 0.22, kritSchaden: 0.35 }, klassen: ['schuetze', 'assassine'],
+  },
+  {
+    id: 'fleischklopfer', name: 'Fleischklopfer', symbol: 'fleischklopfer', gruppe: 'angriff', preis: 1300,
+    text: 'Jeder Angriff klopft die Abwehr deines Gegners weicher, bis ein Viertel davon weg ist. Davon hat auch dein Partner etwas.',
+    werte: { angriff: 18, leben: 180, eile: 0.06 }, klassen: ['kaempfer', 'schuetze', 'tank'],
+    ausloeser: [{ wann: 'angriff', aufZiel: [{ art: 'zerlegen', je: 0.05, hoechstens: 0.25, dauer: 5 }] }],
+  },
+  {
+    id: 'starthilfekabel', name: 'Starthilfekabel', symbol: 'starthilfekabel', gruppe: 'angriff', preis: 1300,
+    text: 'Alle vier Sekunden springt bei einem Angriff ein Funke über und trifft auch alle Gegner in der Nähe.',
+    werte: { angriffstempo: 0.24, krit: 0.14, tempo: 0.03 }, klassen: ['schuetze', 'assassine', 'kaempfer'],
+    ausloeser: [{
+      wann: 'angriff', pause: 4, farbe: 0xffe45a, aufZiel: [{ art: 'schaden', typ: 'magie', grund: 45, angriff: 0.35 }],
+      umZiel: { radius: 4.2, wirkungen: [{ art: 'schaden', typ: 'magie', grund: 45, angriff: 0.35 }] },
+    }],
+  },
+  {
+    id: 'nagelpistole', name: 'Nagelpistole', symbol: 'nagelpistole', gruppe: 'angriff', preis: 1300,
+    text: 'Jeder Treffer macht dich für gut drei Sekunden schneller, bis zu sechsmal übereinander.',
+    werte: { angriff: 12, angriffstempo: 0.16 }, klassen: ['schuetze', 'kaempfer', 'assassine'],
+    stapel: { wann: 'angriff', je: { angriffstempo: 0.06 }, hoechstens: 6, dauer: 3.5 },
+  },
+  {
+    id: 'rostiger-nagel', name: 'Rostiger Nagel', symbol: 'rostiger-nagel', gruppe: 'angriff', preis: 1150,
+    text: 'Dein Angriff reißt eine hässliche Wunde: Vier Sekunden lang heilt alles beim Gegner nur noch gut halb so viel.',
+    werte: { angriff: 20, angriffstempo: 0.1 }, klassen: ['kaempfer', 'schuetze', 'assassine'],
+    ausloeser: [{ wann: 'angriff', aufZiel: [{ art: 'zustand', zustand: 'wund', dauer: 4, staerke: 0.4 }] }],
+  },
+  {
+    id: 'kaesereibe', name: 'Käsereibe', symbol: 'kaesereibe', gruppe: 'angriff', preis: 1250,
+    text: 'Deine Angriffe hinterlassen Schrammen, die drei Sekunden lang weiter brennen.',
+    werte: { angriff: 22, eile: 0.1 }, klassen: ['kaempfer', 'assassine', 'schuetze'],
+    ausloeser: [{ wann: 'angriff', aufZiel: [{ art: 'brand', dauer: 3, grund: 8, angriff: 0.14 }] }],
+  },
+  {
+    id: 'bolzenschneider', name: 'Bolzenschneider', symbol: 'bolzenschneider', gruppe: 'angriff', preis: 1300,
+    text: 'Wer noch mehr als drei Fünftel seines Lebens hat, bekommt von dir 16 Prozent mehr ab.',
+    werte: { angriff: 25, tempo: 0.04 }, klassen: ['assassine', 'schuetze'], eigen: { auftakt: { ueber: 0.6, mehr: 0.16 } },
+  },
+  {
+    id: 'staubsauger', name: 'Staubsauger', symbol: 'staubsauger', gruppe: 'angriff', preis: 1400,
+    text: 'Saugst du mehr Leben ein, als in dich hineinpasst, wird der Rest zum Schild.',
+    werte: { angriff: 20, lebensraub: 0.13 }, klassen: ['kaempfer', 'schuetze', 'assassine'], eigen: { ueberheilung: 0.15 },
+  },
+  {
+    id: 'hantelbank', name: 'Hantelbank', symbol: 'hantelbank', gruppe: 'angriff', preis: 1150,
+    text: 'Jeder gefallene Gegner, an dem du beteiligt warst, macht dich bis zum Ende des Matchs um 3 Angriff stärker, höchstens zwölfmal.',
+    werte: { angriff: 14, leben: 140 }, klassen: ['kaempfer', 'schuetze', 'assassine'],
+    stapel: { wann: 'beteiligt', je: { angriff: 3 }, hoechstens: 12, bleibt: true },
+  },
+  {
+    id: 'presslufthammer', name: 'Presslufthammer', symbol: 'presslufthammer', gruppe: 'angriff', preis: 1350,
+    text: 'Jeder Angriff erschüttert den Boden und trifft auch alle direkt neben dem Ziel. Mehr Leben heißt mehr Wucht.',
+    werte: { angriff: 16, leben: 260 }, klassen: ['kaempfer', 'tank', 'assassine'], nurNah: true,
+    ausloeser: [{
+      wann: 'angriff', aufZiel: [{ art: 'schaden', typ: 'koerper', grund: 4, leben: 0.008 }],
+      umZiel: { radius: 2.4, wirkungen: [{ art: 'schaden', typ: 'koerper', grund: 10, angriff: 0.25, leben: 0.01 }] },
+    }],
+  },
+  {
+    id: 'fernglas', name: 'Fernglas', symbol: 'fernglas', gruppe: 'angriff', preis: 1300,
+    text: 'Du triffst weiter. Eigene Fähigkeiten machen dich außerdem kurz schneller, damit du auf Abstand bleibst.',
+    werte: { angriff: 18, krit: 0.1, reichweite: 0.9 }, klassen: ['schuetze'], nurFern: true,
+    ausloeser: [{ wann: 'zauber', pause: 3, aufMich: [{ art: 'zustand', zustand: 'schneller', dauer: 1.5, staerke: 0.18 }] }],
+  },
 ];

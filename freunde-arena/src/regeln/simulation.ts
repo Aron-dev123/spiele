@@ -1,19 +1,20 @@
 import { championNach } from '../daten/champions';
 import { ALLE_TASTEN, type Ausloesetaste } from '../daten/faehigkeiten';
 import { karteNach } from '../daten/karten';
-import { GRUNDAUSSTATTUNG, ausloesen, eigenheit, werteBerechnen } from './ausruestung';
+import { PORTAL } from '../daten/pflanzen';
+import { GRUNDAUSSTATTUNG, RIESE, ausloesen, eigenheit, stapelSchritt, werteBerechnen } from './ausruestung';
 import { computerBefehle } from './computer';
 import { type Punkt, abstand } from './geometrie';
 import {
-  AUSHOLANTEIL, BELEBUNG, GESPERRT, angriffAusfuehren, aufTaste, angriffsdauer, ausserGefecht, belebbar, bezahlbar, enttarnen, faehigkeit, faehigkeitAusfuehren, flaechenSchritt,
-  geschosseSchritt, hat, kampfdaten, laufTempo, lebt, loslassen, machtPause, pauseBeenden, pulsGeben, pulsSchritt, pulsdaten, richtungNach, sichtbarFuer, spaeterSchritt,
+  AUSHOLANTEIL, BELEBUNG, GESPERRT, angriffAusfuehren, aufTaste, angriffsdauer, ausserGefecht, belebbar, bezahlbar, brandSchritt, enttarnen, faehigkeit, faehigkeitAusfuehren, flaechenSchritt,
+  geschosseSchritt, hat, kampfdaten, laufTempo, lebt, loslassen, machtPause, pauseBeenden, portalBetreten, pulsGeben, pulsSchritt, pulsdaten, richtungNach, sichtbarFuer, spaeterSchritt,
   spurSchritt, tragenSchritt, verschiebungSchritt, wartezeit, werfen,
 } from './kampf';
-import { gastSchritt, pflanzenSchritt, ringSchritt } from './kartenereignisse';
+import { gastSchritt, pflanzenSchritt, portaleZiehen, ringSchritt } from './kartenereignisse';
 import { type KartenDaten, inBusch } from './karte';
 import { Navigation } from './navigation';
 import {
-  type Ablehnung, type Ausstattung, type Befehl, type Einheit, type Ereignis, type Platzbelegung, type Spielstand, type Steuerung, TAKT, inTakten,
+  type Ablehnung, type Ausstattung, type Befehl, type Einheit, type Ereignis, NIEMAND, type Platzbelegung, type Spielstand, type Steuerung, TAKT, inTakten,
 } from './typen';
 import { ganzeZahl, zufallAusStartwert } from './zufall';
 
@@ -43,7 +44,9 @@ export interface SpielEinstellung {
   vorlauf?: number;
   /** Nummeriert die Figuren nach ihrem Platz, damit sie in allen Kämpfen eines Matchs gleich heißen. */
   idNachPlatz?: boolean;
-  /** Ring, Pflanzen und Gaststar. Ohne Angabe gibt es keine davon. */
+  /** Nur herumlaufen, kein Kampf. So geht es im Festzelt zu. */
+  frei?: boolean;
+  /** Ring, Pflanzen, Portale und Gaststar. Ohne Angabe gibt es nichts davon. */
   ereignisse?: Partial<Spielstand['ereignisse']>;
 }
 
@@ -85,9 +88,10 @@ export class Simulation {
       return {
         id: e.idNachPlatz ? b.platz : i, platz: b.platz, team, champion: b.champion, steuerung: b.steuerung,
         x: start.x, z: start.z, blickX: -start.x / l, blickZ: -start.z / l,
-        auftrag: 'nichts', weg: [], auftragsziel: null,
+        auftrag: 'nichts', auftragsnummer: 0, portalAb: 0, weg: [], auftragsziel: null,
         stufe: a.stufe, items: [...a.items], augments: [...a.augments], zauber: { d: 'husch', f: eigenheit(a, 'ersetztF') ?? 'fersengeld' },
-        groesse: eigenheit(a, 'groesse') ?? 1, ausloeser: {}, nachZauber: false, trotzVerbraucht: false, verfolger: null,
+        groesse: (eigenheit(a, 'groesse') ?? 1) * (a.riese ? RIESE.groesse : 1), ausloeser: {}, nachZauber: false, trotzVerbraucht: false, verfolger: null, beteiligt: {}, huschPause: a.huschPause,
+        pakete: [...a.pakete], riese: a.riese, stapel: Object.fromEntries(Object.entries(a.stapel).map(([id, n]) => [id, { n, ab: 0, bis: 0 }])),
         werte, leben: werte.leben, mana: c.kampf.passive.art === 'puls' ? 0 : werte.mana,
         zustaende: [], handlung: null, verschiebung: null, angriffAb: 0, angriffsziel: null, ruheBis: 0,
         bereitAb: {
@@ -95,15 +99,16 @@ export class Simulation {
         },
         vormerkung: null, passiv: { zaehler: 0, bis: 0 }, vorrat: 0, trumpf: 0, spur: null, traegt: null,
         busch: null, enttarntBis: 0, letzterSchaden: -1000, gefallen: null, belebung: 0, belebt: false,
-        statistik: { schaden: 0, erlitten: 0, heilung: 0, kills: 0 },
+        statistik: { schaden: 0, erlitten: 0, heilung: 0, kills: 0, tode: 0, vorlagen: 0 },
         computer: { denktAb: 0, ziel: null, zuletztGesehen: null },
       };
     });
+    const ereignisse = { ring: false, pflanzen: false, portale: false, gast: null, ...e.ereignisse };
     return new Simulation({
-      version: 6, takt: 0, karte: e.karte, zufall, naechsteId: 1,
-      kampf: { phase: beginn ? 'vorbereitung' : 'laeuft', seit: 0, beginn, sieger: null },
+      version: 7, takt: 0, karte: e.karte, zufall, naechsteId: 1,
+      kampf: { phase: e.frei ? 'frei' : beginn ? 'vorbereitung' : 'laeuft', seit: 0, beginn, sieger: null },
       einheiten, geschosse: [], flaechen: [], spaeter: [],
-      ring: null, ereignisse: { ring: false, pflanzen: false, gast: null, ...e.ereignisse }, pflanzen: [], beete: [], gastAb: 0,
+      ring: null, ereignisse, pflanzen: [], beete: { brezelstrauch: [], knallerbsen: [] }, portale: ereignisse.portale ? portaleZiehen(karte, zufall) : [], gastAb: 0,
     });
   }
 
@@ -113,7 +118,7 @@ export class Simulation {
 
   static laden(text: string): Simulation {
     const stand = JSON.parse(text) as Spielstand;
-    if (stand.version !== 6) throw new Error('Dieser Spielstand stammt aus einer anderen Version.');
+    if (stand.version !== 7) throw new Error('Dieser Spielstand stammt aus einer anderen Version.');
     return new Simulation(stand);
   }
 
@@ -143,6 +148,13 @@ export class Simulation {
       this.ereignisse.push({ art: 'kampfBeginnt' });
     }
     if (kampf.phase === 'laeuft' && stand.takt === kampf.beginn) for (const e of stand.einheiten) ausloesen(this, e, 'kampfbeginn');
+    if (kampf.phase === 'frei') {
+      for (const b of befehle) if (b.art === 'bewegen' || b.art === 'angriffsbewegung' || b.art === 'stopp') this.ausfuehren(b.art === 'angriffsbewegung' ? { ...b, art: 'bewegen' } : b);
+      for (const e of stand.einheiten) this.bewegen(e);
+      this.auseinanderSchieben();
+      stand.takt++;
+      return this.ereignisse;
+    }
     if (kampf.phase !== 'vorbei') for (const b of [...befehle, ...computerBefehle(this)]) this.ausfuehren(b);
     if (kampf.phase === 'laeuft') {
       // Reihenfolge wechselt jeden Takt, damit kein Platz dauerhaft zuerst zuschlägt
@@ -198,6 +210,18 @@ export class Simulation {
         Object.assign(e, { auftrag: 'angreifen', angriffsziel: ziel.id, auftragsziel: null, weg: [] });
         return;
       }
+      case 'pfluecken':
+        if (this.stand.kampf.phase !== 'laeuft' || e.traegt || !this.stand.pflanzen.some((p) => p.id === b.pflanze)) return;
+        if (e.auftrag === 'pfluecken' && e.auftragsnummer === b.pflanze) return;
+        this.angriffAbbrechen(e);
+        Object.assign(e, { auftrag: 'pfluecken', auftragsnummer: b.pflanze, angriffsziel: null, auftragsziel: null, weg: [] });
+        return;
+      case 'portal':
+        if (this.stand.kampf.phase !== 'laeuft' || !this.stand.portale[b.portal]) return;
+        if (e.auftrag === 'portal' && e.auftragsnummer === b.portal) return;
+        this.angriffAbbrechen(e);
+        Object.assign(e, { auftrag: 'portal', auftragsnummer: b.portal, angriffsziel: null, auftragsziel: null, weg: this.navigation.findeWeg(e, this.stand.portale[b.portal]) });
+        return;
       case 'faehigkeit':
         if (this.stand.kampf.phase !== 'laeuft' || !ALLE_TASTEN.includes(b.taste) || !gueltig(b.ziel) || !aufTaste(e, b.taste)) return;
         this.faehigkeitVersuchen(e, b.taste, { x: b.ziel.x, z: b.ziel.z }, true);
@@ -242,7 +266,7 @@ export class Simulation {
     if (puls) pulsGeben(this, e, f.kosten);
     else e.mana -= f.kosten;
     // Der Sprung auf D geht nur einmal je Kampf, im Match fehlt er danach noch eine Runde
-    e.bereitAb[taste] = taste === 'd' ? GESPERRT : takt + inTakten(wartezeit(e, taste, f));
+    e.bereitAb[taste] = taste === 'd' ? (e.huschPause ? takt + inTakten(e.huschPause) : GESPERRT) : takt + inTakten(wartezeit(e, taste, f));
     const r = richtungNach(e, ziel, { x: e.blickX, z: e.blickZ });
     e.blickX = r.x;
     e.blickZ = r.z;
@@ -274,6 +298,9 @@ export class Simulation {
     if (p.art === 'puls') pulsSchritt(this, e);
     else e.mana = Math.min(e.werte.mana, e.mana + (e.werte.manaProSekunde + (pause ? p.manaProSekunde : 0)) * TAKT);
     spurSchritt(this, e);
+    stapelSchritt(e, takt);
+    brandSchritt(this, e);
+    if (!lebt(e)) return;
     ausloesen(this, e, 'uhr');
     if (verschiebungSchritt(this, e)) return;
     tragenSchritt(this, e);
@@ -296,27 +323,90 @@ export class Simulation {
       else this.faehigkeitVersuchen(e, e.vormerkung.taste, e.vormerkung.ziel, false);
     }
     if (e.verschiebung || holtAus(e)) return;
-    if (!e.traegt) this.angreifen(e);
+    if (e.auftrag === 'portal') this.portalSuchen(e);
+    else if (e.auftrag === 'pfluecken' || (e.handlung?.art === 'angriff' && e.handlung.pflanze !== null)) this.pfluecken(e);
+    else if (!e.traegt) this.angreifen(e);
+    if (e.verschiebung) return;
     if (!e.handlung) this.bewegen(e);
+  }
+
+  private hinsehen(e: Einheit, p: Punkt): void {
+    const r = richtungNach(e, p, { x: e.blickX, z: e.blickZ });
+    e.blickX = r.x;
+    e.blickZ = r.z;
+  }
+
+  /** Zum Portal laufen und hindurch, sobald es diese Figur wieder durchlässt. */
+  private portalSuchen(e: Einheit): void {
+    const { takt, portale } = this.stand;
+    const p = portale[e.auftragsnummer];
+    if (abstand(e, p) > PORTAL.radius) {
+      if (!e.weg.length) e.weg = this.navigation.findeWeg(e, p);
+      return;
+    }
+    e.weg = [];
+    if (e.traegt || hat(e, 'verwurzelt')) return;
+    if (takt >= e.portalAb) {
+      enttarnen(e);
+      pauseBeenden(this.stand, e);
+      portalBetreten(this, e, e.auftragsnummer);
+      return;
+    }
+    e.auftrag = 'nichts';
+    this.ereignisse.push({ art: 'portalWartet', einheit: e.id, rest: (e.portalAb - takt) / 60 });
+  }
+
+  /** Auf eine Pflanze einschlagen, mit demselben Ausholen wie bei einem Gegner. */
+  private pfluecken(e: Einheit): void {
+    const { stand } = this;
+    const { takt } = stand;
+    const { handlung } = e;
+    const nr = handlung?.art === 'angriff' ? handlung.pflanze : e.auftragsnummer;
+    const p = stand.pflanzen.find((x) => x.id === nr);
+    if (!p) {
+      this.angriffAbbrechen(e);
+      if (e.auftrag === 'pfluecken') Object.assign(e, { auftrag: 'nichts', weg: [] });
+      return;
+    }
+    if (handlung?.art === 'angriff') {
+      this.hinsehen(e, p);
+      if (takt < handlung.wirkt) return;
+      e.handlung = null;
+      angriffAusfuehren(this, e, p);
+      return;
+    }
+    if (abstand(e, p) > e.werte.reichweite) {
+      if (!e.weg.length || (takt + e.id) % 12 === 0) e.weg = this.navigation.findeWeg(e, p);
+      return;
+    }
+    e.weg = [];
+    this.hinsehen(e, p);
+    if (takt < e.angriffAb) return;
+    this.ausholen(e, NIEMAND, p.id);
+  }
+
+  private ausholen(e: Einheit, ziel: number, pflanze: number | null): void {
+    const { takt } = this.stand;
+    const dauer = angriffsdauer(e);
+    e.angriffAb = takt + inTakten(dauer);
+    pauseBeenden(this.stand, e);
+    enttarnen(e);
+    e.handlung = { art: 'angriff', ziel, pflanze, beginn: takt, wirkt: takt + inTakten(dauer * AUSHOLANTEIL) };
+    this.ereignisse.push({ art: 'angriffBeginnt', einheit: e.id, ziel, dauer: dauer * AUSHOLANTEIL });
   }
 
   private angreifen(e: Einheit): void {
     const { stand } = this;
     const { takt } = stand;
     const nach = (id: number | null) => (id === null ? undefined : this.einheit(id));
-    const taugt = (u: Einheit | undefined) => !!u && lebt(u) && sichtbarFuer(stand, e.team, u);
-    const hinsehen = (u: Einheit) => {
-      const r = richtungNach(e, u, { x: e.blickX, z: e.blickZ });
-      e.blickX = r.x;
-      e.blickZ = r.z;
-    };
+    const taugt = (u: Einheit | undefined) => !!u && lebt(u) && !hat(u, 'entrueckt') && sichtbarFuer(stand, e.team, u);
     if (e.handlung?.art === 'angriff') {
       const ziel = nach(e.handlung.ziel);
       if (!ziel || !taugt(ziel) || abstand(e, ziel) > e.werte.reichweite + 1.2) {
         this.angriffAbbrechen(e);
         return;
       }
-      hinsehen(ziel);
+      this.hinsehen(e, ziel);
       if (takt < e.handlung.wirkt) return;
       e.handlung = null;
       angriffAusfuehren(this, e, ziel);
@@ -350,14 +440,9 @@ export class Simulation {
     }
     if (abstand(e, ziel) <= e.werte.reichweite) {
       e.weg = [];
-      hinsehen(ziel);
+      this.hinsehen(e, ziel);
       if (takt < e.angriffAb) return;
-      const dauer = angriffsdauer(e);
-      e.angriffAb = takt + inTakten(dauer);
-      pauseBeenden(stand, e);
-      enttarnen(e);
-      e.handlung = { art: 'angriff', ziel: ziel.id, beginn: takt, wirkt: takt + inTakten(dauer * AUSHOLANTEIL) };
-      this.ereignisse.push({ art: 'angriffBeginnt', einheit: e.id, ziel: ziel.id, dauer: dauer * AUSHOLANTEIL });
+      this.ausholen(e, ziel.id, null);
     } else if (e.auftrag === 'nichts') e.angriffsziel = null;
     else if (!e.weg.length || (takt + e.id) % 6 === 0) e.weg = this.navigation.findeWeg(e, ziel);
   }
@@ -464,7 +549,7 @@ export class Simulation {
         e.z = ziel.z;
         rest -= d;
         e.weg.shift();
-        if (!e.weg.length && e.angriffsziel === null) {
+        if (!e.weg.length && e.angriffsziel === null && e.auftrag !== 'pfluecken' && e.auftrag !== 'portal') {
           e.auftrag = 'nichts';
           ereignisse.push({ art: 'angekommen', einheit: e.id });
         }

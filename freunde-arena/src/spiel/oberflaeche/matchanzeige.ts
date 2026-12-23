@@ -3,11 +3,13 @@ import { type AugmentDaten, ITEMGRUPPEN, type ItemDaten, type Itemgruppe, SELTEN
 import { championNach } from '../../daten/champions';
 import { KLASSEN } from '../../daten/faehigkeiten';
 import { gastNach } from '../../daten/gaeste';
-import { PAKETE, PAKETPREIS, SHOP, UEBERRASCHUNGSPREIS, empfehlungen, itemNach, paketNach, passt } from '../../daten/items';
+import { karteNach } from '../../daten/karten';
+import { PAKETE, PAKETPREIS, SHOP, TUETENPREIS, UEBERRASCHUNGSPREIS, empfehlungen, itemNach, paketNach, passt } from '../../daten/items';
 import { ZAUBER } from '../../daten/zauber';
 import { werteBerechnen } from '../../regeln/ausruestung';
-import { type Match, type Matchbefehl, RUCKSACK, type Rundenergebnis, type Spieler, TEAMLEBEN, type Team, gastIn, preisFuer, verkaufswert } from '../../regeln/match';
+import { type Angebot, type Match, type Matchbefehl, RUCKSACK, type Rundenergebnis, type Spieler, TEAMLEBEN, type Team, WAHLRUNDEN, karteIn, preisFuer, verkaufswert } from '../../regeln/match';
 import { el } from './dom';
+import { Grundwerte } from './grundwerte';
 import { symbolbild, zahl } from './kampfanzeige';
 
 export interface MatchZiele {
@@ -18,13 +20,17 @@ export interface MatchZiele {
   zumEndstand(): void;
 }
 
-/** Was sich im Shop kaufen lässt: ein Item oder einer der beiden Zufallskäufe. */
-type Ware = { id: string; name: string; symbol: string; art: string; preis: number; daten: ItemDaten | null; text: string };
-const ZUFALLSKAEUFE: Ware[] = [
-  { id: 'paket', name: 'Wertepaket', symbol: 'paket', art: 'shop', preis: PAKETPREIS, daten: null, text: 'Ein kleines, zufälliges Plus auf einen deiner Werte. Es braucht keinen Platz im Rucksack und bleibt bis zum Ende des Matchs.' },
-  { id: 'ueberraschung', name: 'Überraschung', symbol: 'ueberraschung', art: 'prismatisch', preis: UEBERRASCHUNGSPREIS, daten: null, text: 'Ein zufälliges prismatisches Item, das zu deinem Champion passt. Diese Items gibt es nur hier und durch Augments.' },
-];
-const WAREN: Ware[] = [...SHOP.map((i): Ware => ({ id: i.id, name: i.name, symbol: i.symbol, art: i.gruppe, preis: i.preis, daten: i, text: i.text })), ...ZUFALLSKAEUFE];
+/** Was sich im Shop kaufen lässt: ein Item oder einer der drei Zufallskäufe. */
+type Ware = { id: string; name: string; symbol: string; art: string; preis: number; daten: ItemDaten | null; text: string; kurz?: string };
+const ZUFALLSKAEUFE = [
+  { id: 'paket', name: 'Wertepaket', symbol: 'paket', art: 'shop', preis: PAKETPREIS, daten: null, kurz: 'Ein Plus auf deine Werte', text: 'Drei zufällige Zuschläge auf deine Werte, einen davon nimmst du. Er braucht keinen Platz im Rucksack und bleibt bis zum Ende des Matchs.' },
+  { id: 'tuete', name: 'Wundertüte', symbol: 'tuete', art: 'gold', preis: TUETENPREIS, daten: null, kurz: 'Drei große Items zur Wahl', text: 'Drei zufällige Items aus dem Shop, die zu dir passen und mindestens 1000 Gold wert sind. Eines nimmst du, jede Karte darfst du einmal neu würfeln.' },
+  { id: 'ueberraschung', name: 'Überraschung', symbol: 'ueberraschung', art: 'prismatisch', preis: UEBERRASCHUNGSPREIS, daten: null, kurz: 'Drei prismatische Items zur Wahl', text: 'Drei zufällige prismatische Items, die zu dir passen. Eines nimmst du, jede Karte darfst du einmal neu würfeln. Im Regal stehen diese Items nicht.' },
+] as const satisfies readonly Ware[];
+const WAREN: readonly Ware[] = [...SHOP.map((i): Ware => ({ id: i.id, name: i.name, symbol: i.symbol, art: i.gruppe, preis: i.preis, daten: i, text: i.text })), ...ZUFALLSKAEUFE];
+
+type Regal = 'tipp' | 'alle' | Exclude<Itemgruppe, 'prismatisch'>;
+const REGALE: Record<Regal, string> = { tipp: 'Für dich', angriff: ITEMGRUPPEN.angriff, macht: ITEMGRUPPEN.macht, schutz: ITEMGRUPPEN.schutz, helfer: ITEMGRUPPEN.helfer, alle: 'Alle' };
 
 const namen = (m: Match, team: number): string => m.stand.spieler.filter((s) => s.team === team).map((s) => championNach(s.champion).name).join(' und ');
 
@@ -54,18 +60,22 @@ export class Matchanzeige {
   private readonly wahl = el('div', { class: 'augmentwahl' });
   private readonly erklaerung = el('div', { class: 'ware' });
   private readonly gegner = el('div', { class: 'paarung' });
-  private readonly gast = el('div', { class: 'gast' });
+  private readonly gaeste = el('div', { class: 'gaeste' });
   private readonly rucksack = el('div', { class: 'rucksack' });
   private readonly augments = el('div', { class: 'augmentreihe' });
-  private readonly eigeneWerte = el('dl', { class: 'eigenwerte' });
+  private readonly eigeneWerte = new Grundwerte();
   private readonly bereit = el('button', { type: 'button', class: 'haupt' }, 'Bereit');
   private readonly zurueck = el('button', { type: 'button', class: 'neben' }, 'Zurücknehmen');
   private readonly kacheln = new Map<string, { wurzel: HTMLButtonElement; preis: HTMLElement; ware: Ware }>();
+  private readonly regal = el('div', { class: 'regal' });
+  private readonly regalreiter = el('div', { class: 'warenreiter', role: 'tablist' });
   private readonly schicht = el('div', { class: 'schleier' });
   private readonly blatt = el('div', { class: 'schleier uebersicht' });
   private readonly zuschauer = el('p', { class: 'zuschauer' });
   private stand = '';
   private angebot = '';
+  /** Karten, die zuletzt auf dem Tisch lagen. Neue drehen sich herein. */
+  private karten: string[] = [];
   private letzteZahl = 0;
   private gezeigt: Ware | null = null;
   /** Läuft der Countdown in die letzten Sekunden? */
@@ -81,8 +91,8 @@ export class Matchanzeige {
     this.vorbereitung.append(
       el('header', {}, el('div', {}, this.runde, this.aufgabe), this.uhr),
       el('div', { class: 'links' }, this.shop, this.wahl),
-      el('aside', {}, el('div', { class: 'oben' }, this.gegner, this.gast), this.buehne,
-        el('div', { class: 'unten' }, this.gold, this.eigeneWerte, this.augments, this.rucksack, el('div', { class: 'knoepfe' }, alle, this.zurueck, this.bereit))));
+      el('aside', {}, el('div', { class: 'oben' }, this.gegner, this.gaeste), this.buehne,
+        el('div', { class: 'unten' }, this.gold, this.eigeneWerte.wurzel, this.augments, this.rucksack, el('div', { class: 'knoepfe' }, alle, this.zurueck, this.bereit))));
     this.wurzel.append(this.vorbereitung, this.tafel, this.zuschauer, this.schicht, this.blatt);
     this.blatt.onclick = () => this.blaettern(false);
   }
@@ -119,23 +129,28 @@ export class Matchanzeige {
       const preis = el('small', {}, String(w.preis));
       const gut = !w.daten || passt(w.daten, c);
       const k = el('button', { type: 'button', class: `kachel${gut ? '' : ' unpassend'}`, ariaLabel: `${w.name}, ${w.preis} Gold` },
-        symbolbild(w.symbol, w.art), el('span', {}, w.name), preis, tipp.includes(w.id) && el('em', { title: 'Passt besonders gut zu dir' }, '★'));
+        symbolbild(w.symbol, w.art), el('span', {}, w.name, w.kurz && el('i', {}, w.kurz)), preis, tipp.includes(w.id) && el('em', { title: 'Passt besonders gut zu dir' }, '★'));
+      k.dataset.ware = w.id;
       k.onmouseenter = k.onfocus = () => this.zeigen(w, m);
       k.onclick = () => {
         this.zeigen(w, m);
-        this.ziele.befehl(w.id === 'paket' || w.id === 'ueberraschung' ? { art: w.id, platz: this.ich } : { art: 'kaufen', platz: this.ich, item: w.id });
+        this.ziele.befehl(w.id === 'paket' || w.id === 'ueberraschung' || w.id === 'tuete' ? { art: w.id, platz: this.ich } : { art: 'kaufen', platz: this.ich, item: w.id });
       };
       this.kacheln.set(w.id, { wurzel: k, preis, ware: w });
       return k;
     };
-    const gruppe = (titel: string, waren: Ware[]) => el('section', {}, el('h3', {}, titel), el('div', {}, ...waren.map(kachel)));
-    const gruppen = (Object.keys(ITEMGRUPPEN) as Itemgruppe[]).filter((g) => g !== 'prismatisch');
-    const regale = gruppen.map((g) => gruppe(ITEMGRUPPEN[g], WAREN.filter((w) => w.art === g && w.daten)));
-    // Die Zufallskäufe füllen rechts unten die letzte Reihe auf
-    regale[regale.length - 1].append(el('section', { class: 'zufall' }, el('h3', {}, 'Zufall'), el('div', {}, ...ZUFALLSKAEUFE.map(kachel))));
-    this.shop.replaceChildren(
-      el('div', { class: 'regale' }, ...regale),
-      this.erklaerung);
+    const zufall = ZUFALLSKAEUFE.map(kachel);
+    // Erst die Tipps in ihrer Reihenfolge, danach von billig nach teuer
+    const rang = (w: Ware) => (tipp.includes(w.id) ? tipp.indexOf(w.id) - 100 : 0);
+    const items = WAREN.filter((w) => w.daten).sort((a, b) => rang(a) - rang(b) || a.preis - b.preis).map((ware) => ({ ware, k: kachel(ware) }));
+    const oeffnen = (r: Regal) => {
+      [...this.regalreiter.children].forEach((k, i) => k.setAttribute('aria-selected', String(Object.keys(REGALE)[i] === r)));
+      this.regal.replaceChildren(...items.filter(({ ware: w }) => r === 'alle' || (r === 'tipp' ? passt(w.daten!, c) : w.art === r)).map((i) => i.k));
+      this.regal.scrollTop = 0;
+    };
+    this.regalreiter.replaceChildren(...(Object.keys(REGALE) as Regal[]).map((r) => el('button', { type: 'button', role: 'tab', onclick: () => oeffnen(r) }, REGALE[r])));
+    oeffnen('tipp');
+    this.shop.replaceChildren(el('div', { class: 'zufall' }, ...zufall), this.regalreiter, this.regal, this.erklaerung);
     this.zeigen(WAREN.find((w) => w.id === tipp[0])!, m);
   }
 
@@ -163,7 +178,7 @@ export class Matchanzeige {
 
   private kaputt(m: Match): string {
     const s = m.spieler(this.ich);
-    return [m.stand.phase, m.stand.runde, s.gold, s.items, s.pakete, s.augments, s.bereit, s.kaeufe.length, s.angebot?.ids].join('|');
+    return [m.stand.phase, m.stand.runde, s.gold, s.items, s.pakete, s.augments, s.bereit, s.kaeufe.length, s.angebot?.ids, s.angebot?.gewuerfelt, s.wuerfe, s.wartend.length].join('|');
   }
 
   /** Je Bild aufrufen. `kampfNr`: der gezeigte Kampf, `zuschauen`: nicht der eigene. */
@@ -211,18 +226,19 @@ export class Matchanzeige {
     const { stand } = m;
     const c = championNach(s.champion);
     this.vorbereitung.classList.toggle('zuschauend', raus);
-    this.runde.textContent = `Runde ${stand.runde}`;
-    this.aufgabe.textContent = raus ? 'Die anderen kaufen ein, gleich geht es weiter.' : s.angebot ? 'Such dir ein Augment aus.' : s.bereit ? 'Gleich geht es los.' : 'Kauf ein, solange die Zeit läuft.';
+    this.runde.replaceChildren(`Runde ${stand.runde}`, el('small', {}, karteNach(karteIn(stand, stand.runde)).name));
+    this.aufgabe.textContent = raus ? 'Die anderen kaufen ein, gleich geht es weiter.' : s.angebot ? 'Nimm eine der drei Karten.' : s.bereit ? 'Gleich geht es los.' : 'Kauf ein, solange die Zeit läuft.';
     this.gegnerZeigen(m, s.team);
-    this.gastZeigen(m);
-    const kennung = s.angebot ? `${stand.runde}-${s.angebot.ids}` : '';
+    this.gaesteZeigen(m);
+    const kennung = s.angebot ? [stand.runde, s.angebot.art, s.angebot.ids, s.angebot.gewuerfelt, s.wuerfe].join('|') : '';
     this.shop.hidden = !!s.angebot || raus;
     this.wahl.hidden = !s.angebot && !raus;
     if (raus) {
       this.wahl.className = 'augmentwahl aus';
       this.wahl.replaceChildren(el('h2', {}, `Platz ${stand.teams[s.team].platzierung}`), el('p', {}, 'Für euch ist das Match vorbei. Du kannst weiter zuschauen oder gleich zum Endstand springen.'), this.ausKnoepfe());
       this.angebot = '';
-    } else if (kennung && kennung !== this.angebot) this.angebotZeigen(s);
+    } else if (!kennung) this.karten = [];
+    else if (kennung !== this.angebot) this.angebotZeigen(s, s.angebot!);
     this.angebot = kennung;
     if (raus) return;
 
@@ -240,7 +256,7 @@ export class Matchanzeige {
       const id = s.items[i];
       if (!id) return el('span', { class: 'leer' }, el('small', {}, String(i + 1)));
       const d = itemNach(id);
-      const k = el('button', { type: 'button', ariaLabel: `${d.name} verkaufen`, disabled: s.bereit }, symbolbild(d.symbol, d.gruppe), el('small', {}, String(i + 1)));
+      const k = el('button', { type: 'button', ariaLabel: `${d.name} verkaufen`, disabled: s.bereit }, symbolbild(d.symbol, d.gruppe), el('small', {}, String(i + 1)), d.stapel && !!s.stapel[id] && el('b', { class: 'stapel', title: 'Gesammelte Stapel' }, String(s.stapel[id])));
       k.onmouseenter = k.onfocus = () => this.itemZeigen(id);
       k.onclick = () => this.ziele.befehl({ art: 'verkaufen', platz: this.ich, fach: i });
       return k;
@@ -251,15 +267,12 @@ export class Matchanzeige {
       return el('span', { title: kurztext(a), class: a.seltenheit }, symbolbild(a.symbol, a.seltenheit));
     }), ...PAKETE.flatMap((p) => {
       const n = s.pakete.filter((x) => x === p.id).length;
-      return n ? [el('span', { class: 'paketzahl', title: wertzeilen(paketNach(p.id).werte).join('\n') }, `${n}× ${p.name}`)] : [];
+      if (!n) return [];
+      const b = symbolbild(p.symbol, p.gross ? 'prismatisch' : 'shop');
+      return [el('span', { class: 'paketzahl', title: [`${p.name}${p.gross ? ', groß' : ''}`, ...wertzeilen(paketNach(p.id).werte)].join('\n') }, b, n > 1 && `${n}×`)];
     }));
-    const w = werteBerechnen(c, m.ausstattung(s));
-    const felder: [string, string][] = [
-      ['Stufe', String(stand.runde)], ['Leben', String(w.leben)], [w.macht ? 'Zaubermacht' : 'Angriff', String(Math.round(w.macht || w.angriff))],
-      ['Rüstung', String(Math.round(w.ruestung))], ['Magieschutz', String(Math.round(w.widerstand))], ['Lauftempo', zahl(w.tempo)],
-    ];
-    this.eigeneWerte.replaceChildren(...felder.flatMap(([k, v]) => [el('div', {}, el('dt', {}, k), el('dd', {}, v))]));
-    this.zurueck.disabled = !s.kaeufe.length || s.bereit;
+    this.eigeneWerte.zeigen(werteBerechnen(c, m.ausstattung(s)));
+    this.zurueck.disabled = !s.kaeufe.length || s.bereit || (!!s.angebot && !s.kaeufe.at(-1)!.offen);
     this.bereit.disabled = !!s.angebot || s.bereit;
     this.bereit.textContent = s.bereit ? 'Du bist bereit' : 'Bereit';
   }
@@ -293,29 +306,37 @@ export class Matchanzeige {
     }));
   }
 
-  private gastZeigen(m: Match): void {
+  /** Alle Gaststars, die eingezogen sind, oder wann der erste kommt. */
+  private gaesteZeigen(m: Match): void {
     const { stand } = m;
-    const heute = gastIn(stand, stand.runde);
-    let naechste = stand.runde;
-    while (!gastIn(stand, naechste)) naechste++;
-    const g = gastNach(gastIn(stand, naechste)!);
-    this.gast.classList.toggle('heute', !!heute);
-    this.gast.replaceChildren(el('img', { src: this.portraets.get(g.id)!, alt: '', draggable: false }),
-      el('div', {}, el('h3', {}, heute ? 'Heute zu Gast' : `Zu Gast in Runde ${naechste}`), el('strong', {}, g.name), el('p', {}, g.regel)));
+    const naechste = WAHLRUNDEN.find((r) => r > stand.runde);
+    this.gaeste.replaceChildren(...stand.gaeste.map((id) => {
+      const g = gastNach(id);
+      return el('div', { class: 'gast heute' }, el('img', { src: this.portraets.get(id)!, alt: '', draggable: false }), el('div', {}, el('strong', {}, g.name), el('p', {}, g.regel)));
+    }), ...(naechste ? [el('p', { class: 'leise' }, `Vor Runde ${naechste} wählt ihr im Festzelt einen ${stand.gaeste.length ? 'zweiten ' : ''}Gaststar.`)] : []));
   }
 
-  private angebotZeigen(s: Spieler): void {
-    const { seltenheit, ids, gewuerfelt } = s.angebot!;
-    const karten = ids.map((id, i) => {
-      const a = augmentNach(id);
-      return el('button', { type: 'button', class: `augmentkarte ${seltenheit}`, onclick: () => this.ziele.befehl({ art: 'augmentWaehlen', platz: this.ich, wahl: i }) },
-        symbolbild(a.symbol, seltenheit), el('strong', {}, a.name), el('span', {}, a.text), ...(a.werte ? [el('ul', { class: 'werte' }, ...wertzeilen(a.werte).map((z) => el('li', {}, z)))] : []));
+  private angebotZeigen(s: Spieler, a: Angebot): void {
+    const neu = a.ids.map((id) => !this.karten.includes(id));
+    this.karten = [...a.ids];
+    const karten = a.ids.map((id, i) => {
+      const t = a.art === 'augment' ? augmentNach(id) : a.art === 'item' ? itemNach(id) : null;
+      const p = t ? null : paketNach(id);
+      const ton = a.art === 'item' ? itemNach(id).gruppe : a.seltenheit;
+      const karte = el('button', { type: 'button', class: `augmentkarte ${a.seltenheit}`, onclick: () => this.ziele.befehl({ art: 'nehmen', platz: this.ich, wahl: i }) },
+        symbolbild((t ?? p!).symbol, ton), el('strong', {}, (t ?? p!).name),
+        ...(t ? beschreibungVon(t) : [el('ul', { class: 'werte' }, ...wertzeilen(p!.werte).map((z) => el('li', {}, z)))]));
+      if (neu[i]) karte.animate([{ rotate: 'y 80deg', opacity: 0 }, { rotate: 'y 0deg', opacity: 1 }], { duration: 320, delay: this.angebot ? 0 : i * 90, fill: 'backwards', easing: 'cubic-bezier(.2,.8,.3,1)' });
+      if (a.art === 'paket') return el('div', {}, karte);
+      const extra = a.gewuerfelt[i] && s.wuerfe > 0;
+      return el('div', {}, karte, el('button', { type: 'button', class: 'neben wuerfel', disabled: a.gewuerfelt[i] && !extra, onclick: () => this.ziele.befehl({ art: 'neuWuerfeln', platz: this.ich, karte: i }) },
+        extra ? `Extrawurf (noch ${s.wuerfe})` : a.gewuerfelt[i] ? 'Schon gewürfelt' : 'Neu würfeln'));
     });
+    const [titel, text] = a.art === 'augment' ? [SELTENHEITEN[a.seltenheit], 'Alle bekommen diesmal Augments dieser Seltenheit. Was du nimmst, bleibt bis zum Ende des Matchs. Jede Karte lässt sich einmal neu würfeln.']
+      : a.art === 'paket' ? [a.seltenheit === 'silber' ? 'Wertepaket' : 'Großes Wertepaket', 'Der Zuschlag bleibt bis zum Ende des Matchs und braucht keinen Platz im Rucksack.']
+      : [a.seltenheit === 'gold' ? 'Wundertüte' : 'Prismatisches Item', `${s.kaeufe.at(-1)?.offen ? '' : 'Das gibt es für alle geschenkt. '}Such dir eines aus. Jede Karte lässt sich einmal neu würfeln.`];
     this.wahl.className = 'augmentwahl';
-    this.wahl.replaceChildren(
-      el('div', { class: `titelzeile ${seltenheit}` }, el('h3', {}, SELTENHEITEN[seltenheit]), el('p', {}, 'Alle bekommen diesmal Augments dieser Seltenheit. Was du nimmst, bleibt bis zum Ende des Matchs.')),
-      el('div', { class: 'karten' }, ...karten),
-      el('button', { type: 'button', class: 'neben', disabled: gewuerfelt, onclick: () => this.ziele.befehl({ art: 'neuWuerfeln', platz: this.ich }) }, gewuerfelt ? 'Schon neu gewürfelt' : 'Einmal neu würfeln'));
+    this.wahl.replaceChildren(el('div', { class: `titelzeile ${a.seltenheit}` }, el('h3', {}, titel), el('p', {}, text)), el('div', { class: 'karten' }, ...karten));
   }
 
   schliessen(): void {
@@ -363,7 +384,7 @@ export class Matchanzeige {
     const hoechster = Math.max(1, ...stand.spieler.map((s) => s.statistik.schaden));
     const teams = [...stand.teams].sort((a, b) => (a.platzierung ?? 0) - (b.platzierung ?? 0) || b.leben - a.leben);
     return el('table', { class: 'endtabelle' },
-      el('thead', {}, el('tr', {}, ...['Platz', '', 'Items', 'Augments', 'Schaden', 'Erlitten', 'Geheilt', 'Kills'].map((t) => el('th', { scope: 'col' }, t)))),
+      el('thead', {}, el('tr', {}, ...['Platz', '', 'Items', 'Augments', 'Schaden', 'Erlitten', 'Geheilt', 'Kills / Tode / Vorlagen'].map((t) => el('th', { scope: 'col' }, t)))),
       ...teams.map((t) => el('tbody', { class: `${t.nr === mein ? 'mein' : ''}${t.platzierung !== null && t.platzierung > 1 ? ' raus' : ''}` },
         ...stand.spieler.filter((s) => s.team === t.nr).map((s, i) => {
           const c = championNach(s.champion);
@@ -379,7 +400,7 @@ export class Matchanzeige {
               return e;
             }))),
             el('td', {}, el('span', { class: 'anteil', style: `--a: ${(q.schaden / hoechster) * 100}%` }, String(Math.round(q.schaden)))),
-            el('td', {}, String(Math.round(q.erlitten))), el('td', {}, String(Math.round(q.heilung))), el('td', {}, String(q.kills)));
+            el('td', {}, String(Math.round(q.erlitten))), el('td', {}, String(Math.round(q.heilung))), el('td', {}, `${q.kills} / ${q.tode} / ${q.vorlagen}`));
         }))));
   }
 

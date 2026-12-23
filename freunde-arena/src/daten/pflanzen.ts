@@ -1,26 +1,31 @@
-import type { Wirkung } from './faehigkeiten';
-
-/** Pflanzen am Wegrand. Wer darüberläuft, erntet sie, nach einer Weile wachsen neue. */
+/** Pflanzen stehen am Weg und lassen sich angreifen. Jeder Treffer mit einem normalen Angriff kostet sie ein Leben. */
 export interface PflanzenDaten {
   id: string;
   name: string;
   text: string;
   farbe: number;
-  wirkungen: Wirkung[];
+  leben: number;
 }
 
 export const PFLANZEN = {
   brezelstrauch: {
-    id: 'brezelstrauch', name: 'Brezelstrauch', text: 'Heilt dich.', farbe: 0x8ae06a,
-    wirkungen: [{ art: 'heilung', menge: 40, anteil: 0.11 }],
+    id: 'brezelstrauch', name: 'Brezelstrauch', farbe: 0x8ae06a, leben: 3,
+    text: 'Drei Brezeln, drei Bissen: Jeder Treffer heilt dich, gibt einen Schild und verkürzt deine Wartezeiten.',
   },
-  kaffeekraut: {
-    id: 'kaffeekraut', name: 'Kaffeekraut', text: 'Verkürzt deine Wartezeiten und macht kurz schneller.', farbe: 0xffb050,
-    wirkungen: [{ art: 'abkuehlen', anteil: 0.5, ultimate: 0.12 }, { art: 'zustand', zustand: 'schneller', dauer: 2, staerke: 0.2 }],
+  knallerbsen: {
+    id: 'knallerbsen', name: 'Knallerbsenbusch', farbe: 0xff8a5a, leben: 1,
+    text: 'Platzt beim ersten Treffer und schleudert alle in der Nähe davon, auch über Mauern.',
   },
 } as const satisfies Record<string, PflanzenDaten>;
 export type PflanzenId = keyof typeof PFLANZEN;
 export const pflanzeNach = (id: PflanzenId): PflanzenDaten => PFLANZEN[id];
 
-/** Sekunden bis zur ersten Pflanze und bis zum Nachwachsen. */
-export const PFLANZENZEIT = { erst: 6, nach: 18, radius: 1.1 };
+/** Das bringt jeder Biss: Anteile vom eigenen Leben, vom Mana und von der vollen Wartezeit jeder Fähigkeit. */
+export const BISS = { heilung: 0.06, schild: 0.075, schildDauer: 6, mana: 0.12, erstattung: 0.2 };
+/** Sekunden bis zu den ersten Pflanzen und bis zum Nachwachsen. */
+export const PFLANZENZEIT = { brezelstrauch: { erst: 15, nach: 25 }, knallerbsen: { erst: 5, nach: 20 } };
+/** Wen die Knallerbsen erwischen und wie weit es ihn trägt. */
+export const KNALL = { radius: 2.7, weite: 6.5, dauer: 0.65, hoch: 2.4 };
+
+/** Zwei Portale stehen sich gegenüber. Wer hindurchgeht, ist unterwegs unangreifbar und kommt drüben heraus. */
+export const PORTAL = { radius: 1.5, dauer: 1.75, abklingzeit: 12 };

@@ -1,6 +1,6 @@
 import { augmentNach } from '../daten/augments';
 import { championNach } from '../daten/champions';
-import { PAKETPREIS, SHOP, UEBERRASCHUNGSPREIS, empfehlungen, itemNach, passt } from '../daten/items';
+import { PAKETPREIS, SHOP, TUETENPREIS, UEBERRASCHUNGSPREIS, empfehlungen, itemNach, paketNach, passt } from '../daten/items';
 import type { Matchbefehl, Spieler } from './match';
 import { RUCKSACK, preisFuer, verkaufswert } from './match';
 import { ganzeZahl, naechsteZahl } from './zufall';
@@ -14,18 +14,20 @@ const GROSS = 1000;
  */
 export function computerEinkauf(s: Spieler, runde: number): Exclude<Matchbefehl, { einheit: number }> {
   const { platz } = s;
+  const c = championNach(s.champion);
   if (s.angebot) {
     // Am liebsten etwas, das für seine Klasse gemacht ist, sonst nach Gefühl
-    const wert = s.angebot.ids.map((id) => (augmentNach(id).klassen ? 0.6 : 0) + naechsteZahl(s.zufall));
-    return { art: 'augmentWaehlen', platz, wahl: wert.indexOf(Math.max(...wert)) };
+    const passend = { augment: augmentNach, paket: paketNach, item: itemNach }[s.angebot.art];
+    const wert = s.angebot.ids.map((id) => (passend(id).klassen ? 0.6 : 0) + (empfehlungen(c).includes(id) ? 0.5 : 0) + naechsteZahl(s.zufall));
+    return { art: 'nehmen', platz, wahl: wert.indexOf(Math.max(...wert)) };
   }
-  const c = championNach(s.champion);
   const bezahlbar = (preis: number, dazu = 0) => preisFuer(s, preis) <= s.gold + dazu;
   const wunsch = empfehlungen(c).filter((id) => !s.items.includes(id));
   const kleinstes = s.items.map((id, fach) => ({ fach, id, preis: itemNach(id).preis })).sort((a, b) => a.preis - b.preis)[0];
   if (s.items.length < RUCKSACK) {
     const andere = SHOP.filter((i) => i.preis >= GROSS && passt(i, c) && !s.items.includes(i.id) && bezahlbar(i.preis));
     if (andere.length && naechsteZahl(s.zufall) < 0.2) return { art: 'kaufen', platz, item: andere[ganzeZahl(s.zufall, andere.length)].id };
+    if (bezahlbar(TUETENPREIS) && naechsteZahl(s.zufall) < 0.15) return { art: 'tuete', platz };
     const naechstes = wunsch.find((id) => bezahlbar(itemNach(id).preis)) ?? (wunsch.length ? undefined : andere[0]?.id);
     if (naechstes) return { art: 'kaufen', platz, item: naechstes };
     // In den ersten Runden reicht das Gold oft nur für etwas Kleines

@@ -63,4 +63,134 @@ export const PRISMATISCH: ItemDaten[] = [
     werte: { eile: 0.2, ultimateEile: 0.45, leben: 260 },
     ausloeser: [{ wann: 'ultimate', farbe: 0xc8f07a, aufMich: [{ art: 'abkuehlen', anteil: 1 }] }],
   },
+  {
+    id: 'faschingskrone', name: 'Krone vom Faschingsprinz', symbol: 'faschingskrone', gruppe: 'prismatisch', preis: 2400,
+    text: 'Nach jeder gewonnenen Runde funkelt sie mehr: 5 Angriff, 8 Zaubermacht und 60 Leben dazu, bis zum Ende des Matchs.',
+    werte: { angriff: 18, macht: 28, leben: 220, ruestung: 10, widerstand: 10 },
+    stapel: { wann: 'sieg', je: { angriff: 5, macht: 8, leben: 60 }, hoechstens: 12, bleibt: true },
+  },
+  {
+    id: 'goldhammer', name: 'Vergoldeter Zimmermannshammer', symbol: 'goldhammer', gruppe: 'prismatisch', preis: 2400,
+    text: 'Dein erster Angriff nach jeder Fähigkeit nimmt dem Gegner ein Zwölftel seines gesamten Lebens und heilt dich.',
+    werte: { angriff: 26, leben: 300, eile: 0.1 }, klassen: ['kaempfer', 'assassine', 'tank'], nurNah: true,
+    ausloeser: [{
+      wann: 'angriff', nachZauber: true, pause: 1.5, farbe: 0xffd04a, aufZiel: [{ art: 'schaden', typ: 'koerper', grund: 20, zielleben: 0.08 }],
+      aufMich: [{ art: 'heilung', menge: 20, anteil: 0.035 }],
+    }],
+  },
+  {
+    id: 'gartenzwerg', name: 'Gartenzwerg aus Granit', symbol: 'gartenzwerg', gruppe: 'prismatisch', preis: 2400,
+    text: 'Benutzen: Du wirst hart wie Stein. Vier Sekunden lang schützt dich ein riesiger Schild, und nichts hält dich auf.',
+    werte: { ruestung: 32, widerstand: 32, leben: 260 }, klassen: ['tank', 'kaempfer', 'unterstuetzer'],
+    aktiv: {
+      text: 'Vier Sekunden lang ein riesiger Schild, und nichts hält dich auf.', bewegung: 'block', abklingzeit: 40, reichweite: 0, ausholen: 0,
+      bausteine: [{ art: 'selbst', wirkungen: [{ art: 'zustand', zustand: 'schild', dauer: 4, staerke: 180, anteil: 0.28 }, { art: 'zustand', zustand: 'unaufhaltsam', dauer: 4 }] }],
+      computer: { zweck: 'schutz', weite: 5 },
+    },
+  },
+  {
+    id: 'blumenstrauss', name: 'Blumenstrauß', symbol: 'blumenstrauss', gruppe: 'prismatisch', preis: 2400,
+    text: 'Jeder deiner Angriffe und jede Fähigkeit, die trifft, heilt deinen Partner.',
+    werte: { angriffstempo: 0.3, macht: 40, eile: 0.15, leben: 160 }, klassen: ['unterstuetzer', 'magier', 'schuetze', 'tank'],
+    ausloeser: [
+      { wann: 'angriff', aufPartner: [{ art: 'heilung', menge: 16, anteil: 0.014 }] },
+      { wann: 'faehigkeit', pause: 0.8, aufPartner: [{ art: 'heilung', menge: 22, anteil: 0.02 }] },
+    ],
+  },
+  {
+    id: 'marionette', name: 'Marionette', symbol: 'marionette', gruppe: 'prismatisch', preis: 2400,
+    text: 'Jeder fünfte Angriff zieht an den Fäden: Der Gegner stolpert auf dich zu und trifft kurz nichts.',
+    werte: { angriff: 24, angriffstempo: 0.28 }, klassen: ['schuetze', 'kaempfer', 'assassine'],
+    ausloeser: [{ wann: 'angriff', jede: 5, farbe: 0xff8ad0, aufZiel: [{ art: 'stoss', richtung: 'her', weite: 3.5, dauer: 0.4 }, { art: 'zustand', zustand: 'geblendet', dauer: 1.2 }] }],
+  },
+  {
+    id: 'mausefalle', name: 'Mausefalle XXL', symbol: 'mausefalle', gruppe: 'prismatisch', preis: 2400,
+    text: 'Wer festgehalten, betäubt, verwirrt oder auch nur verlangsamt ist, bekommt von dir ein Fünftel mehr Schaden.',
+    werte: { angriff: 22, macht: 38, eile: 0.1, leben: 160 }, eigen: { gegenGebremste: 0.2 },
+  },
+  {
+    id: 'rollschuhe', name: 'Rollschuhe', symbol: 'rollschuhe', gruppe: 'prismatisch', preis: 2400,
+    text: 'Je schneller du läufst, desto härter triffst du: Jedes Prozent über deinem normalen Tempo ist ein Prozent mehr Schaden, höchstens 30.',
+    werte: { tempo: 0.14, angriff: 18, macht: 28, leben: 120 }, eigen: { schwung: 0.3 },
+  },
+  {
+    id: 'sternenprojektor', name: 'Sternenprojektor', symbol: 'sternenprojektor', gruppe: 'prismatisch', preis: 2400,
+    text: 'Alle elf Sekunden prallt die nächste gegnerische Fähigkeit an dir ab. Dazu gibt es jedes Mal einen Schild.',
+    werte: { macht: 46, widerstand: 24, leben: 220 }, klassen: ['magier', 'unterstuetzer', 'tank'],
+    ausloeser: [{ wann: 'uhr', pause: 11, farbe: 0x9ab0ff, aufMich: [{ art: 'zustand', zustand: 'abgeschirmt', dauer: 10.5 }, { art: 'zustand', zustand: 'schild', dauer: 6, staerke: 50, anteil: 0.06 }] }],
+  },
+  {
+    id: 'silvesterrakete', name: 'Silvesterrakete', symbol: 'silvesterrakete', gruppe: 'prismatisch', preis: 2400,
+    text: 'Jeder kritische Treffer explodiert und erwischt alle Gegner in der Nähe.',
+    werte: { angriff: 24, krit: 0.3, kritSchaden: 0.15 }, klassen: ['schuetze', 'assassine', 'kaempfer'],
+    ausloeser: [{
+      wann: 'krit', pause: 0.4, farbe: 0xff7a5a, aufZiel: [{ art: 'schaden', typ: 'magie', grund: 25, angriff: 0.25 }],
+      umZiel: { radius: 3.4, wirkungen: [{ art: 'schaden', typ: 'magie', grund: 25, angriff: 0.45 }] },
+    }],
+  },
+  {
+    id: 'goldzahn', name: 'Goldzahn', symbol: 'goldzahn', gruppe: 'prismatisch', preis: 2400,
+    text: 'Jeder gefallene Gegner, an dem du beteiligt warst, macht dich bis zum Ende des Matchs stärker: 3 Angriff, 5 Zaubermacht und 25 Leben, höchstens 16-mal.',
+    werte: { angriff: 20, macht: 30, lebensraub: 0.07, sog: 0.07, leben: 100 },
+    stapel: { wann: 'beteiligt', je: { angriff: 3, macht: 5, leben: 25 }, hoechstens: 16, bleibt: true },
+  },
+  {
+    id: 'lebkuchenherz', name: 'Lebkuchenherz', symbol: 'lebkuchenherz', gruppe: 'prismatisch', preis: 2400,
+    text: 'Alle zwei Sekunden bekommen du und dein Partner Leben zurück. Was dich heilt, heilt ihn sogar in voller Höhe mit.',
+    werte: { leben: 420, heilplus: 0.15 }, klassen: ['tank', 'unterstuetzer', 'kaempfer'], eigen: { mitheilen: 1 },
+    ausloeser: [{ wann: 'uhr', pause: 2, aufMich: [{ art: 'heilung', menge: 8, anteil: 0.012 }] }],
+  },
+  {
+    id: 'honigtopf', name: 'Honigtopf', symbol: 'honigtopf', gruppe: 'prismatisch', preis: 2400,
+    text: 'Alles, was du triffst, wird klebrig: Der Gegner verliert Treffer um Treffer bis zu zwei Fünftel seiner Abwehr und läuft langsamer.',
+    werte: { angriff: 20, macht: 34, leben: 200 },
+    ausloeser: [
+      { wann: 'angriff', aufZiel: [{ art: 'zerlegen', je: 0.08, hoechstens: 0.4, dauer: 5 }, { art: 'zustand', zustand: 'verlangsamt', dauer: 0.8, staerke: 0.15 }] },
+      { wann: 'faehigkeit', aufZiel: [{ art: 'zerlegen', je: 0.1, hoechstens: 0.4, dauer: 5 }, { art: 'zustand', zustand: 'verlangsamt', dauer: 0.8, staerke: 0.15 }] },
+    ],
+  },
+  {
+    id: 'alphorn', name: 'Alphorn', symbol: 'alphorn', gruppe: 'prismatisch', preis: 2400,
+    text: 'Jede dritte Fähigkeit, die trifft, hallt nach: Das Echo trifft das Ziel und alle daneben noch einmal mit Wucht.',
+    werte: { macht: 64, leben: 140 }, klassen: ['magier', 'unterstuetzer'],
+    ausloeser: [{
+      wann: 'faehigkeit', jede: 3, farbe: 0xe0b070, aufZiel: [{ art: 'schaden', typ: 'magie', grund: 60, macht: 0.45 }],
+      umZiel: { radius: 3.4, wirkungen: [{ art: 'schaden', typ: 'magie', grund: 60, macht: 0.45 }] },
+    }],
+  },
+  {
+    id: 'glasauge', name: 'Glasauge', symbol: 'glasauge', gruppe: 'prismatisch', preis: 2400,
+    text: 'Du siehst durch jede Rüstung hindurch. Je mehr Leben dein Gegner insgesamt hat, desto mehr Schaden machst du, bis zu 15 Prozent.',
+    werte: { macht: 56, durchschlag: 0.4 }, klassen: ['magier'], eigen: { riesentoeter: 0.15 },
+  },
+  {
+    id: 'zerrspiegel', name: 'Zerrspiegel', symbol: 'zerrspiegel', gruppe: 'prismatisch', preis: 2400,
+    text: 'Wer dich trifft, trifft sich selbst: Ein guter Teil kommt sofort zurück, je mehr Leben du hast, desto mehr.',
+    werte: { ruestung: 30, widerstand: 30, leben: 260 }, klassen: ['tank', 'kaempfer', 'unterstuetzer'],
+    ausloeser: [{ wann: 'getroffen', pause: 0.25, aufZiel: [{ art: 'schaden', typ: 'magie', grund: 22, leben: 0.012 }] }],
+  },
+  {
+    id: 'stromkasten', name: 'Stromkasten', symbol: 'stromkasten', gruppe: 'prismatisch', preis: 2400,
+    text: 'Jeder dritte Angriff steht unter Spannung und springt auf alle Gegner im weiten Umkreis über.',
+    werte: { angriffstempo: 0.42, angriff: 14, krit: 0.1 }, klassen: ['schuetze', 'kaempfer', 'assassine'],
+    ausloeser: [{
+      wann: 'angriff', jede: 3, farbe: 0x7ae0ff, aufZiel: [{ art: 'schaden', typ: 'magie', grund: 35, angriff: 0.4 }],
+      umZiel: { radius: 5, wirkungen: [{ art: 'schaden', typ: 'magie', grund: 35, angriff: 0.4 }] },
+    }],
+  },
+  {
+    id: 'wunschbrunnen', name: 'Wunschbrunnen', symbol: 'wunschbrunnen', gruppe: 'prismatisch', preis: 2400,
+    text: 'Jede Runde liegen 250 Gold darin, die dir gehören.',
+    werte: { angriff: 16, macht: 26, leben: 240, eile: 0.1 }, eigen: { goldJeRunde: 250 },
+  },
+  {
+    id: 'rueckspultaste', name: 'Rückspultaste', symbol: 'rueckspultaste', gruppe: 'prismatisch', preis: 2400,
+    text: 'Benutzen: Du spulst zurück und bekommst ein Drittel deines Lebens wieder. Einen Moment lang kann dir niemand etwas tun.',
+    werte: { angriff: 18, macht: 28, eile: 0.15, leben: 160 },
+    aktiv: {
+      text: 'Heilt ein Drittel deines Lebens und macht dich eine knappe Sekunde unverwundbar.', bewegung: 'heben', abklingzeit: 55, reichweite: 0, ausholen: 0,
+      bausteine: [{ art: 'selbst', wirkungen: [{ art: 'heilung', menge: 60, anteil: 0.33 }, { art: 'zustand', zustand: 'unverwundbar', dauer: 0.8 }] }],
+      computer: { zweck: 'notfall', weite: 6 },
+    },
+  },
 ];

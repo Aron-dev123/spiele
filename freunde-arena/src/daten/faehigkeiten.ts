@@ -32,11 +32,14 @@ export type Schadensart = 'koerper' | 'magie';
  * verwandelt: Es gelten die Fähigkeiten aus `verwandelt` in den Kampfdaten.
  * verwirrt: läuft genau entgegengesetzt zum eigenen Ziel, kann weder angreifen noch zaubern.
  * getragen: Ein Gegner hält die Figur auf dem Arm, sie kann nichts tun.
- * stark: macht mehr Schaden. unverwundbar: nimmt keinen Schaden.
+ * stark: macht mehr Schaden. unverwundbar: nimmt keinen Schaden. entrueckt: zwischen zwei Portalen, nichts und niemand erreicht die Figur.
+ * wund: Heilung wirkt schwächer. brennt: verliert ständig Leben. zerlegt: Rüstung und Magieschutz zählen weniger.
+ * abgeschirmt: Die nächste gegnerische Fähigkeit prallt ab.
  */
 export const ZUSTAENDE = [
   'betaeubt', 'verwurzelt', 'verlangsamt', 'schneller', 'schild', 'abwehr', 'unaufhaltsam', 'angriffstempo', 'markiert',
-  'geblendet', 'getarnt', 'ausgerastet', 'verwandelt', 'verwirrt', 'getragen', 'stark', 'unverwundbar',
+  'geblendet', 'getarnt', 'ausgerastet', 'verwandelt', 'verwirrt', 'getragen', 'stark', 'unverwundbar', 'entrueckt',
+  'wund', 'brennt', 'zerlegt', 'abgeschirmt',
 ] as const;
 export type Zustandsart = (typeof ZUSTAENDE)[number];
 
@@ -55,6 +58,10 @@ export type Wirkung =
     /** Zusätzliche Sekunden je Stück aus dem Vorrat, den die Fähigkeit verbraucht hat. */
     jeVorrat?: number;
   }
+  /** Setzt das Ziel in Brand. Die Mengen gelten je Sekunde. */
+  | { art: 'brand'; dauer: number; grund: number; angriff?: number; macht?: number; zielleben?: number }
+  /** Jeder Treffer nimmt dem Ziel für `dauer` Sekunden einen Anteil `je` seiner Rüstung und seines Magieschutzes. */
+  | { art: 'zerlegen'; je: number; hoechstens: number; dauer: number }
   /** Legt der eigenen Figur ein Stück in den Vorrat. */
   | { art: 'sammeln'; hoechstens: number }
   /** Nimmt dem Ziel Mana weg und gibt es der eigenen Figur. */
@@ -66,7 +73,7 @@ export type Wirkung =
   /** Lässt den Puls der eigenen Figur steigen oder sinken. */
   | { art: 'puls'; menge: number }
   /** `seite` stößt quer zur Blickrichtung zur Seite. `hoch`: So viele Meter fliegt das Ziel dabei in die Luft, nur fürs Bild. */
-  | { art: 'stoss'; richtung: 'weg' | 'her' | 'seite'; weite: number; dauer: number; hoch?: number }
+  | { art: 'stoss'; richtung: 'weg' | 'her' | 'seite'; weite: number; dauer: number; hoch?: number; ueberMauern?: boolean }
   /** Wirkt erst nach `nach` Sekunden. Bis dahin schwebt `zeichen` über dem Ziel. */
   | { art: 'spaeter'; zeichen: string; nach: number; wirkungen: Wirkung[] };
 
@@ -210,6 +217,10 @@ export interface Kampfwerte extends Werte {
   sog: number;
   durchschlag: number;
   zaehigkeit: number;
+  /** So viel mehr als üblich machen kritische Treffer. */
+  kritSchaden: number;
+  /** So viel mehr bringt jede Heilung, die man bekommt. */
+  heilplus: number;
 }
 
 export interface Werte {

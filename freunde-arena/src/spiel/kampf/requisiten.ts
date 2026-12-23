@@ -176,29 +176,39 @@ export const REQUISITEN = {
       return gefaerbt(new THREE.DodecahedronGeometry(0.15 + (i % 3) * 0.03).scale(1.2, 0.7, 0.9).rotateY(i).translate(Math.cos(w) * 0.85, 0.06, Math.sin(w) * 0.85), [0x9a948e, 0x86807c, 0xaaa39a][i % 3], 0.75);
     }),
   ]),
-  /** Busch voller Brezeln. */
-  brezelstrauch: () => {
-    const brezel = () => {
-      const bogen = new THREE.CatmullRomCurve3([[-0.03, -0.2], [0.13, 0.02], [0.27, 0.16], [0.17, 0.27], [0, 0.12], [-0.17, 0.27], [-0.27, 0.16], [-0.13, 0.02], [0.03, -0.2]].map(([x, y], i) => new THREE.Vector3(x, y, i === 1 ? 0.03 : i === 7 ? -0.03 : 0)));
-      const unten = new THREE.CatmullRomCurve3([[0.27, 0.16], [0.3, -0.04], [0.16, -0.2], [0, -0.23], [-0.16, -0.2], [-0.3, -0.04], [-0.27, 0.16]].map(([x, y]) => new THREE.Vector3(x, y, 0)));
-      return buendeln([gefaerbt(new THREE.TubeGeometry(bogen, 30, 0.05, 7), 0xd8883a, 0.85), gefaerbt(new THREE.TubeGeometry(unten, 26, 0.075, 7), 0xc8742c, 0.9),
-        ...[-0.14, 0, 0.14].map((x) => kasten(0.03, 0.03, 0.03, x, -0.2 + Math.abs(x) * 0.2, 0.06, 0xffffff, 0.004))]);
-    };
-    return buendeln([
-      ...[[0, 0.6, 0, 0.6], [0.5, 0.36, 0.2, 0.46], [-0.5, 0.38, 0.14, 0.47], [0.04, 0.34, 0.54, 0.44], [0, 0.42, -0.46, 0.46]].map(([x, y, z, r], i) => gefaerbt(new THREE.IcosahedronGeometry(r, 1).rotateY(i).translate(x, y, z), [0x5fae4a, 0x4f9a42, 0x6cbc54][i % 3], 0.6)),
-      ...[[0.04, 1.14, 0.1, -1.05, 0], [0.74, 0.62, 0.42, -0.9, 0.35], [-0.7, 0.66, 0.36, -0.9, -0.35], [0.04, 0.5, 0.94, -0.8, 0]].map(([x, y, z, kipp, seite]) => brezel().scale(1.05, 1.05, 1.05).rotateX(kipp).rotateY(seite).translate(x, y, z)),
-    ]);
+  /** Busch, an dem die Brezeln hängen, siehe `BREZELN`. */
+  brezelstrauch: () => buendeln([[0, 0.6, 0, 0.6], [0.5, 0.36, 0.2, 0.46], [-0.5, 0.38, 0.14, 0.47], [0.04, 0.34, 0.54, 0.44], [0, 0.42, -0.46, 0.46]].map(([x, y, z, r], i) =>
+    gefaerbt(new THREE.IcosahedronGeometry(r, 1).rotateY(i).translate(x, y, z), [0x5fae4a, 0x4f9a42, 0x6cbc54][i % 3], 0.6))),
+  brezel: () => {
+    const bogen = new THREE.CatmullRomCurve3([[-0.03, -0.2], [0.13, 0.02], [0.27, 0.16], [0.17, 0.27], [0, 0.12], [-0.17, 0.27], [-0.27, 0.16], [-0.13, 0.02], [0.03, -0.2]].map(([x, y], i) => new THREE.Vector3(x, y, i === 1 ? 0.03 : i === 7 ? -0.03 : 0)));
+    const unten = new THREE.CatmullRomCurve3([[0.27, 0.16], [0.3, -0.04], [0.16, -0.2], [0, -0.23], [-0.16, -0.2], [-0.3, -0.04], [-0.27, 0.16]].map(([x, y]) => new THREE.Vector3(x, y, 0)));
+    return buendeln([gefaerbt(new THREE.TubeGeometry(bogen, 30, 0.05, 7), 0xd8883a, 0.85), gefaerbt(new THREE.TubeGeometry(unten, 26, 0.075, 7), 0xc8742c, 0.9),
+      ...[-0.14, 0, 0.14].map((x) => kasten(0.03, 0.03, 0.03, x, -0.2 + Math.abs(x) * 0.2, 0.06, 0xffffff, 0.004))]);
   },
-  /** Staude mit einer dampfenden Tasse als Blüte. */
-  kaffeekraut: () => buendeln([
-    ...Array.from({ length: 9 }, (_, i) => gefaerbt(new THREE.SphereGeometry(0.3, 10, 6).scale(0.42, 0.14, 1.15).translate(0, 0, 0.36).rotateX(-0.35 - (i % 3) * 0.2).rotateY((i / 9) * Math.PI * 2).translate(0, 0.14 + (i % 3) * 0.1, 0), [0x3f8a4a, 0x54a050, 0x357a44][i % 3], 0.7)),
-    ...Array.from({ length: 7 }, (_, i) => gefaerbt(new THREE.SphereGeometry(0.075, 8, 6).translate(Math.cos(i * 0.9) * 0.36, 0.34 + (i % 2) * 0.12, Math.sin(i * 0.9) * 0.36), 0xd8302a, 0.7)),
-    gefaerbt(new THREE.CylinderGeometry(0.06, 0.08, 0.6, 8).translate(0, 0.35, 0), 0x6a8a3a, 0.8), gefaerbt(new THREE.CylinderGeometry(0.38, 0.3, 0.05, 20).translate(0, 0.68, 0), 0xf6f2ea, 0.85),
-    gefaerbt(new THREE.CylinderGeometry(0.27, 0.19, 0.3, 20).translate(0, 0.85, 0), 0xfffaf0, 0.8), gefaerbt(new THREE.CylinderGeometry(0.235, 0.235, 0.02, 20).translate(0, 1.0, 0), 0x5a3018, 1),
-    gefaerbt(new THREE.TorusGeometry(0.1, 0.032, 6, 14).translate(0.29, 0.86, 0), 0xfffaf0, 0.85),
+  /** Dorniger Busch mit prallen Knallkugeln, jede mit einer kleinen Lunte. */
+  knallerbsen: () => buendeln([
+    ...[[0, 0.42, 0, 0.5], [0.42, 0.26, 0.12, 0.36], [-0.4, 0.28, 0.16, 0.37], [0.02, 0.26, -0.38, 0.36]].map(([x, y, z, r], i) => gefaerbt(new THREE.IcosahedronGeometry(r, 1).rotateY(i).translate(x, y, z), [0x7a4a5a, 0x68404e, 0x8a5662][i % 3], 0.6)),
+    ...[[0.04, 0.96, 0.14, 0.23], [0.5, 0.6, 0.3, 0.19], [-0.46, 0.64, 0.32, 0.2], [0.06, 0.52, 0.58, 0.21], [0.42, 0.56, -0.3, 0.17], [-0.4, 0.6, -0.26, 0.17]].flatMap(([x, y, z, r], i) => [
+      gefaerbt(new THREE.SphereGeometry(r, 16, 12).translate(x, y, z), [0xff7a3a, 0xffa23a, 0xff5a3a][i % 3], 0.8),
+      gefaerbt(new THREE.CylinderGeometry(0.02, 0.02, r, 5).rotateZ(0.4).translate(x - r * 0.18, y + r * 1.15, z), 0xf4ead0, 1), gefaerbt(new THREE.SphereGeometry(0.045, 6, 5).translate(x - r * 0.38, y + r * 1.62, z), 0xffe86a, 1),
+    ]),
+  ]),
+  /** Zwölf Steine im Kreis mit vier Pfosten: der Rand eines Portals. */
+  portalrand: () => buendeln([
+    ...Array.from({ length: 16 }, (_, i) => {
+      const w = (i / 16) * Math.PI * 2;
+      return kasten(0.52, 0.2 + (i % 2) * 0.05, 0.34, 0, 0.1, 0, [0xb0a8c4, 0x9a92b0, 0xc2bad4][i % 3], 0.05).rotateY(-w + Math.PI / 2).translate(Math.cos(w) * 1.52, 0, Math.sin(w) * 1.52);
+    }),
+    ...[45, 135, 225, 315].flatMap((g) => {
+      const w = (g * Math.PI) / 180;
+      const [x, z] = [Math.cos(w) * 1.6, Math.sin(w) * 1.6];
+      return [gefaerbt(new THREE.CylinderGeometry(0.13, 0.2, 0.8, 6).translate(x, 0.4, z), 0x8a82a4, 0.7), gefaerbt(new THREE.OctahedronGeometry(0.2).scale(0.8, 1.3, 0.8).translate(x, 1.02, z), 0x5cf2dc, 1)];
+    }),
   ]),
 } as const;
 export type Requisit = keyof typeof REQUISITEN;
+/** Wo die drei Brezeln am Strauch hängen: Ort, Kippung nach hinten, Drehung zur Seite. */
+export const BREZELN = [[0.04, 1.14, 0.1, -1.05, 0], [0.74, 0.62, 0.42, -0.9, 0.35], [-0.7, 0.66, 0.36, -0.9, -0.35]] as const;
 
 const fertig = new Map<Requisit, THREE.BufferGeometry>();
 export function requisit(art: Requisit): THREE.BufferGeometry {

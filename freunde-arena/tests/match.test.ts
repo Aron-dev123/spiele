@@ -1,13 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { championNach } from '../src/daten/champions';
-import { PAKETPREIS, UEBERRASCHUNGSPREIS, itemNach } from '../src/daten/items';
+import { PAKETPREIS, TUETENPREIS, UEBERRASCHUNGSPREIS, itemNach } from '../src/daten/items';
 import { GESPERRT } from '../src/regeln/kampf';
-import { AUGMENTRUNDEN, Match, TEAMLEBEN, ZEITEN, gastIn, goldIn, matchBelegung, verkaufswert, verlustIn } from '../src/regeln/match';
+import { GAESTE, gastNach } from '../src/daten/gaeste';
+import { KARTEN } from '../src/daten/karten';
+import { WAHLFELDER } from '../src/daten/karten/festzelt';
+import { AUGMENTRUNDEN, Match, type Matchereignis, TEAMLEBEN, WAHLRUNDEN, ZEITEN, gastIn, goldIn, karteIn, matchBelegung, preisFuer, verkaufswert, verlustIn } from '../src/regeln/match';
 
 /** Alle acht Plätze am Computer, auf Wunsch einige beim Menschen. */
 function neu(startwert = 1, menschen: number[] = []): Match {
   const belegung = matchBelegung(startwert, 'aron', 'robin').map((b) => ({ ...b, steuerung: menschen.includes(b.platz) ? 'mensch' as const : 'computer' as const }));
-  return Match.neu({ startwert, karte: 'herbsthof', belegung });
+  return Match.neu({ startwert, belegung });
 }
 const bis = (m: Match, fertig: () => boolean, hoechstens = 60 * 300) => {
   for (let i = 0; i < hoechstens && !fertig(); i++) m.schritt([]);
@@ -151,11 +154,179 @@ describe('Runden', () => {
     expect(bereit).toEqual([true, false, true, true]);
   });
 
-  it('kündigen die beiden Gaststars im Wechsel an', () => {
+  it('wechseln jede Runde die Karte, bis alle dran waren', () => {
     const m = neu(7);
+    expect([...m.stand.karten].sort()).toEqual(KARTEN.map((k) => k.id).sort());
+    for (let r = 1; r <= 6; r++) {
+      for (const t of m.stand.teams) t.leben = 100;
+      bis(m, () => m.stand.phase === 'kampf');
+      expect(m.kaempfe.map((k) => k.karte.id)).toEqual(m.kaempfe.map(() => m.stand.karten[(r - 1) % 5]));
+      expect(karteIn(m.stand, r)).toBe(m.kaempfe[0].karte.id);
+      entscheiden(m, kleiner);
+    }
+  });
+
+  it('zählen Kills, Tode und Vorlagen', () => {
+    const m = neu(8);
+    bis(m, () => m.stand.phase === 'ergebnis', 60 * 400);
+    const summe = (w: 'kills' | 'tode' | 'vorlagen') => m.stand.spieler.reduce((n, s) => n + s.statistik[w], 0);
+    expect(summe('tode')).toBeGreaterThanOrEqual(4);
+    expect(summe('kills')).toBeLessThanOrEqual(summe('tode'));
+    expect(summe('vorlagen')).toBeLessThanOrEqual(summe('kills'));
+    expect(summe('vorlagen')).toBeGreaterThan(0);
+  });
+});
+
+describe('Wahl im Festzelt', () => {
+  const zurWahl = (startwert = 40, menschen: number[] = []) => {
+    const m = neu(startwert, menschen);
+    entscheiden(m, kleiner);
+    bis(m, () => m.stand.phase === 'wahl');
+    return m;
+  };
+  const sammeln = (m: Match, fertig: () => boolean) => {
+    const alle: Matchereignis[] = [];
+    while (!fertig()) alle.push(...m.schritt([]).match);
+    return alle;
+  };
+  /** Lässt genau diesen Gast einziehen. */
+  const mitGast = (id: string, startwert = 40, menschen: number[] = []) => {
+    const m = zurWahl(startwert, menschen);
+    m.stand.wahl!.kandidaten = [id, id, id];
+    const meldungen = sammeln(m, () => m.stand.phase === 'vorbereitung');
+    return { m, meldungen };
+  };
+
+  it('findet vor Runde 2 und 8 statt, mit drei verschiedenen Gästen', () => {
+    const m = neu(41);
+    const runden: number[] = [];
+    for (let r = 1; r <= 9; r++) {
+      for (const t of m.stand.teams) t.leben = 100;
+      if (m.stand.phase === 'ergebnis') bis(m, () => m.stand.phase !== 'ergebnis');
+      if (m.stand.phase === 'wahl') {
+        runden.push(m.stand.runde);
+        expect(new Set(m.stand.wahl!.kandidaten).size).toBe(3);
+        for (const g of m.stand.gaeste) expect(m.stand.wahl!.kandidaten).not.toContain(g);
+      }
+      entscheiden(m, kleiner);
+    }
+    expect(runden).toEqual([...WAHLRUNDEN]);
     expect(new Set(m.stand.gaeste).size).toBe(2);
-    const [a, b] = m.stand.gaeste;
-    expect([1, 2, 3, 4, 5, 6, 7, 8, 9, 11].map((r) => gastIn(m.stand, r))).toEqual([null, null, a, null, b, null, a, null, b, a]);
+  });
+
+  it('zieht einen Spieler und nimmt den Gast von dessen Feld', () => {
+    for (let i = 40; i < 46; i++) {
+      const m = zurWahl(i);
+      bis(m, () => !!m.stand.wahl!.gezogen);
+      const { gezogen, kandidaten } = m.stand.wahl!;
+      expect(m.stimme(gezogen!.platz!)).toBe(gezogen!.feld);
+      bis(m, () => m.stand.phase === 'vorbereitung');
+      expect(m.stand.gaeste).toEqual([kandidaten[gezogen!.feld]]);
+      expect(m.saal).toBeNull();
+    }
+  });
+
+  it('entscheidet auch ohne Stimmen und lässt im Zelt nur laufen', () => {
+    const m = zurWahl(47, [0, 1, 2, 3, 4, 5, 6, 7]);
+    const e = m.saal!.einheit(0)!;
+    m.schritt([{ art: 'faehigkeit', einheit: 0, taste: 'q', ziel: { x: 0, z: 0 } }, { art: 'angreifen', einheit: 0, ziel: 1 }]);
+    expect(e).toMatchObject({ handlung: null, auftrag: 'nichts' });
+    const meldungen = sammeln(m, () => m.stand.phase === 'vorbereitung');
+    expect(meldungen.find((x) => x.art === 'gezogen')).toMatchObject({ platz: null });
+    expect(m.stand.gaeste).toHaveLength(1);
+  });
+
+  it('kürzt ab, sobald alle auf einem Feld stehen, und zählt das Feld, auf dem man steht', () => {
+    const m = zurWahl(48, [0]);
+    m.schritt([{ art: 'bewegen', einheit: 0, ziel: { ...WAHLFELDER[2] } }]);
+    const start = m.stand.takt;
+    bis(m, () => !!m.stand.wahl!.gezogen);
+    expect(m.stand.takt - start).toBeLessThan(60 * (ZEITEN.wahl - 5));
+    expect(m.stimme(0)).toBe(2);
+  });
+
+  it('gibt jedem Spieler auf einem Feld dieselbe Chance', () => {
+    const wieOft = new Map<number, number>();
+    for (let i = 0; i < 160; i++) {
+      const m = Match.neu({ startwert: i, belegung: matchBelegung(3, 'aron', 'robin').map((b) => ({ ...b, steuerung: 'mensch' })) });
+      m.stand.runde = 1;
+      m.stand.phase = 'ergebnis';
+      m.stand.bis = m.stand.takt + 1;
+      m.schritt([]);
+      m.schritt([]);
+      // Drei Stimmen für das linke Feld, eine für das rechte
+      for (const [p, f] of [[0, 0], [1, 0], [2, 0], [3, 2]]) Object.assign(m.saal!.einheit(p)!, { x: WAHLFELDER[f].x + p * 0.4, z: WAHLFELDER[f].z });
+      m.stand.bis = m.stand.takt + 1;
+      m.schritt([]);
+      m.schritt([]);
+      const { feld } = m.stand.wahl!.gezogen!;
+      wieOft.set(feld, (wieOft.get(feld) ?? 0) + 1);
+    }
+    expect(wieOft.get(1)).toBeUndefined();
+    expect(wieOft.get(0)! / 160).toBeGreaterThan(0.6);
+    expect(wieOft.get(2)! / 160).toBeGreaterThan(0.12);
+  });
+
+  it('Tante Trude, Würfel-Willi und Standl-Susi wirken im Shop', () => {
+    const trude = mitGast('tante-trude', 40, [0]).m;
+    expect(trude.stand.runde).toBe(2);
+    // Erst das Augment, danach das prismatische Item, das alle vor Runde 2 bekommen
+    expect(trude.spieler(0).angebot).toMatchObject({ art: 'augment' });
+    trude.schritt([{ art: 'nehmen', platz: 0, wahl: 0 }]);
+    expect(trude.spieler(0).angebot).toMatchObject({ art: 'item', seltenheit: 'prismatisch' });
+    trude.schritt([{ art: 'nehmen', platz: 0, wahl: 0 }]);
+    expect(trude.spieler(0)).toMatchObject({ angebot: null, items: [expect.any(String)] });
+    const willi = mitGast('wuerfel-willi', 40, [0]).m;
+    const s = willi.spieler(0);
+    expect(s.wuerfe).toBe(5);
+    // Vor Runde 2 gibt es immer ein prismatisches Item geschenkt, da lässt sich weiter würfeln als sonst
+    expect(s.angebot).toMatchObject({ art: 'item', seltenheit: 'prismatisch' });
+    const gesehen = new Set(s.angebot!.ids);
+    for (const uebrig of [5, 4, 3]) {
+      willi.schritt([{ art: 'neuWuerfeln', platz: 0, karte: 1 }]);
+      expect(s.wuerfe).toBe(uebrig);
+      expect(gesehen).not.toContain(s.angebot!.ids[1]);
+      gesehen.add(s.angebot!.ids[1]);
+    }
+    const susi = mitGast('standl-susi', 40, [0]).m;
+    expect(preisFuer(susi.spieler(0), 1000)).toBe(800);
+  });
+
+  it('Onkel Baldrian rettet jedes Team genau einmal', () => {
+    const { m } = mitGast('onkel-baldrian');
+    m.stand.teams[3].leben = 5;
+    entscheiden(m, (a, b) => (a === 3 ? b : a));
+    expect(m.stand.teams[3]).toMatchObject({ leben: 1, platzierung: null, rettung: false });
+    entscheiden(m, (a, b) => (a === 3 ? b : a));
+    expect(m.stand.teams[3]).toMatchObject({ leben: 0, platzierung: 4 });
+  });
+
+  it('Trainer Torsten, Opa Alfons und Turnlehrerin Tina wirken im Kampf', () => {
+    const torsten = mitGast('trainer-torsten');
+    expect(torsten.meldungen.filter((x) => x.art === 'geschenkt')).toHaveLength(8);
+    expect(torsten.m.stand.spieler.every((s) => s.pakete.length >= 1)).toBe(true);
+    const [normal, riese] = ['wuerfel-willi', 'opa-alfons'].map((id) => {
+      const { m } = mitGast(id, 40, [0]);
+      Object.assign(m.spieler(0), { items: [], augments: [] });
+      bis(m, () => m.stand.phase === 'kampf');
+      return m.kaempfe[m.kampfVon(0)!].einheit(0)!;
+    });
+    expect(riese.werte.leben).toBeCloseTo(normal.werte.leben * 1.2, -1);
+    expect(riese.groesse).toBeGreaterThan(normal.groesse);
+    const { m } = mitGast('turnlehrerin-tina', 40, [0]);
+    bis(m, () => m.stand.phase === 'kampf');
+    const k = m.kaempfe[m.kampfVon(0)!];
+    bis(m, () => k.stand.kampf.phase === 'laeuft');
+    m.schritt([{ art: 'faehigkeit', einheit: 0, taste: 'd', ziel: { x: 0, z: 0 } }]);
+    expect(k.einheit(0)!.bereitAb.d - k.stand.takt).toBeLessThanOrEqual(15 * 60);
+  });
+
+  it('lässt nach der Wahl den Gast am Rand stehen, der im Kampf etwas tut', () => {
+    expect(gastIn({ gaeste: [] }, 1)).toBeNull();
+    expect(gastIn({ gaeste: ['standl-susi'] }, 4)).toBe('standl-susi');
+    expect([9, 10, 11].map((r) => gastIn({ gaeste: ['standl-susi', 'oma-hilde'] }, r))).toEqual(['oma-hilde', 'oma-hilde', 'oma-hilde']);
+    expect(new Set([9, 10].map((r) => gastIn({ gaeste: ['dj-bassbert', 'oma-hilde'] }, r))).size).toBe(2);
+    expect(GAESTE.filter((g) => gastNach(g.id).auftritt).length).toBeGreaterThanOrEqual(5);
   });
 });
 
@@ -164,7 +335,7 @@ describe('Einkaufen', () => {
   /** Augment gewählt, Shop offen. */
   const imShop = (startwert = 1) => {
     const m = neu(startwert, [0]);
-    m.schritt([{ art: 'augmentWaehlen', platz: 0, wahl: 0 }]);
+    m.schritt([{ art: 'nehmen', platz: 0, wahl: 0 }]);
     Object.assign(s0(m), { gold: 5000, items: [], augments: [], kaeufe: [] });
     return m;
   };
@@ -174,6 +345,16 @@ describe('Einkaufen', () => {
     expect(new Set(m.stand.spieler.map((s) => s.gold))).toEqual(new Set([goldIn(1)]));
     expect(new Set(m.stand.spieler.map((s) => s.angebot!.seltenheit)).size).toBe(1);
     for (const s of m.stand.spieler) expect(new Set(s.angebot!.ids).size).toBe(3);
+  });
+
+  it('zieht Silber, Gold und Prismatisch gleich oft, in jeder Augmentrunde', () => {
+    const zahl: Record<string, number> = {};
+    for (let i = 0; i < 900; i++) {
+      const m = neu(i);
+      const name = m.stand.spieler[0].angebot!.seltenheit;
+      zahl[name] = (zahl[name] ?? 0) + 1;
+    }
+    for (const n of ['silber', 'gold', 'prismatisch']) expect(zahl[n] / 900, n).toBeCloseTo(1 / 3, 1);
   });
 
   it('nimmt Gold, gibt beim Verkaufen 70 Prozent zurück und nimmt Käufe zurück', () => {
@@ -209,7 +390,11 @@ describe('Einkaufen', () => {
     const m = imShop();
     s0(m).gold = 20000;
     const ziehen = () => {
-      m.schritt([{ art: 'ueberraschung', platz: 0 }, { art: 'paket', platz: 0 }]);
+      m.schritt([{ art: 'ueberraschung', platz: 0 }]);
+      expect(s0(m).angebot).toMatchObject({ art: 'item' });
+      expect(new Set(s0(m).angebot!.ids).size).toBe(3);
+      m.schritt([{ art: 'nehmen', platz: 0, wahl: 1 }, { art: 'paket', platz: 0 }]);
+      m.schritt([{ art: 'nehmen', platz: 0, wahl: 2 }]);
       return [...s0(m).items, ...s0(m).pakete];
     };
     const erstes = ziehen();
@@ -220,6 +405,20 @@ describe('Einkaufen', () => {
       expect(s0(m).items).toEqual([]);
       expect(ziehen()).toEqual(erstes);
     }
+  });
+
+  it('lässt einen offenen Zufallskauf zurücknehmen und wählt sonst am Ende selbst', () => {
+    const m = imShop();
+    m.schritt([{ art: 'paket', platz: 0 }]);
+    expect(s0(m).gold).toBe(5000 - PAKETPREIS);
+    m.schritt([{ art: 'kaufen', platz: 0, item: 'mikrofon' }]);
+    expect(s0(m).items).toEqual([]);
+    m.schritt([{ art: 'zuruecknehmen', platz: 0 }]);
+    expect(s0(m)).toMatchObject({ gold: 5000, angebot: null, pakete: [] });
+    m.schritt([{ art: 'paket', platz: 0 }]);
+    const [erstes] = s0(m).angebot!.ids;
+    bis(m, () => m.stand.phase === 'kampf');
+    expect(s0(m).pakete).toEqual([erstes]);
   });
 
   it('ist im Kampf geschlossen, Käufe lassen sich danach nicht mehr zurücknehmen', () => {
@@ -235,24 +434,81 @@ describe('Einkaufen', () => {
     expect(s0(m).items).toEqual(['mikrofon']);
   });
 
-  it('gibt Augments erst frei, einmal neu gewürfelt, und wählt sonst selbst', () => {
+  it('gibt den Shop erst nach der Wahl frei, jede Karte lässt sich einmal neu würfeln', () => {
     const m = neu(9, [0]);
-    const vorher = s0(m).angebot!.ids;
+    const vorher = [...s0(m).angebot!.ids];
     // Vor der Wahl bleibt der Shop zu, und fertig ist man auch nicht
     m.schritt([{ art: 'kaufen', platz: 0, item: 'isomatte' }, { art: 'bereit', platz: 0 }]);
     expect(s0(m)).toMatchObject({ items: [], bereit: false });
-    m.schritt([{ art: 'neuWuerfeln', platz: 0 }]);
-    const nachher = s0(m).angebot!.ids;
-    expect(nachher.some((id) => vorher.includes(id))).toBe(false);
-    m.schritt([{ art: 'neuWuerfeln', platz: 0 }]);
-    expect(s0(m).angebot!.ids).toEqual(nachher);
+    m.schritt([{ art: 'neuWuerfeln', platz: 0, karte: 1 }]);
+    const einmal = [...s0(m).angebot!.ids];
+    expect([einmal[0], einmal[2]]).toEqual([vorher[0], vorher[2]]);
+    expect(vorher).not.toContain(einmal[1]);
+    m.schritt([{ art: 'neuWuerfeln', platz: 0, karte: 1 }]);
+    expect(s0(m).angebot!.ids).toEqual(einmal);
+    m.schritt([{ art: 'neuWuerfeln', platz: 0, karte: 0 }, { art: 'neuWuerfeln', platz: 0, karte: 2 }, { art: 'neuWuerfeln', platz: 0, karte: 7 }]);
+    const { ids, gesehen } = s0(m).angebot!;
+    expect(new Set([...vorher, ...ids]).size).toBe(6);
+    expect(gesehen).toHaveLength(6);
+    const erstes = ids[0];
     bis(m, () => m.stand.phase === 'kampf');
-    expect(s0(m).augments).toEqual([nachher[0]]);
+    expect(s0(m).augments).toEqual([erstes]);
+  });
+
+  it('schenkt jedem vor Runde 2 ein prismatisches Item und vor Runde 8 ein großes Wertepaket', () => {
+    const m = neu(12, [0]);
+    for (let r = 1; r <= 8; r++) {
+      for (const t of m.stand.teams) t.leben = 100;
+      m.stand.wahl && (m.stand.wahl.kandidaten = ['oma-hilde', 'oma-hilde', 'oma-hilde']);
+      bis(m, () => m.stand.phase === 'vorbereitung');
+      if (r === 2 || r === 8) {
+        const { angebot, gold } = s0(m);
+        expect(angebot).toMatchObject({ art: r === 2 ? 'item' : 'paket', seltenheit: 'prismatisch' });
+        expect(new Set(angebot!.ids).size).toBe(3);
+        const [nr] = angebot!.ids;
+        m.schritt([{ art: 'nehmen', platz: 0, wahl: 0 }]);
+        expect(r === 2 ? s0(m).items : s0(m).pakete).toContain(nr);
+        expect(s0(m).gold).toBe(gold);
+      } else if (!AUGMENTRUNDEN.includes(r)) expect(s0(m).angebot).toBeNull();
+      entscheiden(m, kleiner);
+      bis(m, () => m.stand.phase !== 'ergebnis');
+    }
+    // Die anderen haben genauso etwas bekommen
+    for (const s of m.stand.spieler) expect(s.pakete.some((p) => p.endsWith('-gross'))).toBe(true);
+  });
+
+  it('die Wundertüte ist billiger und bringt eines von drei großen Items', () => {
+    const m = imShop();
+    m.schritt([{ art: 'tuete', platz: 0 }]);
+    const { angebot, gold } = s0(m);
+    expect(gold).toBe(5000 - TUETENPREIS);
+    for (const id of angebot!.ids) expect(itemNach(id).preis).toBeGreaterThanOrEqual(TUETENPREIS);
+    m.schritt([{ art: 'neuWuerfeln', platz: 0, karte: 0 }, { art: 'nehmen', platz: 0, wahl: 0 }]);
+    expect(s0(m).items).toEqual([angebot!.ids[0]]);
+    m.schritt([{ art: 'zuruecknehmen', platz: 0 }]);
+    expect(s0(m)).toMatchObject({ gold: 5000, items: [] });
+  });
+
+  it('Stapel bleiben über die Runden, gehen beim Verkaufen aber verloren', () => {
+    const m = neu(13, [0]);
+    Object.assign(s0(m), { angebot: null, items: ['faschingskrone', 'mastgans'], stapel: { mastgans: 3 } });
+    bis(m, () => m.stand.phase === 'kampf');
+    const e = m.kaempfe[m.kampfVon(0)!].einheit(0)!;
+    expect(e.stapel).toMatchObject({ mastgans: { n: 3 } });
+    entscheiden(m, (a, b) => (a === 0 || b === 0 ? 0 : a));
+    expect(s0(m).stapel).toMatchObject({ faschingskrone: 1 });
+    expect(s0(m).stapel.mastgans).toBeGreaterThanOrEqual(3);
+    bis(m, () => m.stand.phase === 'vorbereitung');
+    m.schritt([{ art: 'nehmen', platz: 0, wahl: 0 }]);
+    m.schritt([{ art: 'verkaufen', platz: 0, fach: 1 }]);
+    expect(s0(m).stapel.mastgans).toBeUndefined();
+    m.schritt([{ art: 'zuruecknehmen', platz: 0 }]);
+    expect(s0(m).stapel.mastgans).toBeGreaterThanOrEqual(3);
   });
 
   it('endet früher, wenn alle bereit sind', () => {
     const m = neu(10, [0]);
-    m.schritt([{ art: 'augmentWaehlen', platz: 0, wahl: 1 }, { art: 'bereit', platz: 0 }]);
+    m.schritt([{ art: 'nehmen', platz: 0, wahl: 1 }, { art: 'bereit', platz: 0 }]);
     bis(m, () => m.stand.phase === 'kampf');
     expect(m.stand.takt).toBeLessThan(60 * ZEITEN.erste * 0.6);
   });
@@ -260,8 +516,8 @@ describe('Einkaufen', () => {
   it('Schatzkiste, Goldesel und Sparfuchs halten, was sie versprechen', () => {
     const waehlen = (id: string) => {
       const m = neu(11, [0]);
-      s0(m).angebot = { seltenheit: 'prismatisch', ids: [id], gewuerfelt: false };
-      m.schritt([{ art: 'augmentWaehlen', platz: 0, wahl: 0 }]);
+      s0(m).angebot = { art: 'augment', seltenheit: 'prismatisch', ids: [id], gewuerfelt: [false], gesehen: [id] };
+      m.schritt([{ art: 'nehmen', platz: 0, wahl: 0 }]);
       return m;
     };
     expect(itemNach(s0(waehlen('schatzkiste')).items[0]).gruppe).toBe('prismatisch');
@@ -295,7 +551,7 @@ describe('Ganzes Match', () => {
     expect(m.stand.runde).toBeLessThanOrEqual(16);
     const sieger = m.stand.teams.find((t) => t.platzierung === 1)!;
     for (const s of m.stand.spieler.filter((x) => x.team === sieger.nr)) {
-      expect(s.augments).toHaveLength(AUGMENTRUNDEN.filter((r) => r <= m.stand.runde).length);
+      expect(s.augments).toHaveLength(AUGMENTRUNDEN.filter((r) => r <= m.stand.runde).length + (m.stand.gaeste.includes('tante-trude') ? 1 : 0));
       expect(s.items.length).toBeGreaterThanOrEqual(5);
       expect(s.statistik.schaden).toBeGreaterThan(1000);
     }

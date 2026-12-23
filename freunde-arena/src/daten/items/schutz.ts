@@ -42,4 +42,70 @@ export const SCHUTZ: ItemDaten[] = [
       umMich: { radius: 3.2, wirkungen: [{ art: 'schaden', typ: 'magie', grund: 40, leben: 0.03 }, { art: 'zustand', zustand: 'verlangsamt', dauer: 1.5, staerke: 0.35 }] },
     }],
   },
+  {
+    id: 'mastgans', name: 'Mastgans', symbol: 'mastgans', gruppe: 'schutz', preis: 1350,
+    text: 'Alle acht Sekunden trifft dein Angriff mit vollem Gewicht. Jedes Mal legst du bis zum Ende des Matchs 14 Leben zu.',
+    werte: { leben: 320 }, klassen: ['tank', 'kaempfer'],
+    ausloeser: [{ wann: 'angriff', pause: 8, farbe: 0xffd9a0, aufZiel: [{ art: 'schaden', typ: 'koerper', grund: 30, leben: 0.035 }] }],
+    stapel: { wann: 'angriff', pause: 8, je: { leben: 14 }, hoechstens: 40, bleibt: true },
+  },
+  {
+    id: 'gusspfanne', name: 'Glühende Gusspfanne', symbol: 'gusspfanne', gruppe: 'schutz', preis: 1300,
+    text: 'Um dich herum wird es ungemütlich heiß: Jede Sekunde nehmen nahe Gegner Schaden.',
+    werte: { ruestung: 22, leben: 240 }, klassen: ['tank', 'kaempfer'],
+    ausloeser: [{ wann: 'uhr', pause: 1, umMich: { radius: 2.8, wirkungen: [{ art: 'schaden', typ: 'magie', grund: 7, leben: 0.007 }] } }],
+  },
+  {
+    id: 'schneeanzug', name: 'Schneeanzug', symbol: 'schneeanzug', gruppe: 'schutz', preis: 1200,
+    text: 'Wer dich trifft, bekommt kalte Finger und läuft eine Sekunde lang ein Viertel langsamer.',
+    werte: { ruestung: 38, leben: 130 }, klassen: ['tank', 'kaempfer', 'unterstuetzer'],
+    ausloeser: [{ wann: 'getroffen', pause: 1, aufZiel: [{ art: 'zustand', zustand: 'verlangsamt', dauer: 1, staerke: 0.25 }] }],
+  },
+  {
+    id: 'blitzableiter', name: 'Blitzableiter', symbol: 'blitzableiter', gruppe: 'schutz', preis: 1300,
+    text: 'Alle 20 Sekunden prallt die nächste gegnerische Fähigkeit an dir ab.',
+    werte: { widerstand: 32, leben: 220 }, klassen: ['tank', 'kaempfer', 'assassine'],
+    ausloeser: [{ wann: 'uhr', pause: 20, aufMich: [{ art: 'zustand', zustand: 'abgeschirmt', dauer: 19 }] }],
+  },
+  {
+    id: 'waermflasche', name: 'Wärmflasche', symbol: 'waermflasche', gruppe: 'schutz', preis: 1200,
+    text: 'Jede Heilung tut dir doppelt gut, egal von wem sie kommt: Sie bringt ein Viertel mehr.',
+    werte: { widerstand: 26, leben: 220, heilplus: 0.25 }, klassen: ['tank', 'kaempfer', 'unterstuetzer'],
+  },
+  {
+    id: 'schienbeinschoner', name: 'Schienbeinschoner', symbol: 'schienbeinschoner', gruppe: 'schutz', preis: 1200,
+    text: 'Zu Beginn jedes Kampfes schützt dich zehn Sekunden lang ein Schild.',
+    werte: { ruestung: 18, widerstand: 18, zaehigkeit: 0.2, tempo: 0.04 }, klassen: ['tank', 'kaempfer', 'assassine'],
+    ausloeser: [{ wann: 'kampfbeginn', aufMich: [{ art: 'zustand', zustand: 'schild', dauer: 10, staerke: 70, anteil: 0.08 }] }],
+  },
+  {
+    id: 'kaktus', name: 'Kaktus im Topf', symbol: 'kaktus', gruppe: 'schutz', preis: 1150,
+    text: 'Wer dich trifft, sticht sich. Vier Sekunden lang heilt alles bei ihm nur noch gut halb so viel.',
+    werte: { ruestung: 32, leben: 170 }, klassen: ['tank', 'kaempfer'],
+    ausloeser: [{ wann: 'getroffen', pause: 0.5, aufZiel: [{ art: 'schaden', typ: 'magie', grund: 14 }, { art: 'zustand', zustand: 'wund', dauer: 4, staerke: 0.4 }] }],
+  },
+  {
+    id: 'bauhelm', name: 'Bauhelm', symbol: 'bauhelm', gruppe: 'schutz', preis: 1350,
+    text: 'Jeder Treffer härtet dich ab: bis zu zehnmal 3 Rüstung und 3 Magieschutz, solange der Kampf andauert.',
+    werte: { leben: 260, ruestung: 12, widerstand: 12 }, klassen: ['tank', 'kaempfer'],
+    stapel: { wann: 'getroffen', je: { ruestung: 3, widerstand: 3 }, hoechstens: 10, dauer: 6 },
+  },
+  {
+    id: 'schubkarre', name: 'Schubkarre', symbol: 'schubkarre', gruppe: 'schutz', preis: 1400,
+    text: 'Masse schiebt: Ein Teil deines Lebens kommt als Angriff dazu.',
+    werte: { leben: 360, lebenZuAngriff: 0.012 }, klassen: ['tank', 'kaempfer'],
+  },
+  {
+    id: 'gartenschlauch', name: 'Gartenschlauch', symbol: 'gartenschlauch', gruppe: 'schutz', preis: 1250,
+    text: 'Benutzen: Du spritzt alle um dich herum nass. Zwei Sekunden lang kommen sie kaum voran.',
+    werte: { ruestung: 30, leben: 200 }, klassen: ['tank', 'kaempfer', 'unterstuetzer'],
+    aktiv: {
+      text: 'Alle Gegner um dich herum laufen zwei Sekunden lang halb so schnell.', bewegung: 'wirbel', abklingzeit: 22, reichweite: 0, ausholen: 0,
+      bausteine: [{
+        art: 'flaeche', ort: 'selbst', bild: 'nass', form: { art: 'kreis', radius: 4 }, verzoegerung: 0,
+        treffer: [{ art: 'schaden', typ: 'magie', grund: 30, leben: 0.015 }, { art: 'zustand', zustand: 'verlangsamt', dauer: 2, staerke: 0.5 }],
+      }],
+      computer: { zweck: 'umsich', weite: 3.4 },
+    },
+  },
 ];

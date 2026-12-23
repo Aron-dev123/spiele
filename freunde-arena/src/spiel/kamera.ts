@@ -12,6 +12,7 @@ export class SpielKamera {
   private abstand = ZOOM.start;
   private abstandZiel = ZOOM.start;
   private unruhe = 0;
+  private fest: { abstand: number; neigung: number } | null = null;
   private readonly strahl = new THREE.Raycaster();
   private readonly ebene = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
 
@@ -31,6 +32,18 @@ export class SpielKamera {
     this.mitte.z = THREE.MathUtils.clamp(this.mitte.z + dz, -this.bereich.z, this.bereich.z);
   }
 
+  /** Blickt fest auf einen Ort, flacher als im Kampf und so, dass `breit` Meter quer ins Bild passen. */
+  ueberblick(p: Punkt, breit: number, neigung: number): void {
+    this.mitte.set(p.x, 0, p.z);
+    const halb = Math.tan((this.kamera.fov * Math.PI) / 360) * this.kamera.aspect;
+    this.fest = { abstand: THREE.MathUtils.clamp(breit / 2 / halb, 25.4, 44), neigung: (neigung * Math.PI) / 180 };
+  }
+
+  /** Zurück zu Neigung und Abstand des Kampfs. */
+  loslassen(): void {
+    this.fest = null;
+  }
+
   zentrieren(p: Punkt): void {
     this.mitte.set(p.x, 0, p.z);
   }
@@ -41,13 +54,14 @@ export class SpielKamera {
     const wackeln = () => (this.unruhe > 0.004 ? (Math.random() - 0.5) * this.unruhe : 0);
     const x = this.mitte.x + wackeln();
     const z = this.mitte.z + wackeln();
-    this.kamera.position.set(x, Math.sin(NEIGUNG) * this.abstand, z + Math.cos(NEIGUNG) * this.abstand);
+    const { abstand, neigung } = this.fest ?? { abstand: this.abstand, neigung: NEIGUNG };
+    this.kamera.position.set(x, Math.sin(neigung) * abstand, z + Math.cos(neigung) * abstand);
     this.kamera.lookAt(x, 0.6, z);
     this.kamera.updateMatrixWorld();
   }
 
   get entfernung(): number {
-    return this.abstand;
+    return this.fest?.abstand ?? this.abstand;
   }
 
   /** Bodenpunkt unter der Maus. `x` und `y` laufen von -1 bis 1. */

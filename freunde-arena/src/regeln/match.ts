@@ -1,10 +1,13 @@
 import { type AugmentDaten, SELTENHEITEN, type Seltenheit } from '../daten/ausruestung';
 import { AUGMENTS, augmentNach } from '../daten/augments';
 import { CHAMPIONS, championNach } from '../daten/champions';
-import { GAESTE } from '../daten/gaeste';
-import { PAKETE, PAKETPREIS, PRISMATISCH, SHOP, UEBERRASCHUNGSPREIS, istItem, itemNach, passt } from '../daten/items';
+import { GAESTE, type Matchregel, gastNach } from '../daten/gaeste';
+import { KARTEN } from '../daten/karten';
+import { WAHLFELDER, WAHLRADIUS } from '../daten/karten/festzelt';
+import { PAKETE, PAKETPREIS, PRISMATISCH, SHOP, TUETENPREIS, TUETE_AB, UEBERRASCHUNGSPREIS, istItem, itemNach, passt } from '../daten/items';
 import { teile } from './ausruestung';
 import { computerEinkauf } from './einkauf';
+import { abstand } from './geometrie';
 import { GESPERRT } from './kampf';
 import { Simulation } from './simulation';
 import { type Ausstattung, type Befehl, type Ereignis, type Platzbelegung, type Spielstand, type Statistik, type Steuerung, inTakten } from './typen';
@@ -15,22 +18,28 @@ export const TEAMLEBEN = 100;
 export const RUCKSACK = 6;
 export const ULTIMATE_AB = 3;
 export const AUGMENTRUNDEN: readonly number[] = [1, 4, 7, 10];
-/** Sekunden je Phase. */
-export const ZEITEN = { erste: 50, mitAugment: 40, vorbereitung: 30, vorlauf: 3, ergebnis: 8, bereit: 1 };
+/** Vor diesen Runden stimmen alle im Festzelt über einen Gaststar ab. */
+export const WAHLRUNDEN: readonly number[] = [2, 8];
+/** Danach bekommt jeder etwas geschenkt: erst ein prismatisches Item, später ein großes Wertepaket. */
+export const GESCHENKRUNDEN = { item: 2, paket: 8 };
+/** Sekunden je Phase. `gewaehlt`: So lange bleibt noch, wenn alle auf einem Feld stehen. */
+export const ZEITEN = { erste: 50, mitAugment: 40, vorbereitung: 30, vorlauf: 3, ergebnis: 8, bereit: 1, wahl: 25, gewaehlt: 4, ziehung: 8 };
 export const GOLD = { start: 1250, runde: 850, mehr: 50, verkauf: 0.7 };
 
 /** So viel Teamleben kostet eine Niederlage in dieser Runde. */
 export const verlustIn = (runde: number): number => (runde <= 4 ? 15 : runde <= 7 ? 20 : runde <= 10 ? 30 : 35);
 /** Gold, das jeder zu Beginn der Runde bekommt, egal ob er gewonnen, verloren oder ausgesetzt hat. */
 export const goldIn = (runde: number): number => (runde === 1 ? GOLD.start : GOLD.runde + GOLD.mehr * (runde - 1));
-/** Wie wahrscheinlich Silber, Gold und Prismatisch sind. Später wird es wertvoller. */
-const SELTENHEITSCHANCEN: Record<number, [number, number, number]> = { 1: [0.5, 0.38, 0.12], 4: [0.3, 0.45, 0.25], 7: [0.15, 0.5, 0.35], 10: [0, 0.45, 0.55] };
-
+/** Drei Karten, von denen man eine nimmt: Augments, Wertepakete oder prismatische Items. */
 export interface Angebot {
+  art: 'augment' | 'paket' | 'item';
+  /** Bei Paketen immer Silber, bei Items immer Prismatisch. */
   seltenheit: Seltenheit;
   ids: string[];
-  /** Schon einmal neu gewürfelt? */
-  gewuerfelt: boolean;
+  /** Welche Karten schon einmal neu gewürfelt sind. Jede darf das einmal, danach kosten Würfe welche vom Gaststar. */
+  gewuerfelt: boolean[];
+  /** Alles, was hier schon zu sehen war. Das kommt beim Würfeln nicht noch einmal. */
+  gesehen: string[];
 }
 
 /** Merkt sich, wie es vor einem Kauf war, damit er sich zurücknehmen lässt. */
@@ -38,6 +47,10 @@ interface Kauf {
   gold: number;
   items: string[];
   pakete: string[];
+  wuerfe: number;
+  stapel: Record<string, number>;
+  /** Liegen die Karten dieses Kaufs noch auf dem Tisch? */
+  offen: boolean;
   zufall: ZufallsZustand;
 }
 
@@ -51,6 +64,14 @@ export interface Spieler {
   augments: string[];
   pakete: string[];
   angebot: Angebot | null;
+  /** Angebote, die danach noch kommen. */
+  wartend: Angebot[];
+  /** Gesammelte Stapel je Item und Augment, siehe `Stapel`. */
+  stapel: Record<string, number>;
+  /** Zusätzliche Würfe, die ein Gaststar verschenkt hat. */
+  wuerfe: number;
+  /** Anteil, um den im Shop alles billiger ist. */
+  rabatt: number;
   kaeufe: Kauf[];
   bereit: boolean;
   /** Takt des Matchs, ab dem die Ultimate wieder bereit ist. Sie läuft über alle Phasen weiter. */
@@ -69,6 +90,18 @@ export interface Team {
   platzierung: number | null;
   /** Runde, in der es ausgeschieden ist. */
   ausIn: number | null;
+  /** Bleibt beim ersten Ausscheiden mit einem Leben dabei? */
+  rettung: boolean;
+}
+
+/** Was im Festzelt gerade passiert. */
+export interface Wahl {
+  /** Drei Gäste, von links nach rechts. */
+  kandidaten: string[];
+  /** Welches Feld ein Computerspieler ansteuert und ab welchem Takt, je Platz. */
+  plan: Record<string, { feld: number; ab: number }>;
+  /** Wer gezogen wurde und auf welchem Feld er stand. `platz` ist null, wenn niemand gewählt hat. */
+  gezogen: { platz: number | null; feld: number } | null;
 }
 
 export interface Rundenergebnis {
@@ -77,13 +110,14 @@ export interface Rundenergebnis {
   freilos: number | null;
 }
 
-export type Phase = 'vorbereitung' | 'kampf' | 'ergebnis' | 'ende';
+export type Phase = 'wahl' | 'vorbereitung' | 'kampf' | 'ergebnis' | 'ende';
 
 /** Vollständiger Stand eines Matchs, wieder reines JSON. */
 export interface Matchstand {
-  version: 1;
+  version: 2;
   takt: number;
-  karte: string;
+  /** Reihenfolge der Karten. Jede Runde kommt die nächste dran, danach geht es von vorn los. */
+  karten: string[];
   zufall: ZufallsZustand;
   runde: number;
   phase: Phase;
@@ -95,8 +129,11 @@ export interface Matchstand {
   paarungen: [number, number][];
   freilos: number | null;
   verlauf: Rundenergebnis[];
-  /** Zwei gezogene Gaststars, sie wechseln sich ab. */
-  gaeste: [string, string];
+  /** Gewählte Gaststars, sie bleiben bis zum Ende. */
+  gaeste: string[];
+  wahl: Wahl | null;
+  /** Das Festzelt, solange gewählt wird. */
+  saal: Spielstand | null;
   kaempfe: Spielstand[];
 }
 
@@ -107,8 +144,12 @@ export type Matchbefehl =
   | { art: 'paket'; platz: number }
   | { art: 'ueberraschung'; platz: number }
   | { art: 'zuruecknehmen'; platz: number }
-  | { art: 'augmentWaehlen'; platz: number; wahl: number }
-  | { art: 'neuWuerfeln'; platz: number }
+  /** Eine der drei Karten nehmen. */
+  | { art: 'nehmen'; platz: number; wahl: number }
+  /** Eine der drei Karten austauschen. */
+  | { art: 'neuWuerfeln'; platz: number; karte: number }
+  /** Drei zufällige große Items aus dem Shop, eines davon nimmt man. */
+  | { art: 'tuete'; platz: number }
   | { art: 'bereit'; platz: number };
 
 export type Matchereignis =
@@ -118,25 +159,35 @@ export type Matchereignis =
   | { art: 'zurueckgenommen'; platz: number }
   | { art: 'augment'; platz: number; was: string }
   | { art: 'gewuerfelt'; platz: number }
+  /** Aus dem Festzelt: Das Los ist gefallen. Danach zieht der Gaststar ein. */
+  | { art: 'gezogen'; platz: number | null; feld: number }
+  | { art: 'gastZiehtEin'; gast: string }
+  /** Ein Wertepaket vom Gaststar. */
+  | { art: 'geschenkt'; platz: number; was: string }
+  | { art: 'gerettet'; team: number }
   | { art: 'kaufAbgelehnt'; platz: number; grund: 'gold' | 'voll' | 'doppelt' }
   | { art: 'ausgeschieden'; team: number; platzierung: number }
   | { art: 'gewonnen'; team: number };
 
 export interface Matcheinstellung {
   startwert: number;
-  karte: string;
+  /** Ohne Angabe kommen alle Karten in zufälliger Reihenfolge. */
+  karten?: string[];
   belegung: Platzbelegung[];
 }
 
 const istKampfbefehl = (b: Matchbefehl): b is Befehl => 'einheit' in b;
 
-/** Welcher Gaststar tritt in dieser Runde auf? Der erste in Runde 3, 7 und 11, der zweite in Runde 5, 9 und 13. */
-export const gastIn = (m: Pick<Matchstand, 'gaeste'>, runde: number): string | null =>
-  (runde >= 3 && runde % 2 === 1 ? m.gaeste[((runde - 3) / 2) % 2] : null);
+/** Welcher Gaststar steht in dieser Runde am Rand? Wer im Kampf eingreift, geht vor. Zwei davon wechseln sich ab. */
+export function gastIn(m: Pick<Matchstand, 'gaeste'>, runde: number): string | null {
+  const aktive = m.gaeste.filter((g) => gastNach(g).auftritt);
+  return aktive[runde % aktive.length] ?? m.gaeste.at(-1) ?? null;
+}
+export const karteIn = (m: Pick<Matchstand, 'karten'>, runde: number): string => m.karten[(runde - 1) % m.karten.length];
 
 /** Preis für einen Spieler, Rabatte schon abgezogen. */
-export const preisFuer = (s: Pick<Spieler, 'items' | 'augments'>, preis: number): number =>
-  Math.round((preis * (1 - teile(s).reduce((r, t) => r + (t.eigen?.rabatt ?? 0), 0))) / 10) * 10;
+export const preisFuer = (s: Pick<Spieler, 'items' | 'augments' | 'rabatt'>, preis: number): number =>
+  Math.round((preis * (1 - teile(s).reduce((r, t) => r + (t.eigen?.rabatt ?? 0), s.rabatt))) / 10) * 10;
 export const verkaufswert = (id: string): number => Math.round((itemNach(id).preis * GOLD.verkauf) / 10) * 10;
 
 /** Alle Augments einer Seltenheit, die ein Spieler noch gebrauchen kann. */
@@ -184,25 +235,28 @@ function moeglichePaarungen(teams: number[]): { paare: [number, number][]; freil
 export class Match {
   readonly stand: Matchstand;
   kaempfe: Simulation[];
+  /** Das Festzelt während der Wahl, sonst null. */
+  saal: Simulation | null;
   private ereignisse: Matchereignis[] = [];
 
   private constructor(stand: Matchstand) {
     this.stand = stand;
     this.kaempfe = stand.kaempfe.map((k) => Simulation.ausStand(k));
+    this.saal = stand.saal && Simulation.ausStand(stand.saal);
   }
 
   static neu(e: Matcheinstellung): Match {
     if (e.belegung.length !== TEAMS * 2) throw new Error('Ein Match braucht acht Plätze.');
     const zufall = zufallAusStartwert(e.startwert);
     const m = new Match({
-      version: 1, takt: 0, karte: e.karte, zufall, runde: 0, phase: 'vorbereitung', seit: 0, bis: null,
-      teams: Array.from({ length: TEAMS }, (_, nr) => ({ nr, leben: TEAMLEBEN, platzierung: null, ausIn: null })),
+      version: 2, takt: 0, karten: e.karten ?? ziehen(zufall, KARTEN.map((k) => k.id), KARTEN.length), zufall, runde: 0, phase: 'vorbereitung', seit: 0, bis: null,
+      teams: Array.from({ length: TEAMS }, (_, nr) => ({ nr, leben: TEAMLEBEN, platzierung: null, ausIn: null, rettung: false })),
       spieler: [...e.belegung].sort((a, b) => a.platz - b.platz).map((b): Spieler => ({
         platz: b.platz, team: Math.floor(b.platz / 2), champion: b.champion, steuerung: b.steuerung, gold: 0, items: [], augments: [], pakete: [],
-        angebot: null, kaeufe: [], bereit: false, ultimateAb: 0, huschAb: 1, zufall: zufallAusStartwert(e.startwert ^ (0x51f15e + b.platz * 7919)),
-        statistik: { schaden: 0, erlitten: 0, heilung: 0, kills: 0 },
+        angebot: null, wartend: [], stapel: {}, wuerfe: 0, rabatt: 0, kaeufe: [], bereit: false, ultimateAb: 0, huschAb: 1, zufall: zufallAusStartwert(e.startwert ^ (0x51f15e + b.platz * 7919)),
+        statistik: { schaden: 0, erlitten: 0, heilung: 0, kills: 0, tode: 0, vorlagen: 0 },
       })),
-      paarungen: [], freilos: null, verlauf: [], gaeste: ziehen(zufall, GAESTE.map((g) => g.id), 2) as [string, string], kaempfe: [],
+      paarungen: [], freilos: null, verlauf: [], gaeste: [], wahl: null, saal: null, kaempfe: [],
     });
     m.rundeBeginnen();
     return m;
@@ -214,7 +268,7 @@ export class Match {
 
   static laden(text: string): Match {
     const stand = JSON.parse(text) as Matchstand;
-    if (stand.version !== 1) throw new Error('Dieses Match stammt aus einer anderen Version.');
+    if (stand.version !== 2) throw new Error('Dieses Match stammt aus einer anderen Version.');
     return new Match(stand);
   }
 
@@ -233,16 +287,17 @@ export class Match {
   /** Übergibt einen Platz an Mensch oder Computer, in jeder Phase. */
   steuerungSetzen(platz: number, steuerung: Steuerung): void {
     this.spieler(platz).steuerung = steuerung;
-    for (const k of this.kaempfe) if (k.stand.einheiten.some((e) => e.platz === platz)) k.steuerungSetzen(platz, steuerung);
+    for (const k of [...this.kaempfe, ...(this.saal ? [this.saal] : [])]) if (k.stand.einheiten.some((e) => e.platz === platz)) k.steuerungSetzen(platz, steuerung);
   }
 
-  /** Rechnet einen Takt weiter. `kampf` enthält die Meldungen je Kampf in der Reihenfolge der Paarungen. */
+  /** Rechnet einen Takt weiter. `kampf` enthält die Meldungen je Kampf in der Reihenfolge der Paarungen, bei der Wahl die aus dem Festzelt. */
   schritt(befehle: readonly Matchbefehl[]): { match: Matchereignis[]; kampf: Ereignis[][] } {
     const { stand } = this;
     this.ereignisse = [];
     let kampf: Ereignis[][] = [];
     for (const b of befehle) if (!istKampfbefehl(b)) this.ausfuehren(b);
-    if (stand.phase === 'vorbereitung') {
+    if (stand.phase === 'wahl') kampf = [this.wahlSchritt(befehle.filter(istKampfbefehl))];
+    else if (stand.phase === 'vorbereitung') {
       this.computerEinkaufen();
       const lebende = stand.spieler.filter((s) => stand.teams[s.team].platzierung === null);
       if (lebende.every((s) => s.bereit)) stand.bis = Math.min(stand.bis!, stand.takt + inTakten(ZEITEN.bereit));
@@ -280,24 +335,126 @@ export class Match {
     stand.runde++;
     stand.kaempfe = [];
     this.kaempfe = [];
+    if (WAHLRUNDEN.includes(stand.runde)) this.wahlBeginnen();
+    else this.einkaufBeginnen();
+  }
+
+  /** Alle, die noch dabei sind, treffen sich im Festzelt. */
+  private wahlBeginnen(): void {
+    const { stand } = this;
+    const dabei = stand.spieler.filter((s) => stand.teams[s.team].platzierung === null);
+    const kandidaten = ziehen(stand.zufall, GAESTE.map((g) => g.id).filter((g) => !stand.gaeste.includes(g)), WAHLFELDER.length);
+    stand.wahl = {
+      kandidaten, gezogen: null,
+      plan: Object.fromEntries(dabei.map((s) => [s.platz, { feld: ganzeZahl(stand.zufall, WAHLFELDER.length), ab: stand.takt + inTakten(1 + naechsteZahl(stand.zufall) * 6) }])),
+    };
+    this.saal = Simulation.neu({
+      startwert: ganzeZahl(stand.zufall, 2 ** 31), karte: 'festzelt', frei: true, idNachPlatz: true,
+      belegung: dabei.map((s) => ({ platz: s.platz, champion: s.champion, steuerung: s.steuerung })),
+    });
+    stand.saal = this.saal.stand;
+    this.phaseSetzen('wahl', ZEITEN.wahl);
+  }
+
+  /** Auf welchem Feld steht dieser Platz? Null, solange er auf keinem steht. */
+  stimme(platz: number): number | null {
+    const e = this.saal?.einheit(platz);
+    const i = e ? WAHLFELDER.findIndex((f) => abstand(f, e) <= WAHLRADIUS) : -1;
+    return i < 0 ? null : i;
+  }
+
+  /** Alle laufen auf ein Feld. Danach wird ein Spieler gezogen, und der Gast auf seinem Feld zieht ein. */
+  private wahlSchritt(befehle: readonly Befehl[]): Ereignis[] {
+    const { stand } = this;
+    const saal = this.saal!;
+    const wahl = stand.wahl!;
+    if (wahl.gezogen) {
+      if (stand.takt >= stand.bis!) this.gastZiehtEin(wahl.kandidaten[wahl.gezogen.feld]);
+      return stand.phase === 'wahl' ? saal.schritt([]) : [];
+    }
+    const laufen: Befehl[] = [];
+    for (const e of saal.stand.einheiten) {
+      const p = wahl.plan[e.platz];
+      if (e.steuerung !== 'computer' || stand.takt !== p.ab) continue;
+      // Der Partner eines Menschen geht mit, wenn der schon auf einem Feld steht
+      const partner = saal.stand.einheiten.find((u) => u.team === e.team && u.steuerung === 'mensch');
+      p.feld = (partner && this.stimme(partner.platz)) ?? p.feld;
+      const w = naechsteZahl(stand.zufall) * 2 * Math.PI;
+      const weit = Math.sqrt(naechsteZahl(stand.zufall)) * WAHLRADIUS * 0.7;
+      const f = WAHLFELDER[p.feld];
+      laufen.push({ art: 'bewegen', einheit: e.id, ziel: { x: f.x + Math.cos(w) * weit, z: f.z + Math.sin(w) * weit } });
+    }
+    const meldungen = saal.schritt([...befehle, ...laufen]);
+    const { einheiten } = saal.stand;
+    if (einheiten.every((e) => !e.weg.length && this.stimme(e.platz) !== null)) stand.bis = Math.min(stand.bis!, stand.takt + inTakten(ZEITEN.gewaehlt));
+    if (stand.takt < stand.bis!) return meldungen;
+    // Jeder auf einem Feld ist ein Los. Mehr Stimmen heißt mehr Chancen, entschieden ist damit nichts
+    const lose = einheiten.filter((e) => this.stimme(e.platz) !== null);
+    const platz = lose.length ? lose[ganzeZahl(stand.zufall, lose.length)].platz : null;
+    wahl.gezogen = { platz, feld: platz === null ? ganzeZahl(stand.zufall, WAHLFELDER.length) : this.stimme(platz)! };
+    stand.bis = stand.takt + inTakten(ZEITEN.ziehung);
+    for (const e of einheiten) Object.assign(e, { weg: [], auftrag: 'nichts' });
+    this.ereignisse.push({ art: 'gezogen', ...wahl.gezogen });
+    return meldungen;
+  }
+
+  private gastZiehtEin(id: string): void {
+    const { stand } = this;
+    const regel: Matchregel = gastNach(id).matchregel ?? {};
+    stand.gaeste.push(id);
+    stand.wahl = stand.saal = this.saal = null;
+    for (const s of stand.spieler) {
+      s.wuerfe += regel.wuerfe ?? 0;
+      s.rabatt = Math.max(s.rabatt, regel.rabatt ?? 0);
+    }
+    if (regel.rettung) for (const t of stand.teams) t.rettung = t.platzierung === null;
+    this.ereignisse.push({ art: 'gastZiehtEin', gast: id });
+    this.einkaufBeginnen(!!regel.augmentDazu);
+  }
+
+  private hatRegel(k: keyof Matchregel): Matchregel | undefined {
+    return this.stand.gaeste.map((g) => gastNach(g).matchregel).find((m) => m?.[k] !== undefined);
+  }
+
+  private einkaufBeginnen(augmentDazu = false): void {
+    const { stand } = this;
     this.paaren();
-    const mitAugment = AUGMENTRUNDEN.includes(stand.runde);
+    const mitAugment = AUGMENTRUNDEN.includes(stand.runde) || augmentDazu;
+    const geschenk = Object.values(GESCHENKRUNDEN).includes(stand.runde);
     const seltenheit = mitAugment ? this.seltenheitZiehen() : null;
     for (const s of stand.spieler) {
       if (stand.teams[s.team].platzierung !== null) continue;
       s.gold += goldIn(stand.runde) + teile(s).reduce((g, t) => g + (t.eigen?.goldJeRunde ?? 0), 0);
       s.bereit = false;
       s.kaeufe = [];
-      s.angebot = seltenheit && { seltenheit, ids: ziehen(s.zufall, moeglicheAugments(s, seltenheit, stand.runde), 3).map((a) => a.id), gewuerfelt: false };
+      if (this.hatRegel('paketGeschenkt')) {
+        const [p] = this.pakete(s, 1);
+        s.pakete.push(p);
+        this.ereignisse.push({ art: 'geschenkt', platz: s.platz, was: p });
+      }
+      s.angebot = null;
+      s.wartend = [];
+      if (seltenheit) s.wartend.push(this.angebot('augment', seltenheit, ziehen(s.zufall, moeglicheAugments(s, seltenheit, stand.runde), 3).map((a) => a.id)));
+      if (stand.runde === GESCHENKRUNDEN.item && s.items.length < RUCKSACK) s.wartend.push(this.angebot('item', 'prismatisch', this.prismatische(s, 3)));
+      if (stand.runde === GESCHENKRUNDEN.paket) s.wartend.push(this.angebot('paket', 'prismatisch', this.pakete(s, 3, [], true)));
+      s.wartend = s.wartend.filter((a) => a.ids.length);
+      s.angebot = s.wartend.shift() ?? null;
     }
-    this.phaseSetzen('vorbereitung', stand.runde === 1 ? ZEITEN.erste : mitAugment ? ZEITEN.mitAugment : ZEITEN.vorbereitung);
+    this.phaseSetzen('vorbereitung', stand.runde === 1 ? ZEITEN.erste : mitAugment || geschenk ? ZEITEN.mitAugment : ZEITEN.vorbereitung);
   }
 
+  private readonly angebot = (art: Angebot['art'], seltenheit: Seltenheit, ids: string[]): Angebot => ({ art, seltenheit, ids, gewuerfelt: ids.map(() => false), gesehen: [...ids] });
+  private readonly pakete = (s: Spieler, anzahl: number, ausser: readonly string[] = [], gross = false): string[] =>
+    ziehen(s.zufall, PAKETE.filter((x) => !!x.gross === gross && passt(x, championNach(s.champion)) && !ausser.includes(x.id)), anzahl).map((p) => p.id);
+  private readonly shopware = (s: Spieler, anzahl: number, ausser: readonly string[] = []): string[] =>
+    ziehen(s.zufall, SHOP.filter((x) => x.preis >= TUETE_AB && passt(x, championNach(s.champion)) && !s.items.includes(x.id) && !ausser.includes(x.id)), anzahl).map((i) => i.id);
+  private readonly prismatische = (s: Spieler, anzahl: number, ausser: readonly string[] = []): string[] =>
+    ziehen(s.zufall, PRISMATISCH.filter((x) => passt(x, championNach(s.champion)) && !s.items.includes(x.id) && !ausser.includes(x.id)), anzahl).map((i) => i.id);
+
+  /** Silber, Gold und Prismatisch sind in jeder Augmentrunde gleich wahrscheinlich. */
   private seltenheitZiehen(): Seltenheit {
-    const chancen = SELTENHEITSCHANCEN[this.stand.runde];
     const namen = Object.keys(SELTENHEITEN) as Seltenheit[];
-    let z = naechsteZahl(this.stand.zufall);
-    return namen.find((_, i) => (z -= chancen[i]) < 0) ?? 'prismatisch';
+    return namen[ganzeZahl(this.stand.zufall, namen.length)];
   }
 
   /**
@@ -324,10 +481,10 @@ export class Match {
   private kampfBeginnen(): void {
     const { stand } = this;
     // Wer nicht gewählt hat, bekommt das erste Angebot
-    for (const s of stand.spieler) if (s.angebot) this.ausfuehren({ art: 'augmentWaehlen', platz: s.platz, wahl: 0 });
+    for (const s of stand.spieler) while (s.angebot) this.nehmen(s, 0);
     this.kaempfe = stand.paarungen.map((teams) => Simulation.neu({
-      startwert: ganzeZahl(stand.zufall, 2 ** 31), karte: stand.karte, vorlauf: ZEITEN.vorlauf, idNachPlatz: true,
-      ereignisse: { ring: true, pflanzen: true, gast: gastIn(stand, stand.runde) },
+      startwert: ganzeZahl(stand.zufall, 2 ** 31), karte: karteIn(stand, stand.runde), vorlauf: ZEITEN.vorlauf, idNachPlatz: true,
+      ereignisse: { ring: true, pflanzen: true, portale: true, gast: gastIn(stand, stand.runde) },
       belegung: stand.spieler.filter((s) => teams.includes(s.team)).map((s) => ({ platz: s.platz, champion: s.champion, steuerung: s.steuerung, ausstattung: this.ausstattung(s) })),
     }));
     stand.kaempfe = this.kaempfe.map((k) => k.stand);
@@ -338,15 +495,21 @@ export class Match {
   ausstattung(s: Spieler): Ausstattung {
     const { runde, takt } = this.stand;
     return {
-      stufe: runde, items: s.items, augments: s.augments, pakete: s.pakete, ultimateFrei: runde >= ULTIMATE_AB, huschBereit: runde >= s.huschAb,
+      stufe: runde, items: s.items, augments: s.augments, pakete: s.pakete, stapel: s.stapel, ultimateFrei: runde >= ULTIMATE_AB, huschBereit: runde >= s.huschAb || !!this.hatRegel('huschPause'),
       ultimateRest: Math.max(0, s.ultimateAb - takt - inTakten(ZEITEN.vorlauf)),
+      huschPause: this.hatRegel('huschPause')?.huschPause ?? null, riese: !!this.hatRegel('riesen'),
     };
   }
 
   private kampfAuswerten(k: Simulation): void {
     for (const e of k.stand.einheiten) {
       const s = this.spieler(e.platz);
-      for (const w of ['schaden', 'erlitten', 'heilung', 'kills'] as const) s.statistik[w] += e.statistik[w];
+      for (const w of ['schaden', 'erlitten', 'heilung', 'kills', 'tode', 'vorlagen'] as const) s.statistik[w] += e.statistik[w];
+      for (const t of teile(s)) {
+        if (!t.stapel?.bleibt) continue;
+        const gewonnen = t.stapel.wann === 'sieg' && k.stand.kampf.sieger === e.team ? 1 : 0;
+        s.stapel[t.id] = Math.min(t.stapel.hoechstens, (e.stapel[t.id]?.n ?? 0) + gewonnen);
+      }
       s.ultimateAb = e.bereitAb.r >= GESPERRT ? 0 : this.stand.takt + Math.max(0, e.bereitAb.r - k.stand.takt);
       if (e.bereitAb.d >= GESPERRT && this.stand.runde >= s.huschAb) s.huschAb = this.stand.runde + 2;
     }
@@ -361,6 +524,10 @@ export class Match {
       const sieger = k.stand.kampf.sieger!;
       const team = stand.teams[teams.find((t) => t !== sieger)!];
       team.leben -= verlust;
+      if (team.leben <= 0 && team.rettung) {
+        Object.assign(team, { leben: 1, rettung: false });
+        this.ereignisse.push({ art: 'gerettet', team: team.nr });
+      }
       verlierer.push({ team, schaden: k.stand.einheiten.reduce((s, e) => s + (e.team === team.nr ? e.statistik.schaden : 0), 0) });
       return { teams, sieger, verlust, dauer: (k.stand.kampf.seit - k.stand.kampf.beginn) / 60 };
     });
@@ -402,29 +569,12 @@ export class Match {
       return;
     }
     if (stand.phase !== 'vorbereitung') return;
-    if (b.art === 'augmentWaehlen' || b.art === 'neuWuerfeln') {
-      if (!s.angebot) return;
-      if (b.art === 'neuWuerfeln') {
-        if (s.angebot.gewuerfelt) return;
-        const neue = moeglicheAugments(s, s.angebot.seltenheit, stand.runde).filter((a) => !s.angebot!.ids.includes(a.id));
-        s.angebot = { ...s.angebot, ids: ziehen(s.zufall, neue, 3).map((a) => a.id), gewuerfelt: true };
-        this.ereignisse.push({ art: 'gewuerfelt', platz: s.platz });
-        return;
-      }
-      const id = s.angebot.ids[b.wahl];
-      if (!id) return;
-      s.augments.push(id);
-      s.angebot = null;
-      const { eigen } = augmentNach(id);
-      s.gold += eigen?.goldSofort ?? 0;
-      this.ereignisse.push({ art: 'augment', platz: s.platz, was: id });
-      if (eigen?.prismatischesItem) this.prismatischGeben(s);
-      return;
-    }
-    // Erst das Augment, dann der Einkauf: Es kann ja Gold bringen oder ein Item
-    if (s.angebot || s.bereit) return;
+    if (b.art === 'neuWuerfeln') this.neuWuerfeln(s, b.karte);
+    if (b.art === 'nehmen') this.nehmen(s, b.wahl);
+    // Einen angefangenen Zufallskauf darf man noch zurücknehmen, sonst geht erst wieder etwas, wenn die Karte gewählt ist
+    if (s.bereit || (s.angebot && !(b.art === 'zuruecknehmen' && s.kaeufe.at(-1)?.offen))) return;
     const ablehnen = (grund: 'gold' | 'voll' | 'doppelt') => this.ereignisse.push({ art: 'kaufAbgelehnt', platz: s.platz, grund });
-    const merken = () => s.kaeufe.push({ gold: s.gold, items: [...s.items], pakete: [...s.pakete], zufall: [...s.zufall] });
+    const merken = (offen = false) => s.kaeufe.push({ offen, gold: s.gold, items: [...s.items], pakete: [...s.pakete], wuerfe: s.wuerfe, stapel: { ...s.stapel }, zufall: [...s.zufall] });
     switch (b.art) {
       case 'kaufen': {
         const item = istItem(b.item) ? SHOP.find((i) => i.id === b.item) : undefined;
@@ -444,6 +594,7 @@ export class Match {
         if (!id) return;
         merken();
         s.items.splice(b.fach, 1);
+        delete s.stapel[id];
         s.gold += verkaufswert(id);
         this.ereignisse.push({ art: 'verkauft', platz: s.platz, was: id });
         return;
@@ -451,40 +602,74 @@ export class Match {
       case 'paket': {
         const preis = preisFuer(s, PAKETPREIS);
         if (s.gold < preis) return void ablehnen('gold');
-        merken();
+        merken(true);
         s.gold -= preis;
-        const [p] = ziehen(s.zufall, PAKETE.filter((x) => passt(x, championNach(s.champion))), 1);
-        s.pakete.push(p.id);
-        this.ereignisse.push({ art: 'gekauft', platz: s.platz, was: p.id, zufaellig: true });
+        s.angebot = this.angebot('paket', 'silber', this.pakete(s, 3));
         return;
       }
+      case 'tuete':
       case 'ueberraschung': {
-        const preis = preisFuer(s, UEBERRASCHUNGSPREIS);
+        const preis = preisFuer(s, b.art === 'tuete' ? TUETENPREIS : UEBERRASCHUNGSPREIS);
         if (s.items.length >= RUCKSACK) return void ablehnen('voll');
         if (s.gold < preis) return void ablehnen('gold');
-        merken();
-        if (this.prismatischGeben(s)) s.gold -= preis;
-        else s.kaeufe.pop();
+        merken(true);
+        const ids = b.art === 'tuete' ? this.shopware(s, 3) : this.prismatische(s, 3);
+        if (!ids.length) return void s.kaeufe.pop();
+        s.gold -= preis;
+        s.angebot = this.angebot('item', b.art === 'tuete' ? 'gold' : 'prismatisch', ids);
         return;
       }
       case 'zuruecknehmen': {
         const k = s.kaeufe.pop();
         if (!k) return;
-        Object.assign(s, k);
+        const { offen: _, ...vorher } = k;
+        Object.assign(s, vorher, { angebot: null });
         this.ereignisse.push({ art: 'zurueckgenommen', platz: s.platz });
       }
     }
   }
 
-  /** Legt ein zufälliges prismatisches Item in den Rucksack. Ist er voll, gibt es den Gegenwert in Gold. */
-  private prismatischGeben(s: Spieler): boolean {
-    const [i] = ziehen(s.zufall, PRISMATISCH.filter((x) => passt(x, championNach(s.champion)) && !s.items.includes(x.id)), 1);
-    if (!i || s.items.length >= RUCKSACK) {
-      if (i) s.gold += verkaufswert(i.id);
-      return false;
+  /** Tauscht eine Karte gegen eine, die noch nicht zu sehen war. Wertepakete lassen sich nicht würfeln. */
+  private neuWuerfeln(s: Spieler, karte: number): void {
+    const a = s.angebot;
+    if (!a || a.art === 'paket' || a.ids[karte] === undefined || (a.gewuerfelt[karte] && !s.wuerfe)) return;
+    const [neu] = a.art === 'augment' ? ziehen(s.zufall, moeglicheAugments(s, a.seltenheit, this.stand.runde).filter((x) => !a.gesehen.includes(x.id)), 1).map((x) => x.id)
+      : a.seltenheit === 'gold' ? this.shopware(s, 1, a.gesehen) : this.prismatische(s, 1, a.gesehen);
+    if (!neu) return;
+    if (a.gewuerfelt[karte]) s.wuerfe--;
+    a.gewuerfelt[karte] = true;
+    a.ids[karte] = neu;
+    a.gesehen.push(neu);
+    this.ereignisse.push({ art: 'gewuerfelt', platz: s.platz });
+  }
+
+  private nehmen(s: Spieler, wahl: number): void {
+    const { angebot } = s;
+    const id = angebot?.ids[wahl];
+    if (!angebot || !id) return;
+    s.angebot = s.wartend.shift() ?? null;
+    const kauf = s.kaeufe.at(-1);
+    if (kauf) kauf.offen = false;
+    if (angebot.art !== 'augment') {
+      (angebot.art === 'paket' ? s.pakete : s.items).push(id);
+      this.ereignisse.push({ art: 'gekauft', platz: s.platz, was: id, zufaellig: true });
+      return;
     }
-    s.items.push(i.id);
-    this.ereignisse.push({ art: 'gekauft', platz: s.platz, was: i.id, zufaellig: true });
-    return true;
+    s.augments.push(id);
+    const { eigen } = augmentNach(id);
+    s.gold += eigen?.goldSofort ?? 0;
+    this.ereignisse.push({ art: 'augment', platz: s.platz, was: id });
+    if (eigen?.prismatischesItem) this.prismatischGeben(s);
+  }
+
+  /** Legt ein zufälliges prismatisches Item in den Rucksack. Ist er voll, gibt es den Gegenwert in Gold. */
+  private prismatischGeben(s: Spieler): void {
+    const [i] = this.prismatische(s, 1);
+    if (!i || s.items.length >= RUCKSACK) {
+      if (i) s.gold += verkaufswert(i);
+      return;
+    }
+    s.items.push(i);
+    this.ereignisse.push({ art: 'gekauft', platz: s.platz, was: i, zufaellig: true });
   }
 }

@@ -19,6 +19,10 @@ export type Befehl =
   | { art: 'angriffsbewegung'; einheit: number; ziel: Punkt }
   /** Fähigkeit, Zauber auf D oder F oder ein Item auf 1 bis 6. */
   | { art: 'faehigkeit'; einheit: number; taste: Ausloesetaste; ziel: Punkt }
+  /** Hingehen und auf eine Pflanze einschlagen. */
+  | { art: 'pfluecken'; einheit: number; pflanze: number }
+  /** Zum Portal laufen und hindurchgehen. */
+  | { art: 'portal'; einheit: number; portal: number }
   | { art: 'stopp'; einheit: number };
 
 export type Steuerung = 'mensch' | 'computer';
@@ -56,6 +60,8 @@ export interface Verschiebung {
   werfer: number | null;
   /** Scheitelhöhe des Flugs in Metern, nur fürs Bild. */
   hoch: number;
+  /** Unterwegs zwischen zwei Portalen? */
+  portal: boolean;
 }
 
 /** Etwas, das erst später wirkt, zum Beispiel eine Rechnung. */
@@ -72,7 +78,8 @@ export interface Nachwirkung {
 
 /** Was die Figur gerade tut und wann es wirkt. */
 export type Handlung =
-  | { art: 'angriff'; ziel: number; beginn: number; wirkt: number }
+  /** `pflanze`: Der Schlag gilt einer Pflanze, `ziel` ist dann `NIEMAND`. */
+  | { art: 'angriff'; ziel: number; pflanze: number | null; beginn: number; wirkt: number }
   | { art: 'faehigkeit'; taste: Ausloesetaste; verwandelt: boolean; ziel: Punkt; beginn: number; wirkt: number };
 
 export interface Statistik {
@@ -80,6 +87,10 @@ export interface Statistik {
   erlitten: number;
   heilung: number;
   kills: number;
+  /** Wie oft die Figur selbst zu Boden ging. */
+  tode: number;
+  /** Wie oft sie einem Partner beim Kill geholfen hat. */
+  vorlagen: number;
 }
 
 /** Was eine Figur aus dem Match in den Kampf mitbringt. */
@@ -93,8 +104,14 @@ export interface Ausstattung {
   ultimateRest: number;
   /** Ist der Sprung auf D in dieser Runde erlaubt? */
   huschBereit: boolean;
+  /** Gesammelte Stapel je Item oder Augment, die über die Runden bleiben. */
+  stapel: Record<string, number>;
   /** Ab Runde 3 erlaubt. */
   ultimateFrei: boolean;
+  /** Nur mit dem passenden Gaststar: Nach so vielen Sekunden geht der Sprung auf D im selben Kampf wieder. Sonst null. */
+  huschPause: number | null;
+  /** Nur mit dem passenden Gaststar: Alle sind größer und halten mehr aus. */
+  riese: boolean;
 }
 
 export interface Einheit {
@@ -110,7 +127,11 @@ export interface Einheit {
   /** Blickrichtung als Vektor der Länge 1. */
   blickX: number;
   blickZ: number;
-  auftrag: 'nichts' | 'bewegen' | 'angriffsbewegung' | 'angreifen';
+  auftrag: 'nichts' | 'bewegen' | 'angriffsbewegung' | 'angreifen' | 'pfluecken' | 'portal';
+  /** Nummer der Pflanze oder des Portals, um das es bei diesem Auftrag geht. */
+  auftragsnummer: number;
+  /** Takt, ab dem die Figur wieder durch ein Portal darf. */
+  portalAb: number;
   weg: Punkt[];
   /** Ziel der Angriffsbewegung, damit es nach einem Kampf unterwegs weitergeht. */
   auftragsziel: Punkt | null;
@@ -130,6 +151,14 @@ export interface Einheit {
   trotzVerbraucht: boolean;
   /** Welcher Gegner zuletzt getroffen hat und bis wann ihm ein Sturz durch Ring oder Gaststar angerechnet wird. */
   verfolger: { von: number; bis: number } | null;
+  /** Wer in letzter Zeit Schaden gemacht hat: Id und Takt, bis zu dem das als Vorlage zählt. */
+  beteiligt: Record<string, number>;
+  /** Siehe `Ausstattung`. */
+  huschPause: number | null;
+  pakete: string[];
+  riese: boolean;
+  /** Stapel je Item oder Augment: Anzahl, Takt für den nächsten und Takt, zu dem alle verfallen. */
+  stapel: Record<string, { n: number; ab: number; bis: number }>;
   leben: number;
   /** Mana oder Puls, je nach Champion. */
   mana: number;
@@ -187,6 +216,8 @@ export interface Geschoss {
   rest: number;
   /** Ziel eines Angriffs, null bei Fähigkeiten. */
   verfolgt: number | null;
+  /** Fliegt der Angriff auf eine Pflanze? Dann steht hier ihre Id. */
+  pflanze: number | null;
   taste: Ausloesetaste | null;
   nr: number;
   verwandelt: boolean;
@@ -219,7 +250,8 @@ export interface Flaeche extends Herkunft {
 }
 
 export interface Kampf {
-  phase: 'vorbereitung' | 'laeuft' | 'vorbei';
+  /** Im Festzelt ist die Phase `frei`: Alle dürfen laufen, sonst nichts. */
+  phase: 'vorbereitung' | 'laeuft' | 'vorbei' | 'frei';
   /** Takt, in dem die Phase begonnen hat. */
   seit: number;
   /** Takt, in dem der Kampf beginnt. */
@@ -236,16 +268,17 @@ export interface Ring {
 
 export interface Pflanze {
   id: number;
-  /** Nummer des Beets in den Kartendaten. */
+  /** Bei Brezelsträuchern die Seite (0 oder 1), bei Knallerbsen die Nummer in den Kartendaten. */
   beet: number;
   art: PflanzenId;
+  leben: number;
   x: number;
   z: number;
 }
 
 /** Vollständiger Spielstand: nur einfache Daten, lässt sich als JSON speichern und übertragen. */
 export interface Spielstand {
-  version: 6;
+  version: 7;
   takt: number;
   karte: string;
   zufall: ZufallsZustand;
@@ -258,10 +291,12 @@ export interface Spielstand {
   /** Null, solange noch Platz auf der ganzen Karte ist oder der Kampf ohne Ring läuft. */
   ring: Ring | null;
   /** Mit Ring, Pflanzen und Gaststar? Tests und Messungen können ohne. */
-  ereignisse: { ring: boolean; pflanzen: boolean; gast: string | null };
+  ereignisse: { ring: boolean; pflanzen: boolean; portale: boolean; gast: string | null };
   pflanzen: Pflanze[];
-  /** Je Beet der Takt, in dem dort etwas wächst. */
-  beete: number[];
+  /** Takte, in denen das Nächste wächst: Brezelsträucher je Seite, Knallerbsen je Ort. */
+  beete: { brezelstrauch: number[]; knallerbsen: number[] };
+  /** Die zwei Portale dieses Kampfes, ohne Portale leer. */
+  portale: Punkt[];
   /** Takt, in dem der Gaststar das nächste Mal eingreift. */
   gastAb: number;
 }
@@ -318,7 +353,15 @@ export type Ereignis =
   | { art: 'ringNaht' }
   | { art: 'ringBeginnt' }
   | { art: 'gewachsen'; pflanze: number }
-  | { art: 'geerntet'; einheit: number; pflanze: PflanzenId; x: number; z: number }
+  /** Eine gegnerische Fähigkeit ist an einem Schutz abgeprallt. */
+  | { art: 'abgeprallt'; einheit: number; ziel: number }
+  /** Eine Pflanze wurde getroffen, `rest` sind ihre übrigen Leben. */
+  | { art: 'geerntet'; einheit: number; pflanze: number; was: PflanzenId; rest: number; x: number; z: number }
+  /** Eine Figur verschwindet in einem Portal und kommt nach `dauer` Sekunden beim anderen heraus. */
+  | { art: 'portalHinein'; einheit: number; x: number; z: number; nachX: number; nachZ: number; dauer: number }
+  | { art: 'portalHeraus'; einheit: number; x: number; z: number }
+  /** Das Portal lässt diese Figur erst in `rest` Sekunden wieder durch. */
+  | { art: 'portalWartet'; einheit: number; rest: number }
   | { art: 'gastTritt'; gast: string };
 
 export interface Platzbelegung {

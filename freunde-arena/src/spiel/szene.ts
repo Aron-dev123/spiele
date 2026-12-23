@@ -5,7 +5,9 @@ import type { Modelle } from './modelle';
 import { BODEN_BREITE, BODEN_TIEFE, bodenMalen } from './welt/boden';
 import { Gebuesch } from './welt/gebuesch';
 import { kulisseBauen } from './welt/kulisse';
-import { Fackelschein, Laub } from './welt/stimmung';
+import { Beckenbild } from './welt/becken';
+import { Fackelschein, Flug } from './welt/stimmung';
+import { STILE } from './welt/stile';
 
 export const STUFEN: Record<Grafikstufe, { pixel: number; schatten: number; boden: number; laub: number }> = {
   niedrig: { pixel: 1, schatten: 0, boden: 1536, laub: 0 },
@@ -13,23 +15,34 @@ export const STUFEN: Record<Grafikstufe, { pixel: number; schatten: number; bode
   hoch: { pixel: 2, schatten: 3072, boden: 4096, laub: 130 },
 };
 
-const SONNE = new THREE.Vector3(-11, 17, 5);
+/** Was nur zu einer Karte gehört. Wird beim Wechsel abgeräumt und neu gebaut. */
+interface Landschaft {
+  karte: KartenDaten;
+  kulisse: THREE.Group;
+  gebuesch: Gebuesch;
+  schein: Fackelschein;
+  becken: Beckenbild;
+}
 
 /** Alles, was auf der Karte steht: Boden, Mauern, Wald, Licht. */
 export class Welt {
   readonly szene = new THREE.Scene();
-  private readonly sonne = new THREE.DirectionalLight(0xffe2b8, 3.1);
+  private readonly sonne = new THREE.DirectionalLight();
+  private readonly himmelslicht = new THREE.HemisphereLight();
+  private readonly nebel = new THREE.Fog(0);
+  private readonly hintergrund = new THREE.Color();
+  private readonly sonnenrichtung = new THREE.Vector3();
   private readonly bodenMaterial = new THREE.MeshLambertMaterial({ color: 0xffffff });
   private bodenbild: THREE.WebGLRenderTarget | null = null;
-  private readonly gebuesch: Gebuesch;
-  private readonly schein: Fackelschein;
-  private laub: Laub | null = null;
+  private land!: Landschaft;
+  private flug: Flug | null = null;
+  private stufe: Grafikstufe | null = null;
   private zeit = 0;
 
-  constructor(private readonly renderer: THREE.WebGLRenderer, modelle: Modelle, private readonly karte: KartenDaten) {
-    this.szene.background = new THREE.Color(0x2b2a33);
-    this.szene.fog = new THREE.Fog(0x3a3540, 34, 74);
-    this.szene.add(new THREE.HemisphereLight(0xc9d4ee, 0x6a5a48, 1.75));
+  constructor(private readonly renderer: THREE.WebGLRenderer, private readonly modelle: Modelle, karte: KartenDaten) {
+    this.szene.background = this.hintergrund;
+    this.szene.fog = this.nebel;
+    this.szene.add(this.himmelslicht);
     this.sonne.castShadow = true;
     const k = this.sonne.shadow.camera;
     k.left = k.bottom = -25;
@@ -44,12 +57,60 @@ export class Welt {
     const boden = new THREE.Mesh(new THREE.PlaneGeometry(BODEN_BREITE, BODEN_TIEFE).rotateX(-Math.PI / 2), this.bodenMaterial);
     boden.receiveShadow = true;
     this.szene.add(boden);
-    const kulisse = kulisseBauen(modelle.kulisse, karte);
-    this.gebuesch = new Gebuesch(karte);
-    this.schein = new Fackelschein(kulisse.flammen);
+    this.karteZeigen(karte);
+  }
+
+  get karte(): KartenDaten {
+    return this.land.karte;
+  }
+
+  karteZeigen(karte: KartenDaten): void {
+    const alt = this.land as Landschaft | undefined;
+    if (alt?.karte === karte) return;
+    const { himmel, nebel, sonne, licht, bodenglut, flamme } = STILE[karte.stil];
+    this.hintergrund.set(himmel);
+    this.nebel.color.set(nebel.farbe);
+    Object.assign(this.nebel, { near: nebel.nah, far: nebel.fern });
+    this.sonne.color.set(sonne.farbe);
+    this.sonne.intensity = sonne.staerke;
+    this.sonnenrichtung.set(...sonne.aus);
+    this.himmelslicht.color.set(licht.himmel);
+    this.himmelslicht.groundColor.set(licht.boden);
+    this.himmelslicht.intensity = licht.staerke;
+    this.bodenMaterial.emissive.setScalar(bodenglut);
+
+    const kulisse = kulisseBauen(this.modelle.kulisse, karte);
+    const gebuesch = new Gebuesch(karte);
     // Gebüsch erst nach den Figuren zeichnen, damit es deren Silhouette nicht auslöst
-    this.gebuesch.netz.renderOrder = 3;
-    this.szene.add(kulisse.gruppe, this.gebuesch.netz, this.schein.punkte);
+    gebuesch.netz.renderOrder = 3;
+    this.land = { karte, kulisse: kulisse.gruppe, gebuesch, schein: new Fackelschein(kulisse.flammen, flamme), becken: new Beckenbild(karte) };
+    this.szene.add(kulisse.gruppe, gebuesch.netz, this.land.schein.punkte, this.land.becken.gruppe);
+    if (alt) {
+      for (const o of [alt.kulisse, alt.gebuesch.netz, alt.schein.punkte, alt.becken.gruppe]) o.removeFromParent();
+      // Formen und Stoffe der Kulisse werden wiederverwendet, nur die Lagen nicht
+      for (const n of alt.kulisse.children) (n as THREE.InstancedMesh).dispose();
+      alt.gebuesch.entsorgen();
+      alt.schein.entsorgen();
+      alt.becken.entsorgen();
+    }
+    if (!this.stufe) return;
+    this.bodenNeu();
+    this.flugNeu();
+  }
+
+  private bodenNeu(): void {
+    this.bodenbild = bodenMalen(this.renderer, this.karte, STUFEN[this.stufe!].boden, this.bodenbild);
+    if (this.bodenMaterial.map === this.bodenbild.texture) return;
+    this.bodenMaterial.map = this.bodenMaterial.emissiveMap = this.bodenbild.texture;
+    this.bodenMaterial.needsUpdate = true;
+  }
+
+  private flugNeu(): void {
+    this.flug?.netz.removeFromParent();
+    this.flug?.entsorgen();
+    const { laub } = STUFEN[this.stufe!];
+    this.flug = laub ? new Flug(STILE[this.karte.stil].flug, laub) : null;
+    if (this.flug) this.szene.add(this.flug.netz);
   }
 
   /** `aufloesung` von 0 bis 1 verkleinert das berechnete Bild auf langsamen Rechnern. */
@@ -71,18 +132,10 @@ export class Welt {
       this.sonne.shadow.map?.dispose();
       this.sonne.shadow.map = null;
     }
-    if (this.bodenbild?.width !== s.boden) {
-      this.bodenbild?.dispose();
-      this.bodenbild = bodenMalen(this.renderer, this.karte, s.boden);
-      this.bodenMaterial.map = this.bodenbild.texture;
-      this.bodenMaterial.needsUpdate = true;
-    }
-    if (this.laub) {
-      this.laub.netz.removeFromParent();
-      this.laub.netz.geometry.dispose();
-      this.laub = null;
-    }
-    if (s.laub) this.szene.add((this.laub = new Laub(s.laub)).netz);
+    if (this.stufe === stufe) return;
+    this.stufe = stufe;
+    this.bodenNeu();
+    this.flugNeu();
   }
 
   /** `buesche`: Gebüsche, in denen das eigene Team steht. Sie werden durchsichtig. */
@@ -90,14 +143,15 @@ export class Welt {
     dt: number, kamera: THREE.PerspectiveCamera, mitte: THREE.Vector3, figuren: readonly THREE.Vector3[], buesche: ReadonlySet<string | null>,
   ): void {
     this.zeit += dt;
-    this.gebuesch.aktualisieren(this.zeit, dt, figuren, buesche);
-    this.schein.aktualisieren(this.zeit, this.renderer.domElement.height, kamera);
-    this.laub?.aktualisieren(this.zeit, mitte);
+    this.land.gebuesch.aktualisieren(this.zeit, dt, figuren, buesche);
+    this.land.schein.aktualisieren(this.zeit, this.renderer.domElement.height, kamera);
+    this.land.becken.aktualisieren(this.zeit);
+    this.flug?.aktualisieren(this.zeit, mitte);
     // Schattenkarte folgt der Kamera in ganzen Rasterschritten, sonst flimmern die Kanten
     const raster = 50 / Math.max(1, this.sonne.shadow.mapSize.x);
     const ziel = this.sonne.target.position.set(
       Math.round(mitte.x / raster / 8) * raster * 8, 0, Math.round(mitte.z / raster / 8) * raster * 8,
     );
-    this.sonne.position.copy(ziel).addScaledVector(SONNE, 1.6);
+    this.sonne.position.copy(ziel).addScaledVector(this.sonnenrichtung, 1.6);
   }
 }

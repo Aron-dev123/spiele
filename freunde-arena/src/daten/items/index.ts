@@ -25,25 +25,43 @@ const aktive = new Map(ITEMS.flatMap((i): [string, Faehigkeit][] => (i.aktiv ? [
 export const itemFaehigkeit = (id: string | undefined): Faehigkeit | null => (id && aktive.get(id)) || null;
 
 /**
- * Kleine Zuschläge ohne Platz im Rucksack. Welches Paket kommt, entscheidet der Zufall,
- * die Klasse des Champions sortiert nur Unsinn aus.
+ * Zuschläge ohne Platz im Rucksack. Es stehen immer drei zufällige zur Wahl, die Klasse des
+ * Champions sortiert nur Unsinn aus. Große Pakete gibt es nur geschenkt, vor Runde 8.
  */
 export const PAKETPREIS = 500;
 export const UEBERRASCHUNGSPREIS = 2400;
+/** Wundertüte: drei große Items zur Wahl, dafür billiger als aus dem Regal. Kleine Items stecken nie darin. */
+export const TUETENPREIS = 1000;
+export const TUETE_AB = 1000;
 export interface PaketDaten {
   id: string;
+  symbol: string;
   name: string;
   werte: Wertbonus;
   klassen?: Klasse[];
+  gross?: boolean;
 }
+const KLEINE: readonly PaketDaten[] = [
+  { id: 'schnaeppchen', symbol: 'wert-leben', name: 'Leben', werte: { leben: 130 } },
+  { id: 'angriff', symbol: 'wert-angriff', name: 'Angriff', werte: { angriff: 9 }, klassen: ['kaempfer', 'schuetze', 'assassine'] },
+  { id: 'macht', symbol: 'wert-macht', name: 'Zaubermacht', werte: { macht: 16 }, klassen: ['magier', 'unterstuetzer'] },
+  { id: 'hektik', symbol: 'wert-angriffstempo', name: 'Angriffstempo', werte: { angriffstempo: 0.12 }, klassen: ['schuetze', 'kaempfer', 'assassine'] },
+  { id: 'dickefell', symbol: 'wert-ruestung', name: 'Rüstung und Magieschutz', werte: { ruestung: 9, widerstand: 9 } },
+  { id: 'eile', symbol: 'wert-eile', name: 'Eile', werte: { eile: 0.09 } },
+  { id: 'beine', symbol: 'wert-tempo', name: 'Lauftempo', werte: { tempo: 0.04, leben: 50 } },
+  { id: 'glueck', symbol: 'wert-krit', name: 'Kritische Treffer', werte: { krit: 0.09 }, klassen: ['schuetze', 'assassine'] },
+  { id: 'spitze', symbol: 'wert-durchschlag', name: 'Durchschlag', werte: { durchschlag: 0.07 }, klassen: ['schuetze', 'assassine', 'magier', 'kaempfer'] },
+  { id: 'durst', symbol: 'wert-lebensraub', name: 'Lebensraub', werte: { lebensraub: 0.05, sog: 0.04 }, klassen: ['schuetze', 'assassine', 'kaempfer', 'magier'] },
+  { id: 'sturkopf', symbol: 'wert-zaehigkeit', name: 'Zähigkeit', werte: { zaehigkeit: 0.08, leben: 70 }, klassen: ['tank', 'kaempfer'] },
+  { id: 'pflege', symbol: 'wert-heilung', name: 'Heilung', werte: { heilplus: 0.08, leben: 60 }, klassen: ['tank', 'unterstuetzer', 'kaempfer'] },
+];
+const GROSS = 3.5;
 export const PAKETE: readonly PaketDaten[] = [
-  { id: 'schnaeppchen', name: 'Leben', werte: { leben: 130 } },
-  { id: 'angriff', name: 'Angriff', werte: { angriff: 9 }, klassen: ['kaempfer', 'schuetze', 'assassine'] },
-  { id: 'macht', name: 'Zaubermacht', werte: { macht: 16 }, klassen: ['magier', 'unterstuetzer'] },
-  { id: 'hektik', name: 'Angriffstempo', werte: { angriffstempo: 0.12 }, klassen: ['schuetze', 'kaempfer', 'assassine'] },
-  { id: 'dickefell', name: 'Rüstung und Magieschutz', werte: { ruestung: 9, widerstand: 9 } },
-  { id: 'eile', name: 'Eile', werte: { eile: 0.09 } },
-  { id: 'beine', name: 'Lauftempo', werte: { tempo: 0.04, leben: 50 } },
+  ...KLEINE,
+  ...KLEINE.map((p): PaketDaten => ({
+    ...p, id: `${p.id}-gross`, gross: true,
+    werte: Object.fromEntries(Object.entries(p.werte).map(([k, v]) => [k, Math.round(v * GROSS * (v < 1 ? 100 : 1)) / (v < 1 ? 100 : 1)])),
+  })),
 ];
 export const paketNach = (id: string): PaketDaten => PAKETE.find((p) => p.id === id)!;
 
@@ -70,8 +88,8 @@ const EIGENE_ZETTEL: Record<string, string[]> = {
   aron: ['mikrofon', 'lavalampe', 'klohaeuschen', 'laserpointer', 'verstaerker', 'nebelmaschine'],
   // Der Puls macht jeden Schlag gefährlich, also viele Schläge
   'adi-hue': ['akkuschrauber', 'doenermesser', 'bierbankbein', 'brecheisen', 'motorsense', 'bollerwagen'],
-  // Er heilt sich durch Schaden, also lange stehen bleiben und viele treffen
-  robin: ['motorsense', 'doenermesser', 'kuehlbox', 'bollerwagen', 'warnweste', 'grillzange'],
+  // Er heilt sich durch Schaden, also früh zuschlagen können und lange stehen bleiben
+  robin: ['bierbankbein', 'warnweste', 'doenermesser', 'suppentopf', 'motorsense', 'kuehlbox'],
 };
 export const empfehlungen = (c: ChampionDaten): string[] => EIGENE_ZETTEL[c.id] ?? ZETTEL[c.kampf.klasse];
 
