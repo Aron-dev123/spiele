@@ -58,6 +58,11 @@ const BEWEGUNGEN: Record<Bewegung, { clip: string; ab: number; kontakt: number }
   filtern: { clip: 'Unarmed_Idle', ab: 0, kontakt: 0.3 },
   schnuppern: { clip: 'Unarmed_Idle', ab: 0, kontakt: 0.3 },
   gruppenbild: { clip: 'Unarmed_Idle', ab: 0, kontakt: 0.5 },
+  buerowurf: { clip: 'Throw', ab: 0.42, kontakt: 0.74 },
+  abwischen: { clip: 'Unarmed_Idle', ab: 0, kontakt: 0.4 },
+  ueberstunden: { clip: 'Unarmed_Idle', ab: 0, kontakt: 0.3 },
+  umbuchen: { clip: 'Unarmed_Idle', ab: 0, kontakt: 0.3 },
+  abschluss: { clip: 'Unarmed_Idle', ab: 0, kontakt: 0.5 },
 };
 const TRINKEN_ALLE = 3.4;
 

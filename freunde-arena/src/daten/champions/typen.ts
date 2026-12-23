@@ -17,6 +17,7 @@ export const ANLAESSE = {
   rastet: 'rastet aus', trumpf: 'Trumpf trifft', daneben: 'Trumpf daneben', strobo: 'W verwandelt', tanz: 'E verwandelt',
   wurf: 'wirft einen Gegner', rechnung: 'Rechnung wird fällig', kopfnuss: 'verstärkter Schlag', enttarnt: 'Doppelgänger geplatzt',
   story: 'Story voll', gefunden: 'Versteckten Gegner gewittert',
+  ueberredet: 'Partner hat gezaubert', abschluss: 'Endabrechnung',
   gewonnen: 'Wette gewonnen', verloren: 'Wette verloren', ziel: 'Schlussrunde geschafft',
 } as const;
 export type Anlass = keyof typeof ANLAESSE;
@@ -43,7 +44,7 @@ export interface ChampionDaten {
   /** Was Gegner sagen, die dieser Champion nach Hause schickt. */
   heimtexte?: string[];
   /** Was über den Köpfen kreist, wenn dieser Champion jemanden betäubt. Sonst Sterne. */
-  betaeubungszeichen?: 'fragezeichen';
+  betaeubungszeichen?: 'fragezeichen' | 'tropfen';
   /** Worin festgehaltene Gegner stecken. Sonst Eis. */
   fesselzeichen?: 'schokolade';
   /** Was über dem Kopf schwebt, solange ein Schild dieses Champions hält. */

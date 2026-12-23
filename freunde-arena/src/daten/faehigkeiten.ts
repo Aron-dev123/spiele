@@ -37,11 +37,14 @@ export type Schadensart = 'koerper' | 'magie';
  * abgeschirmt: Die nächste gegnerische Fähigkeit prallt ab.
  * heimwaerts: läuft zum eigenen Startplatz und kann weder angreifen noch zaubern. Endet, sobald die Figur dort ist.
  * gewittert: Gegner sehen die Figur, auch im Gebüsch und wenn sie getarnt ist.
+ * fleissig: Alle Wartezeiten laufen um diesen Anteil schneller ab, bei 1 doppelt so schnell.
+ * umgebucht: Dieser Anteil des Schadens geht an den, der den Zustand gegeben hat.
  */
 export const ZUSTAENDE = [
   'betaeubt', 'verwurzelt', 'verlangsamt', 'schneller', 'schild', 'abwehr', 'unaufhaltsam', 'angriffstempo', 'markiert',
   'geblendet', 'getarnt', 'ausgerastet', 'verwandelt', 'verwirrt', 'getragen', 'stark', 'unverwundbar', 'entrueckt',
   'wund', 'brennt', 'zerlegt', 'abgeschirmt', 'heimwaerts', 'gewittert',
+  'fleissig', 'umgebucht',
 ] as const;
 export type Zustandsart = (typeof ZUSTAENDE)[number];
 
@@ -52,6 +55,8 @@ export type Wirkung =
     angriff?: number; macht?: number;
     /** Zusätzlicher Schaden als Anteil am eigenen Leben und am Leben des Ziels. */
     leben?: number; zielleben?: number;
+    /** Zusätzlicher Schaden je Stück aus dem Vorrat, beim Jahresabschluss je gesammeltem Schadenspunkt. */
+    jeVorrat?: number;
   }
   | {
     art: 'zustand'; zustand: Zustandsart; dauer: number; staerke?: number;
@@ -71,15 +76,17 @@ export type Wirkung =
   /** Nimmt dem Ziel Mana weg und gibt es der eigenen Figur. */
   | { art: 'manaraub'; menge: number }
   /** `anteil` kommt vom Leben des Geheilten dazu, `macht` je Punkt Zauberkraft. */
-  | { art: 'heilung'; menge: number; anteil?: number; macht?: number }
+  | { art: 'heilung'; menge: number; anteil?: number; macht?: number; /** Wie beim Schaden. */ jeVorrat?: number }
+  /** Kostet das Ziel diesen Anteil seines vollen Lebens, aber nie das letzte bisschen. Kein Schaden: Schilde und Abwehr zählen nicht. */
+  | { art: 'opfern'; anteil: number }
   /** Kürzt die laufenden Wartezeiten von Q, W und E um diesen Anteil, die der Ultimate um `ultimate`. `nur` schränkt das auf einzelne Tasten ein. */
   | { art: 'abkuehlen'; anteil: number; ultimate?: number; nur?: Taste[] }
   /** Wischt weg, was bremst oder brennt. */
   | { art: 'reinigen' }
   /** Lässt den Puls der eigenen Figur steigen oder sinken. */
   | { art: 'puls'; menge: number }
-  /** `seite` stößt quer zur Blickrichtung zur Seite. `hoch`: So viele Meter fliegt das Ziel dabei in die Luft, nur fürs Bild. */
-  | { art: 'stoss'; richtung: 'weg' | 'her' | 'seite'; weite: number; dauer: number; hoch?: number; ueberMauern?: boolean }
+  /** `seite` stößt quer zur Blickrichtung zur Seite, `weiter` lässt das Ziel in seiner Laufrichtung weiterrutschen. `hoch`: So viele Meter fliegt das Ziel dabei in die Luft, nur fürs Bild. */
+  | { art: 'stoss'; richtung: 'weg' | 'her' | 'seite' | 'weiter'; weite: number; dauer: number; hoch?: number; ueberMauern?: boolean }
   /** Wirkt erst nach `nach` Sekunden. Bis dahin schwebt `zeichen` über dem Ziel. */
   | { art: 'spaeter'; zeichen: string; nach: number; wirkungen: Wirkung[] }
   /**
@@ -100,6 +107,8 @@ export interface FlaechenDaten {
   /** Zeit zwischen zwei Wellen. */
   abstand?: number;
   treffer: Wirkung[];
+  /** Trifft jeden Gegner nur einmal je Fläche, bei seinem ersten Treffer. */
+  einmal?: Wirkung[];
   /** Kommt nur bei der letzten Welle dazu. */
   zuletzt?: Wirkung[];
   /** Wirkung auf die eigene Figur für jeden getroffenen Gegner. */
@@ -176,21 +185,28 @@ export type Baustein =
    * Zeigt dem eigenen Team `dauer` Sekunden lang alle Gegner im Umkreis, auch versteckte und getarnte.
    * So lange laufen die Figur und ihr Partner um `tempo` schneller, wenn es auf einen dieser Gegner zugeht.
    */
-  | { art: 'wittern'; radius: number; dauer: number; tempo: number };
+  | { art: 'wittern'; radius: number; dauer: number; tempo: number }
+  /**
+   * Zählt `dauer` Sekunden lang zusammen, was die Figur und ihr Partner an Schaden austeilen, höchstens `hoechstens` je Stufe
+   * wie bei Fähigkeiten. Dann wirken `heilung` auf beide und `ziel` ringsum, jeweils mit der Summe als Vorrat.
+   */
+  | { art: 'abschluss'; dauer: number; hoechstens: number; radius: number; heilung: Wirkung[]; ziel: FlaechenDaten };
 
 /** Körperbewegung beim Auslösen. Welche Animation dahintersteckt, weiß nur die Darstellung. */
 export type Bewegung =
   | 'schlag' | 'hieb' | 'wuchthieb' | 'armbrust' | 'zauber' | 'heben' | 'ritual' | 'wurf' | 'stampfen' | 'block' | 'rolle' | 'sprung' | 'wirbel'
   | 'karte' | 'ballwurf' | 'griff' | 'rede' | 'faustRechts' | 'faustLinks' | 'haken' | 'tritt' | 'arme'
   | 'ausschenken' | 'vorhalten' | 'packen' | 'werfen' | 'krug' | 'klimmzug' | 'wischen' | 'aufklappen' | 'telefonieren' | 'kopfnuss'
-  | 'sprint' | 'verneigen' | 'startschuss' | 'tippen' | 'selfie' | 'filtern' | 'schnuppern' | 'gruppenbild';
+  | 'sprint' | 'verneigen' | 'startschuss' | 'tippen' | 'selfie' | 'filtern' | 'schnuppern' | 'gruppenbild'
+  | 'buerowurf' | 'abwischen' | 'ueberstunden' | 'umbuchen' | 'abschluss';
 
 /**
  * hilfe: heilt dich oder den Partner. notfall: rettet das eigene Leben. sprung: heran, wenn es für einen Kill reicht, sonst zur Flucht.
  * retten: wenn es für dich oder den Partner eng wird. wittern: um Versteckte zu finden oder jemanden einzuholen.
  * wetten: auf einen angeschlagenen Gegner. tempo: hinterher oder davon. nachladen: wenn Q, W und E gerade verbraucht sind. putzen: wie umsich, dazu immer, wenn du oder der Partner gebremst seid oder brennt.
+ * antreiben: wenn der Partner mitten im Kampf auf seine Fähigkeiten wartet und das eigene Leben reicht.
  */
-export type Zweck = 'treffen' | 'umsich' | 'heran' | 'weg' | 'schutz' | 'tarnen' | 'hilfe' | 'notfall' | 'sprung' | 'tempo' | 'nachladen' | 'putzen' | 'wetten' | 'retten' | 'wittern';
+export type Zweck = 'treffen' | 'umsich' | 'heran' | 'weg' | 'schutz' | 'tarnen' | 'hilfe' | 'notfall' | 'sprung' | 'tempo' | 'nachladen' | 'putzen' | 'wetten' | 'retten' | 'wittern' | 'antreiben';
 
 export interface Faehigkeit {
   name: string;
@@ -227,6 +243,11 @@ export type Passive = { name: string; symbol: string; text: string } & (
    * Bei `n` Herzen wirken `wirkungen` auf beide, und es geht von vorn los.
    */
   | { art: 'mitfilmen'; n: number; pause: number; wirkungen: Wirkung[] }
+  /**
+   * Lässt sich leicht überreden: Zaubert der Partner, wirkt die nächste eigene Fähigkeit innerhalb von `dauer` Sekunden
+   * um den Anteil `mehr` stärker. Mengen werden größer, Zustände halten länger.
+   */
+  | { art: 'mitmachen'; dauer: number; mehr: number }
   /** Wer einen Gegner betäubt, festhält oder zieht, bekommt eine Wirkung. */
   | { art: 'beiKontrolle'; abklingzeit: number; wirkungen: Wirkung[] }
   /** Jeder Treffer heilt um einen Anteil des Schadens, für jede sichtbare Figur im Umkreis um `jePerson` mehr. */
@@ -326,10 +347,12 @@ export function kampfPruefen(k: KampfDaten): string[] {
       if (w.art === 'zustand') {
         zwischen(`${ort}: Dauer von ${w.zustand}`, w.dauer, 0.1, 10);
         if (w.zustand === 'schild') zwischen(`${ort}: Schild`, w.staerke ?? 0, 1, 2000);
-        else if (['verlangsamt', 'schneller', 'abwehr', 'angriffstempo'].includes(w.zustand)) {
+        else if (w.zustand === 'fleissig') zwischen(`${ort}: Stärke von fleissig`, w.staerke ?? 0, 0.1, 3);
+        else if (['verlangsamt', 'schneller', 'abwehr', 'angriffstempo', 'umgebucht'].includes(w.zustand)) {
           zwischen(`${ort}: Stärke von ${w.zustand}`, w.staerke ?? 0, 0.01, 0.99);
         }
       } else if (w.art === 'stoss') zwischen(`${ort}: Dauer des Stoßes`, w.dauer, 0.1, 1.5);
+      else if (w.art === 'opfern') zwischen(`${ort}: geopfertes Leben`, w.anteil, 0.01, 0.3);
       else if (w.art === 'spaeter') {
         zwischen(`${ort}: Verzögerung von ${w.zeichen}`, w.nach, 0.2, 5);
         wirkungen(ort, w.wirkungen);
@@ -351,6 +374,10 @@ export function kampfPruefen(k: KampfDaten): string[] {
     zwischen(`${k.passive.name}: Herzen`, k.passive.n, 2, 50);
     zwischen(`${k.passive.name}: Pause`, k.passive.pause, 0, 5);
   }
+  if (k.passive.art === 'mitmachen') {
+    zwischen(`${k.passive.name}: Dauer`, k.passive.dauer, 1, 20);
+    zwischen(`${k.passive.name}: Zuschlag`, k.passive.mehr, 0.05, 1);
+  }
   for (const [t, f] of alle) {
     const ort = `${t.toUpperCase()} „${f.name}“`;
     if (!f.name || !f.text) fehler.push(`${ort}: Name oder Text fehlt.`);
@@ -359,7 +386,7 @@ export function kampfPruefen(k: KampfDaten): string[] {
     if (f.kosten > k.werte.mana) fehler.push(`${ort}: kostet mehr Mana, als die Figur hat.`);
     if (!f.bausteine.length) fehler.push(`${ort}: hat keine Bausteine.`);
     for (const b of f.bausteine) {
-      if (b.art === 'geschoss' || b.art === 'flaeche') wirkungen(ort, [...b.treffer, ...(b.jeTreffer ?? []), ...(b.art === 'geschoss' ? b.trumpf?.treffer ?? [] : [])]);
+      if (b.art === 'geschoss' || b.art === 'flaeche') wirkungen(ort, [...b.treffer, ...(b.jeTreffer ?? []), ...(b.art === 'geschoss' ? b.trumpf?.treffer ?? [] : b.einmal ?? [])]);
       if (b.art === 'spur') {
         wirkungen(ort, b.flaeche.treffer);
         zwischen(`${ort}: Dauer der Spur`, b.dauer, 0.5, 8);
@@ -377,6 +404,11 @@ export function kampfPruefen(k: KampfDaten): string[] {
         zwischen(`${ort}: Umkreis`, b.radius, 3, 40);
         zwischen(`${ort}: Dauer der Witterung`, b.dauer, 0.5, 10);
         zwischen(`${ort}: Tempo auf der Fährte`, b.tempo, 0, 1);
+      }
+      if (b.art === 'abschluss') {
+        wirkungen(ort, [...b.heilung, ...b.ziel.treffer]);
+        zwischen(`${ort}: Dauer bis zum Abschluss`, b.dauer, 1, 10);
+        zwischen(`${ort}: Höchstsumme`, b.hoechstens, 100, 20000);
       }
       if (b.art === 'attrappe') {
         zwischen(`${ort}: Dauer des Doppelgängers`, b.dauer, 0.5, 8);

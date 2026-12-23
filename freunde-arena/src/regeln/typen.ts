@@ -191,6 +191,8 @@ export interface Einheit {
   runde: (Herkunft & { beginn: number; bis: number; tempo: number; mal: number; wieder: Record<string, number> }) | null;
   /** Auf der Fährte eines gewitterten Gegners: `tempo` ist der Zuschlag, `dran` heißt, dass es gerade auf ihn zugeht. */
   faehrte: { tempo: number; bis: number; dran: boolean } | null;
+  /** Laufender Jahresabschluss: `summe` ist der bisher gesammelte Schaden, `kraft` der Zuschlag durch die Passive. */
+  abschluss: (Herkunft & { beginn: number; bis: number; summe: number; kraft: number }) | null;
   /** Wen die Figur gerade auf dem Arm hat und bis wann höchstens. */
   traegt: (Herkunft & { ziel: number; bis: number }) | null;
   /** Id des Gebüschs, in dem die Figur steht. */
@@ -256,6 +258,10 @@ export interface Flaeche extends Herkunft {
   wellen: number;
   /** Vorrat, den die Fähigkeit beim Auslösen verbraucht hat. */
   vorrat: number;
+  /** Um diesen Faktor wirkt sie stärker, sonst 1. */
+  kraft: number;
+  /** Wer das, was nur einmal wirkt, schon abbekommen hat. */
+  einmal: number[];
 }
 
 export interface Kampf {
@@ -306,7 +312,7 @@ export const ATTRAPPE = 100;
 
 /** Vollständiger Spielstand: nur einfache Daten, lässt sich als JSON speichern und übertragen. */
 export interface Spielstand {
-  version: 10;
+  version: 11;
   takt: number;
   karte: string;
   zufall: ZufallsZustand;
@@ -379,6 +385,18 @@ export type Ereignis =
   | { art: 'storyVoll'; einheit: number; partner: number }
   /** `einheit` nimmt Witterung auf. `versteckt` sind die Gegner, die ihr Team bis eben nicht gesehen hat. */
   | { art: 'witterung'; einheit: number; ziele: number[]; versteckt: number[]; dauer: number }
+  /** Der Partner `von` hat gezaubert, die nächste Fähigkeit von `einheit` wird stärker. */
+  | { art: 'ueberredet'; einheit: number; von: number }
+  /** Diese Fähigkeit wirkt gerade stärker. */
+  | { art: 'mitgemacht'; einheit: number; taste: Ausloesetaste }
+  /** `ziel` ist ausgerutscht. */
+  | { art: 'ausgerutscht'; einheit: number; ziel: number; x: number; z: number }
+  /** Eigenes Leben hergegeben. */
+  | { art: 'geopfert'; einheit: number; menge: number }
+  /** Schaden an `einheit` ging an `an`, `menge` kam dort an. Beide gleich: Er wurde abgeschrieben. */
+  | { art: 'umgebucht'; einheit: number; an: number; menge: number }
+  /** Jahresabschluss: `partner` ist `NIEMAND`, wenn niemand in der Nähe war. */
+  | { art: 'abgeschlossen'; einheit: number; partner: number; summe: number; x: number; z: number }
   | { art: 'gepackt'; einheit: number; ziel: number }
   | { art: 'insLeere'; einheit: number }
   | { art: 'geworfen'; einheit: number; ziel: number; x: number; z: number }

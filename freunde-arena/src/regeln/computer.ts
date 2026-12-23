@@ -51,7 +51,7 @@ function denken(l: Lauf & { karte: KartenDaten }, e: Einheit): Befehl | null {
   for (const a of stand.attrappen) {
     if (a.team === e.team || gegner.some((g) => g.id === a.von)) continue;
     const original = stand.einheiten.find((u) => u.id === a.von)!;
-    gegner.push({ ...original, id: a.id, x: a.x, z: a.z, blickX: a.blickX, blickZ: a.blickZ, leben: a.leben, weg: [], heimweg: [], zustaende: [], handlung: null, verschiebung: null, traegt: null, spur: null, runde: null, faehrte: null });
+    gegner.push({ ...original, id: a.id, x: a.x, z: a.z, blickX: a.blickX, blickZ: a.blickZ, leben: a.leben, weg: [], heimweg: [], zustaende: [], handlung: null, verschiebung: null, traegt: null, spur: null, runde: null, faehrte: null, abschluss: null });
   }
   const naechster = gegner.reduce<Einheit | null>((a, b) => (!a || weit(b) < weit(a) ? b : a), null);
 
@@ -279,6 +279,12 @@ function zielpunkt(
     }
     case 'wittern':
       return d <= weite && d > 4.5 ? ziel : null;
+    case 'antreiben': {
+      const wem = partner && lebt(partner) && abstand(partner, e) <= weite ? partner : e;
+      const wartet = TASTEN.filter((x) => wem.bereitAb[x] - l.stand.takt > 120 && (wem !== e || x !== t)).length;
+      const imKampf = gegner.some((g) => abstand(g, wem) < 9);
+      return imKampf && wartet >= 2 && e.leben > e.werte.leben * 0.4 ? ziel : null;
+    }
     case 'notfall':
       return nah <= weite && e.leben < e.werte.leben * 0.28 && l.stand.takt - e.letzterSchaden < 40 ? ziel : null;
     case 'sprung': {

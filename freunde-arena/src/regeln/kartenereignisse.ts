@@ -89,7 +89,7 @@ export function gastSchritt(l: Kartenlauf): void {
   const legen = (ort: Punkt, richtung: Punkt = { x: 0, z: 1 }) => {
     const f: Flaeche = {
       id: stand.naechsteId++, von: NIEMAND, gast: wer, team: NIEMAND, taste: 'q', nr: 0, verwandelt: false, x: ort.x, z: ort.z,
-      richtungX: richtung.x, richtungZ: richtung.z, beginn: stand.takt, naechsteWelle: stand.takt + inTakten(flaeche.verzoegerung), wellen: 1, vorrat: 0,
+      richtungX: richtung.x, richtungZ: richtung.z, beginn: stand.takt, naechsteWelle: stand.takt + inTakten(flaeche.verzoegerung), wellen: 1, vorrat: 0, kraft: 1, einmal: [],
     };
     stand.flaechen.push(f);
   };
