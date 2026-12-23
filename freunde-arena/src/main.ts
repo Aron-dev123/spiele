@@ -7,10 +7,12 @@ import { alleChampionsPruefen } from './daten/champions';
 import { GRAFIKSTUFEN, type Grafikstufe, einstellungenLaden } from './spiel/einstellungen';
 import { modelleLaden } from './spiel/modelle';
 import { Spiel } from './spiel/spiel';
+import { zugangAbwarten } from './spiel/zugang';
 
 const laden = document.querySelector<HTMLElement>('#laden')!;
 
 async function los(): Promise<void> {
+  await zugangAbwarten(laden);
   const fehler = alleChampionsPruefen();
   if (fehler.length) throw new Error(fehler.join('\n'));
   const einstellungen = einstellungenLaden();

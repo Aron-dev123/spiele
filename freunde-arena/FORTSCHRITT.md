@@ -2,9 +2,9 @@
 
 ## Stand
 
-**Etappe 1 (Grundlage) ist gebaut und wartet auf das Okay des Nutzers.**
+**Etappe 1 (Grundlage) ist vom Nutzer abgenommen (23.12.2026).** Tempo, Kameraabstand und Blickwinkel passen, auf seinem Rechner läuft das Spiel mit 60 Bildern pro Sekunde.
 
-Fertig und geprüft (28 Regeltests, 22 Prüfungen im Browser mit Chromium):
+Fertig und geprüft (28 Regeltests, 23 Prüfungen im Browser mit Chromium):
 
 - Startet per Doppelklick aus einer einzigen Datei, `dist/Freunde-Arena.html`.
 - Auswahl mit allen 13 Freunden. Alle sind Testfiguren: Aussehen und Farben sind Platzhalter ohne Bezug zur Person.
@@ -13,19 +13,20 @@ Fertig und geprüft (28 Regeltests, 22 Prüfungen im Browser mit Chromium):
 - Kürzeste Wege um Mauern. Klicks in eine Mauer führen an ihren Rand.
 - Kamera fest oder frei, Zoom, Zentrieren.
 - Pause, drei Grafikstufen, änderbare Tasten, gespeicherte Einstellungen.
+- Passwortabfrage beim Start und eine Karte auf der Startseite `index.html` (Spiel 07, weil Nummer 06 auf dem Zweig `claude/stuggi-kart` vergeben ist).
 
 ## Offen
 
-- [ ] Okay zu Etappe 1: Laufgefühl, Tempo, Kamera, Aussehen
-- [ ] Bildrate auf einem echten Laptop. In der Cloud ohne Grafikkarte nicht messbar
+- [ ] Angriffsbewegung: Soll A allein sofort zum Mauszeiger loslaufen oder erst A mit Linksklick wie im Auftrag? Ab Etappe 2 wird unterwegs angegriffen
 - [ ] Edge und Firefox sind nicht getestet, nur Chromium (Grundlage von Chrome und Edge)
-- [ ] Zustimmung zum Hochladen: Das Repository ist öffentlich. Bis dahin liegt alles nur lokal
+- [ ] Okay für `main`: Erst danach ist das Spiel auf der Webseite zu sehen. Bis dahin liegt es auf dem Arbeitszweig
+- [ ] Fotos: hochladen oder nur beschreiben?
 - [ ] Angaben zu den Freunden (`Freunde.md` ist noch leer)
 - [ ] Fünfte Etappe: 13 Freunde auf sechs Klassen, eine Klasse bekommt also drei
 
 ## Etappen
 
-1. Grundlage: gebaut, wartet auf Okay
+1. Grundlage: abgenommen
 2. Kampf mit vier Testklassen, 2 gegen 2
 3. Stilprobe: ein Freund in Endqualität
 4. Ganzes Match
@@ -41,6 +42,7 @@ Fertig und geprüft (28 Regeltests, 22 Prüfungen im Browser mit Chromium):
 | Ort | eigener Ordner `freunde-arena/` | `arena.html` im Hauptordner ist ein anderes Projekt |
 | Technik | TypeScript, Vite, Three.js, Vitest, Playwright wie vorgeschlagen | passt, kein Grund für Abweichung |
 | Auslieferung | alles in einer HTML-Datei | Start per Doppelklick ohne Installation |
+| Zugang | einfache Passwortabfrage bis zur Fertigstellung | Wunsch des Nutzers. Hält nur zufällige Besucher ab, weil der Quelltext öffentlich ist |
 | Takt | 60 Rechenschritte pro Sekunde | Klicks wirken schon im nächsten Rechenschritt |
 | Wegfindung | Ecke zu Ecke statt Raster | wirklich kürzeste Wege, kein Zickzack |
 | Anzahl Freunde | 13 statt 12 | Liste des Nutzers |

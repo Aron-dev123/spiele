@@ -2,6 +2,7 @@
 //
 // Aufruf:  npm run browsertest            (vorher: npm run build)
 //          npm run browsertest -- kamera  (nur eine Prüfgruppe)
+// Das Passwort des Spiels muss in der Umgebungsvariable ARENA_PASSWORT stehen.
 import { execSync } from 'node:child_process';
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
@@ -69,6 +70,15 @@ async function gruppe(titel, pruefungen, grob = true) {
 
   const adresse = `file://${datei}?grafik=niedrig`;
   await seite.goto(adresse);
+  await pruefe('fragt nach dem Passwort und weist falsche ab', async () => {
+    await seite.fill('#passwort', 'falsch');
+    await seite.keyboard.press('Enter');
+    return (await seite.textContent('#laden [role=alert]')) === 'Das Passwort stimmt nicht.' && !(await seite.evaluate(() => window.arena));
+  });
+  const passwort = process.env.ARENA_PASSWORT;
+  if (!passwort) throw new Error('Bitte das Passwort in der Umgebungsvariable ARENA_PASSWORT angeben.');
+  await seite.fill('#passwort', passwort);
+  await seite.keyboard.press('Enter');
   await warte(() => window.arena || document.querySelector('#laden.fehler'), null, 40000);
 
   // Reine Bedienprüfungen zeichnen in grober Auflösung, das spart auf Rechnern ohne Grafikkarte viel Zeit
@@ -182,15 +192,21 @@ await Promise.all([
     await seite.click('.riege button:has-text("Tim München Master")');
     await starten();
     await pruefe('Esc hält das Spiel an, noch einmal Esc setzt es fort', async () => {
+      const takt = () => seite.evaluate(() => window.arena.simulation.stand.takt);
+      // Auf gezeichnete Bilder warten statt auf Zeit: Unter Last dauert ein Bild auch mal eine halbe Sekunde
+      const bilderAbwarten = (n) => seite.evaluate((anzahl) => new Promise((fertig) => {
+        const naechstes = () => (anzahl-- > 0 ? requestAnimationFrame(naechstes) : fertig());
+        naechstes();
+      }), n);
       await seite.keyboard.press('Escape');
-      await seite.waitForTimeout(300);
-      const a = await seite.evaluate(() => window.arena.simulation.stand.takt);
+      await warte(() => window.arena.pausiert);
+      const a = await takt();
+      await bilderAbwarten(5);
       await seite.waitForTimeout(500);
-      const b = await seite.evaluate(() => window.arena.simulation.stand.takt);
+      const b = await takt();
       await seite.keyboard.press('Escape');
-      await seite.waitForTimeout(500);
-      const c = await seite.evaluate(() => window.arena.simulation.stand.takt);
-      return a === b && c > b;
+      await warte((vorher) => window.arena.simulation.stand.takt > vorher, b);
+      return a === b;
     });
     await pruefe('Taste ändern: Stopp liegt danach auf X und bleibt gespeichert', async () => {
       await seite.keyboard.press('Escape');

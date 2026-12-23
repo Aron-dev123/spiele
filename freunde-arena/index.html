@@ -3,6 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
     <title>Freunde-Arena</title>
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23231a2b'/%3E%3Cpath d='M7 25 22 6l3 1 .5 3L11 25zM25 25 10 6 7 7l-.5 3L21 25z' fill='%23f0913a'/%3E%3C/svg%3E" />
   </head>
@@ -13,6 +14,11 @@
       <h1>Freunde-Arena</h1>
       <div class="balken"><i></i></div>
       <p>Figuren und Karte werden geladen</p>
+      <form>
+        <label for="passwort">Das Spiel ist noch in Arbeit. Mit dem Passwort kommst du hinein.</label>
+        <div><input id="passwort" type="password" autocomplete="current-password" /><button class="haupt">Öffnen</button></div>
+        <span role="alert"></span>
+      </form>
     </div>
     <noscript>Das Spiel braucht JavaScript. Bitte im Browser einschalten.</noscript>
     <script type="module" src="/src/main.ts"></script>

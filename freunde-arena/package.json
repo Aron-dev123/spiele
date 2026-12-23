@@ -9,6 +9,8 @@
     "build": "npm run -s check && vite build && node werkzeuge/datei-ablegen.mjs",
     "test": "vitest run",
     "browsertest": "node werkzeuge/browsertest.mjs",
+    "veroeffentlichen": "npm run -s build && node werkzeuge/veroeffentlichen.mjs",
+    "passwort": "node werkzeuge/passwort.mjs",
     "check": "tsc --noEmit && tsc --noEmit -p src/regeln/tsconfig.json",
     "modelle": "node werkzeuge/modelle-bauen.mjs"
   },
