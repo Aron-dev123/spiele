@@ -14,7 +14,7 @@ import { NEON, Papierfetzen, Tanzboden } from './tanzflaeche';
 const sternform = new THREE.OctahedronGeometry(0.24);
 const FALLZEIT = 0.42;
 /** Alle Flächenbilder, die `welle` zeichnen kann. */
-export const FLAECHENBILDER = ['hieb', 'wirbel', 'glut', 'sterne', 'erde', 'fels', 'stau', 'spanisch', 'tanzflaeche', 'stroboskop', 'shots', 'bauchlandung', 'maehen', 'rakete', 'rauswurf', 'knoedel', 'laubwind', 'halteverbot', 'drop', 'luftstoss', 'nass', 'putzen', 'anruf', 'spiegelglatze', 'zielband'];
+export const FLAECHENBILDER = ['hieb', 'wirbel', 'glut', 'sterne', 'erde', 'fels', 'stau', 'spanisch', 'tanzflaeche', 'stroboskop', 'shots', 'bauchlandung', 'maehen', 'rakete', 'rauswurf', 'knoedel', 'laubwind', 'halteverbot', 'drop', 'luftstoss', 'nass', 'putzen', 'anruf', 'spiegelglatze', 'zielband', 'blitzlicht'];
 /** Freundliche Farbe für Flächen, in die man hineinlaufen will. */
 const GUTE_FLAECHE: Record<string, number> = { knoedel: 0x8affa0, drop: 0xff6ae0 };
 /** Rot, Weiß, Blau: Jede Welle hat ihre eigene Farbe. */
@@ -28,6 +28,7 @@ export class Kampfeffekte {
   readonly wellen = new Wellenbilder();
   readonly muenzen = new Muenzregen();
   readonly glaeser = new Muenzregen('schnaps');
+  readonly herzen = new Muenzregen('herzchen', true);
   readonly papier = new Papierfetzen();
   readonly huschlicht = new Huschlicht();
   readonly aufsteller = new Aufsteller();
@@ -41,7 +42,7 @@ export class Kampfeffekte {
   private zeit = 0;
 
   constructor() {
-    this.gruppe.add(this.funken.netz, this.geschosse.gruppe, this.wellen.gruppe, this.flaechen.gruppe, this.muenzen.netz, this.glaeser.netz, this.kegel.netz, this.schrift.gruppe, this.papier.netz, this.tanzboden.gruppe, this.huschlicht.gruppe, this.aufsteller.gruppe);
+    this.gruppe.add(this.funken.netz, this.geschosse.gruppe, this.wellen.gruppe, this.flaechen.gruppe, this.muenzen.netz, this.glaeser.netz, this.herzen.netz, this.kegel.netz, this.schrift.gruppe, this.papier.netz, this.tanzboden.gruppe, this.huschlicht.gruppe, this.aufsteller.gruppe);
     for (let i = 0; i < 26; i++) {
       const netz = new THREE.Mesh(sternform, this.sternstoff);
       netz.visible = false;
@@ -65,6 +66,7 @@ export class Kampfeffekte {
     this.papier.leeren();
     this.muenzen.leeren();
     this.glaeser.leeren();
+    this.herzen.leeren();
     this.huschlicht.leeren();
     this.aufsteller.leeren();
     this.gestartet.clear();
@@ -149,6 +151,7 @@ export class Kampfeffekte {
     this.papier.aktualisieren(dt);
     this.muenzen.aktualisieren(dt, ortVon);
     this.glaeser.aktualisieren(dt, ortVon);
+    this.herzen.aktualisieren(dt, ortVon);
     this.huschlicht.aktualisieren(dt);
     this.aufsteller.aktualisieren(dt);
     for (const s of this.sterne) {
@@ -317,6 +320,22 @@ export class Kampfeffekte {
           const a = mitte + ((Math.random() - 0.5) * grad * Math.PI) / 180;
           const weit = 1 + Math.random() * (r - 1.2);
           this.funken.streuen(w.x + Math.sin(a) * weit, 0.4 + Math.random() * 1.2, w.z + Math.cos(a) * weit, 1, { farbe: i % 3 ? 0xffe68a : 0xffffff, tempo: 0.3, hoch: 0.5, schwere: 0, groesse: 0.34, dauer: 0.5 + Math.random() * 0.4 });
+        }
+        return 0.05;
+      }
+      case 'blitzlicht': {
+        // Ein einziger heller Blitz aus dem Handy, danach schweben noch ein paar Lichtpunkte im Kegel
+        const grad = d.form.art === 'kegel' ? d.form.grad : 360;
+        const richtung = { x: w.richtungX, z: w.richtungZ };
+        const mitte = Math.atan2(w.richtungX, w.richtungZ);
+        this.wellen.zeigen(w, r, 0xfff4d8, 0.75, { hoehe: 0.12, lichtGrad: grad, richtung });
+        this.wellen.zeigen(w, r, 0xffffff, 0.5, { hoehe: 1.3, lichtGrad: grad * 0.85, richtung });
+        this.wellen.zeigen(w, r * 0.55, 0xcfe6ff, 0.35, { hoehe: 1.5, lichtGrad: grad * 0.6, richtung });
+        this.funken.streuen(w.x + richtung.x * 0.7, 1.7, w.z + richtung.z * 0.7, 1, { farbe: 0xffffff, tempo: 0.1, schwere: 0, groesse: 2, dauer: 0.22 });
+        for (let i = 0; i < 22; i++) {
+          const a = mitte + ((Math.random() - 0.5) * grad * Math.PI) / 180;
+          const weit = 1.2 + Math.random() * (r - 1.4);
+          this.funken.streuen(w.x + Math.sin(a) * weit, 0.5 + Math.random() * 1.3, w.z + Math.cos(a) * weit, 1, { farbe: [0xffffff, 0xfff0b8, 0xffb8cc][i % 3], tempo: 0.3, hoch: 0.6, schwere: 0, groesse: 0.32, dauer: 0.5 + Math.random() * 0.4 });
         }
         return 0.05;
       }

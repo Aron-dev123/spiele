@@ -120,6 +120,12 @@ export class Zielanzeige {
   zeigen(f: Faehigkeit, von: Punkt, maus: Punkt, bereit: boolean, traegt = false): void {
     this.verbergen();
     const b = f.bausteine.find((x) => x.art !== 'selbst' && x.art !== 'partner');
+    // Ohne Ziel zählt nur, wie weit es reicht: bis zum Partner oder bis zum letzten Gegner, den Janko noch riecht
+    const umkreis = b ? (b.art === 'wittern' ? b.radius : 0) : Math.max(0, ...f.bausteine.map((x) => (x.art === 'partner' ? x.radius : 0)));
+    if (umkreis) {
+      this.reichweite.visible = true;
+      formen(this.reichweite, { art: 'kreis', radius: umkreis }, von, { x: 0, z: 1 }, 0.04);
+    }
     if (!b) return;
     const d = Math.hypot(maus.x - von.x, maus.z - von.z) || 1;
     const r = { x: (maus.x - von.x) / d, z: (maus.z - von.z) / d };
@@ -157,7 +163,7 @@ export class Zielanzeige {
       this.form.position.set(von.x + (r.x * lang) / 2, 0.06, von.z + (r.z * lang) / 2);
       this.form.scale.set(halb * 2, 1, lang);
       this.form.rotation.y = Math.atan2(r.x, r.z);
-    }
+    } else this.form.visible = false;
   }
 }
 

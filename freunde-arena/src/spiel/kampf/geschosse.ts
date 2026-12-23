@@ -19,6 +19,8 @@ interface Stil {
   taumeln?: number;
   /** Fliegt nach hinten geneigt, damit man von oben etwas erkennt. Im Bogenmaß. */
   geneigt?: number;
+  /** Zeigt immer zur Kamera, um diesen Winkel nach hinten gelehnt. Für flache Bilder mit einer Vorderseite. */
+  zurKamera?: number;
   /** Zieht einen Ärmel hinter sich her und schnellt nach dem Treffer zurück. */
   arm?: number;
   /** Springt vom Ziel ab und hüpft noch einmal auf dem Boden. */
@@ -37,6 +39,7 @@ export const STILE: Record<string, Stil> = {
   splitter: { form: 'bolzen', farbe: 0x7dffb0, kern: 0xf2fff6, groesse: 0.6, schein: 0.6, einschlag: { anzahl: 7, farbe: 0x8affb8, tempo: 3.5, groesse: 0.24, dauer: 0.28 } },
   ramme: { form: 'bolzen', farbe: 0x3cff8e, kern: 0xffffff, groesse: 3, schein: 3.4, spur: { farbe: 0x30e87c, tempo: 1.6, groesse: 0.8, dauer: 0.5, schwere: 0, streuung: 0.5 }, einschlag: { anzahl: 40, farbe: 0x70ffa8, tempo: 9, groesse: 0.6, dauer: 0.5 } },
   jonglierball: { form: ['ballRot', 'ballGelb', 'ballBlau'], prallt: true, farbe: 0xfff0d0, kern: 0xffffff, groesse: 1.35, schein: 0, taumeln: 1.7, spur: { farbe: 0xfff0d0, leuchten: 0.2, tempo: 0.15, groesse: 0.17, dauer: 0.22, schwere: 0 }, einschlag: { anzahl: 7, farbe: 0xfff0d8, leuchten: 0.4, tempo: 3, groesse: 0.2, dauer: 0.3 } },
+  reaktion: { form: ['herzchen', 'daumen', 'lachgesicht'], farbe: 0xff8aa4, kern: 0xffffff, groesse: 1.3, schein: 0, zurKamera: 0.95, spur: { farbe: 0xffc0d0, leuchten: 0.4, tempo: 0.2, groesse: 0.2, dauer: 0.28, schwere: 0, streuung: 0.08 }, einschlag: { anzahl: 9, farbe: 0xffa8bc, leuchten: 0.5, tempo: 3.4, hoch: 1.2, groesse: 0.24, dauer: 0.35 } },
   vokabelkarte: { form: 'karte', farbe: 0xfff0c8, kern: 0xffffff, groesse: 1, schein: 1.5, flach: 2.6, spur: { farbe: 0xffe9b8, tempo: 0.4, groesse: 0.3, dauer: 0.32, schwere: 0, streuung: 0.2 }, einschlag: { anzahl: 18, farbe: 0xfff6e2, leuchten: 0.25, tempo: 5, groesse: 0.26, dauer: 0.6, schwere: 6 } },
   hand: { form: 'hand', farbe: 0xffd070, kern: 0xffffff, groesse: 1.35, schein: 1.1, arm: 0xe6cfa4, einschlag: { anzahl: 12, farbe: 0xffd050, tempo: 4, groesse: 0.28, dauer: 0.35 } },
   spielkarte: { form: 'spielkarte', farbe: 0xd8d0ff, kern: 0xffffff, groesse: 0.95, schein: 1.1, flach: 4, spur: { farbe: 0xc8bcff, tempo: 0.3, groesse: 0.24, dauer: 0.24, schwere: 0, streuung: 0.12 }, einschlag: { anzahl: 12, farbe: 0xf4f0ff, leuchten: 0.4, tempo: 5, groesse: 0.24, dauer: 0.35, schwere: 5 } },
@@ -201,6 +204,7 @@ export class Geschossbilder {
         b.koerper.rotation.x = 0.35;
       }
       if (b.stil.geneigt) b.koerper.rotation.set(-b.stil.geneigt, 0, Math.sin((g.x + g.z) * 3) * 0.12);
+      if (b.stil.zurKamera) b.koerper.rotation.set(-b.stil.zurKamera, -b.wurzel.rotation.y, Math.sin((g.x + g.z) * 2.4) * 0.22, 'YXZ');
       if (b.stil.taumeln) b.koerper.rotation.x += dt * b.stil.taumeln * Math.PI * 2;
       this.armSpannen(b, ortVon(g.von), x, z);
       if (b.stil.spur && (b.uhr += dt) > 0.014) {

@@ -100,6 +100,7 @@ export const janko: ChampionDaten = {
       },
     },
   },
+  schildzeichen: 'blumenkranz',
   figur: {
     grundfigur: 'barbar',
     zubehoer: [],

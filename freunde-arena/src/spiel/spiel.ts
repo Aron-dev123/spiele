@@ -639,6 +639,10 @@ export class Spiel {
       if (dt > 0 && d.sichtbar) this.rauchen(d.ansicht, dt);
       if (dt > 0) this.pulsZeigen(d, e, dt);
       if (dt > 0) this.laufenZeigen(d, e, dt);
+      // Auf Jankos Duftspur: grüne Wölkchen an den Fersen
+      if (dt > 0 && e.faehrte?.dran && d.laeuft && d.sichtbar && Math.random() < dt * 14) {
+        this.effekte.funken.streuen(d.ort.x - e.blickX * 0.4, 0.3, d.ort.z - e.blickZ * 0.4, 1, { farbe: 0xb8e04a, leuchten: 0.3, tempo: 0.4, hoch: 0.7, schwere: 0, groesse: 0.5, dauer: 0.5, streuung: 0.15 });
+      }
       if (e.spur && d.sichtbar && dt > 0) this.spurZeigen(d, e, dt);
       if (e.verschiebung?.portal && dt > 0) this.portalflugZeigen(d, e, stand.takt);
     }
@@ -836,7 +840,7 @@ export class Spiel {
         case 'faehigkeitWirkt':
           if (faehigkeit(e!, x.taste, x.verwandelt).bausteine.some((b) => b.art === 'selbst' && b.wirkungen.some((w) => w.art === 'zustand' && w.zustand === 'getarnt'))) this.verschwinden(d!, e!);
           // Reine Verstärkungen haben weder Geschoss noch Fläche und brauchen ein eigenes Zeichen
-          else if (faehigkeit(e!, x.taste, x.verwandelt).bausteine.every((b) => b.art === 'selbst' || b.art === 'partner')) {
+          else if (faehigkeit(e!, x.taste, x.verwandelt).bewegung !== 'filtern' && faehigkeit(e!, x.taste, x.verwandelt).bausteine.every((b) => b.art === 'selbst' || b.art === 'partner')) {
             wellen.zeigen(e!, 1.8, 0xffe0a0, 0.45);
             funken.streuen(e!.x, 0.2, e!.z, 16, { farbe: 0xffd890, tempo: 0.8, hoch: 4, schwere: 3, groesse: 0.3, dauer: 0.6, streuung: 0.7 });
             if (d!.sichtbar) this.ton.spielen('staerkung', { ort: e! });
@@ -995,6 +999,26 @@ export class Spiel {
           this.kamera.wackeln(x.einheit === ICH || x.ziel === ICH ? 0.14 : 0.04);
           this.ton.spielen('ueberrundet', { ort: x });
           if (ziel!.sichtbar) this.ueberkopf.hinweis(ziel!, 'Überrundet!');
+          break;
+        case 'herz':
+          if (!d!.sichtbar || !this.darsteller.get(x.von)!.sichtbar) break;
+          this.effekte.herzen.werfen(this.darsteller.get(x.von)!.ort, x.einheit, 1);
+          // Mit jedem Herzen klingt es ein wenig höher
+          if (x.einheit === ICH || x.von === ICH) this.ton.spielen('herzchen', { hoehe: 0.8 + x.herzen * 0.055, verzug: 0.4 });
+          break;
+        case 'storyVoll':
+          for (const id of [x.einheit, x.partner]) {
+            const u = this.darsteller.get(id)!;
+            if (!u.sichtbar) continue;
+            wellen.zeigen(u.ort, 1.9, 0xff8aa4, 0.55);
+            funken.streuen(u.ort.x, 0.3, u.ort.z, 20, { farbe: 0xff6a8c, tempo: 1, hoch: 4.6, schwere: 3.4, groesse: 0.38, dauer: 0.9, streuung: 0.7 });
+            this.ton.spielen('storyvoll', { ort: u.ort, hoehe: 1 });
+          }
+          if (d!.sichtbar) this.ueberkopf.wort(d!.ort.x, 3.4, d!.ort.z, '10 ♥', 'wort heim');
+          this.ausrufe.sagen(d!, e!.champion, 'story');
+          break;
+        case 'witterung':
+          this.witterungZeigen(sim, x);
           break;
         case 'zieleinlauf': {
           if (!d!.sichtbar) break;
@@ -1186,9 +1210,16 @@ export class Spiel {
 
   /** Rauchwolke an der Stelle, an der sich jemand tarnt. Danach verrät nichts mehr, wohin er geht. */
   private verschwinden(d: Darsteller, e: Einheit): void {
+    const stand = this.simulation!.stand;
+    if (championNach(e.champion).kampf.faehigkeiten.r.bewegung === 'gruppenbild') {
+      // Janko und sein Partner: Rahmen, Blitz, und weg sind sie
+      if (d.sichtbar) this.ton.spielen('gruppenbild', { ort: e, hoehe: 1 });
+      for (const u of stand.einheiten) if (u.team === e.team && hat(u, 'getarnt') && this.darsteller.get(u.id)!.sichtbar) this.ablichten(u);
+      return;
+    }
     if (!d.sichtbar) return;
     this.ausrufe.sagen(d, e.champion, 'e');
-    if (this.simulation!.stand.attrappen.some((a) => a.von === e.id)) {
+    if (stand.attrappen.some((a) => a.von === e.id)) {
       // Statt Rauch bleibt der Doppelgänger am Laptop zurück
       this.ton.spielen('laptop', { ort: e });
       return;
@@ -1197,6 +1228,42 @@ export class Spiel {
     this.effekte.funken.streuen(e.x, 0.8, e.z, 12, { farbe: 0xa39da4, leuchten: 0, tempo: 1.9, hoch: 0.9, schwere: -0.2, groesse: 0.9, dauer: 1.1, streuung: 0.7 });
     this.effekte.funken.streuen(e.x, 1.5, e.z, 6, { farbe: 0xff9a40, tempo: 1.2, hoch: 1, groesse: 0.25, dauer: 0.4 });
     this.ton.spielen('feuerzeug', { ort: e });
+  }
+
+  /** Wer auf Jankos Gruppenbild ist, steht kurz im Rahmen und ist nach dem Blitz verschwunden. */
+  private ablichten(u: Einheit): void {
+    const { funken, wellen, papier, aufsteller } = this.effekte;
+    aufsteller.zeigen('bilderrahmen', { x: u.x, z: u.z + 1.15 }, { x: 0, z: 1 }, 0.8);
+    wellen.zeigen(u, 2.4, 0xfff4d8, 0.5);
+    funken.streuen(u.x, 1.4, u.z + 0.4, 1, { farbe: 0xfff6e0, tempo: 0.1, schwere: 0, groesse: 2.3, dauer: 0.24 });
+    funken.streuen(u.x, 1, u.z, 16, { farbe: 0xffd0dc, tempo: 1.8, hoch: 2.4, schwere: 2, groesse: 0.34, dauer: 0.8, streuung: 0.6 });
+    papier.platzen(u, 1.2, [0xfffdf6, 0xff8aa4, 0x9fd8ff], 16, 0.9);
+  }
+
+  /** Die Duftspur auf dem Boden: vom Gegner bis zu Jankos Nase. */
+  private witterungZeigen(sim: Simulation, x: Extract<Ereignis, { art: 'witterung' }>): void {
+    const e = sim.einheit(x.einheit)!;
+    const d = this.darsteller.get(e.id)!;
+    const { funken, wellen } = this.effekte;
+    for (const id of x.versteckt) {
+      const u = sim.einheit(id)!;
+      wellen.zeigen(u, 1.8, 0xc4e85a, 0.6);
+      this.ueberkopf.wort(u.x, 2.3, u.z, 'Gerochen!', 'wort duft');
+    }
+    // Hockt er selbst im Gebüsch, führt für die Gegner keine Spur zu ihm
+    if (!d.sichtbar) return;
+    wellen.zeigen(e, 5, 0xc4e85a, 0.8);
+    this.ton.spielen('schnueffeln', { ort: e });
+    for (const id of x.ziele) {
+      const u = sim.einheit(id)!;
+      const weit = Math.hypot(e.x - u.x, e.z - u.z) || 1;
+      const zug = { x: ((e.x - u.x) / weit) * 1.6, z: ((e.z - u.z) / weit) * 1.6 };
+      for (let i = 0.8; i < weit - 0.6; i += 0.7) {
+        const seite = Math.sin(i * 2.2) * 0.3;
+        funken.streuen(u.x + (zug.x / 1.6) * i - (zug.z / 1.6) * seite, 0.7 + Math.sin(i * 1.3) * 0.2, u.z + (zug.z / 1.6) * i + (zug.x / 1.6) * seite, 1, { farbe: 0xb8e04a, leuchten: 0.35, tempo: 0.12, schwere: 0, groesse: 0.42, dauer: 1.1, wind: zug });
+      }
+    }
+    this.ausrufe.sagen(d, e.champion, x.versteckt.length ? 'gefunden' : 'e');
   }
 
   /** Zeichen und Klänge in dem Moment, in dem eine Fähigkeit losgeht. */
@@ -1217,6 +1284,17 @@ export class Spiel {
       this.ton.spielen('spurt', { ort: e });
       this.ausrufe.sagen(d, e.champion, 'q');
       return;
+    }
+    if (bewegung === 'selfie') this.ausrufe.sagen(d, e.champion, 'q');
+    if (bewegung === 'filtern') {
+      const stand = this.simulation!.stand;
+      for (const u of stand.einheiten) {
+        if (u.team !== e.team || !u.zustaende.some((z) => z.art === 'schild' && z.von === e.id) || !this.darsteller.get(u.id)!.sichtbar) continue;
+        this.effekte.wellen.zeigen(u, 1.7, 0xffa8d8, 0.5);
+        for (const farbe of [0xff8ac0, 0xffe07a, 0xb8a0ff, 0x8ae0ff]) this.effekte.funken.streuen(u.x, 0.5, u.z, 6, { farbe, tempo: 1.1, hoch: 3.2, schwere: 2.4, groesse: 0.32, dauer: 0.8, streuung: 0.6 });
+        this.ton.spielen('filter', { ort: u });
+      }
+      this.ausrufe.sagen(d, e.champion, 'w');
     }
     if (bewegung === 'startschuss') {
       this.effekte.funken.streuen(e.x, 2.6, e.z, 12, { farbe: 0xe8e4de, leuchten: 0.1, tempo: 0.9, hoch: 0.8, schwere: -0.2, groesse: 0.6, dauer: 0.7 });

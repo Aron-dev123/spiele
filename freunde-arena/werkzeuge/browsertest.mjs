@@ -158,7 +158,7 @@ async function gruppeLaufen(titel, pruefungen, grob) {
 
 gruppe('Menü und Laufen', async ({ seite, pruefe, warte, figur, versetzen, klick, angekommen, starten }) => {
   await pruefe('lädt ohne Fehlermeldung', async () => !(await seite.$('#laden.fehler')));
-  await pruefe('zeigt alle 13 Champions', async () => (await seite.$$('.riege button')).length === 13);
+  await pruefe('zeigt alle 14 Champions', async () => (await seite.$$('.riege button')).length === 14);
   await pruefe('wechselt den Champion', async () => {
     await seite.click('.riege button:has-text("Tim München Master")');
     return (await seite.textContent('.vorstellung h2')) === 'Tim München Master';
@@ -957,8 +957,134 @@ gruppe('Janik', async ({ seite, pruefe, warte, bildpunkt, starten, stellen }) =>
   });
 });
 
+gruppe('Janko', async ({ seite, pruefe, warte, bildpunkt, starten, stellen }) => {
+  const gespielt = (name) => warte((n) => window.arena.ton.gespielt[n] > 0, name);
+  const auf = async (taste, x, z) => {
+    const p = await bildpunkt(x, z);
+    await seite.mouse.move(p.x, p.y);
+    await seite.keyboard.press(taste);
+  };
+  const hat = (id, art) => warte(([i, a]) => window.arena.simulation.einheit(i).zustaende.some((z) => z.art === a), [id, art]);
+  const frei = { zustaende: [], bereitAb: { q: 0, w: 0, e: 0, r: 0 } };
+  const frisch = (x = -1.5, mehr = {}) => stellen(0, x, 0, { ...frei, ...mehr });
+  const figur = (id) => seite.evaluate((i) => structuredClone(window.arena.simulation.einheit(i)), id);
+  /** Steht irgendwo in der Anzeige genau dieser Text? */
+  const steht = (wo, text) => warte(([w, t]) => [...document.querySelectorAll(w)].some((n) => n.textContent === t), [wo, text]);
+
+  await pruefe('Aussehen lässt sich oft wechseln, ohne dass Grafikspeicher liegen bleibt', async () => {
+    const [vorher, nachher] = await seite.evaluate(async () => {
+      const { arena } = window;
+      const messen = () => ({ ...arena.renderer.info.memory });
+      let anfang = null;
+      for (const id of ['joel', 'janko', 'joel', 'janko', 'joel', 'janko']) {
+        arena.championWaehlen(id);
+        for (let i = 0; i < 3; i++) await new Promise((f) => requestAnimationFrame(f));
+        if (id === 'janko') anfang ??= messen();
+      }
+      return [anfang, messen()];
+    });
+    if (nachher.geometries > vorher.geometries + 2 || nachher.textures > vorher.textures + 2) throw new Error(`Formen ${vorher.geometries} → ${nachher.geometries}, Texturen ${vorher.textures} → ${nachher.textures}`);
+  });
+  await seite.click('.riege button:has-text("Janko")');
+  await pruefe('Championseite zeigt Titel und alle fünf Fähigkeiten', async () => {
+    const namen = [];
+    for (const k of await seite.$$('.faehigkeiten button')) {
+      await k.hover();
+      namen.push(await seite.textContent('.erklaerung strong'));
+    }
+    return (await seite.textContent('.vorstellung .titel')) === 'Mit dem Handy immer live dabei'
+      && namen.join() === 'Story läuft,Selfie mit Blitz,Filter drauf,Guter Riecher,Gleich wieder weg';
+  });
+  await pruefe('alle vierzehn stehen in einer Reihe', async () => {
+    const reihen = await seite.$$eval('.riege button', (k) => k.map((n) => n.offsetTop));
+    return new Set(reihen).size === 1;
+  });
+  await starten();
+  await warte(() => window.arena.ton.bereit);
+  await stellen(1, -3, 1.5, frei);
+  await stellen(2, 3.5, -2, { leben: 6000, werte: { ...(await figur(2)).werte, leben: 6000 } });
+  await pruefe('Treffer des Partners bringen Herzen, beim zehnten werden beide geheilt', async () => {
+    await stellen(2, 0.6, 1.5, frei);
+    await stellen(1, -0.6, 1.5, { ...frei, leben: 500 });
+    await frisch(-3, { leben: 600, passiv: { ...(await figur(0)).passiv, zaehler: 8 } });
+    await seite.evaluate(() => window.arena.befehle.push({ art: 'angreifen', einheit: 1, ziel: 2 }));
+    await steht('.leiste .passiv b', '9');
+    await gespielt('herzchen');
+    await gespielt('storyvoll');
+    await steht('.ueberkopf *', '10 ♥');
+    const [ich, partner] = [await figur(0), await figur(1)];
+    await seite.evaluate(() => window.arena.befehle.push({ art: 'stopp', einheit: 1 }));
+    return ich.leben > 660 && partner.leben > 560 && `Janko +${Math.round(ich.leben - 600)}, Partner +${Math.round(partner.leben - 500)}`;
+  });
+  await pruefe('Angriff wirft Reaktionen, Q blitzt und blendet im Kegel', async () => {
+    await stellen(1, -5, 2, frei);
+    await stellen(2, 1.5, 0, frei);
+    await frisch(-1.5);
+    await seite.evaluate(() => window.arena.befehle.push({ art: 'angreifen', einheit: 0, ziel: 2 }));
+    await gespielt('tippen');
+    await gespielt('plopp');
+    await seite.keyboard.press('s');
+    const { leben } = await figur(2);
+    await auf('q', 1.5, 0);
+    await gespielt('blitzlicht');
+    await hat(2, 'geblendet');
+    const danach = (await figur(2)).leben;
+    return danach < leben && `${Math.round(leben - danach)} Schaden`;
+  });
+  await pruefe('W gibt dem Partner Schild und Blumenkranz, ist keiner in der Nähe, bekommt sie Janko', async () => {
+    await stellen(1, -3, 1.5, frei);
+    await frisch();
+    await auf('w', 0, 0);
+    await hat(1, 'schild');
+    await gespielt('filter');
+    await warte(() => window.arena.darsteller.get(1).kranz.visible && !window.arena.darsteller.get(0).kranz.visible);
+    await stellen(1, -9, 0, frei);
+    await frisch(1.5);
+    await auf('w', 0, 0);
+    await hat(0, 'schild');
+    await warte(() => window.arena.darsteller.get(0).kranz.visible);
+  });
+  await pruefe('E verrät den Gegner im Gebüsch, und Janko läuft schneller auf ihn zu', async () => {
+    const busch = await seite.evaluate(() => {
+      const { buesche } = window.arena.simulation.karte;
+      const b = [...buesche].sort((a, c) => Math.hypot(a.x, a.z) - Math.hypot(c.x, c.z))[0];
+      return { x: b.x, z: b.z };
+    });
+    await stellen(1, -3, 1.5, frei);
+    await stellen(2, busch.x, busch.z, frei);
+    await frisch(0);
+    await warte(() => !window.arena.darsteller.get(2).sichtbar);
+    await seite.keyboard.press('e');
+    await gespielt('schnueffeln');
+    await steht('.ueberkopf *', 'Gerochen!');
+    await warte(() => window.arena.darsteller.get(2).sichtbar && window.arena.darsteller.get(2).duft.visible);
+    await seite.evaluate((ziel) => window.arena.befehle.push({ art: 'bewegen', einheit: 0, ziel }), busch);
+    await warte(() => window.arena.simulation.einheit(0).faehrte?.dran);
+    await seite.keyboard.press('s');
+  });
+  await pruefe('R macht ein Gruppenbild, danach sind beide getarnt und geheilt', async () => {
+    await stellen(2, 3.5, -2, frei);
+    await stellen(1, -3, 1.5, { ...frei, leben: 500 });
+    await frisch(-1.5, { leben: 600 });
+    const rahmen = seite.evaluate(async () => {
+      let meiste = 0;
+      for (let i = 0; i < 900 && meiste < 2; i++) {
+        await new Promise((f) => requestAnimationFrame(f));
+        meiste = Math.max(meiste, window.arena.effekte.aufsteller.gruppe.children.filter((n) => n.visible).length);
+      }
+      return meiste;
+    });
+    await auf('r', 0, 0);
+    await hat(0, 'getarnt');
+    await hat(1, 'getarnt');
+    await gespielt('gruppenbild');
+    const [ich, partner] = [await figur(0), await figur(1)];
+    return (await rahmen) === 2 && ich.leben > 800 && partner.leben > 700 && `Janko +${Math.round(ich.leben - 600)}, Partner +${Math.round(partner.leben - 500)}`;
+  });
+});
+
 gruppe('Ganze Kämpfe', async ({ seite, pruefe }) => {
-  await pruefe('dreizehn Kämpfe laufen mit jeder Klasse ohne Fehler bis zum Ergebnis', () => seite.evaluate(async () => {
+  await pruefe('vierzehn Kämpfe laufen mit jeder Klasse ohne Fehler bis zum Ergebnis', () => seite.evaluate(async () => {
     const { arena } = window;
     const { renderer } = arena;
     renderer.setAnimationLoop(null);
@@ -966,7 +1092,7 @@ gruppe('Ganze Kämpfe', async ({ seite, pruefe }) => {
     let t = performance.now();
     let zeit = 0;
     const siege = [];
-    for (const id of ['aron', 'adi-hue', 'robin', 'bastue', 'cedi', 'julian', 'meggl', 'joel', 'kev', 'j', 'heiko', 'chiggi', 'tim']) {
+    for (const id of ['aron', 'adi-hue', 'robin', 'bastue', 'cedi', 'julian', 'meggl', 'joel', 'kev', 'j', 'heiko', 'chiggi', 'tim', 'janko']) {
       arena.championWaehlen(id);
       arena.starten();
       arena.simulation.steuerungSetzen(0, 'computer');
@@ -1174,7 +1300,7 @@ gruppe('Match bedienen', async ({ seite, pruefe, warte }) => {
     await seite.keyboard.press('Escape');
     await seite.click('text=Zur Auswahl');
     await warte(() => !window.arena.match && !window.arena.simulation);
-    return (await seite.$$('.riege button')).length === 13 && (await seite.isVisible('text=Match starten'));
+    return (await seite.$$('.riege button')).length === 14 && (await seite.isVisible('text=Match starten'));
   });
 });
 gruppe('Ganzes Match', async ({ seite, pruefe }) => {

@@ -277,12 +277,12 @@ void main() {
   c = mix(c, mix(erde, dielen, bfz), innen);
 #endif
 
-  // Mosaik in der Mitte mit 13 Feldern: eines für jeden Freund
-  float w = atan(p.x, -p.y), feld = 6.2831853 / 13.;
+  // Mosaik in der Mitte mit 14 Feldern: eines für jeden Freund
+  float w = atan(p.x, -p.y), feld = 6.2831853 / 14.;
   float r1 = 4.7;
   if (weit < r1 + .3) {
     float ring = weit > 3.75 ? 0. : weit > 3.3 ? 1. : weit > 1.55 ? 2. : 3.;
-    float teile = ring == 0. ? 39. : ring == 1. ? 26. : 13.;
+    float teile = ring == 0. ? 42. : ring == 1. ? 28. : 14.;
     float a = w / 6.2831853 * teile + (ring == 0. ? 0. : ring == 1. ? .5 : 0.);
     float nr = floor(a), quer = min(fract(a), 1. - fract(a)) * 6.2831853 / teile * weit;
     float laengs = min(abs(weit - 3.75), min(abs(weit - 3.3), min(abs(weit - 1.55), abs(weit - r1))));
@@ -291,13 +291,13 @@ void main() {
     vec3 k = steinfarbe(zu, .3);
     if (ring == 1.) k = mix(uMosaik[0], uMosaik[1], zu);
     if (ring == 2.) k = mix(uMosaik[2], uMosaik[3], zu);
-    // Schmaler Strahl in jedem der 13 Felder
+    // Schmaler Strahl in jedem der 14 Felder
     if (ring == 2.) {
       float mitte = abs(fract(a) - .5) * feld * weit, breite = .34 * (3.3 - weit) / 1.75;
       k = mix(k, uMosaik[4], (1. - smoothstep(breite - .05, breite, mitte)) * .85);
     }
     if (ring == 3.) {
-      float stern = weit * (1. + .32 * cos(w * 13.));
+      float stern = weit * (1. + .32 * cos(w * 14.));
       k = mix(uMosaik[5], uMosaik[2], smoothstep(1.02, 1.1, stern));
       k = mix(uMosaik[0] * .7, k, smoothstep(.42, .48, weit));
     }

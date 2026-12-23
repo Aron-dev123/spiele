@@ -37,6 +37,12 @@ const schokopfuetze = mergeGeometries([
 ]);
 const schokostoff = new THREE.MeshPhongMaterial({ color: 0x5c2f16, specular: 0xffd9b0, shininess: 55, emissive: 0x1c0c04 });
 
+/** Drei Duftlinien, die von einer gewitterten Figur aufsteigen. */
+const duftlinie = (() => {
+  const linie = new THREE.CatmullRomCurve3(Array.from({ length: 9 }, (_, i) => new THREE.Vector3(Math.sin(i * 1.25) * 0.085, i * 0.085, 0)));
+  return new THREE.TubeGeometry(linie, 26, 0.03, 6);
+})();
+
 type Fesselart = 'eis' | 'schokolade' | 'klebeband' | 'parkkralle';
 const FESSELN: Record<Fesselart, () => [THREE.BufferGeometry, THREE.Material]> = {
   eis: () => [eiskranz, eisstoff], schokolade: () => [schokopfuetze, schokostoff],
@@ -70,6 +76,7 @@ export class Darsteller {
   private hoehe = 0;
   private zeit = 0;
   private schildMenge = 0;
+  private filter = 0;
   private readonly ring: Standring;
   private readonly sterne = new THREE.Group();
   private readonly gelb = new THREE.MeshBasicMaterial({ color: 0xffe25a });
@@ -93,6 +100,10 @@ export class Darsteller {
   private readonly wette = new THREE.Mesh(requisit('wettkarte'), requisitenstoff);
   /** Klingelt neben dem Kopf, solange jemand nach Hause muss. */
   private readonly handy = new THREE.Mesh(requisit('handy'), requisitenstoff);
+  /** Jankos Filter, solange dessen Schild hält. Hängt am Kopf und macht jede Bewegung mit. */
+  private readonly kranz = new THREE.Mesh(requisit('blumenkranz'), requisitenstoff);
+  private readonly duft = new THREE.Group();
+  private readonly duftstoff = new THREE.MeshBasicMaterial({ color: 0xc4e85a, transparent: true, depthWrite: false });
   private readonly tabelle = new THREE.Mesh(requisit('tabelle'), requisitenstoff);
   private readonly klo = new THREE.Mesh(requisit('klohaeuschen'), requisitenstoff);
   private kloSeit = 0;
@@ -114,11 +125,19 @@ export class Darsteller {
     this.huelle.visible = false;
     this.ansicht.wurzel.add(this.ring.netz, this.fleck, this.sterne, this.huelle, this.fessel, this.aufrecht, this.tabelle, this.klo);
     this.klo.castShadow = true;
-    this.aufrecht.add(this.bon, this.handy, this.wette);
+    this.aufrecht.add(this.bon, this.handy, this.wette, this.duft);
+    for (const x of [-0.42, 0, 0.42]) {
+      const n = new THREE.Mesh(duftlinie, this.duftstoff);
+      n.position.x = x;
+      n.renderOrder = VOR_FIGUREN;
+      this.duft.add(n);
+    }
+    this.duft.visible = false;
+    this.ansicht.wurzel.getObjectByName('head')!.add(this.kranz);
     // Klebt ihm vor der Nase, die Zahlen zeigen zu ihm und nach außen
     this.tabelle.position.set(0, 1.7, 0.74);
     this.tabelle.scale.setScalar(1.25);
-    for (const m of [this.bon, this.handy, this.wette, this.tabelle, this.klo]) {
+    for (const m of [this.bon, this.handy, this.wette, this.tabelle, this.klo, this.kranz]) {
       m.renderOrder = VOR_FIGUREN;
       m.visible = false;
     }
@@ -247,13 +266,35 @@ export class Darsteller {
       this.bon.scale.set(1.15, 0.25 + 1.05 * reif, 1);
       this.bon.rotation.set(-0.35, 0, Math.sin(this.zeit * (6 + reif * 16)) * (0.04 + reif * 0.07));
     }
+    const gefiltert = lebt(e) && e.zustaende.some((z) => {
+      const von = z.art === 'schild' && z.staerke > 0 && stand.einheiten.find((u) => u.id === z.von);
+      return von && championNach(von.champion).schildzeichen === 'blumenkranz';
+    });
+    this.filter += (Number(gefiltert) - this.filter) * (1 - Math.exp(-dt * 14));
+    this.kranz.visible = this.filter > 0.03;
+    if (this.kranz.visible) {
+      this.kranz.position.set(0, 1.12 + Math.sin(this.zeit * 3.4) * 0.025 + (1 - this.filter) * 0.4, 0);
+      this.kranz.rotation.set(0.1, this.zeit * 0.9, Math.sin(this.zeit * 2.3) * 0.06);
+      this.kranz.scale.setScalar(this.filter * 1.3);
+    }
+    this.duft.visible = hat(e, 'gewittert') && lebt(e);
+    if (this.duft.visible) {
+      this.duft.children.forEach((n, i) => {
+        // Jede Linie steigt für sich auf und fängt dann unten wieder an
+        const lauf = (this.zeit * 0.75 + i * 0.37) % 1;
+        n.position.y = 2.15 + lauf * 0.55;
+        n.scale.set(1, 0.55 + 0.45 * Math.sin(lauf * Math.PI), 1);
+        n.visible = lauf < 0.92;
+      });
+      this.duftstoff.opacity = 0.9;
+    }
     const abwehr = hat(e, 'abwehr');
     const trotzt = hat(e, 'unverwundbar') && !imKlo;
     const soll = schild(e) > 0 || trotzt ? 1 : abwehr ? 0.8 : 0;
     this.schildMenge += (soll - this.schildMenge) * (1 - Math.exp(-dt * 12));
     this.huelle.visible = this.schildMenge > 0.02;
     this.blasenstoff.uniforms.uAlpha.value = this.schildMenge * (0.85 + Math.sin(this.zeit * 6) * 0.12);
-    this.blasenstoff.uniforms.uFarbe.value.set(trotzt ? 0xffd23a : schild(e) > 0 ? 0xbfe4ff : 0xffc860);
+    this.blasenstoff.uniforms.uFarbe.value.set(trotzt ? 0xffd23a : gefiltert ? 0xffa8d8 : schild(e) > 0 ? 0xbfe4ff : 0xffc860);
     // Manche Augments machen größer oder kleiner
     const s = this.ansicht.wurzel.scale;
     s.setScalar(s.x + (e.groesse - s.x) * (1 - Math.exp(-dt * 10)));
@@ -262,6 +303,7 @@ export class Darsteller {
   entsorgen(): void {
     this.blasenstoff.dispose();
     this.gelb.dispose();
+    this.duftstoff.dispose();
     this.ansicht.entsorgen();
   }
 }

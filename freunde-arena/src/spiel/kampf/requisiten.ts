@@ -267,6 +267,53 @@ export const REQUISITEN = {
       return [gefaerbt(new THREE.CylinderGeometry(0.13, 0.2, 0.8, 6).translate(x, 0.4, z), 0x8a82a4, 0.7), gefaerbt(new THREE.OctahedronGeometry(0.2).scale(0.8, 1.3, 0.8).translate(x, 1.02, z), 0x5cf2dc, 1)];
     }),
   ]),
+  /** Jankos Reaktionen: Herz, Daumen und Lachgesicht. Vorn ist +z. */
+  herzchen: () => buendeln([
+    gefaerbt(new THREE.ExtrudeGeometry(herzform(0.56), { depth: 0.07, bevelEnabled: true, bevelThickness: 0.05, bevelSize: 0.045, bevelSegments: 3, curveSegments: 8 }).translate(0, 0, -0.035), 0xff3f62, 0.8),
+    gefaerbt(new THREE.SphereGeometry(0.05, 10, 8).scale(1.3, 0.8, 0.4).rotateZ(0.7).translate(-0.17, 0.17, 0.085), 0xffffff, 1),
+  ]),
+  daumen: () => {
+    const haut = 0xffc93c;
+    return buendeln([
+      gefaerbt(new RoundedBoxGeometry(0.36, 0.34, 0.24, 3, 0.09).translate(0.04, -0.08, 0), haut, 0.8),
+      ...[0, 1, 2, 3].map((i) => gefaerbt(new THREE.CapsuleGeometry(0.05, 0.13, 4, 8).rotateZ(Math.PI / 2).translate(0.13, 0.055 - i * 0.09, 0.09), i % 2 ? 0xffd255 : haut, 0.82)),
+      gefaerbt(new THREE.CapsuleGeometry(0.072, 0.24, 4, 10).rotateZ(0.12).translate(-0.05, 0.2, 0.02), 0xffd255, 0.85),
+      kasten(0.13, 0.36, 0.28, -0.22, -0.09, 0, 0xffffff, 0.04),
+    ]);
+  },
+  lachgesicht: () => buendeln([
+    gefaerbt(new THREE.SphereGeometry(0.31, 22, 16).scale(1, 1, 0.5), 0xffd23c, 0.78),
+    ...[-1, 1].map((s) => gefaerbt(new THREE.TorusGeometry(0.06, 0.02, 6, 12, Math.PI).translate(s * 0.115, 0.06, 0.14), 0x4a2c14, 1)),
+    gefaerbt(new THREE.CylinderGeometry(0.16, 0.16, 0.03, 20, 1, false, Math.PI / 2, Math.PI).rotateX(-Math.PI / 2).scale(1, -1, 1).rotateX(0.18).translate(0, -0.035, 0.142), 0x6a2418, 1),
+    ...[-1, 1].map((s) => gefaerbt(new THREE.SphereGeometry(0.045, 10, 8).scale(0.8, 1.35, 0.5).rotateZ(s * 0.5).translate(s * 0.225, 0.0, 0.125), 0x62c4ff, 1)),
+  ]),
+  /** Sein Filter: ein Blumenkranz, der über dem Kopf des Partners schwebt. */
+  blumenkranz: () => {
+    const farben = [0xff7ab0, 0xffffff, 0xffd34d, 0xb98cff, 0xff9a62];
+    return buendeln([
+      gefaerbt(new THREE.TorusGeometry(0.44, 0.035, 6, 30).rotateX(Math.PI / 2), 0x5aa848, 0.8),
+      ...Array.from({ length: 10 }, (_, i) => {
+        const w = (i / 10) * Math.PI * 2;
+        const gross = i % 2 ? 0.8 : 1.05;
+        const stellen = (g: THREE.BufferGeometry) => g.scale(gross, gross, gross).rotateY(w).translate(Math.sin(w) * 0.46, (i % 2) * 0.03, Math.cos(w) * 0.46);
+        return [
+          ...Array.from({ length: 5 }, (_b, b) => {
+            const a = (b / 5) * Math.PI * 2;
+            return gefaerbt(stellen(new THREE.SphereGeometry(0.062, 8, 6).scale(1, 1, 0.45).translate(Math.sin(a) * 0.075, Math.cos(a) * 0.075, 0.02)), farben[i % 5], 0.85);
+          }),
+          gefaerbt(stellen(new THREE.SphereGeometry(0.045, 8, 6).translate(0, 0, 0.04)), i % 5 === 2 ? 0xe0782a : 0xffc93c, 0.9),
+          gefaerbt(stellen(new THREE.SphereGeometry(0.06, 7, 5).scale(0.5, 1.2, 0.3).rotateZ(1.2).translate(0.13, -0.05, -0.01)), 0x6dbb55, 0.8),
+        ];
+      }).flat(),
+    ]);
+  },
+  /** Rahmen des Gruppenbilds. Er steht einen Augenblick vor den beiden, dann sind sie weg. */
+  bilderrahmen: () => buendeln([
+    kasten(2.6, 0.24, 0.08, 0, 2.95, 0, 0xffffff, 0.03), kasten(2.6, 0.6, 0.08, 0, 0.3, 0, 0xffffff, 0.03), ...[-1.18, 1.18].map((x) => kasten(0.24, 2.8, 0.08, x, 1.6, 0, 0xffffff, 0.03)),
+    gefaerbt(new THREE.ExtrudeGeometry(herzform(0.27), { depth: 0.03, bevelEnabled: false, curveSegments: 6 }).scale(1.35, 1.35, 1).translate(-0.9, 0.3, 0.04), 0xff3f62, 1),
+    ...[[0.8, 0.36], [0.5, 0.2]].map(([breit, y]) => kasten(breit, 0.07, 0.03, -0.55 + breit / 2, y + 0.02, 0.045, 0xa7a0b4, 0.01)),
+    // Lehnt sich nach hinten, damit man ihn von schräg oben als Bild erkennt
+  ].map((g) => g.rotateX(-0.42))),
 } as const;
 export type Requisit = keyof typeof REQUISITEN;
 /** Wo die drei Brezeln am Strauch hängen: Ort, Kippung nach hinten, Drehung zur Seite. */
@@ -293,8 +340,10 @@ export class Muenzregen {
   private readonly teile: { x: number; z: number; seite: number; nach: number; alter: number; verzug: number }[] = [];
   private readonly m = new THREE.Matrix4();
   private readonly q = new THREE.Quaternion();
+  private readonly s = new THREE.Vector3();
 
-  constructor(art: Requisit = 'muenze') {
+  /** `aufrecht`: Zeigt immer nach vorn, statt sich zu überschlagen. */
+  constructor(art: Requisit = 'muenze', private readonly aufrecht = false) {
     this.netz = new THREE.InstancedMesh(requisit(art), requisitenstoff, 48);
     this.netz.count = 0;
     this.netz.frustumCulled = false;
@@ -326,7 +375,11 @@ export class Muenzregen {
       const quer = Math.sin(a * Math.PI) * t.seite;
       const l = Math.hypot(z.x - t.x, z.z - t.z) || 1;
       this.q.setFromEuler(new THREE.Euler(a * 14 + t.seite * 5, t.seite * 3, a * 9));
-      this.m.makeRotationFromQuaternion(this.q).setPosition(
+      if (this.aufrecht) this.q.setFromEuler(new THREE.Euler(-0.6, 0, Math.sin(a * 9 + t.seite * 4) * 0.35));
+      this.m.makeRotationFromQuaternion(this.q);
+      // Springt klein heraus und verschwindet klein beim Ziel
+      if (this.aufrecht) this.m.scale(this.s.setScalar(0.95 * Math.min(1, a * 6, (1 - a) * 5)));
+      this.m.setPosition(
         t.x + (z.x - t.x) * a - ((z.z - t.z) / l) * quer, 1.1 + Math.sin(a * Math.PI) * 1.5, t.z + (z.z - t.z) * a + ((z.x - t.x) / l) * quer);
       this.netz.setMatrixAt(n++, this.m);
     }

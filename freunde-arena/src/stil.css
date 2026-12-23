@@ -58,7 +58,7 @@ button { font: 800 17px/1.1 var(--schrift); color: var(--knochen); border: 0; ba
 .vorstellung h2 { font-size: clamp(56px, 8.4vw, 132px); text-wrap: balance; margin-left: -0.03em; text-shadow: 0 3px 0 rgb(28 20 34 / 0.55); }
 .vorstellung p { max-width: 38ch; font-size: 19px; }
 .vorstellung .marke { display: inline-block; margin: 16px 0 14px; padding: 3px 11px 4px; border-radius: 5px; background: var(--moos); color: var(--tinte); font-weight: 800; font-size: 15px; }
-.riege { display: grid; grid-template-columns: repeat(13, minmax(0, 1fr)); gap: clamp(5px, 0.7vw, 12px); padding: 22px 0 clamp(14px, 2.6vh, 28px); max-width: 1560px; }
+.riege { display: grid; grid-template-columns: repeat(14, minmax(0, 1fr)); gap: clamp(5px, 0.6vw, 11px); padding: 22px 0 clamp(14px, 2.6vh, 28px); max-width: 1560px; }
 .riege button { display: flex; flex-direction: column; border-radius: 9px; overflow: hidden; background: var(--platte); box-shadow: inset 0 0 0 2px rgb(244 234 216 / 0.14); transition: transform 0.14s, box-shadow 0.14s; }
 .riege img { width: 100%; height: auto; aspect-ratio: 1 / 1.1; object-fit: cover; display: block; }
 .riege span { flex: 1; display: grid; place-items: center; padding: 6px 4px 8px; font-size: clamp(13px, 1.05vw, 16px); line-height: 1.05; min-height: 2.9em; border-top: 3px solid var(--ton); overflow-wrap: anywhere; }
@@ -135,6 +135,7 @@ button { font: 800 17px/1.1 var(--schrift); color: var(--knochen); border: 0; ba
 .ueberkopf > .wort.blau { color: #9dbfff; }
 .ueberkopf > .wort.fehler { font: 800 19px/1 var(--schrift); color: #ff6a5e; }
 .ueberkopf > .wort.heim { font: 800 19px/1 var(--schrift); color: #ffb8cc; }
+.ueberkopf > .wort.duft { font: 800 19px/1 var(--schrift); color: #d8f27a; }
 .ueberkopf > .wort.vokabel { font: 800 20px/1 var(--schrift); color: #ffe9b0; }
 .ueberkopf > .mana { color: #a9b8ff; font-size: 19px; }
 .spruch { position: absolute; left: 0; top: 0; z-index: 1; width: max-content; max-width: 270px; padding: 6px 13px 8px; border-radius: 13px; background: #fff6e4; color: #2a1c30; font-weight: 800; font-size: 17px; line-height: 1.15; text-align: center; text-wrap: balance; quotes: none; box-shadow: 0 0 0 2.5px #2a1c30; transform-origin: 50% 100%; }

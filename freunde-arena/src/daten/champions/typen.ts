@@ -46,6 +46,8 @@ export interface ChampionDaten {
   betaeubungszeichen?: 'fragezeichen';
   /** Worin festgehaltene Gegner stecken. Sonst Eis. */
   fesselzeichen?: 'schokolade';
+  /** Was über dem Kopf schwebt, solange ein Schild dieses Champions hält. */
+  schildzeichen?: 'blumenkranz';
   /** Was bei jedem Schlag von der Waffe abfällt. Verwandelt kämpft der Champion ohne sie. */
   spritzer?: 'schokolade' | 'bier';
   staerke: string | null;
