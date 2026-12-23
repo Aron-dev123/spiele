@@ -2,7 +2,7 @@
 
 ## Stand
 
-**Robin ist fertig gebaut und wartet auf das Okay des Nutzers.** Etappe 1 bis 3 sind abgenommen, ebenso Aron und Adi Hü. Nach Robin kommt Etappe 4.
+**Etappe 4 (ganzes Match) ist in Arbeit.** Etappe 1 bis 3 sind abgenommen, ebenso Aron, Adi Hü und Robin (23.12.2026).
 
 Geprüft mit 221 Regel- und Klangtests und 81 Prüfungen im Browser (Chromium), darunter dreizehn ganze Kämpfe bis zum Ergebnis.
 
@@ -18,8 +18,8 @@ Noch nicht dabei: Musik (Etappe 6), Zusatzzauber auf D und F, Items, Runden (Eta
 
 - [x] Adis Alltagsoutfit geändert (Wunsch vom 23.12.2026): keine Krawatte, schwarzer Rollkragenpullover, helle Jeans, Schokoriegel in der Hand als Waffe
 - [x] Okay für Adi Hü mit neuem Outfit, steht so auch auf der Webseite
-- [ ] Okay für Robin, danach fragen, ob der Stand auf die Webseite soll
-- [ ] Etappe 4 nach dem Okay für Robin
+- [x] Okay für Robin, steht so auch auf der Webseite
+- [ ] Etappe 4: ganzes Match
 - [x] Okay für `main`: Das Spiel steht seit dem 23.12.2026 auf Wunsch des Nutzers auf der Webseite, mit Passwort und als BETA gekennzeichnet
 - [ ] Feinabgleich gehört in Etappe 6. Siegquoten der Computer stehen unten
 - [ ] Figuren in Etappe 6 mit acht Champions messen. Gezeichnete Dreiecke samt Umriss: Aron 26.000, Adi 50.000 (Ultimate 38.000), Robin 50.000, Testfigur 16.000
@@ -33,7 +33,7 @@ Geklärt: Angriffsbewegung bleibt A mit Linksklick. Die Bilder kamen im Chat und
 
 1. Grundlage: abgenommen
 2. Kampf mit vier Testklassen, 2 gegen 2: abgenommen
-3. Stilprobe: Aron in Endqualität: abgenommen. Dazu vorgezogen: Adi Hü (abgenommen), Robin (fertig, Okay offen)
+3. Stilprobe: Aron in Endqualität: abgenommen. Dazu vorgezogen: Adi Hü (abgenommen), Robin (abgenommen)
 4. Ganzes Match
 5. Alle 13 Freunde, dazu `NEUER_CHAMPION.md`
 6. Feinschliff
