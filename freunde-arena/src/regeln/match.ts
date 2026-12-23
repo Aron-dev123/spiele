@@ -4,7 +4,7 @@ import { CHAMPIONS, championNach } from '../daten/champions';
 import { GAESTE, type Matchregel, gastNach } from '../daten/gaeste';
 import { KARTEN } from '../daten/karten';
 import { WAHLFELDER, WAHLRADIUS } from '../daten/karten/festzelt';
-import { PAKETE, PAKETPREIS, PRISMATISCH, SHOP, TUETENPREIS, TUETE_AB, UEBERRASCHUNGSPREIS, istItem, itemNach, passt } from '../daten/items';
+import { PAKETE, PAKETPREIS, PRISMATISCH, SHOP, TUETENPREIS, TUETE_AB, UEBERRASCHUNGSPREIS, istItem, istSchuh, itemNach, passt } from '../daten/items';
 import { teile } from './ausruestung';
 import { computerEinkauf } from './einkauf';
 import { abstand } from './geometrie';
@@ -165,7 +165,7 @@ export type Matchereignis =
   /** Ein Wertepaket vom Gaststar. */
   | { art: 'geschenkt'; platz: number; was: string }
   | { art: 'gerettet'; team: number }
-  | { art: 'kaufAbgelehnt'; platz: number; grund: 'gold' | 'voll' | 'doppelt' }
+  | { art: 'kaufAbgelehnt'; platz: number; grund: 'gold' | 'voll' | 'doppelt' | 'schuhe' }
   | { art: 'ausgeschieden'; team: number; platzierung: number }
   | { art: 'gewonnen'; team: number };
 
@@ -573,7 +573,7 @@ export class Match {
     if (b.art === 'nehmen') this.nehmen(s, b.wahl);
     // Einen angefangenen Zufallskauf darf man noch zurücknehmen, sonst geht erst wieder etwas, wenn die Karte gewählt ist
     if (s.bereit || (s.angebot && !(b.art === 'zuruecknehmen' && s.kaeufe.at(-1)?.offen))) return;
-    const ablehnen = (grund: 'gold' | 'voll' | 'doppelt') => this.ereignisse.push({ art: 'kaufAbgelehnt', platz: s.platz, grund });
+    const ablehnen = (grund: 'gold' | 'voll' | 'doppelt' | 'schuhe') => this.ereignisse.push({ art: 'kaufAbgelehnt', platz: s.platz, grund });
     const merken = (offen = false) => s.kaeufe.push({ offen, gold: s.gold, items: [...s.items], pakete: [...s.pakete], wuerfe: s.wuerfe, stapel: { ...s.stapel }, zufall: [...s.zufall] });
     switch (b.art) {
       case 'kaufen': {
@@ -581,6 +581,8 @@ export class Match {
         if (!item) return;
         const preis = preisFuer(s, item.preis);
         if (s.items.includes(item.id)) return void ablehnen('doppelt');
+        // Zwei Füße, ein Paar
+        if (istSchuh(item.id) && s.items.some(istSchuh)) return void ablehnen('schuhe');
         if (s.items.length >= RUCKSACK) return void ablehnen('voll');
         if (s.gold < preis) return void ablehnen('gold');
         merken();

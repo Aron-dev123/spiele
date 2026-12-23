@@ -1,6 +1,6 @@
 import { augmentNach } from '../daten/augments';
 import { championNach } from '../daten/champions';
-import { PAKETPREIS, SHOP, TUETENPREIS, UEBERRASCHUNGSPREIS, empfehlungen, itemNach, paketNach, passt } from '../daten/items';
+import { PAKETPREIS, SHOP, TUETENPREIS, UEBERRASCHUNGSPREIS, empfehlungen, istSchuh, itemNach, paketNach, passt, schuhtipp } from '../daten/items';
 import type { Matchbefehl, Spieler } from './match';
 import { RUCKSACK, preisFuer, verkaufswert } from './match';
 import { ganzeZahl, naechsteZahl } from './zufall';
@@ -31,7 +31,9 @@ export function computerEinkauf(s: Spieler, runde: number): Exclude<Matchbefehl,
     const naechstes = wunsch.find((id) => bezahlbar(itemNach(id).preis)) ?? (wunsch.length ? undefined : andere[0]?.id);
     if (naechstes) return { art: 'kaufen', platz, item: naechstes };
     // In den ersten Runden reicht das Gold oft nur für etwas Kleines
-    const kleine = SHOP.filter((i) => i.preis < GROSS && passt(i, c) && !s.items.includes(i.id) && bezahlbar(i.preis));
+    const kleine = SHOP.filter((i) => i.preis < GROSS && !istSchuh(i.id) && passt(i, c) && !s.items.includes(i.id) && bezahlbar(i.preis));
+    const schuhe = schuhtipp(c);
+    if (runde <= 3 && s.items.length < 4 && !s.items.some(istSchuh) && bezahlbar(itemNach(schuhe).preis) && naechsteZahl(s.zufall) < 0.7) return { art: 'kaufen', platz, item: schuhe };
     if (kleine.length && runde <= 3 && s.items.length < 4) return { art: 'kaufen', platz, item: kleine[ganzeZahl(s.zufall, kleine.length)].id };
     return { art: 'bereit', platz };
   }

@@ -7,7 +7,7 @@
  */
 export const KLASSEN = {
   assassine: 'Assassine', kaempfer: 'Kämpfer', magier: 'Magier', schuetze: 'Schütze', tank: 'Tank',
-  unterstuetzer: 'Unterstützer',
+  unterstuetzer: 'Support',
 } as const;
 export type Klasse = keyof typeof KLASSEN;
 
@@ -221,6 +221,8 @@ export interface Kampfwerte extends Werte {
   kritSchaden: number;
   /** So viel mehr bringt jede Heilung, die man bekommt. */
   heilplus: number;
+  /** Zuschlag auf Heilung und Schilde für den Partner. */
+  heilkraft: number;
 }
 
 export interface Werte {

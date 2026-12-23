@@ -759,7 +759,7 @@ gruppe('Match bedienen', async ({ seite, pruefe, warte }) => {
     await seite.click('text=Zurücknehmen');
     await warte(() => window.arena.match.spieler(0).items.length === 0);
     const zurueck = await ich();
-    await seite.click('.kachel:has-text("Isomatte")');
+    await seite.click('.kachel:has-text("Taschenlampe")');
     await warte(() => window.arena.match.spieler(0).items.length === 1);
     await seite.click('.rucksack button >> nth=0');
     await warte(() => window.arena.match.spieler(0).items.length === 0);
@@ -792,15 +792,28 @@ gruppe('Match bedienen', async ({ seite, pruefe, warte }) => {
     const s = await ich();
     return s.gold === 0 && s.items[0] === ids[2];
   });
-  await pruefe('Das Regal hat sechs Reiter, unter „Alle“ stehen mindestens 70 Items', async () => {
-    const zahlen = [];
-    const reiter = await seite.$$('.warenreiter button');
-    for (const k of reiter) {
+  await pruefe('Der Shop hat ein Regal je Klasse, Schuhe stehen nur unter „Schuhe“', async () => {
+    const regale = {};
+    for (const k of await seite.$$('.warenreiter button')) {
       await k.click();
-      zahlen.push((await seite.$$('.regal .kachel')).length);
+      regale[await k.textContent()] = await seite.$$eval('.regal .kachel', (l) => l.map((x) => x.dataset.ware));
     }
-    await reiter[0].click();
-    return reiter.length === 6 && Math.max(...zahlen) >= 70 && Math.min(...zahlen) >= 8 && zahlen.join(', ');
+    await seite.click('.warenreiter button >> nth=0');
+    const { Schuhe: schuhe, Alle: alle, ...rest } = regale;
+    const namen = ['Für dich', 'Kämpfer', 'Schütze', 'Assassine', 'Magier', 'Tank', 'Support'];
+    return JSON.stringify(Object.keys(rest)) === JSON.stringify(namen) && schuhe.length === 8 && alle.length >= 75 && Object.values(rest).every((l) => l.length >= 16)
+      && ![alle, ...Object.values(rest)].flat().some((id) => schuhe.includes(id)) && Object.entries(regale).map(([n, l]) => `${n} ${l.length}`).join(', ');
+  });
+  await pruefe('Schuhe: ein Paar lässt sich kaufen, ein zweites nicht', async () => {
+    await seite.evaluate(() => Object.assign(window.arena.match.spieler(0), { gold: 1500, items: [] }));
+    await seite.click('.warenreiter button:text-is("Schuhe")');
+    await seite.click('.kachel[data-ware="adidas"]');
+    await warte(() => window.arena.match.spieler(0).items.includes('adidas'));
+    await seite.click('.kachel[data-ware="nike"]');
+    await warte(() => document.querySelector('.hinweis.offen')?.textContent.includes('Ein Paar'));
+    const s = await ich();
+    await seite.click('.warenreiter button >> nth=0');
+    return s.items.length === 1 && s.gold === 800 && (await seite.$$('.gekauft')).length === 0;
   });
   await pruefe('Übersicht aller Teams öffnet und schließt sich', async () => {
     await seite.click('.vorbereitung button:has-text("Alle Teams")');

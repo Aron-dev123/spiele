@@ -1,10 +1,11 @@
 import { augmentNach } from '../../daten/augments';
-import { type AugmentDaten, ITEMGRUPPEN, type ItemDaten, type Itemgruppe, SELTENHEITEN, wertzeilen } from '../../daten/ausruestung';
+import { type AugmentDaten, type ItemDaten, SELTENHEITEN, wertzeilen } from '../../daten/ausruestung';
 import { championNach } from '../../daten/champions';
-import { KLASSEN } from '../../daten/faehigkeiten';
+import type { ChampionDaten } from '../../daten/champions/typen';
+import { KLASSEN, type Klasse } from '../../daten/faehigkeiten';
 import { gastNach } from '../../daten/gaeste';
 import { karteNach } from '../../daten/karten';
-import { PAKETE, PAKETPREIS, SHOP, TUETENPREIS, UEBERRASCHUNGSPREIS, empfehlungen, itemNach, paketNach, passt } from '../../daten/items';
+import { PAKETE, PAKETPREIS, SHOP, TUETENPREIS, UEBERRASCHUNGSPREIS, empfehlungen, istSchuh, itemNach, paketNach, passt, schuhtipp } from '../../daten/items';
 import { ZAUBER } from '../../daten/zauber';
 import { werteBerechnen } from '../../regeln/ausruestung';
 import { type Angebot, type Match, type Matchbefehl, RUCKSACK, type Rundenergebnis, type Spieler, TEAMLEBEN, type Team, WAHLRUNDEN, karteIn, preisFuer, verkaufswert } from '../../regeln/match';
@@ -27,10 +28,22 @@ const ZUFALLSKAEUFE = [
   { id: 'tuete', name: 'Wundertüte', symbol: 'tuete', art: 'gold', preis: TUETENPREIS, daten: null, kurz: 'Drei große Items zur Wahl', text: 'Drei zufällige Items aus dem Shop, die zu dir passen und mindestens 1000 Gold wert sind. Eines nimmst du, jede Karte darfst du einmal neu würfeln.' },
   { id: 'ueberraschung', name: 'Überraschung', symbol: 'ueberraschung', art: 'prismatisch', preis: UEBERRASCHUNGSPREIS, daten: null, kurz: 'Drei prismatische Items zur Wahl', text: 'Drei zufällige prismatische Items, die zu dir passen. Eines nimmst du, jede Karte darfst du einmal neu würfeln. Im Regal stehen diese Items nicht.' },
 ] as const satisfies readonly Ware[];
-const WAREN: readonly Ware[] = [...SHOP.map((i): Ware => ({ id: i.id, name: i.name, symbol: i.symbol, art: i.gruppe, preis: i.preis, daten: i, text: i.text })), ...ZUFALLSKAEUFE];
+const WAREN: readonly Ware[] = [...SHOP.map((i): Ware => ({
+  id: i.id, name: i.name, symbol: i.symbol, art: i.gruppe, preis: i.preis, daten: i, text: i.text,
+  // Schuhe unterscheiden sich nur in den Werten, also stehen die gleich dabei
+  kurz: istSchuh(i.id) ? wertzeilen(i.werte!).join('\n') : undefined,
+})), ...ZUFALLSKAEUFE];
 
-type Regal = 'tipp' | 'alle' | Exclude<Itemgruppe, 'prismatisch'>;
-const REGALE: Record<Regal, string> = { tipp: 'Für dich', angriff: ITEMGRUPPEN.angriff, macht: ITEMGRUPPEN.macht, schutz: ITEMGRUPPEN.schutz, helfer: ITEMGRUPPEN.helfer, alle: 'Alle' };
+type Regal = 'tipp' | Klasse | 'schuhe' | 'alle';
+const REGALE: Record<Regal, string> = {
+  tipp: 'Für dich', kaempfer: KLASSEN.kaempfer, schuetze: KLASSEN.schuetze, assassine: KLASSEN.assassine, magier: KLASSEN.magier,
+  tank: KLASSEN.tank, unterstuetzer: KLASSEN.unterstuetzer, schuhe: 'Schuhe', alle: 'Alle',
+};
+/** Schuhe stehen nur in ihrem eigenen Regal, auch nicht unter „Alle“. */
+function imRegal(r: Regal, i: ItemDaten, c: ChampionDaten): boolean {
+  if (r === 'schuhe' || istSchuh(i.id)) return r === 'schuhe' && istSchuh(i.id);
+  return r === 'alle' || (r === 'tipp' ? passt(i, c) : !i.klassen || i.klassen.includes(r));
+}
 
 const namen = (m: Match, team: number): string => m.stand.spieler.filter((s) => s.team === team).map((s) => championNach(s.champion).name).join(' und ');
 
@@ -123,11 +136,12 @@ export class Matchanzeige {
   private shopBauen(m: Match): void {
     const s = m.spieler(this.ich);
     const c = championNach(s.champion);
-    const tipp = empfehlungen(c);
+    const tipp = [...empfehlungen(c), schuhtipp(c)];
     this.kacheln.clear();
     const kachel = (w: Ware) => {
       const preis = el('small', {}, String(w.preis));
-      const gut = !w.daten || passt(w.daten, c);
+      // Blass ist nur, was bei diesem Champion gar nichts bringt, etwa Mana ohne Mana. Fremde Klassen dürfen zugreifen
+      const gut = !w.daten || passt({ ...w.daten, klassen: undefined }, c);
       const k = el('button', { type: 'button', class: `kachel${gut ? '' : ' unpassend'}`, ariaLabel: `${w.name}, ${w.preis} Gold` },
         symbolbild(w.symbol, w.art), el('span', {}, w.name, w.kurz && el('i', {}, w.kurz)), preis, tipp.includes(w.id) && el('em', { title: 'Passt besonders gut zu dir' }, '★'));
       k.dataset.ware = w.id;
@@ -145,13 +159,15 @@ export class Matchanzeige {
     const items = WAREN.filter((w) => w.daten).sort((a, b) => rang(a) - rang(b) || a.preis - b.preis).map((ware) => ({ ware, k: kachel(ware) }));
     const oeffnen = (r: Regal) => {
       [...this.regalreiter.children].forEach((k, i) => k.setAttribute('aria-selected', String(Object.keys(REGALE)[i] === r)));
-      this.regal.replaceChildren(...items.filter(({ ware: w }) => r === 'alle' || (r === 'tipp' ? passt(w.daten!, c) : w.art === r)).map((i) => i.k));
+      this.regal.replaceChildren(...items.filter(({ ware: w }) => imRegal(r, w.daten!, c)).map((i) => i.k));
+      this.regal.dataset.regal = r;
       this.regal.scrollTop = 0;
+      const erste = this.regal.firstElementChild as HTMLElement | null;
+      if (erste) this.zeigen(WAREN.find((w) => w.id === erste.dataset.ware)!, m);
     };
     this.regalreiter.replaceChildren(...(Object.keys(REGALE) as Regal[]).map((r) => el('button', { type: 'button', role: 'tab', onclick: () => oeffnen(r) }, REGALE[r])));
     oeffnen('tipp');
     this.shop.replaceChildren(el('div', { class: 'zufall' }, ...zufall), this.regalreiter, this.regal, this.erklaerung);
-    this.zeigen(WAREN.find((w) => w.id === tipp[0])!, m);
   }
 
   /** Erklärt eine Ware unter dem Regal. */
@@ -161,9 +177,10 @@ export class Matchanzeige {
     const c = championNach(s.champion);
     const preis = preisFuer(s, w.preis);
     const hinweis = w.daten && s.items.includes(w.id) ? 'Hast du schon.'
+      : istSchuh(w.id) && s.items.some(istSchuh) ? 'Ein Paar reicht. Verkauf zuerst deine Schuhe im Rucksack, dann passt dieses Paar.'
       : s.items.length >= RUCKSACK && w.id !== 'paket' ? 'Dein Rucksack ist voll. Ein Klick auf ein Item darin verkauft es.'
       : s.gold < preis ? `Dir fehlen ${preis - s.gold} Gold.`
-      : w.daten && !passt(w.daten, c) ? `Bringt ${KLASSEN[c.kampf.klasse]} wenig.` : 'Klicken zum Kaufen.';
+      : w.daten && !passt(w.daten, c) ? `Für ${KLASSEN[c.kampf.klasse]} eher nicht gedacht.` : istSchuh(w.id) ? 'Klicken zum Kaufen. Jeder trägt nur ein Paar.' : 'Klicken zum Kaufen.';
     this.erklaerung.replaceChildren(symbolbild(w.symbol, w.art), el('div', {},
       el('strong', {}, w.name, el('i', {}, `${preis} Gold`)), ...(w.daten ? beschreibungVon(w.daten) : [el('p', {}, w.text)]), el('p', { class: 'leise' }, hinweis)));
   }

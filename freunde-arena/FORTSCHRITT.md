@@ -4,13 +4,13 @@
 
 **Etappe 4 (ganzes Match) ist nach den Änderungswünschen vom 23.12.2026 überarbeitet und wartet auf das Okay des Nutzers.** Etappe 1 bis 3 sind abgenommen, ebenso Aron, Adi Hü und Robin (23.12.2026). Auf der Webseite steht noch der Stand vor Etappe 4.
 
-Geprüft mit 390 Regel-, Daten- und Klangtests und 135 Prüfungen im Browser (Chromium), darunter ein ganzes Match von der ersten Runde bis zum Endstand.
+Geprüft mit 394 Regel-, Daten- und Klangtests und 136 Prüfungen im Browser (Chromium), darunter ein ganzes Match von der ersten Runde bis zum Endstand.
 
 - Ablauf: Championauswahl, auf Wunsch mit Partner, dann Runden aus Vorbereitung, Kampf und Rundenergebnis, bis ein Team übrig ist. Es laufen immer zwei Kämpfe gleichzeitig. Wer früher fertig ist, schaut beim anderen zu. Bei drei Teams setzt reihum eines aus.
 - Festzelt vor Runde 2 und 8: Drei Gaststars stehen zur Wahl, alle laufen auf eines der drei Felder, dann wird jemand gezogen. Der Gast auf seinem Feld bleibt bis zum Ende des Matchs. Zwölf Gaststars, alle erfunden. Fünf greifen in den Kampf ein, sieben ändern eine Regel für alle.
 - Augments in den Runden 1, 4, 7 und 10: Silber, Gold und Prismatisch kommen gleich oft, alle Spieler einer Runde haben dieselbe Stufe. 30 Augments, je 10 pro Stufe.
 - Würfe: Jede der drei Karten lässt sich bei jeder Auswahl einmal neu würfeln. Wertepakete lassen sich nicht würfeln.
-- Shop mit 76 Items (vorher 31) in Reitern, dazu drei Zufallskäufe mit je drei Karten zur Wahl: Wertepaket, Wundertüte (große Items), Überraschung (26 prismatische Items, vorher 8). Mit dem ersten Gaststar bekommt jeder ein prismatisches Item geschenkt, mit dem zweiten ein großes Wertepaket.
+- Shop mit einem Regal je Klasse (Kämpfer, Schütze, Assassine, Magier, Tank, Support), dazu „Für dich“, „Schuhe“ und „Alle“. 77 Items, 66 davon mit eigener Wirkung, 10 lassen sich benutzen. Ein Item kann in mehreren Klassen stehen. Die acht Paar Schuhe gibt es nur unter „Schuhe“, jeder trägt höchstens eines. Außerdem drei Zufallskäufe mit je drei Karten zur Wahl: Wertepaket, Wundertüte (große Items), Überraschung (26 prismatische Items, vorher 8). Mit dem ersten Gaststar bekommt jeder ein prismatisches Item geschenkt, mit dem zweiten ein großes Wertepaket.
 - Fünf Karten mit eigenem Grundriss, Boden, Wetter und Licht: Herbsthof, Frostlichtung, Palmenoase, Glutkammer, Seerosenteich. Jede Runde eine andere. Becken (Wasser, Eisloch, Lava) sperren den Weg, Geschosse fliegen darüber.
 - Zwei Portale je Karte, zwei Brezelsträucher mit drei Brezeln zum Anklicken, zwei Knallerbsenbüsche, dazu die Sperrstunde (violetter Ring) ab Sekunde 35.
 - Husch schlägt mit goldenem Blitz am Start und am Ziel ein.
@@ -27,7 +27,7 @@ Noch nicht dabei: Musik, Schwierigkeitsstufen, Übungsmodus, Einführung, Pings 
 - [x] Okay für Robin, steht so auch auf der Webseite
 - [ ] Okay für Etappe 4 (ganzes Match) mit den Änderungen vom 23.12.2026
 - [ ] Okay, ob Etappe 4 auf die Webseite soll
-- [ ] Adi Hü ist im Match zu schwach, wenn der Computer ihn spielt: etwa 35 % gewonnene Kämpfe. Gehört in den Feinabgleich von Etappe 6
+- [ ] Adi Hü ist im Match zu schwach, wenn der Computer ihn spielt: etwa 34 % gewonnene Kämpfe. Gehört in den Feinabgleich von Etappe 6
 - [x] Okay für `main`: Das Spiel steht seit dem 23.12.2026 auf Wunsch des Nutzers auf der Webseite, mit Passwort und als BETA gekennzeichnet
 - [ ] Feinabgleich gehört in Etappe 6. Siegquoten der Computer stehen unten
 - [ ] Figuren in Etappe 6 mit acht Champions messen. Gezeichnete Dreiecke samt Umriss: Aron 26.000, Adi 50.000 (Ultimate 38.000), Robin 50.000, Testfigur 16.000
@@ -72,7 +72,9 @@ Geklärt: Angriffsbewegung bleibt A mit Linksklick. Die Bilder kamen im Chat und
 | Adis Riegel | erfundene Verpackung ohne Aufschrift | keine Marken im Spiel, nur die gewünschten Farben |
 | Robins Bierglas | Form, Goldrand und blaues Etikett wie auf dem Bild, darauf eine goldene 1 | keine Marken im Spiel, passt zur Cap |
 | Robins Tabelle | heißt im Spiel nur „Pivot-Tabelle“ | kein Programmname, die Formelfehler versteht trotzdem jeder |
-| Shop | Reiter, der erste zeigt nur Passendes und die Empfehlungen vorn | 76 Items passen nicht mehr auf eine Seite, und 30 Sekunden reichen nicht zum Suchen |
+| Shop | ein Regal je Klasse, dazu „Für dich“, „Schuhe“ und „Alle“ (ohne Schuhe) | Wunsch des Nutzers. Blass ist nur, was einem Champion gar nichts bringt, etwa Mana ohne Mana |
+| Markennamen der Schuhe | echte Namen als Text, neutral gezeichnete Schuhe ohne Logos und Streifen | Entscheidung des Nutzers vom 23.12.2026, das Restrisiko ist ihm bekannt. Vor Etappe 8 noch einmal ansprechen |
+| Support statt Unterstützer | die Klasse heißt überall im Spiel „Support“ | Wunsch des Nutzers. Im Code bleibt die Kennung `unterstuetzer` |
 | Würfe | jede Karte einmal, bei jeder Auswahl neu | so ist es laut Patchnotizen seit Version 26.9 im Original. Vorher waren es wenige gemeinsame Würfe für das ganze Match |
 | Zwei Gaststar-Wahlen | vor Runde 2 und Runde 8 | wie im Original seit 26.9 |
 | Eigene Namen | Regeln und Ablauf wie im Vorbild, aber Karten, Gäste, Items, Augments und Texte sind erfunden | Vorgabe im Auftrag |
@@ -94,6 +96,8 @@ Geklärt: Angriffsbewegung bleibt A mit Linksklick. Die Bilder kamen im Chat und
 | Grundwerte immer sehen, Kills oben rechts | zwölf Werte in der Leiste, Zähler oben rechts |
 | mehr Items, mehr Variation, prismatische per Zufall | 76 Items im Shop, 50 davon mit eigener Wirkung, 26 prismatische, Wundertüte, Überraschung mit drei Karten |
 | Würfe wie im Original | jede Karte einmal je Auswahl |
+| Shop nach Klassen, Schuhe als eigene Kategorie | sechs Klassenregale, acht Paar Schuhe mit Markennamen nur unter „Schuhe“, ein Paar je Champion |
+| Support mit passenden Items | 26 Items, davon neu: Walkie-Talkie, Picknickdecke, Freundschaftsband, Kofferradio, Taktiktafel |
 
 ## Startwerte
 
@@ -179,6 +183,7 @@ Am 23.12.2026 gestärkt, weil er im Match nur noch 42 bis 44 % der Kämpfe gewan
 | Gold | 1250 zum Start, danach 900 und je Runde 50 mehr, für alle gleich |
 | Verkauf | 70 % des Preises, in derselben Vorbereitung voller Preis über Zurücknehmen |
 | Preise | kleine Items 600 bis 700, große 1100 bis 1650, Wertepaket 500, Wundertüte 1000, Überraschung 2400 |
+| Schuhe | je 700 Gold und 8 % Lauftempo, dazu: Nike 16 % Angriffstempo, Adidas 12 % Eile, Autry 18 Zaubermacht, New Balance 12 Magieschutz und 16 % Zähigkeit, Timberland 16 Rüstung, Birkenstock 20 % mehr Heilung und Schilde für den Partner, Crocs 170 Leben. Puma hat stattdessen 15 % Lauftempo |
 | Stufe | gleich der Runde. Je Stufe 150 Leben, 3 % Angriff, 4,5 % Zaubermacht und Fähigkeitsschaden, 1,2 Rüstung und Magieschutz |
 | Husch | fehlt nach dem Benutzen eine volle Runde |
 | Ultimate | ab Runde 3, die Wartezeit läuft über die Runden weiter |
@@ -187,9 +192,9 @@ Am 23.12.2026 gestärkt, weil er im Match nur noch 42 bis 44 % der Kämpfe gewan
 | Knallerbsen | ein Schlag, erste nach 5 s, wachsen nach 20 s nach. Schleudern alle in 2,7 m Umkreis 6,5 m weit |
 | Portale | 1,75 s unterwegs und dabei unangreifbar, danach 12 s Pause für denselben Spieler |
 
-Gemessen in 120 Matches zwischen Computern (`npm run matches -- 120`): meist 10 bis 13 Runden, 14,2 bis 19,0 Minuten, in der Mitte 16,6. Kampfdauer in der Mitte 27 s. Je Match wird etwa 50-mal gepflückt und fünfmal ein Portal benutzt.
+Gemessen in 90 Matches zwischen Computern nach dem Umbau des Shops (`npm run matches -- 90 robin`): meist 10 bis 13 Runden, 13,7 bis 19,6 Minuten, in der Mitte 16,8. Kampfdauer in der Mitte 26 s. Je Match wird etwa 47-mal gepflückt und viermal ein Portal benutzt.
 
-Gewonnene Kämpfe im Match je Klasse (50 % wäre ausgeglichen): Tank 57 %, Schütze 51 %, Magier 49 %, Kämpfer 48 %, Assassine (nur Adi Hü) 35 %. Champions: Robin 49 bis 54 %, Aron 49 bis 54 %, Adi Hü 35 %.
+Gewonnene Kämpfe im Match je Klasse (50 % wäre ausgeglichen): Tank 54 %, Schütze 52 %, Kämpfer 50 %, Magier 48 %, Assassine (nur Adi Hü) 34 %. Champions: Robin 56 %, Aron 47 %, Adi Hü 34 %. Computer kaufen in den ersten Runden oft Schuhe und verkaufen sie, wenn der Rucksack für ein großes Item voll ist.
 
 In Etappe 4 geändert:
 

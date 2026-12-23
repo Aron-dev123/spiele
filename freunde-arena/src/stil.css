@@ -343,7 +343,7 @@ button { font: 800 17px/1.1 var(--schrift); color: var(--knochen); border: 0; ba
 .vorbereitung h3 { margin: 0 0 6px; }
 .shop { display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; gap: 10px; }
 .regal { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-content: start; gap: 6px; overflow: auto; padding: 4px 4px 4px; margin: -4px; scrollbar-width: thin; scrollbar-color: #5c4a6a transparent; }
-.warenreiter { display: flex; gap: 20px; border-bottom: 2px solid rgb(244 234 216 / 0.18); }
+.warenreiter { display: flex; justify-content: space-between; gap: 10px; border-bottom: 2px solid rgb(244 234 216 / 0.18); }
 .warenreiter button { padding: 2px 0 6px; margin-bottom: -2px; border-bottom: 4px solid transparent; font-size: 17px; color: var(--staub); }
 .warenreiter button:hover { color: var(--knochen); }
 .warenreiter button[aria-selected='true'] { color: var(--knochen); border-color: var(--glut); }
@@ -352,6 +352,12 @@ button { font: 800 17px/1.1 var(--schrift); color: var(--knochen); border: 0; ba
 .zufall .kachel .symbol { width: 46px; }
 .zufall .kachel span:not(.symbol) { align-self: center; font-size: 17px; line-height: 1.1; }
 .zufall .kachel i { display: block; font: 500 14px/1.15 var(--schrift); color: var(--staub); }
+.regal[data-regal='schuhe'] { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.regal[data-regal='schuhe'] .kachel { grid-template: 1fr auto / 56px minmax(0, 1fr); gap: 4px 10px; min-height: 104px; padding: 8px; }
+.regal[data-regal='schuhe'] .kachel .symbol { width: 56px; align-self: start; }
+.regal[data-regal='schuhe'] .kachel span:not(.symbol) { align-self: start; font-size: 17px; line-height: 1.1; }
+.regal[data-regal='schuhe'] .kachel i { display: block; margin-top: 3px; font: 700 13px/1.2 var(--schrift); color: var(--moos); white-space: pre-line; hyphens: manual; }
+.regal[data-regal='schuhe'] .kachel em { left: 50px; }
 .zufall .kachel small { align-self: center; font-size: 17px; }
 .kachel { position: relative; display: grid; grid-template: 1fr auto / 40px minmax(0, 1fr); align-items: center; gap: 1px 8px; min-height: 50px; padding: 5px 5px 5px 6px; text-align: left; border-radius: 9px; background: var(--platte-hell); transition: background 0.12s, transform 0.12s; }
 .kachel .symbol { grid-row: 1 / -1; width: 40px; border-radius: 7px; }

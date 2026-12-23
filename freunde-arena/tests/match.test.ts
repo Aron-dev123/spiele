@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { championNach } from '../src/daten/champions';
-import { PAKETPREIS, TUETENPREIS, UEBERRASCHUNGSPREIS, itemNach } from '../src/daten/items';
+import { PAKETPREIS, TUETENPREIS, UEBERRASCHUNGSPREIS, istSchuh, itemNach } from '../src/daten/items';
 import { GESPERRT } from '../src/regeln/kampf';
 import { GAESTE, gastNach } from '../src/daten/gaeste';
 import { KARTEN } from '../src/daten/karten';
@@ -376,7 +376,7 @@ describe('Einkaufen', () => {
     s0(m).gold = 100;
     expect(grund('mikrofon')).toMatchObject({ grund: 'gold' });
     s0(m).gold = 50000;
-    for (const i of ['mikrofon', 'lavalampe', 'isomatte', 'turnschuhe', 'stoppuhr']) expect(grund(i)).toBeUndefined();
+    for (const i of ['mikrofon', 'lavalampe', 'isomatte', 'crocs', 'stoppuhr']) expect(grund(i)).toBeUndefined();
     expect(grund('mikrofon')).toMatchObject({ grund: 'doppelt' });
     expect(grund('verstaerker')).toBeUndefined();
     expect(grund('laserpointer')).toMatchObject({ grund: 'voll' });
@@ -384,6 +384,30 @@ describe('Einkaufen', () => {
     s0(m).items = [];
     m.schritt([{ art: 'kaufen', platz: 0, item: 'discokugel' }, { art: 'kaufen', platz: 0, item: 'quatsch' }, { art: 'verkaufen', platz: 0, fach: 9 }]);
     expect(s0(m).items).toEqual([]);
+  });
+
+  it('verkauft jedem nur ein Paar Schuhe', () => {
+    const m = imShop();
+    const grund = (item: string) => m.schritt([{ art: 'kaufen', platz: 0, item }]).match.find((e) => e.art === 'kaufAbgelehnt');
+    expect(grund('nike')).toBeUndefined();
+    expect(grund('puma')).toMatchObject({ grund: 'schuhe' });
+    expect(s0(m)).toMatchObject({ gold: 4300, items: ['nike'] });
+    m.schritt([{ art: 'verkaufen', platz: 0, fach: 0 }]);
+    expect(grund('puma')).toBeUndefined();
+    expect(s0(m).items).toEqual(['puma']);
+  });
+
+  it('Computer tragen oft Schuhe, aber nie zwei Paar', () => {
+    let mit = 0;
+    for (let i = 0; i < 12; i++) {
+      const m = neu(i);
+      while (m.stand.runde < 3) m.schritt([]);
+      while (m.stand.phase === 'vorbereitung' && !m.stand.spieler.every((s) => s.bereit)) m.schritt([]);
+      const paare = m.stand.spieler.map((s) => s.items.filter(istSchuh).length);
+      expect(Math.max(...paare)).toBeLessThanOrEqual(1);
+      mit += paare.filter(Boolean).length;
+    }
+    expect(mit / (12 * 8)).toBeGreaterThan(0.3);
   });
 
   it('Zurücknehmen erlaubt kein neues Würfeln bei Zufallskäufen', () => {

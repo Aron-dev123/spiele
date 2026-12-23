@@ -42,6 +42,8 @@ export interface Wertbonus {
   kritSchaden?: number;
   /** Jede Heilung, die man bekommt, ist um diesen Anteil größer. */
   heilplus?: number;
+  /** Heilung und Schilde, die man dem Partner gibt, sind um diesen Anteil größer. */
+  heilkraft?: number;
   /** Zuschlag auf die gesamte Zaubermacht. */
   machtAnteil?: number;
   /** Dieser Anteil vom Leben oder Mana kommt als Angriff oder Zaubermacht dazu. */
@@ -58,6 +60,7 @@ export const WERTNAMEN: Record<keyof Wertbonus, { name: string; anteil?: boolean
   lebensraub: { name: 'Lebensraub', anteil: true }, sog: { name: 'Heilung durch Fähigkeiten', anteil: true },
   durchschlag: { name: 'Durchschlag', anteil: true }, zaehigkeit: { name: 'Zähigkeit', anteil: true },
   kritSchaden: { name: 'Schaden kritischer Treffer', anteil: true }, heilplus: { name: 'Heilung, die du bekommst', anteil: true },
+  heilkraft: { name: 'Heilung und Schilde für den Partner', anteil: true },
   machtAnteil: { name: 'der gesamten Zaubermacht', anteil: true }, lebenZuAngriff: { name: 'vom Leben als Angriff', anteil: true },
   lebenZuMacht: { name: 'vom Leben als Zaubermacht', anteil: true }, manaZuMacht: { name: 'vom Mana als Zaubermacht', anteil: true },
   reichweite: { name: 'Reichweite für Fernkämpfer', einheit: ' m' }, armlaenge: { name: 'Reichweite für Nahkämpfer', einheit: ' m' },
@@ -191,8 +194,8 @@ interface Teil extends Eignung {
   eigen?: Eigenheiten;
 }
 
-export const ITEMGRUPPEN = { angriff: 'Angriff', macht: 'Zaubermacht', schutz: 'Schutz', helfer: 'Tempo und Hilfe', prismatisch: 'Prismatisch' } as const;
-export type Itemgruppe = keyof typeof ITEMGRUPPEN;
+/** Bestimmt die Farbe des Symbols. In welchen Regalen ein Item steht, sagen `klassen`. Nur Schuhe haben ihr eigenes. */
+export type Itemgruppe = 'angriff' | 'macht' | 'schutz' | 'support' | 'schuhe' | 'prismatisch';
 
 export interface ItemDaten extends Teil {
   gruppe: Itemgruppe;

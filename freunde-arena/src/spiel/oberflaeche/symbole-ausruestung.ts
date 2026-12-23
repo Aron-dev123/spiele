@@ -37,7 +37,6 @@ export const AUSRUESTUNG: Record<string, string> = {
   suppentopf: '<path fill="A" d="M7 22h34v13a8 8 0 0 1-8 8H15a8 8 0 0 1-8-8z"/><path d="M5 21h38M7 28H2M41 28h5" stroke="H" stroke-width="4"/><path d="M16 15c-3-4 3-5 0-10M24 15c-3-4 3-5 0-10M32 15c-3-4 3-5 0-10" stroke="H" stroke-width="2.800"/>',
   campingstuhl: '<path fill="A" d="M10 5h26l2 18H12z"/><path fill="H" d="M9 24h31l-2 6H11z"/><path d="M13 30l20 14M35 30 15 44M10 6l3 24M36 6l3 24" stroke="H" stroke-width="3"/><path d="M4 20h8M37 20h8" stroke="A" stroke-width="4"/>',
   // Tempo und Hilfe
-  turnschuhe: '<path fill="A" d="M4 21c5 3 10 1 12-5l8-2c3 9 9 12 18 14 4 1 4 7 2 9H4z"/><path fill="H" d="M3 36h42v6H7c-3 0-4-3-4-6z"/><path d="M20 21l5-3M24 25l5-3" stroke="H" stroke-width="2.500"/><path d="M2 10h9M5 5h9" stroke="H" stroke-width="2.500"/>',
   stoppuhr: '<path fill="H" d="M19 2h10v6H19z"/><circle cx="24" cy="27" r="17" fill="A"/><circle cx="24" cy="27" r="12.500" fill="H"/><path d="M24 27V18M24 27l6 4" stroke="F" stroke-width="3"/><path d="M38 10l4 4" stroke="H" stroke-width="4"/>',
   megafon: '<path fill="H" d="M6 19h10L34 7v31L16 28H6z"/><path fill="A" d="M10 28h7l3 14h-7z"/><path d="M39 15c4 4 4 11 0 15M43 9c6 8 6 19 0 27" stroke="A" stroke-width="3.500"/>',
   kuehlbox: '<path fill="A" d="M6 21h36v21H6z"/><path fill="H" d="M4 14h40v8H4z"/><path d="M13 14V6h22v8" stroke="H" stroke-width="3"/><path d="M24 26v12M18.500 29l11 6M29.500 29l-11 6" stroke="H" stroke-width="2.500"/>',

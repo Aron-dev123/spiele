@@ -31,6 +31,10 @@ Three.js, © three.js authors, https://threejs.org, MIT-Lizenz.
 
 Die vollständigen Lizenztexte der Schriften und von Three.js hängt `npm run build` an die fertige Spieldatei an.
 
+## Markennamen
+
+Nike, Adidas, Autry, Puma, New Balance, Timberland, Birkenstock und Crocs sind Marken ihrer jeweiligen Inhaber. Im Spiel kommen nur die Namen als Text vor. Die Schuhe sind selbst gezeichnet und zeigen keine Logos. Zwischen dem Spiel und den Firmen besteht keine Verbindung.
+
 ## Selbst gemacht
 
 Boden, Gebüsch, Laub, Effekte, Mauszeiger und Symbole sind im Programm selbst erzeugt, ebenso Eiswände, Schneemänner, Palmen, Kakteen, Sandstein, Basalt, Lava, Teiche, Laternen, Portale und das Festzelt der Karten nach dem Herbsthof. Dasselbe gilt für alle Töne: Sie werden beim Start berechnet (`src/spiel/ton/`), es gibt keine Tondateien.

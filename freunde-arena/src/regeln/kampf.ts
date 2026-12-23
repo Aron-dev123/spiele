@@ -239,9 +239,12 @@ function stuerzen(l: Lauf, e: Einheit, von: Einheit | null): void {
 /** Urheber von Schilden aus überschüssiger Heilung. */
 const UEBERHEILT = -2;
 
+/** Was man dem Partner gibt, fällt mit Heilkraft größer aus. */
+const zuwendung = (von: Einheit | null, ziel: Einheit): number => (von && von !== ziel && von.team === ziel.team ? 1 + von.werte.heilkraft : 1);
+
 export function heilen(l: Lauf, von: Einheit | null, ziel: Einheit, roh: number, geteilt = false): void {
   if (!lebt(ziel) || roh <= 0) return;
-  const menge = roh * (1 + ziel.werte.heilplus) * (1 - staerke(ziel, 'wund'));
+  const menge = roh * zuwendung(von, ziel) * (1 + ziel.werte.heilplus) * (1 - staerke(ziel, 'wund'));
   const mit = geteilt ? 0 : eigenheit(ziel, 'mitheilen');
   if (mit) {
     for (const p of l.stand.einheiten) if (p.team === ziel.team && p.id !== ziel.id && abstand(p, ziel) <= PARTNERNAEHE) heilen(l, ziel, p, menge * mit, true);
@@ -432,7 +435,7 @@ export function wirken(
         }
         break;
       case 'zustand': {
-        const wert = w.zustand === 'schild' ? (w.staerke ?? 0) * stufe + (w.anteil ?? 0) * ziel.werte.leben : w.staerke;
+        const wert = w.zustand === 'schild' ? ((w.staerke ?? 0) * stufe + (w.anteil ?? 0) * ziel.werte.leben) * zuwendung(von, ziel) : w.staerke;
         zustandGeben(l, von, ziel, w.zustand, w.dauer + (w.jeVorrat ?? 0) * vorrat, wert);
         break;
       }

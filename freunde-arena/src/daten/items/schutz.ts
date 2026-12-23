@@ -3,7 +3,7 @@ import type { ItemDaten } from '../ausruestung';
 export const SCHUTZ: ItemDaten[] = [
   {
     id: 'isomatte', name: 'Isomatte', symbol: 'isomatte', gruppe: 'schutz', preis: 600, text: '',
-    werte: { leben: 210 },
+    werte: { leben: 210 }, klassen: ['tank', 'kaempfer', 'unterstuetzer'],
   },
   {
     id: 'warnweste', name: 'Warnweste', symbol: 'warnweste', gruppe: 'schutz', preis: 1200,
@@ -20,7 +20,7 @@ export const SCHUTZ: ItemDaten[] = [
   {
     id: 'bollerwagen', name: 'Bollerwagen', symbol: 'bollerwagen', gruppe: 'schutz', preis: 1400,
     text: 'Fällst du unter ein Drittel deines Lebens, schützt dich einmal je Kampf ein dicker Schild.',
-    werte: { leben: 400 }, klassen: ['tank', 'kaempfer', 'assassine', 'magier', 'schuetze', 'unterstuetzer'],
+    werte: { leben: 400 }, klassen: ['tank', 'kaempfer', 'assassine'],
     ausloeser: [{ wann: 'notfall', unter: 0.34, pause: 200, farbe: 0xd8e4f4, aufMich: [{ art: 'zustand', zustand: 'schild', dauer: 5, staerke: 80, anteil: 0.16 }] }],
   },
   {
@@ -36,7 +36,7 @@ export const SCHUTZ: ItemDaten[] = [
   {
     id: 'campingstuhl', name: 'Campingstuhl', symbol: 'campingstuhl', gruppe: 'schutz', preis: 1300,
     text: 'Nach jedem achten Treffer, den du einsteckst, klappt er auf: Gegner um dich herum nehmen Schaden und werden langsamer.',
-    werte: { ruestung: 22, widerstand: 22, leben: 160 }, klassen: ['tank', 'kaempfer'],
+    werte: { ruestung: 22, widerstand: 22, leben: 160 }, klassen: ['tank'],
     ausloeser: [{
       wann: 'getroffen', jede: 8, farbe: 0x7fd0a0,
       umMich: { radius: 3.2, wirkungen: [{ art: 'schaden', typ: 'magie', grund: 40, leben: 0.03 }, { art: 'zustand', zustand: 'verlangsamt', dauer: 1.5, staerke: 0.35 }] },
@@ -52,19 +52,19 @@ export const SCHUTZ: ItemDaten[] = [
   {
     id: 'gusspfanne', name: 'Glühende Gusspfanne', symbol: 'gusspfanne', gruppe: 'schutz', preis: 1300,
     text: 'Um dich herum wird es ungemütlich heiß: Jede Sekunde nehmen nahe Gegner Schaden.',
-    werte: { ruestung: 22, leben: 240 }, klassen: ['tank', 'kaempfer'],
+    werte: { ruestung: 22, leben: 240 }, klassen: ['tank'],
     ausloeser: [{ wann: 'uhr', pause: 1, umMich: { radius: 2.8, wirkungen: [{ art: 'schaden', typ: 'magie', grund: 7, leben: 0.007 }] } }],
   },
   {
     id: 'schneeanzug', name: 'Schneeanzug', symbol: 'schneeanzug', gruppe: 'schutz', preis: 1200,
     text: 'Wer dich trifft, bekommt kalte Finger und läuft eine Sekunde lang ein Viertel langsamer.',
-    werte: { ruestung: 38, leben: 130 }, klassen: ['tank', 'kaempfer', 'unterstuetzer'],
+    werte: { ruestung: 38, leben: 130 }, klassen: ['tank'],
     ausloeser: [{ wann: 'getroffen', pause: 1, aufZiel: [{ art: 'zustand', zustand: 'verlangsamt', dauer: 1, staerke: 0.25 }] }],
   },
   {
     id: 'blitzableiter', name: 'Blitzableiter', symbol: 'blitzableiter', gruppe: 'schutz', preis: 1300,
     text: 'Alle 20 Sekunden prallt die nächste gegnerische Fähigkeit an dir ab.',
-    werte: { widerstand: 32, leben: 220 }, klassen: ['tank', 'kaempfer', 'assassine'],
+    werte: { widerstand: 32, leben: 220 }, klassen: ['tank', 'assassine'],
     ausloeser: [{ wann: 'uhr', pause: 20, aufMich: [{ art: 'zustand', zustand: 'abgeschirmt', dauer: 19 }] }],
   },
   {
@@ -87,7 +87,7 @@ export const SCHUTZ: ItemDaten[] = [
   {
     id: 'bauhelm', name: 'Bauhelm', symbol: 'bauhelm', gruppe: 'schutz', preis: 1350,
     text: 'Jeder Treffer härtet dich ab: bis zu zehnmal 3 Rüstung und 3 Magieschutz, solange der Kampf andauert.',
-    werte: { leben: 260, ruestung: 12, widerstand: 12 }, klassen: ['tank', 'kaempfer'],
+    werte: { leben: 260, ruestung: 12, widerstand: 12 }, klassen: ['tank'],
     stapel: { wann: 'getroffen', je: { ruestung: 3, widerstand: 3 }, hoechstens: 10, dauer: 6 },
   },
   {
@@ -98,7 +98,7 @@ export const SCHUTZ: ItemDaten[] = [
   {
     id: 'gartenschlauch', name: 'Gartenschlauch', symbol: 'gartenschlauch', gruppe: 'schutz', preis: 1250,
     text: 'Benutzen: Du spritzt alle um dich herum nass. Zwei Sekunden lang kommen sie kaum voran.',
-    werte: { ruestung: 30, leben: 200 }, klassen: ['tank', 'kaempfer', 'unterstuetzer'],
+    werte: { ruestung: 30, leben: 200 }, klassen: ['tank', 'unterstuetzer'],
     aktiv: {
       text: 'Alle Gegner um dich herum laufen zwei Sekunden lang halb so schnell.', bewegung: 'wirbel', abklingzeit: 22, reichweite: 0, ausholen: 0,
       bausteine: [{
@@ -107,5 +107,24 @@ export const SCHUTZ: ItemDaten[] = [
       }],
       computer: { zweck: 'umsich', weite: 3.4 },
     },
+  },
+  {
+    id: 'abschleppseil', name: 'Abschleppseil', symbol: 'abschleppseil', gruppe: 'schutz', preis: 1250,
+    text: 'Benutzen: Du wirfst das Seil und ziehst den ersten Gegner zu dir.',
+    werte: { leben: 280, ruestung: 12 }, klassen: ['tank', 'kaempfer'], nurNah: true,
+    aktiv: {
+      text: 'Zieht den ersten Gegner in der Flugbahn zu dir.', bewegung: 'wurf', abklingzeit: 22, reichweite: 8, ausholen: 0.25,
+      bausteine: [{
+        art: 'geschoss', bild: 'seil', tempo: 19, radius: 0.4, reichweite: 8,
+        treffer: [{ art: 'schaden', typ: 'magie', grund: 45, leben: 0.02 }, { art: 'stoss', richtung: 'her', weite: 8, dauer: 0.38 }],
+      }],
+      computer: { zweck: 'heran', weite: 7.2 },
+    },
+  },
+  {
+    id: 'stinkesocken', name: 'Stinkesocken', symbol: 'stinkesocken', gruppe: 'schutz', preis: 1100,
+    text: 'In deiner Nähe vergeht allen der Appetit: Gegner um dich herum heilen sich nur noch gut halb so viel.',
+    werte: { leben: 240, eile: 0.1, widerstand: 10 }, klassen: ['tank', 'unterstuetzer'],
+    ausloeser: [{ wann: 'uhr', pause: 1, umMich: { radius: 4.5, wirkungen: [{ art: 'zustand', zustand: 'wund', dauer: 1.2, staerke: 0.4 }] } }],
   },
 ];

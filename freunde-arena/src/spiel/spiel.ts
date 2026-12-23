@@ -588,7 +588,7 @@ export class Spiel {
           break;
         case 'kaufAbgelehnt':
           this.ton.spielen('abgelehnt');
-          this.oberflaeche.hinweisZeigen({ gold: 'Dafür reicht dein Gold nicht.', voll: 'Dein Rucksack ist voll.', doppelt: 'Das hast du schon.' }[x.grund], 1.8);
+          this.oberflaeche.hinweisZeigen({ gold: 'Dafür reicht dein Gold nicht.', voll: 'Dein Rucksack ist voll.', doppelt: 'Das hast du schon.', schuhe: 'Ein Paar Schuhe reicht. Verkauf zuerst das alte.' }[x.grund], 1.8);
           break;
         case 'gewonnen':
           this.ton.spielen(x.team === m.spieler(ICH).team ? 'sieg' : 'niederlage', { hoehe: 1 });

@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { AUGMENTS, alleAugmentsPruefen } from '../src/daten/augments';
 import { SELTENHEITEN, teilPruefen, wertzeilen } from '../src/daten/ausruestung';
 import { CHAMPIONS, championNach } from '../src/daten/champions';
-import { ITEMS, PAKETE, PRISMATISCH, SHOP, alleItemsPruefen, empfehlungen, itemNach, passt } from '../src/daten/items';
+import { KLASSEN, type Klasse } from '../src/daten/faehigkeiten';
+import { ITEMS, PAKETE, PRISMATISCH, SCHUHE, SHOP, alleItemsPruefen, empfehlungen, istSchuh, itemNach, passt, schuhtipp } from '../src/daten/items';
 import { GRUNDAUSSTATTUNG, werteBerechnen } from '../src/regeln/ausruestung';
 import { hat, heilen, schadenZufuegen, schild, staerke, wartezeit } from '../src/regeln/kampf';
 import { Simulation } from '../src/regeln/simulation';
@@ -35,7 +36,10 @@ describe('Datendateien', () => {
   });
 
   it('enthalten viele Items, die meisten mit eigener Wirkung, und 30 Augments, von jeder Seltenheit zehn', () => {
-    expect(SHOP.length).toBeGreaterThanOrEqual(70);
+    expect(SHOP.length).toBeGreaterThanOrEqual(80);
+    // Jedes Regal im Shop ist gut gefüllt, auch das für Support
+    for (const k of Object.keys(KLASSEN) as Klasse[]) expect(SHOP.filter((i) => !istSchuh(i.id) && i.klassen!.includes(k)).length, k).toBeGreaterThanOrEqual(16);
+    expect(SCHUHE).toHaveLength(8);
     expect(PRISMATISCH.length).toBeGreaterThanOrEqual(24);
     const gross = SHOP.filter((i) => i.preis >= 1000);
     expect(gross.filter((i) => i.text).length / gross.length).toBeGreaterThan(0.8);
@@ -52,7 +56,7 @@ describe('Datendateien', () => {
       // Drei Karten, jede einmal gewürfelt: Dafür braucht es mindestens sechs verschiedene
       expect(PRISMATISCH.filter((i) => passt(i, c)).length, c.name).toBeGreaterThanOrEqual(9);
       for (const gross of [false, true]) expect(PAKETE.filter((p) => !!p.gross === gross && passt(p, c)).length, c.name).toBeGreaterThanOrEqual(5);
-      for (const id of empfehlungen(c)) expect(passt(itemNach(id), c), `${c.name}: ${id}`).toBe(true);
+      for (const id of [...empfehlungen(c), schuhtipp(c)]) expect(passt(itemNach(id), c), `${c.name}: ${id}`).toBe(true);
     }
   });
 
@@ -408,6 +412,54 @@ describe('Passive Wirkungen', () => {
     const b = w('joel', ['bibliotheksausweis']);
     expect(b.macht).toBeCloseTo(championNach('joel').kampf.werte.macht + 26 + b.mana * 0.05);
     expect(w('julian', ['kreissaege']).kritSchaden).toBeCloseTo(0.35);
+  });
+
+  it('Heilkraft macht Heilung und Schilde für den Partner größer, die eigenen nicht', () => {
+    const heilung = (items: string[], ziel: number) => {
+      const s = buehne('julian', { items }, [['tim', 5, 0]], ['joel', 0, 2]);
+      const p = s.einheit(ziel)!;
+      p.leben = 100;
+      heilen(s, ich(s), p, 100);
+      return p.leben - 100;
+    };
+    expect(heilung([], 1)).toBeCloseTo(100);
+    expect(heilung(['birkenstock'], 1)).toBeCloseTo(120);
+    expect(heilung(['birkenstock'], 0)).toBeCloseTo(100);
+    const partnerschild = (items: string[]) => {
+      const s = buehne('julian', { items }, [['tim', 5, 0]], ['joel', 0, 2]);
+      druecke(s, '1', 0, 0, 0.5);
+      return schild(s.einheit(1)!);
+    };
+    expect(partnerschild(['regenschirm', 'birkenstock']) / partnerschild(['regenschirm'])).toBeCloseTo(1.2);
+  });
+
+  it('neue Items für den Partner wirken: Walkie-Talkie, Picknickdecke, Freundschaftsband, Kofferradio, Taktiktafel', () => {
+    const zuZweit = (item: string) => buehne('julian', { items: [item] }, [['tim', 5, 0]], ['joel', 0, 2]);
+    let s = zuZweit('walkie-talkie');
+    druecke(s, 'q', 5, 0, 0.6);
+    expect(schild(s.einheit(1)!)).toBeGreaterThan(60);
+    s = zuZweit('picknickdecke');
+    for (const i of [0, 1]) s.einheit(i)!.leben = 500;
+    weiter(s, 5);
+    const [a, b] = [ich(s).leben, s.einheit(1)!.leben];
+    expect(a).toBeGreaterThan(500);
+    expect(b).toBeGreaterThan(a);
+    // Ein echter Kampfbeginn: Der Partner steht beim Start in der Nähe
+    const start = Simulation.neu({ startwert: 5, karte: 'herbsthof', belegung: [
+      { platz: 0, champion: 'julian', steuerung: 'mensch', ausstattung: { items: ['freundschaftsband'] } },
+      { platz: 1, champion: 'joel', steuerung: 'mensch' }, { platz: 2, champion: 'tim', steuerung: 'mensch' }, { platz: 3, champion: 'kev', steuerung: 'mensch' },
+    ] });
+    while (start.stand.kampf.phase !== 'laeuft') start.schritt([]);
+    weiter(start, 0.5);
+    expect(schild(start.einheit(1)!)).toBeGreaterThan(schild(start.einheit(0)!));
+    expect(schild(start.einheit(0)!)).toBeGreaterThan(0);
+    s = zuZweit('kofferradio');
+    weiter(s, 1.5);
+    expect(hat(s.einheit(1)!, 'angriffstempo') && !hat(ich(s), 'angriffstempo')).toBe(true);
+    s = zuZweit('taktiktafel');
+    for (let i = 0; i < 3; i++) { ich(s).bereitAb.q = 0; ich(s).mana = 999; druecke(s, 'q', 5, 0, 1.2); }
+    expect(staerke(s.einheit(2)!, 'zerlegt')).toBeGreaterThan(0.07);
+    expect(staerke(s.einheit(2)!, 'zerlegt')).toBeLessThanOrEqual(0.25);
   });
 
   it('das Tandem fährt nur zu zweit, die Fernbedienung verkürzt den Zauber auf F', () => {

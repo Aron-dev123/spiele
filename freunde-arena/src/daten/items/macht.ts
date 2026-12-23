@@ -56,7 +56,7 @@ export const MACHT: ItemDaten[] = [
   {
     id: 'wunderkerze', name: 'Wunderkerze', symbol: 'wunderkerze', gruppe: 'macht', preis: 1300,
     text: 'Deine Fähigkeiten setzen Gegner drei Sekunden lang in Brand.',
-    werte: { macht: 40, leben: 160 }, klassen: ['magier', 'unterstuetzer'],
+    werte: { macht: 40, leben: 160 }, klassen: ['magier'],
     ausloeser: [{ wann: 'faehigkeit', aufZiel: [{ art: 'brand', dauer: 3, grund: 8, macht: 0.04, zielleben: 0.007 }] }],
   },
   {
@@ -74,19 +74,19 @@ export const MACHT: ItemDaten[] = [
   {
     id: 'powerbank', name: 'Powerbank', symbol: 'powerbank', gruppe: 'macht', preis: 1300,
     text: 'Jede Fähigkeit, die trifft, lädt dich weiter auf: bis zu achtmal 6 Zaubermacht, solange du dranbleibst.',
-    werte: { macht: 34, leben: 200 }, klassen: ['magier', 'unterstuetzer'],
+    werte: { macht: 34, leben: 200 }, klassen: ['magier'],
     stapel: { wann: 'faehigkeit', je: { macht: 6 }, hoechstens: 8, dauer: 6 },
   },
   {
     id: 'poesiealbum', name: 'Poesiealbum', symbol: 'poesiealbum', gruppe: 'macht', preis: 1100,
     text: 'Jeder gefallene Gegner, an dem du beteiligt warst, bringt dir bis zum Ende des Matchs 6 Zaubermacht, höchstens zwölfmal.',
-    werte: { macht: 26, leben: 120 }, klassen: ['magier', 'unterstuetzer'],
+    werte: { macht: 26, leben: 120 }, klassen: ['magier'],
     stapel: { wann: 'beteiligt', je: { macht: 6 }, hoechstens: 12, bleibt: true },
   },
   {
     id: 'bibliotheksausweis', name: 'Bibliotheksausweis', symbol: 'bibliotheksausweis', gruppe: 'macht', preis: 1250,
     text: 'Wissen ist Macht: Je größer dein Vorrat an Mana, desto stärker zauberst du.',
-    werte: { macht: 26, mana: 320, manaProSekunde: 4, manaZuMacht: 0.05 }, klassen: ['magier', 'unterstuetzer'], nurMana: true,
+    werte: { macht: 26, mana: 320, manaProSekunde: 4, manaZuMacht: 0.05 }, klassen: ['magier'], nurMana: true,
   },
   {
     id: 'brennglas', name: 'Brennglas', symbol: 'brennglas', gruppe: 'macht', preis: 1300,
@@ -96,19 +96,19 @@ export const MACHT: ItemDaten[] = [
   {
     id: 'kopfhoerer', name: 'Dicke Kopfhörer', symbol: 'kopfhoerer', gruppe: 'macht', preis: 1350,
     text: 'Alle 22 Sekunden hörst du einfach nicht hin: Die nächste gegnerische Fähigkeit prallt an dir ab.',
-    werte: { macht: 42, widerstand: 22, leben: 80 }, klassen: ['magier', 'unterstuetzer'],
+    werte: { macht: 42, widerstand: 22, leben: 80 }, klassen: ['magier'],
     ausloeser: [{ wann: 'uhr', pause: 22, aufMich: [{ art: 'zustand', zustand: 'abgeschirmt', dauer: 21 }] }],
   },
   {
     id: 'raeucherstaebchen', name: 'Räucherstäbchen', symbol: 'raeucherstaebchen', gruppe: 'macht', preis: 1350,
     text: 'Je länger du kämpfst, desto wacher wirst du: Jede Fähigkeit, die trifft, heilt mehr als die davor.',
-    werte: { macht: 38, leben: 220, sog: 0.05 }, klassen: ['magier', 'unterstuetzer'],
+    werte: { macht: 38, leben: 220, sog: 0.05 }, klassen: ['magier'],
     stapel: { wann: 'faehigkeit', je: { sog: 0.02 }, hoechstens: 5, dauer: 7 },
   },
   {
     id: 'luftpumpe', name: 'Luftpumpe', symbol: 'luftpumpe', gruppe: 'macht', preis: 1250,
     text: 'Benutzen: Ein kräftiger Stoß bläst alle Gegner vor dir weg.',
-    werte: { macht: 36, leben: 160, eile: 0.05 }, klassen: ['magier', 'unterstuetzer', 'schuetze'],
+    werte: { macht: 36, leben: 160, eile: 0.05 }, klassen: ['magier', 'unterstuetzer'],
     aktiv: {
       text: 'Bläst alle Gegner vor dir weg.', bewegung: 'zauber', abklingzeit: 24, reichweite: 4.5, ausholen: 0.15,
       bausteine: [{
@@ -121,7 +121,11 @@ export const MACHT: ItemDaten[] = [
   {
     id: 'zauberwuerfel', name: 'Zauberwürfel', symbol: 'zauberwuerfel', gruppe: 'macht', preis: 1300,
     text: 'Nach deiner Ultimate machst du sechs Sekunden lang 15 Prozent mehr Schaden.',
-    werte: { macht: 42, ultimateEile: 0.28, leben: 80 }, klassen: ['magier', 'unterstuetzer'],
+    werte: { macht: 42, ultimateEile: 0.28, leben: 80 }, klassen: ['magier'],
     ausloeser: [{ wann: 'ultimate', farbe: 0xffc94a, aufMich: [{ art: 'zustand', zustand: 'stark', dauer: 6, staerke: 0.15 }] }],
+  },
+  {
+    id: 'stoppuhr', name: 'Stoppuhr', symbol: 'stoppuhr', gruppe: 'macht', preis: 1200, text: '',
+    werte: { eile: 0.22, ultimateEile: 0.2, leben: 140 }, klassen: ['magier', 'unterstuetzer', 'assassine'],
   },
 ];

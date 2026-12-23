@@ -2,15 +2,16 @@ import { type ItemDaten, type Wertbonus, teilPruefen } from '../ausruestung';
 import type { ChampionDaten } from '../champions/typen';
 import { FERNKAMPF_AB, type Faehigkeit, type Klasse } from '../faehigkeiten';
 import { ANGRIFF } from './angriff';
-import { HELFER } from './helfer';
 import { MACHT } from './macht';
 import { PRISMATISCH } from './prismatisch';
+import { SCHUHE } from './schuhe';
 import { SCHUTZ } from './schutz';
+import { SUPPORT } from './support';
 
 /** Alles, was der Shop einzeln verkauft. */
-export const SHOP: readonly ItemDaten[] = [...ANGRIFF, ...MACHT, ...SCHUTZ, ...HELFER];
+export const SHOP: readonly ItemDaten[] = [...ANGRIFF, ...MACHT, ...SCHUTZ, ...SUPPORT, ...SCHUHE];
 export const ITEMS: readonly ItemDaten[] = [...SHOP, ...PRISMATISCH];
-export { PRISMATISCH };
+export { PRISMATISCH, SCHUHE };
 
 const nachId = new Map(ITEMS.map((i) => [i.id, i]));
 export function itemNach(id: string): ItemDaten {
@@ -18,6 +19,7 @@ export function itemNach(id: string): ItemDaten {
   if (!i) throw new Error(`Das Item „${id}“ gibt es nicht.`);
   return i;
 }
+export const istSchuh = (id: string): boolean => nachId.get(id)?.gruppe === 'schuhe';
 export const istItem = (id: unknown): id is string => typeof id === 'string' && nachId.has(id);
 
 /** Was die Taste eines Items auslöst. Immer dasselbe Objekt, damit die Anzeige Wechsel erkennt. */
@@ -81,7 +83,7 @@ const ZETTEL: Record<Klasse, string[]> = {
   schuetze: ['akkuschrauber', 'dartpfeile', 'doenermesser', 'brecheisen', 'grillzange', 'klebeband'],
   tank: ['warnweste', 'suppentopf', 'campingstuhl', 'abschleppseil', 'regenmantel', 'bollerwagen'],
   assassine: ['bierbankbein', 'brecheisen', 'doenermesser', 'grillzange', 'motorsense', 'bollerwagen'],
-  unterstuetzer: ['mikrofon', 'verbandskasten', 'megafon', 'kuehlbox', 'nebelmaschine', 'regenmantel'],
+  unterstuetzer: ['mikrofon', 'verbandskasten', 'megafon', 'walkie-talkie', 'regenschirm', 'taktiktafel'],
 };
 const EIGENE_ZETTEL: Record<string, string[]> = {
   // Mehr Eile heißt mehr Vokabeln, das Klohäuschen überbrückt die Zeit bis zur nächsten
@@ -93,12 +95,23 @@ const EIGENE_ZETTEL: Record<string, string[]> = {
 };
 export const empfehlungen = (c: ChampionDaten): string[] => EIGENE_ZETTEL[c.id] ?? ZETTEL[c.kampf.klasse];
 
+/** Welche Schuhe am besten passen. Sie stehen nicht auf dem Einkaufszettel, sondern mit Stern im Schuhregal. */
+const SCHUHTIPPS: Record<Klasse, string> = {
+  magier: 'autry', kaempfer: 'timberland', schuetze: 'nike', tank: 'new-balance', assassine: 'nike', unterstuetzer: 'birkenstock',
+};
+const EIGENE_SCHUHTIPPS: Record<string, string> = { aron: 'adidas', robin: 'puma' };
+export const schuhtipp = (c: ChampionDaten): string => EIGENE_SCHUHTIPPS[c.id] ?? SCHUHTIPPS[c.kampf.klasse];
+
 export function alleItemsPruefen(): string[] {
   const fehler = ITEMS.flatMap(teilPruefen);
   if (nachId.size !== ITEMS.length) fehler.push('Zwei Items haben dieselbe Id.');
   for (const [wer, zettel] of [...Object.entries(ZETTEL), ...Object.entries(EIGENE_ZETTEL)]) {
     for (const id of zettel) if (!SHOP.some((i) => i.id === id)) fehler.push(`${wer}: Das empfohlene Item „${id}“ gibt es im Shop nicht.`);
+    if (zettel.some(istSchuh)) fehler.push(`${wer}: Schuhe gehören nicht auf den Einkaufszettel, dafür gibt es den Schuhtipp.`);
     if (new Set(zettel).size !== 6) fehler.push(`${wer}: Eine Empfehlung braucht sechs verschiedene Items.`);
   }
+  for (const [wer, id] of [...Object.entries(SCHUHTIPPS), ...Object.entries(EIGENE_SCHUHTIPPS)]) if (!istSchuh(id)) fehler.push(`${wer}: Die Schuhe „${id}“ gibt es nicht.`);
+  for (const i of SCHUHE) if (!i.werte?.tempo) fehler.push(`${i.id}: Schuhe brauchen Lauftempo.`);
+  for (const i of SHOP) if (!i.klassen && i.gruppe !== 'schuhe') fehler.push(`${i.id}: Ohne Klassen steht das Item in jedem Regal.`);
   return fehler;
 }

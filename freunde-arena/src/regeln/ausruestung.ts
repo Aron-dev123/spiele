@@ -40,7 +40,7 @@ export function boni(a: Omit<Wertquelle, 'stufe' | 'riese'>): Required<Wertbonus
   const summe: Required<Wertbonus> = {
     leben: 0, lebenAnteil: 0, mana: 0, manaProSekunde: 0, angriff: 0, macht: 0, ruestung: 0, widerstand: 0, angriffstempo: 0, tempo: 0,
     eile: 0, ultimateEile: 0, krit: 0, lebensraub: 0, sog: 0, durchschlag: 0, zaehigkeit: 0, reichweite: 0, armlaenge: 0,
-    kritSchaden: 0, heilplus: 0, machtAnteil: 0, lebenZuAngriff: 0, lebenZuMacht: 0, manaZuMacht: 0,
+    kritSchaden: 0, heilplus: 0, heilkraft: 0, machtAnteil: 0, lebenZuAngriff: 0, lebenZuMacht: 0, manaZuMacht: 0,
   };
   for (const w of [...teile(a).map((t) => t.werte), ...a.pakete.map((p) => paketNach(p).werte)]) {
     for (const [k, v] of Object.entries(w ?? {}) as [keyof Wertbonus, number][]) summe[k] += v;
@@ -71,7 +71,7 @@ export function werteBerechnen(c: ChampionDaten, a: Wertquelle): Kampfwerte {
     widerstand: g.widerstand + STUFE.abwehr * s + b.widerstand,
     tempo: Math.min(6.2, g.tempo * (1 + b.tempo)),
     eile: b.eile, ultimateEile: b.ultimateEile, krit: Math.min(1, b.krit), lebensraub: b.lebensraub, sog: b.sog,
-    durchschlag: Math.min(0.7, b.durchschlag), zaehigkeit: Math.min(0.6, b.zaehigkeit), kritSchaden: b.kritSchaden, heilplus: b.heilplus,
+    durchschlag: Math.min(0.7, b.durchschlag), zaehigkeit: Math.min(0.6, b.zaehigkeit), kritSchaden: b.kritSchaden, heilplus: b.heilplus, heilkraft: b.heilkraft,
   };
 }
 

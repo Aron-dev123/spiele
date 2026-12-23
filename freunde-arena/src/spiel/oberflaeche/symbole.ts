@@ -54,7 +54,7 @@ const ZEICHNUNGEN: Record<string, string> = {
 /** Farbton und Sättigung des Hintergrunds je Klasse, Itemgruppe und Seltenheit. */
 const TOENE: Record<string, readonly [number, number]> = {
   magier: [22, 1], kaempfer: [4, 1], schuetze: [146, 1], tank: [42, 1], assassine: [285, 1], unterstuetzer: [200, 1],
-  angriff: [12, 1], macht: [262, 1], schutz: [88, 0.9], helfer: [186, 1], silber: [214, 0.4], gold: [43, 1.35], prismatisch: [312, 1.25], zauber: [224, 1.1], shop: [30, 0.7],
+  angriff: [12, 1], macht: [262, 1], schutz: [88, 0.9], support: [186, 1], schuhe: [24, 0.75], silber: [214, 0.4], gold: [43, 1.35], prismatisch: [312, 1.25], zauber: [224, 1.1], shop: [30, 0.7],
 };
 
 /** `klasse`: Klasse, Itemgruppe oder Seltenheit, sie bestimmt die Farben. */
