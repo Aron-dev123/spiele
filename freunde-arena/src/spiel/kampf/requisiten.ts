@@ -59,6 +59,35 @@ export const REQUISITEN = {
     aufdruck(new THREE.Shape([[-0.17, 0], [0.17, 0], [0.2, 0.2], [0.09, 0.1], [0, 0.23], [-0.09, 0.1], [-0.2, 0.2]].map(([x, y]) => new THREE.Vector2(x, y))), 0, -0.13, 0xf6b93a),
     aufdruck(herzform(0.1), -0.19, -0.3, 0xe0282e), aufdruck(herzform(0.1), 0.19, 0.3, 0xe0282e, true),
   ]),
+  /** Janiks Wettkarte: goldener Rand, darauf „×2“. */
+  wettkarte: () => {
+    const strich = (b: number, t: number, x: number, z: number, dreh = 0) => kasten(b, 0.03, t, 0, 0.024, 0, 0xd8262e, 0.004).rotateY(dreh).translate(x, 0, z);
+    return buendeln([
+      kasten(0.68, 0.034, 0.94, 0, 0, 0, 0xf2b632, 0.014), kasten(0.57, 0.04, 0.83, 0, 0.003, 0, 0xfffaf0, 0.01),
+      strich(0.24, 0.06, -0.14, 0.02, Math.PI / 4), strich(0.24, 0.06, -0.14, 0.02, -Math.PI / 4),
+      strich(0.2, 0.06, 0.13, -0.19), strich(0.06, 0.17, 0.2, -0.1), strich(0.2, 0.06, 0.13, 0.01), strich(0.06, 0.17, 0.06, 0.1), strich(0.2, 0.06, 0.13, 0.2),
+      aufdruck(new THREE.Shape([[0, 0.075], [0.055, 0], [0, -0.075], [-0.055, 0]].map(([x, y]) => new THREE.Vector2(x, y))), -0.2, -0.32, 0xd8262e),
+      aufdruck(new THREE.Shape([[0, 0.075], [0.055, 0], [0, -0.075], [-0.055, 0]].map(([x, y]) => new THREE.Vector2(x, y))), 0.2, 0.32, 0xd8262e),
+    ]);
+  },
+  /** Zielbogen mit Karomuster und Schriftzug. Das Banner ist nach hinten geneigt, damit man es von oben lesen kann. Vorn ist +z. */
+  zielbogen: () => {
+    const banner: THREE.BufferGeometry[] = [kasten(3.3, 0.82, 0.12, 0, 3.15, 0, 0x17b3a4, 0.03)];
+    for (let i = 0; i < 16; i++) for (const r of [0, 1]) for (const y of [3.42, 2.78]) banner.push(kasten(0.2, 0.1, 0.14, -1.5 + i * 0.2, y + r * 0.1, 0, (i + r) % 2 ? 0x20222c : 0xffffff, 0.004));
+    // Buchstaben aus Balken: Mitte, Breite, Höhe, Drehung
+    const balken: [number, number, number, number, number][] = [
+      [-0.72, 3.25, 0.3, 0.07, 0], [-0.72, 3.03, 0.3, 0.07, 0], [-0.72, 3.14, 0.32, 0.07, 0.62], [-0.32, 3.14, 0.08, 0.29, 0], [-0.02, 3.14, 0.08, 0.29, 0],
+      [0.09, 3.25, 0.24, 0.07, 0], [0.07, 3.14, 0.2, 0.06, 0], [0.09, 3.03, 0.24, 0.07, 0], [0.42, 3.14, 0.08, 0.29, 0], [0.52, 3.03, 0.26, 0.07, 0],
+    ];
+    const schrift = balken.map(([x, y, b, h, w]) => kasten(b, h, 0.03, 0, 0, 0, 0xfffdf2, 0.006).rotateZ(w).translate(x + 0.08, y, 0.075));
+    return buendeln([
+      ...[...banner, ...schrift].map((g) => g.translate(0, -3.15, 0).rotateX(-0.6).translate(0, 3.15, 0)),
+      ...[-1, 1].flatMap((s) => [
+        gefaerbt(new THREE.CylinderGeometry(0.13, 0.17, 3.5, 12).translate(s * 1.68, 1.75, 0), 0xd8f23a, 0.72), kasten(0.6, 0.14, 0.6, s * 1.68, 0.07, 0, 0x20304a, 0.04),
+        gefaerbt(new THREE.SphereGeometry(0.2, 14, 10).translate(s * 1.68, 3.62, 0), 0xffffff, 0.85),
+      ]),
+    ]);
+  },
   /** Schokoriegel im Papier, an einem Ende aufgerissen. */
   riegel: () => buendeln([
     kasten(0.26, 0.15, 0.62, 0, 0, -0.04, 0xf07a1c, 0.05), kasten(0.268, 0.158, 0.2, 0, 0, -0.06, 0xfdf6ea, 0.05), kasten(0.274, 0.164, 0.045, 0, 0, 0.05, 0xd22a2a, 0.02),

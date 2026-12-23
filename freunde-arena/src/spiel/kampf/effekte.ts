@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { Punkt } from '../../regeln/geometrie';
-import { BELEBUNG, belebbar, faehigkeit, flaechenDaten, hat, pulsdaten, sichtbarFuer } from '../../regeln/kampf';
+import { BELEBUNG, belebbar, faehigkeit, flaechenDaten, hat, pulsdaten, rundendaten, sichtbarFuer } from '../../regeln/kampf';
 import type { Flaeche, Herkunft, Spielstand } from '../../regeln/typen';
 import { TEAMFARBEN } from './farben';
 import { Aufsteller } from './aufsteller';
@@ -14,7 +14,7 @@ import { NEON, Papierfetzen, Tanzboden } from './tanzflaeche';
 const sternform = new THREE.OctahedronGeometry(0.24);
 const FALLZEIT = 0.42;
 /** Alle Flächenbilder, die `welle` zeichnen kann. */
-export const FLAECHENBILDER = ['hieb', 'wirbel', 'glut', 'sterne', 'erde', 'fels', 'stau', 'spanisch', 'tanzflaeche', 'stroboskop', 'shots', 'bauchlandung', 'maehen', 'rakete', 'rauswurf', 'knoedel', 'laubwind', 'halteverbot', 'drop', 'luftstoss', 'nass', 'putzen', 'anruf'];
+export const FLAECHENBILDER = ['hieb', 'wirbel', 'glut', 'sterne', 'erde', 'fels', 'stau', 'spanisch', 'tanzflaeche', 'stroboskop', 'shots', 'bauchlandung', 'maehen', 'rakete', 'rauswurf', 'knoedel', 'laubwind', 'halteverbot', 'drop', 'luftstoss', 'nass', 'putzen', 'anruf', 'spiegelglatze', 'zielband'];
 /** Freundliche Farbe für Flächen, in die man hineinlaufen will. */
 const GUTE_FLAECHE: Record<string, number> = { knoedel: 0x8affa0, drop: 0xff6ae0 };
 /** Rot, Weiß, Blau: Jede Welle hat ihre eigene Farbe. */
@@ -130,6 +130,11 @@ export class Kampfeffekte {
       if (hat(e, 'ausgerastet') && sichtbarFuer(stand, meinTeam, e)) {
         const feind = e.team !== meinTeam;
         this.flaechen.zeigen(`w${e.id}`, { form: { art: 'kreis', radius: pulsdaten(e)!.ausraster.radius } }, ortVon(e.id), { x: 0, z: 1 }, 0, feind ? TEAMFARBEN.feind : TEAMFARBEN.partner, feind, this.zeit, 0.6);
+      }
+      // So dicht muss jemand in der Schlussrunde vorbeilaufen
+      if (e.runde && sichtbarFuer(stand, meinTeam, e)) {
+        const feind = e.team !== meinTeam;
+        this.flaechen.zeigen(`l${e.id}`, { form: { art: 'kreis', radius: rundendaten(e)!.radius } }, ortVon(e.id), { x: 0, z: 1 }, 0, feind ? TEAMFARBEN.feind : TEAMFARBEN.partner, feind, this.zeit, 0.55);
       }
       // Kreis zum Wiederbeleben. Wer schon einmal aufgestanden ist, bekommt keinen mehr
       if (!belebbar(e) || stand.kampf.phase !== 'laeuft') continue;
@@ -299,6 +304,28 @@ export class Kampfeffekte {
         }
         return 0.12;
       }
+      case 'spiegelglatze': {
+        // Ein einzelner Lichtstrahl von der Glatze, mit Staub, der darin glitzert
+        const grad = d.form.art === 'kegel' ? d.form.grad : 360;
+        const richtung = { x: w.richtungX, z: w.richtungZ };
+        this.wellen.zeigen(w, r, 0xffe27a, 0.85, { hoehe: 0.12, lichtGrad: grad, richtung });
+        this.wellen.zeigen(w, r, 0xffd860, 0.6, { hoehe: 0.6, lichtGrad: grad * 0.8, richtung });
+        this.wellen.zeigen(w, r * 0.96, 0xffffff, 0.5, { hoehe: 1.15, lichtGrad: grad * 0.4, richtung });
+        const mitte = Math.atan2(w.richtungX, w.richtungZ);
+        this.funken.streuen(w.x + richtung.x * 0.62, 1.55, w.z + richtung.z * 0.62, 2, { farbe: 0xfff2b0, tempo: 0.1, schwere: 0, groesse: 0.8, dauer: 0.3 });
+        for (let i = 0; i < 24; i++) {
+          const a = mitte + ((Math.random() - 0.5) * grad * Math.PI) / 180;
+          const weit = 1 + Math.random() * (r - 1.2);
+          this.funken.streuen(w.x + Math.sin(a) * weit, 0.4 + Math.random() * 1.2, w.z + Math.cos(a) * weit, 1, { farbe: i % 3 ? 0xffe68a : 0xffffff, tempo: 0.3, hoch: 0.5, schwere: 0, groesse: 0.34, dauer: 0.5 + Math.random() * 0.4 });
+        }
+        return 0.05;
+      }
+      case 'zielband':
+        this.wellen.zeigen(w, r, 0xd8f23a, 0.5);
+        this.wellen.zeigen(w, r * 0.75, 0xffffff, 0.35, { hoehe: 1 });
+        this.papier.platzen(w, 1.4, [0x17b3a4, 0xd8f23a, 0xffffff, 0xff5a4a, 0xffc83a], 60, 1.6);
+        this.funken.streuen(w.x, 0.3, w.z, 24, { farbe: 0xd8f23a, tempo: 7, hoch: 2, schwere: 5, groesse: 0.36, dauer: 0.5, streuung: r * 0.3 });
+        return 0.26;
       case 'nass':
         this.wellen.zeigen(w, r, 0x7ac8ff, 0.45);
         this.funken.streuen(w.x, 0.3, w.z, 30, { farbe: 0x8ad4ff, leuchten: 0.35, tempo: 4.5, hoch: 4, schwere: 13, groesse: 0.26, dauer: 0.7, streuung: r * 0.6 });

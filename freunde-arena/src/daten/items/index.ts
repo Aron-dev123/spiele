@@ -94,6 +94,8 @@ const EIGENE_ZETTEL: Record<string, string[]> = {
   robin: ['bierbankbein', 'warnweste', 'doenermesser', 'suppentopf', 'motorsense', 'kuehlbox'],
   // Er steht mitten im Getümmel, also trifft er mit dem Presslufthammer immer mehrere
   meggl: ['presslufthammer', 'bierbankbein', 'warnweste', 'doenermesser', 'suppentopf', 'motorsense'],
+  // Er lebt von Tempo und kurzen, harten Treffern
+  j: ['doenermesser', 'brecheisen', 'motorsense', 'bierbankbein', 'bolzenschneider', 'hantelbank'],
 };
 export const empfehlungen = (c: ChampionDaten): string[] => EIGENE_ZETTEL[c.id] ?? ZETTEL[c.kampf.klasse];
 

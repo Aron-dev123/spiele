@@ -829,6 +829,134 @@ gruppe('Kusi', async ({ seite, pruefe, warte, bildpunkt, starten, stellen }) => 
     return (await handy) && (await gegner()) < vorher && `${Math.round(vorher - (await gegner()))} Schaden`;
   });
 });
+gruppe('Janik', async ({ seite, pruefe, warte, bildpunkt, starten, stellen }) => {
+  const gespielt = (name) => warte((n) => window.arena.ton.gespielt[n] > 0, name);
+  const auf = async (taste, x, z) => {
+    const p = await bildpunkt(x, z);
+    await seite.mouse.move(p.x, p.y);
+    await seite.keyboard.press(taste);
+  };
+  const hat = (id, art) => warte(([i, a]) => window.arena.simulation.einheit(i).zustaende.some((z) => z.art === a), [id, art]);
+  const frisch = (x = -1.5, mehr = {}) => stellen(0, x, 0, { zustaende: [], bereitAb: { q: 0, w: 0, e: 0, r: 0 }, ...mehr });
+  const gegner = () => seite.evaluate(() => window.arena.simulation.einheit(2).leben);
+  const janik = () => seite.evaluate(() => structuredClone(window.arena.simulation.einheit(0)));
+  const meter = async (zaehler) => ({ passiv: { ...(await janik()).passiv, zaehler } });
+  /** Steht irgendwo in der Anzeige genau dieser Text? */
+  const steht = (wo, text) => warte(([w, t]) => [...document.querySelectorAll(w)].some((n) => n.textContent === t), [wo, text]);
+
+  await pruefe('Aussehen lässt sich oft wechseln, ohne dass Grafikspeicher liegen bleibt', async () => {
+    const [vorher, nachher] = await seite.evaluate(async () => {
+      const { arena } = window;
+      const messen = () => ({ ...arena.renderer.info.memory });
+      let anfang = null;
+      for (const id of ['joel', 'j', 'joel', 'j', 'joel', 'j']) {
+        arena.championWaehlen(id);
+        for (let i = 0; i < 3; i++) await new Promise((f) => requestAnimationFrame(f));
+        if (id === 'j') anfang ??= messen();
+      }
+      return [anfang, messen()];
+    });
+    if (nachher.geometries > vorher.geometries + 2 || nachher.textures > vorher.textures + 2) throw new Error(`Formen ${vorher.geometries} → ${nachher.geometries}, Texturen ${vorher.textures} → ${nachher.textures}`);
+  });
+  await seite.click('.riege button:has-text("Janik")');
+  await pruefe('Championseite zeigt Titel und alle fünf Fähigkeiten', async () => {
+    const namen = [];
+    for (const k of await seite.$$('.faehigkeiten button')) {
+      await k.hover();
+      namen.push(await seite.textContent('.erklaerung strong'));
+    }
+    return (await seite.textContent('.vorstellung .titel')) === 'Schneller als sein Kartenglück'
+      && namen.join() === 'Warmgelaufen,Zwischensprint,Spiegelglatze,Doppelt oder nichts,Schlussrunde';
+  });
+  await starten();
+  await warte(() => window.arena.ton.bereit);
+  await stellen(2, 3.5, -2, { leben: 6000, werte: { ...(await seite.evaluate(() => window.arena.simulation.einheit(2).werte)), leben: 6000 } });
+  await pruefe('die Anzeige zählt Meter, danach sitzt der nächste Schlag', async () => {
+    await frisch(-4, await meter(0));
+    await seite.evaluate(() => window.arena.befehle.push({ art: 'bewegen', einheit: 0, ziel: { x: -1.5, z: 0 } }));
+    await steht('.leiste *', '2 m');
+    await stellen(2, 0, 0);
+    await frisch(-2.6, await meter(9.7));
+    const vorher = await gegner();
+    await seite.evaluate(() => window.arena.befehle.push({ art: 'angreifen', einheit: 0, ziel: 2 }));
+    await gespielt('warm');
+    await gespielt('wucht');
+    await seite.keyboard.press('s');
+    return `${Math.round(vorher - (await gegner()))} Schaden`;
+  });
+  await pruefe('Q sprintet durch den Gegner hindurch', async () => {
+    await stellen(2, 0, 0);
+    await frisch(-1.8);
+    const vorher = await gegner();
+    await auf('q', 3, 0);
+    await gespielt('spurt');
+    await warte(() => window.arena.simulation.einheit(0).x > 1.5);
+    return (await gegner()) < vorher && `${Math.round(vorher - (await gegner()))} Schaden`;
+  });
+  await pruefe('W blendet mit der Glatze, und der Schlag des Gegners geht daneben', async () => {
+    await stellen(2, 0, 0, { zustaende: [] });
+    await frisch(-1.4);
+    await auf('w', 0, 0);
+    await hat(2, 'geblendet');
+    await gespielt('glanz');
+    const { leben } = await janik();
+    await seite.evaluate(() => {
+      window.arena.simulation.einheit(2).zustaende.find((z) => z.art === 'geblendet').bis += 600;
+      window.arena.befehle.push({ art: 'angreifen', einheit: 2, ziel: 0 });
+    });
+    await steht('.ueberkopf *', 'Daneben');
+    const danach = (await janik()).leben;
+    await stellen(2, 0, 0, { zustaende: [] });
+    return danach >= leben;
+  });
+  await pruefe('E verloren: Karte neben dem Gegner, danach wird Janik langsamer', async () => {
+    await stellen(2, 1, 0);
+    await frisch(-1.5);
+    await auf('e', 1, 0);
+    await warte(() => window.arena.darsteller.get(2).wette.visible);
+    await gespielt('pokern');
+    await seite.evaluate(() => {
+      const { stand } = window.arena.simulation;
+      stand.spaeter[0].faellig = stand.takt + 20;
+    });
+    await hat(0, 'verlangsamt');
+    await gespielt('verloren');
+    await warte(() => !window.arena.darsteller.get(2).wette.visible);
+  });
+  await pruefe('R macht schneller, überrundet und endet unter dem Zielbogen', async () => {
+    await stellen(2, 0, 0.8);
+    await frisch(-3, await meter(0));
+    const vorher = await gegner();
+    const bogen = seite.evaluate(async () => {
+      for (let i = 0; i < 1500; i++) {
+        await new Promise((f) => requestAnimationFrame(f));
+        if (window.arena.effekte.aufsteller.gruppe.children.some((n) => n.visible)) return true;
+      }
+      return false;
+    });
+    await auf('r', 0, 0);
+    await warte(() => window.arena.simulation.einheit(0).runde);
+    await gespielt('startschuss');
+    await seite.evaluate(() => window.arena.befehle.push({ art: 'bewegen', einheit: 0, ziel: { x: 3, z: 0 } }));
+    await gespielt('ueberrundet');
+    const mitte = await gegner();
+    await seite.evaluate(() => window.arena.befehle.push({ art: 'bewegen', einheit: 0, ziel: { x: 0.6, z: 0 } }));
+    await gespielt('zieleinlauf');
+    await hat(2, 'verlangsamt');
+    const ende = await gegner();
+    return (await bogen) && mitte < vorher && ende < mitte && `${Math.round(vorher - ende)} Schaden`;
+  });
+  await pruefe('E gewonnen: Fällt der Gegner, sind Q und E sofort wieder bereit', async () => {
+    await stellen(2, 1, 0, { leben: 40, zustaende: [] });
+    await frisch(-1.5, { bereitAb: { q: 1e6, w: 0, e: 0, r: 0 } });
+    await auf('e', 1, 0);
+    await gespielt('gewonnen');
+    const { bereitAb } = await janik();
+    const takt = await seite.evaluate(() => window.arena.simulation.stand.takt);
+    return bereitAb.q <= takt && bereitAb.e <= takt;
+  });
+});
+
 gruppe('Ganze Kämpfe', async ({ seite, pruefe }) => {
   await pruefe('dreizehn Kämpfe laufen mit jeder Klasse ohne Fehler bis zum Ergebnis', () => seite.evaluate(async () => {
     const { arena } = window;

@@ -638,6 +638,7 @@ export class Spiel {
       }
       if (dt > 0 && d.sichtbar) this.rauchen(d.ansicht, dt);
       if (dt > 0) this.pulsZeigen(d, e, dt);
+      if (dt > 0) this.laufenZeigen(d, e, dt);
       if (e.spur && d.sichtbar && dt > 0) this.spurZeigen(d, e, dt);
       if (e.verschiebung?.portal && dt > 0) this.portalflugZeigen(d, e, stand.takt);
     }
@@ -731,6 +732,27 @@ export class Spiel {
       const [x, z] = [d.ort.x - e.blickX * 1.25 + e.blickZ * s * 0.3, d.ort.z - e.blickZ * 1.25 - e.blickX * s * 0.3];
       funken.streuen(x, 0.5, z, 1, { farbe: 0xff8a2a, tempo: 0.5, hoch: 0.4, schwere: -0.5, groesse: 0.55, dauer: 0.3, streuung: 0.08 });
       if (Math.random() < 0.6) funken.streuen(x + e.blickZ * s * 0.35, 0.12, z - e.blickX * s * 0.35, 1, { farbe: 0xcfc8c4, leuchten: 0.05, tempo: 0.5, hoch: 0.7, schwere: -0.2, groesse: 0.85, dauer: 0.7, streuung: 0.15 });
+    }
+  }
+
+  /** Fahrtwind bei Zwischensprint und Schlussrunde, warme Sohlen vor dem starken Schlag. */
+  private laufenZeigen(d: Darsteller, e: Einheit, dt: number): void {
+    if (!d.sichtbar || !lebt(e)) return;
+    const p = championNach(e.champion).kampf.passive;
+    if (p.art !== 'laufen') return;
+    const { funken } = this.effekte;
+    const spurt = !!e.verschiebung?.eigen && !!e.verschiebung.taste && faehigkeit(e, e.verschiebung.taste, e.verschiebung.verwandelt).bewegung === 'sprint';
+    const schnell = spurt ? 1 : e.runde && d.laeuft ? 0.35 + e.runde.tempo * 0.5 : 0;
+    for (let n = schnell * dt * 70; n > 0; n--) {
+      if (Math.random() > n) break;
+      const quer = (Math.random() - 0.5) * 1.1;
+      const [x, z] = [d.ort.x - e.blickX * 0.4 + e.blickZ * quer, d.ort.z - e.blickZ * 0.4 - e.blickX * quer];
+      funken.streuen(x, 0.3 + Math.random() * 1.7, z, 1, { farbe: Math.random() < 0.5 ? 0xd8f23a : 0x7ff0e4, tempo: 0.1, schwere: 0, groesse: 0.26, dauer: 0.32 });
+    }
+    if (schnell && Math.random() < dt * 14) this.staub.aufwirbeln(d.ort, { x: e.blickX, z: e.blickZ }, 1, 0.9);
+    if (e.passiv.zaehler >= p.meter && Math.random() < dt * 12) {
+      const s = Math.random() < 0.5 ? 0.2 : -0.2;
+      funken.streuen(d.ort.x + e.blickZ * s, 0.12, d.ort.z - e.blickX * s, 1, { farbe: 0xff8a2a, tempo: 0.3, hoch: 1.3, schwere: -0.5, groesse: 0.3, dauer: 0.4, streuung: 0.12 });
     }
   }
 
@@ -949,8 +971,41 @@ export class Spiel {
           this.ton.spielen('rempler', { ort: x });
           break;
         case 'aufgetischt':
-          this.effekte.glaeser.werfen(e!, x.ziel, 2);
+          if (x.zeichen === 'rechnung') this.effekte.glaeser.werfen(e!, x.ziel, 2);
           break;
+        case 'wetteVorbei':
+          if (x.gewonnen) {
+            this.effekte.muenzen.werfen(ziel!.ort, x.einheit, 12);
+            funken.streuen(e!.x, 0.4, e!.z, 22, { farbe: 0xffd050, tempo: 2, hoch: 4, schwere: 4, groesse: 0.34, dauer: 0.7, streuung: 0.6 });
+          } else if (d!.sichtbar) this.effekte.papier.platzen(e!, 0.7, [0xfffaf0, 0xd8262e], 8, 0.5);
+          if (!d!.sichtbar) break;
+          this.ueberkopf.hinweis(d!, x.gewonnen ? 'Wette gewonnen!' : 'Wette verloren');
+          this.ton.spielen(x.gewonnen ? 'gewonnen' : 'verloren', { ort: e!, laut: x.gewonnen ? 1 : 0.7, hoehe: 1 });
+          this.ausrufe.sagen(d!, e!.champion, x.gewonnen ? 'gewonnen' : 'verloren');
+          break;
+        case 'warmgelaufen':
+          if (!d!.sichtbar || stand.kampf.phase !== 'laeuft') break;
+          funken.streuen(e!.x, 0.2, e!.z, 14, { farbe: 0xff9a3a, tempo: 1.4, hoch: 2.6, schwere: 1, groesse: 0.34, dauer: 0.5, streuung: 0.45 });
+          if (x.einheit === ICH) this.ton.spielen('warm', { hoehe: 1 });
+          break;
+        case 'ueberrundet':
+          wellen.zeigen(x, 1.3, 0xd8f23a, 0.3, { hoehe: 0.9 });
+          funken.streuen(x.x, 1, x.z, 14, { farbe: 0xd8f23a, tempo: 6, hoch: 1, schwere: 3, groesse: 0.32, dauer: 0.35 });
+          this.staub.aufwirbeln(x, { x: -e!.blickX, z: -e!.blickZ }, 5, 1.4);
+          this.kamera.wackeln(x.einheit === ICH || x.ziel === ICH ? 0.14 : 0.04);
+          this.ton.spielen('ueberrundet', { ort: x });
+          if (ziel!.sichtbar) this.ueberkopf.hinweis(ziel!, 'Überrundet!');
+          break;
+        case 'zieleinlauf': {
+          if (!d!.sichtbar) break;
+          // Der Bogen steht quer zur Laufrichtung, aber nie so schräg, dass man ihn nicht lesen kann
+          let w = Math.atan2(x.blickX, x.blickZ);
+          if (Math.abs(w) > Math.PI / 2) w -= Math.sign(w) * Math.PI;
+          w = Math.max(-0.4, Math.min(0.4, w));
+          this.effekte.aufsteller.zeigen('zielbogen', { x: x.x, z: x.z - 0.35 }, { x: Math.sin(w), z: Math.cos(w) }, 1.7);
+          this.ausrufe.sagen(d!, e!.champion, 'ziel');
+          break;
+        }
         case 'faellig':
           // Das Geld springt vom Gast zum Gastgeber
           this.effekte.muenzen.werfen(ziel!.ort, x.einheit, 6);
@@ -1157,7 +1212,18 @@ export class Spiel {
       this.ausrufe.sagen(d, e.champion, 'q');
       return;
     }
-    if (bewegung === 'wischen') this.ausrufe.sagen(d, e.champion, 'w');
+    if (bewegung === 'sprint') {
+      this.staub.aufwirbeln(e, { x: e.blickX, z: e.blickZ }, 7, 1.5);
+      this.ton.spielen('spurt', { ort: e });
+      this.ausrufe.sagen(d, e.champion, 'q');
+      return;
+    }
+    if (bewegung === 'startschuss') {
+      this.effekte.funken.streuen(e.x, 2.6, e.z, 12, { farbe: 0xe8e4de, leuchten: 0.1, tempo: 0.9, hoch: 0.8, schwere: -0.2, groesse: 0.6, dauer: 0.7 });
+      this.ton.spielen('startschuss', { ort: e, hoehe: 1 });
+    }
+    if (bausteine.some((b) => b.art === 'geschoss' && b.bild === 'wettkarte')) this.ausrufe.sagen(d, e.champion, 'e');
+    if (bewegung === 'wischen' || bewegung === 'verneigen') this.ausrufe.sagen(d, e.champion, 'w');
     if (verwandelt && taste !== 'r') this.ausrufe.sagen(d, e.champion, taste === 'w' ? 'strobo' : 'tanz');
     if (bausteine.some((b) => b.art === 'geschoss' && b.bild === 'riegel')) this.ausrufe.sagen(d, e.champion, 'w');
     if (bausteine.some((b) => b.art === 'geschoss' && b.bild === 'tabelle')) this.ausrufe.sagen(d, e.champion, 'w');

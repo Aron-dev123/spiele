@@ -50,6 +50,9 @@ const BEWEGUNGEN: Record<Bewegung, { clip: string; ab: number; kontakt: number }
   // Den Rest der Haltung gibt die Figur selbst dazu
   telefonieren: { clip: 'Unarmed_Idle', ab: 0, kontakt: 0.5 },
   kopfnuss: { clip: 'Unarmed_Idle', ab: 0, kontakt: 0.4 },
+  sprint: { clip: 'Running_B', ab: 0, kontakt: 0.05 },
+  verneigen: { clip: 'Unarmed_Idle', ab: 0, kontakt: 0.4 },
+  startschuss: { clip: 'Unarmed_Idle', ab: 0, kontakt: 0.4 },
 };
 const TRINKEN_ALLE = 3.4;
 

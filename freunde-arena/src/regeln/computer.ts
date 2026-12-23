@@ -4,7 +4,7 @@ import { KNALL } from '../daten/pflanzen';
 import { type Punkt, abstand } from './geometrie';
 import type { KartenDaten } from './karte';
 import {
-  BELEBUNG, type Lauf, aufTaste, ausserGefecht, belebbar, bezahlbar, faehigkeit, flaechenDaten, hat, inForm, inGriffweite, laufTempo, lebt, pulsdaten, richtungNach, schmutzig, sichtbarFuer,
+  BELEBUNG, type Lauf, aufTaste, ausserGefecht, belebbar, bezahlbar, faehigkeit, flaechenDaten, hat, inForm, inGriffweite, kampfdaten, laufTempo, lebt, pulsdaten, richtungNach, schmutzig, sichtbarFuer,
 } from './kampf';
 import { type Befehl, type Einheit, inTakten } from './typen';
 import { ganzeZahl, naechsteZahl } from './zufall';
@@ -49,7 +49,7 @@ function denken(l: Lauf & { karte: KartenDaten }, e: Einheit): Befehl | null {
   for (const a of stand.attrappen) {
     if (a.team === e.team || gegner.some((g) => g.id === a.von)) continue;
     const original = stand.einheiten.find((u) => u.id === a.von)!;
-    gegner.push({ ...original, id: a.id, x: a.x, z: a.z, blickX: a.blickX, blickZ: a.blickZ, leben: a.leben, weg: [], heimweg: [], zustaende: [], handlung: null, verschiebung: null, traegt: null, spur: null });
+    gegner.push({ ...original, id: a.id, x: a.x, z: a.z, blickX: a.blickX, blickZ: a.blickZ, leben: a.leben, weg: [], heimweg: [], zustaende: [], handlung: null, verschiebung: null, traegt: null, spur: null, runde: null });
   }
   const naechster = gegner.reduce<Einheit | null>((a, b) => (!a || weit(b) < weit(a) ? b : a), null);
 
@@ -125,6 +125,14 @@ function denken(l: Lauf & { karte: KartenDaten }, e: Einheit): Befehl | null {
   // Im Kreis stehen bleiben. Wer in Reichweite kommt, wird von selbst angegriffen
   if (belebt) return null;
 
+  // In der Schlussrunde nicht stehen bleiben, außer für den einen starken Schlag
+  if (e.runde) {
+    const p = kampfdaten(e).passive;
+    const schlagen = p.art === 'laufen' && e.passiv.zaehler >= p.meter && d <= e.werte.reichweite + 0.3 && stand.takt >= e.angriffAb;
+    if (e.handlung) return null;
+    if (!schlagen) return laufen(durchlaufen(l, e, ziel));
+  }
+
   // Fernkämpfer gehen zwischen zwei Angriffen einen Schritt zurück. Wer gerade eine Spur zieht, läuft damit davon.
   const fern = e.werte.reichweite >= FERNKAMPF_AB;
   const zurueckweichen = fern && weit(naechster) < e.werte.reichweite * 0.5 && stand.takt < e.angriffAb;
@@ -136,6 +144,16 @@ function denken(l: Lauf & { karte: KartenDaten }, e: Einheit): Befehl | null {
     return laufen(l.navigation.istFrei(zurueck) && !(amRand || (ring && abstand(zurueck, ring) > ring.radius - RINGRAND)) ? zurueck : { x: e.x - r.z * 3 * seite, z: e.z + r.x * 3 * seite });
   }
   return { art: 'angreifen', einheit: e.id, ziel: ziel.id };
+}
+
+/** Mitten durch den Gegner und ein Stück weiter. Wer gerade an ihm vorbei ist, läuft noch kurz aus und wendet dann. */
+function durchlaufen(l: Lauf, e: Einheit, ziel: Einheit): Punkt {
+  const { ring } = l.stand;
+  const r = richtungNach(e, ziel, { x: e.blickX, z: e.blickZ });
+  const vorbei = r.x * e.blickX + r.z * e.blickZ < 0.2 && abstand(e, ziel) < 2.2;
+  const p = vorbei ? { x: e.x + e.blickX * 1.6, z: e.z + e.blickZ * 1.6 } : { x: ziel.x + r.x * 2.6, z: ziel.z + r.z * 2.6 };
+  if (!l.navigation.istFrei(p) || (ring && abstand(p, ring) > ring.radius - RINGRAND)) return { x: ziel.x - r.z * 1.2, z: ziel.z + r.x * 1.2 };
+  return p;
 }
 
 /** Lohnt sich gerade eine Pflanze? Brezeln, wenn Leben oder Fähigkeiten fehlen, Knallerbsen zum Loswerden eines Verfolgers. */
@@ -216,6 +234,8 @@ function zielpunkt(
       return d <= weite ? zielen(l, e, f, ziel) : null;
     case 'umsich':
       return d <= weite ? ziel : null;
+    case 'wetten':
+      return d <= weite && ziel.leben < ziel.werte.leben * 0.6 ? zielen(l, e, f, ziel) : null;
     case 'putzen': {
       const b = f.bausteine.find((x) => x.art === 'partner');
       const partnerDreckig = !!partner && !!b && lebt(partner) && abstand(partner, e) <= b.radius && schmutzig(partner);

@@ -89,6 +89,8 @@ export class Darsteller {
   /** Dreht sich gegen die Figur, damit Zettel immer zur Kamera zeigen. */
   private readonly aufrecht = new THREE.Group();
   private readonly bon = new THREE.Mesh(requisit('rechnung'), requisitenstoff);
+  /** Hängt über dem Kopf, solange Janik darauf wettet, dass die Figur fällt. */
+  private readonly wette = new THREE.Mesh(requisit('wettkarte'), requisitenstoff);
   /** Klingelt neben dem Kopf, solange jemand nach Hause muss. */
   private readonly handy = new THREE.Mesh(requisit('handy'), requisitenstoff);
   private readonly tabelle = new THREE.Mesh(requisit('tabelle'), requisitenstoff);
@@ -112,11 +114,11 @@ export class Darsteller {
     this.huelle.visible = false;
     this.ansicht.wurzel.add(this.ring.netz, this.fleck, this.sterne, this.huelle, this.fessel, this.aufrecht, this.tabelle, this.klo);
     this.klo.castShadow = true;
-    this.aufrecht.add(this.bon, this.handy);
+    this.aufrecht.add(this.bon, this.handy, this.wette);
     // Klebt ihm vor der Nase, die Zahlen zeigen zu ihm und nach außen
     this.tabelle.position.set(0, 1.7, 0.74);
     this.tabelle.scale.setScalar(1.25);
-    for (const m of [this.bon, this.handy, this.tabelle, this.klo]) {
+    for (const m of [this.bon, this.handy, this.wette, this.tabelle, this.klo]) {
       m.renderOrder = VOR_FIGUREN;
       m.visible = false;
     }
@@ -220,6 +222,16 @@ export class Darsteller {
     const offen = stand.spaeter.filter((s) => s.ziel === e.id && s.zeichen === 'rechnung');
     this.bon.visible = offen.length > 0 && lebt(e);
     this.aufrecht.rotation.y = -this.ansicht.wurzel.rotation.y;
+    const gewettet = stand.spaeter.find((s) => s.ziel === e.id && s.zeichen === 'wette');
+    this.wette.visible = !!gewettet && lebt(e);
+    if (gewettet) {
+      // Zittert immer schneller und schrumpft, bis die Zeit um ist
+      const reif = THREE.MathUtils.clamp((takt + anteil - gewettet.beginn) / (gewettet.faellig - gewettet.beginn), 0, 1);
+      const rein = Math.min(1, (takt + anteil - gewettet.beginn) / 9);
+      this.wette.position.set(-0.98, 2.2 + Math.sin(this.zeit * 4) * 0.05, 0.3);
+      this.wette.rotation.set(Math.PI / 2 - 0.45, 0, Math.sin(this.zeit * (5 + reif * 20)) * (0.08 + reif * 0.14));
+      this.wette.scale.setScalar(rein * (1.15 - 0.45 * reif));
+    }
     this.handy.visible = heim && lebt(e);
     if (this.handy.visible) {
       // Klingelt in Stößen und zappelt dabei

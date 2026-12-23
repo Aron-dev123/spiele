@@ -8,7 +8,7 @@ import { ZAUBER } from '../daten/zauber';
 import { PARTNERNAEHE, STUFE, ausloesen, eigenheit, eigenheitSumme } from './ausruestung';
 import { type Punkt, abstand, naechsterPunktAufStrecke } from './geometrie';
 import type { Navigation } from './navigation';
-import { ATTRAPPE, type Attrappe, type Einheit, type Ereignis, type Flaeche, type Herkunft, NIEMAND, type Pflanze, type Spielstand, TAKT, inTakten } from './typen';
+import { ATTRAPPE, type Attrappe, type Einheit, type Ereignis, type Flaeche, type Herkunft, NIEMAND, type Nachwirkung, type Pflanze, type Spielstand, TAKT, inTakten } from './typen';
 import { naechsteZahl } from './zufall';
 
 /** Was die Kampfregeln brauchen: den Spielstand, die Karte und einen Ort für Meldungen. */
@@ -121,10 +121,15 @@ export function pauseBeenden(stand: Spielstand, e: Einheit): void {
 }
 
 export const schild = (e: Einheit): number => e.zustaende.reduce((s, z) => s + (z.art === 'schild' ? z.staerke : 0), 0);
+/** Zuschlag aufs Tempo durch gelaufene Meter und die Schlussrunde. */
+export function laufzuschlag(e: Einheit): number {
+  const p = kampfdaten(e).passive;
+  return (p.art === 'laufen' ? (p.tempo * e.passiv.zaehler) / p.meter : 0) + (e.runde?.tempo ?? 0);
+}
 const tragetempo = (e: Einheit): number => (e.traegt ? bausteinVon<'packen'>(e, e.traegt).tempo : 1);
 export const laufTempo = (e: Einheit): number =>
   hat(e, 'verwurzelt') || hat(e, 'betaeubt') || hat(e, 'getragen') ? 0
-    : e.werte.tempo * (1 + staerke(e, 'schneller')) * (1 - staerke(e, 'verlangsamt')) * tragetempo(e) * (hat(e, 'verwirrt') ? IRRTEMPO : hat(e, 'heimwaerts') ? HEIMTEMPO : 1);
+    : e.werte.tempo * (1 + staerke(e, 'schneller') + laufzuschlag(e)) * (1 - staerke(e, 'verlangsamt')) * tragetempo(e) * (hat(e, 'verwirrt') ? IRRTEMPO : hat(e, 'heimwaerts') ? HEIMTEMPO : 1);
 export const angriffsdauer = (e: Einheit): number => 1 / (e.werte.angriffeProSekunde * (1 + staerke(e, 'angriffstempo')));
 
 /** Sehen die Figuren eines Teams diese Figur? Gebüsch verbirgt, außer man steht mit darin oder direkt daneben. */
@@ -151,7 +156,7 @@ function wucht(von: Einheit, ziel: Einheit): number {
   if (auftakt && ziel.leben > ziel.werte.leben * auftakt.ueber) faktor *= 1 + auftakt.mehr;
   faktor *= 1 + eigenheitSumme(von, 'riesentoeter') * Math.min(1, Math.max(0, (ziel.werte.leben - 1000) / 2500));
   if (GEBREMST.some((z) => hat(ziel, z))) faktor *= 1 + eigenheitSumme(von, 'gegenGebremste');
-  if (schwung) faktor *= 1 + Math.min(schwung, Math.max(0, (von.werte.tempo * (1 + staerke(von, 'schneller'))) / kampfdaten(von).werte.tempo - 1));
+  if (schwung) faktor *= 1 + Math.min(schwung, Math.max(0, (von.werte.tempo * (1 + staerke(von, 'schneller') + laufzuschlag(von))) / kampfdaten(von).werte.tempo - 1));
   return faktor;
 }
 
@@ -219,8 +224,9 @@ function stuerzen(l: Lauf, e: Einheit, von: Einheit | null): void {
   loslassen(l, e);
   Object.assign(e, {
     leben: 0, gefallen: l.stand.takt, belebung: 0, weg: [], auftrag: 'nichts', auftragsziel: null, angriffsziel: null,
-    handlung: null, vormerkung: null, verschiebung: null, zustaende: [], spur: null, traegt: null,
+    handlung: null, vormerkung: null, verschiebung: null, zustaende: [], spur: null, traegt: null, runde: null,
   });
+  if (kampfdaten(e).passive.art === 'laufen') e.passiv.zaehler = 0;
   if (pulsdaten(e)) e.mana = 0;
   const attrappe = l.stand.attrappen.find((a) => a.von === e.id);
   if (attrappe) attrappeEntfernen(l, attrappe, NIEMAND);
@@ -436,7 +442,7 @@ export function wirken(
         heilen(l, von, ziel, w.menge * stufe + (w.anteil ?? 0) * ziel.werte.leben);
         break;
       case 'abkuehlen':
-        for (const t of TASTEN) {
+        for (const t of w.nur ?? TASTEN) {
           const anteil = t === 'r' ? w.ultimate ?? 0 : w.anteil;
           const rest = ziel.bereitAb[t] - l.stand.takt;
           if (rest > 0 && ziel.bereitAb[t] < GESPERRT) ziel.bereitAb[t] = l.stand.takt + Math.ceil(rest * (1 - anteil));
@@ -475,9 +481,18 @@ export function wirken(
       case 'spaeter':
         if (!von) break;
         l.stand.spaeter.push({
-          id: l.stand.naechsteId++, von: von.id, ziel: ziel.id, zeichen: w.zeichen, beginn: l.stand.takt, faellig: l.stand.takt + inTakten(w.nach), wirkungen: w.wirkungen,
+          id: l.stand.naechsteId++, von: von.id, ziel: ziel.id, zeichen: w.zeichen, beginn: l.stand.takt, faellig: l.stand.takt + inTakten(w.nach), wirkungen: w.wirkungen, gewinn: null,
         });
         l.ereignisse.push({ art: 'aufgetischt', einheit: von.id, ziel: ziel.id, zeichen: w.zeichen, dauer: w.nach });
+        break;
+      case 'wette':
+        if (!von) break;
+        // Auf denselben Gegner läuft höchstens eine Wette, eine neue ersetzt die alte
+        l.stand.spaeter = l.stand.spaeter.filter((s) => !(s.gewinn && s.von === von.id && s.ziel === ziel.id));
+        l.stand.spaeter.push({
+          id: l.stand.naechsteId++, von: von.id, ziel: ziel.id, zeichen: w.zeichen, beginn: l.stand.takt, faellig: l.stand.takt + inTakten(w.dauer), wirkungen: w.verlust, gewinn: w.gewinn,
+        });
+        l.ereignisse.push({ art: 'aufgetischt', einheit: von.id, ziel: ziel.id, zeichen: w.zeichen, dauer: w.dauer });
         break;
     }
   }
@@ -531,6 +546,9 @@ export function angriffTrifft(l: Lauf, von: Einheit, ziel: Einheit): void {
   } else if (p.art === 'jederNte') {
     von.passiv.zaehler = (von.passiv.zaehler + 1) % p.n;
     verstaerkt = von.passiv.zaehler === 0;
+  } else if (p.art === 'laufen') {
+    verstaerkt = von.passiv.zaehler >= p.meter;
+    if (verstaerkt) von.passiv.zaehler = 0;
   } else if (p.art === 'puls') {
     verstaerkt = von.mana >= p.ab || hat(von, 'ausgerastet');
   } else if (p.art === 'stapeln') {
@@ -698,6 +716,9 @@ function bausteinAusfuehren(l: Lauf, e: Einheit, her: Herkunft, b: Baustein, zie
     case 'packen':
       packen(l, e, her, b, r);
       return;
+    case 'runde':
+      e.runde = { ...her, beginn: stand.takt, bis: stand.takt + inTakten(b.dauer), tempo: b.tempo.von, mal: 0, wieder: {} };
+      return;
     case 'versetzen': {
       const nach = navigation.naechsterFreierPunkt(begrenzt(e, ziel, b.weite, r));
       l.ereignisse.push({ art: 'versetzt', einheit: e.id, vonX: e.x, vonZ: e.z, x: nach.x, z: nach.z });
@@ -758,6 +779,50 @@ export function spurSchritt(l: Lauf, e: Einheit): void {
   s.letzte = { x: e.x, z: e.z };
 }
 
+/** Mehr zählt in einem Takt nicht als gelaufen, sonst wäre ein Husch schon der halbe Marathon. */
+const SCHRITTWEITE = 0.5;
+
+/**
+ * Zählt gelaufene Meter und schaut, an wem die Figur in ihrer Schlussrunde vorbeikommt. `vorher` ist ihr Ort zu Beginn
+ * des Takts. `selbst`: Sie ist selbst gelaufen oder gesprungen und wurde nicht geschoben.
+ */
+export function laufSchritt(l: Lauf, e: Einheit, vorher: Punkt, selbst: boolean): void {
+  if (!lebt(e)) return;
+  const { takt } = l.stand;
+  const weit = selbst ? Math.min(SCHRITTWEITE, abstand(vorher, e)) : 0;
+  const p = kampfdaten(e).passive;
+  if (p.art === 'laufen' && weit && e.passiv.zaehler < p.meter) {
+    e.passiv.zaehler = Math.min(p.meter, e.passiv.zaehler + weit);
+    if (e.passiv.zaehler >= p.meter) l.ereignisse.push({ art: 'warmgelaufen', einheit: e.id });
+  }
+  const { runde } = e;
+  if (!runde) return;
+  const b = bausteinVon<'runde'>(e, runde);
+  if (takt >= runde.bis) {
+    e.runde = null;
+    l.ereignisse.push({ art: 'zieleinlauf', einheit: e.id, x: e.x, z: e.z, blickX: e.blickX, blickZ: e.blickZ });
+    flaecheLegen(l, e, runde, b.ziel, e, { x: e.blickX, z: e.blickZ });
+    return;
+  }
+  runde.tempo = b.tempo.von + ((b.tempo.bis - b.tempo.von) * (takt - runde.beginn)) / (runde.bis - runde.beginn);
+  if (weit < 0.02) return;
+  for (const g of [...l.stand.einheiten, ...l.stand.attrappen]) {
+    if (g.team === e.team || abstand(g, e) > b.radius || takt < (runde.wieder[g.id] ?? 0)) continue;
+    if ('steuerung' in g && (!lebt(g) || unantastbar(g) || hat(g, 'getragen'))) continue;
+    runde.wieder[g.id] = takt + inTakten(b.pause);
+    runde.mal++;
+    if (!('steuerung' in g)) {
+      attrappeTreffen(l, g, e.id);
+      continue;
+    }
+    l.ereignisse.push({ art: 'ueberrundet', einheit: e.id, ziel: g.id, mal: runde.mal, x: g.x, z: g.z });
+    faehigkeitTrifft(l, e, g, b.treffer, e);
+  }
+}
+
+/** Der Baustein hinter der laufenden Schlussrunde. */
+export const rundendaten = (e: Einheit) => (e.runde ? bausteinVon<'runde'>(e, e.runde) : null);
+
 /** Daten zu einer Fläche im Spielstand. Flächen aus Sprüngen stehen unter `landung`. */
 export function flaechenDaten(stand: Spielstand, f: Herkunft & { von: number; gast: string | null }): FlaechenDaten & { mitgehend: boolean } {
   if (f.gast) return { ...gastflaeche(f.gast).flaeche, mitgehend: false };
@@ -767,6 +832,7 @@ export function flaechenDaten(stand: Spielstand, f: Herkunft & { von: number; ga
   if (b.art === 'spur') return { ...b.flaeche, mitgehend: false };
   if (b.art === 'sprung' && b.landung) return { ...b.landung, mitgehend: false };
   if (b.art === 'packen') return { ...b.wurf.landung, mitgehend: false };
+  if (b.art === 'runde') return { ...b.ziel, mitgehend: false };
   throw new Error('Zu dieser Fläche fehlen die Daten.');
 }
 
@@ -812,10 +878,19 @@ export function flaechenSchritt(l: Lauf): void {
 export function spaeterSchritt(l: Lauf): void {
   const { stand } = l;
   const nach = (id: number) => stand.einheiten.find((e) => e.id === id)!;
-  const jetzt = stand.spaeter.filter((s) => stand.takt >= s.faellig);
-  stand.spaeter = stand.spaeter.filter((s) => stand.takt < s.faellig && lebt(nach(s.ziel)));
+  // Eine Wette ist auch dann entschieden, wenn das Ziel vorher fällt
+  const entschieden = (s: Nachwirkung) => !!s.gewinn && !lebt(nach(s.ziel));
+  const jetzt = stand.spaeter.filter((s) => stand.takt >= s.faellig || entschieden(s));
+  stand.spaeter = stand.spaeter.filter((s) => stand.takt < s.faellig && lebt(nach(s.ziel)) && !(s.gewinn && !lebt(nach(s.von))));
   for (const s of jetzt) {
     const [von, ziel] = [nach(s.von), nach(s.ziel)];
+    if (s.gewinn) {
+      const gewonnen = !lebt(ziel);
+      if (!lebt(von)) continue;
+      l.ereignisse.push({ art: 'wetteVorbei', einheit: von.id, ziel: ziel.id, gewonnen });
+      wirken(l, von, von, gewonnen ? s.gewinn : s.wirkungen, von);
+      continue;
+    }
     if (!lebt(ziel)) continue;
     l.ereignisse.push({ art: 'faellig', einheit: von.id, ziel: ziel.id, zeichen: s.zeichen });
     wirken(l, von, ziel, s.wirkungen, von);

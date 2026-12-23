@@ -189,7 +189,7 @@ describe('Robin: Auf den Arm genommen (R)', () => {
       if (was === 'betaeubt') s.einheit(0)!.zustaende.push({ art: 'betaeubt', bis: s.stand.takt + 60, staerke: 1, von: 2 });
       else {
         s.einheit(0)!.leben = 1;
-        s.stand.spaeter.push({ id: 99, von: 2, ziel: 0, zeichen: 'rechnung', beginn: 0, faellig: s.stand.takt, wirkungen: [{ art: 'schaden', typ: 'koerper', grund: 500 }] });
+        s.stand.spaeter.push({ id: 99, von: 2, ziel: 0, zeichen: 'rechnung', beginn: 0, faellig: s.stand.takt, wirkungen: [{ art: 'schaden', typ: 'koerper', grund: 500 }], gewinn: null });
         // Ohne lebenden Partner wäre der Kampf hier vorbei
         s.stand.einheiten.push({ ...structuredClone(s.einheit(2)!), id: 3, platz: 1, team: 0, x: 15, z: 0 });
       }

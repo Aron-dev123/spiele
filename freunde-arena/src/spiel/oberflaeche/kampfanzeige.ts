@@ -256,8 +256,9 @@ export class Kampfanzeige {
     const wartet = p.art === 'beiKontrolle' ? Math.max(0, e.passiv.bis - takt) / 60 : 0;
     this.passivzahl.textContent = wartet ? String(Math.ceil(wartet))
       : p.art === 'gesellschaft' ? String(gesellschaft(stand, e) || '')
+      : p.art === 'laufen' ? (e.passiv.zaehler >= p.meter ? '' : `${Math.floor(e.passiv.zaehler)} m`)
       : p.art === 'jederNte' || (p.art === 'stapeln' && takt < e.passiv.bis) ? String(e.passiv.zaehler || '') : '';
-    this.passivfeld.classList.toggle('aktiv', (machtPause(stand, e) || gesellschaft(stand, e) >= 3) && kampf.phase === 'laeuft');
+    this.passivfeld.classList.toggle('aktiv', (machtPause(stand, e) || gesellschaft(stand, e) >= 3 || (p.art === 'laufen' && e.passiv.zaehler >= p.meter)) && kampf.phase === 'laeuft');
     for (const [t, k] of this.knoepfe) {
       const f = aufTaste(e, t)!;
       if (f !== k.f) {

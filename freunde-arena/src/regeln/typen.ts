@@ -74,6 +74,8 @@ export interface Nachwirkung {
   /** Takt, in dem es wirkt. */
   faellig: number;
   wirkungen: Wirkung[];
+  /** Nur bei einer Wette: Das bekommt `von`, wenn das Ziel vorher fällt. Auch `wirkungen` treffen dann `von`. */
+  gewinn: Wirkung[] | null;
 }
 
 /** Was die Figur gerade tut und wann es wirkt. */
@@ -185,6 +187,8 @@ export interface Einheit {
   trumpf: number;
   /** Laufende Spur: Woher sie stammt, wann sie endet und wo die letzte Fläche liegt. */
   spur: (Herkunft & { bis: number; letzte: Punkt }) | null;
+  /** Laufende Schlussrunde: `tempo` ist der Zuschlag in diesem Moment, `mal` zählt die Überrundungen, `wieder` ist der Takt je Gegner, ab dem er noch einmal drankommt. */
+  runde: (Herkunft & { beginn: number; bis: number; tempo: number; mal: number; wieder: Record<string, number> }) | null;
   /** Wen die Figur gerade auf dem Arm hat und bis wann höchstens. */
   traegt: (Herkunft & { ziel: number; bis: number }) | null;
   /** Id des Gebüschs, in dem die Figur steht. */
@@ -300,7 +304,7 @@ export const ATTRAPPE = 100;
 
 /** Vollständiger Spielstand: nur einfache Daten, lässt sich als JSON speichern und übertragen. */
 export interface Spielstand {
-  version: 8;
+  version: 9;
   takt: number;
   karte: string;
   zufall: ZufallsZustand;
@@ -360,6 +364,13 @@ export type Ereignis =
   /** Etwas wirkt erst in `dauer` Sekunden. */
   | { art: 'aufgetischt'; einheit: number; ziel: number; zeichen: string; dauer: number }
   | { art: 'faellig'; einheit: number; ziel: number; zeichen: string }
+  | { art: 'wetteVorbei'; einheit: number; ziel: number; gewonnen: boolean }
+  /** Genug gelaufen: Der nächste Angriff sitzt. */
+  | { art: 'warmgelaufen'; einheit: number }
+  /** In der Schlussrunde an einem Gegner vorbei. `mal` zählt, wie oft schon insgesamt. */
+  | { art: 'ueberrundet'; einheit: number; ziel: number; mal: number; x: number; z: number }
+  /** Die Schlussrunde ist gelaufen. */
+  | { art: 'zieleinlauf'; einheit: number; x: number; z: number; blickX: number; blickZ: number }
   | { art: 'gepackt'; einheit: number; ziel: number }
   | { art: 'insLeere'; einheit: number }
   | { art: 'geworfen'; einheit: number; ziel: number; x: number; z: number }

@@ -7,7 +7,7 @@ import { computerBefehle } from './computer';
 import { type Punkt, abstand } from './geometrie';
 import {
   AUSHOLANTEIL, BELEBUNG, GESPERRT, angriffAusfuehren, attrappenSchritt, aufTaste, angriffsdauer, ausserGefecht, belebbar, bezahlbar, brandSchritt, enttarnen, faehigkeit, faehigkeitAusfuehren, flaechenSchritt,
-  geschosseSchritt, hat, kampfdaten, laufTempo, lebt, loslassen, machtPause, pauseBeenden, portalBetreten, pulsGeben, pulsSchritt, pulsdaten, richtungNach, sichtbarFuer, spaeterSchritt,
+  geschosseSchritt, hat, kampfdaten, laufSchritt, laufTempo, lebt, loslassen, machtPause, pauseBeenden, portalBetreten, pulsGeben, pulsSchritt, pulsdaten, richtungNach, sichtbarFuer, spaeterSchritt,
   spurSchritt, tragenSchritt, verschiebungSchritt, wartezeit, werfen,
 } from './kampf';
 import { gastSchritt, pflanzenSchritt, portaleZiehen, ringSchritt } from './kartenereignisse';
@@ -97,7 +97,7 @@ export class Simulation {
         bereitAb: {
           q: 0, w: 0, e: 0, r: a.ultimateFrei ? beginn + a.ultimateRest : GESPERRT, d: a.huschBereit ? 0 : GESPERRT, f: 0, 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0,
         },
-        vormerkung: null, passiv: { zaehler: 0, bis: 0 }, vorrat: 0, trumpf: 0, spur: null, traegt: null,
+        vormerkung: null, passiv: { zaehler: 0, bis: 0 }, vorrat: 0, trumpf: 0, spur: null, runde: null, traegt: null,
         busch: null, enttarntBis: 0, letzterSchaden: -1000, gefallen: null, belebung: 0, belebt: false,
         statistik: { schaden: 0, erlitten: 0, heilung: 0, kills: 0, tode: 0, vorlagen: 0 },
         computer: { denktAb: 0, ziel: null, zuletztGesehen: null },
@@ -105,7 +105,7 @@ export class Simulation {
     });
     const ereignisse = { ring: false, pflanzen: false, portale: false, gast: null, ...e.ereignisse };
     return new Simulation({
-      version: 8, takt: 0, karte: e.karte, zufall, naechsteId: 1,
+      version: 9, takt: 0, karte: e.karte, zufall, naechsteId: 1,
       kampf: { phase: e.frei ? 'frei' : beginn ? 'vorbereitung' : 'laeuft', seit: 0, beginn, sieger: null },
       einheiten, geschosse: [], flaechen: [], spaeter: [],
       ring: null, ereignisse, pflanzen: [], attrappen: [], beete: { brezelstrauch: [], knallerbsen: [] }, portale: ereignisse.portale ? portaleZiehen(karte, zufall) : [], gastAb: 0,
@@ -118,7 +118,7 @@ export class Simulation {
 
   static laden(text: string): Simulation {
     const stand = JSON.parse(text) as Spielstand;
-    if (stand.version !== 8) throw new Error('Dieser Spielstand stammt aus einer anderen Version.');
+    if (stand.version !== 9) throw new Error('Dieser Spielstand stammt aus einer anderen Version.');
     return new Simulation(stand);
   }
 
@@ -159,7 +159,12 @@ export class Simulation {
     if (kampf.phase === 'laeuft') {
       // Reihenfolge wechselt jeden Takt, damit kein Platz dauerhaft zuerst zuschlägt
       const reihe = stand.takt % 2 ? [...stand.einheiten].reverse() : stand.einheiten;
-      for (const e of reihe) this.einheitSchritt(e);
+      for (const e of reihe) {
+        const vorher = { x: e.x, z: e.z };
+        const selbst = !ausserGefecht(e) && (!e.verschiebung || (e.verschiebung.eigen && !e.verschiebung.portal));
+        this.einheitSchritt(e);
+        laufSchritt(this, e, vorher, selbst);
+      }
       geschosseSchritt(this);
       flaechenSchritt(this);
       attrappenSchritt(this);
@@ -513,7 +518,7 @@ export class Simulation {
     this.stand.attrappen = [];
     for (const e of einheiten) loslassen(this, e);
     for (const e of einheiten) {
-      Object.assign(e, { weg: [], auftrag: 'nichts', angriffsziel: null, handlung: null, vormerkung: null, verschiebung: null, zustaende: [], spur: null });
+      Object.assign(e, { weg: [], auftrag: 'nichts', angriffsziel: null, handlung: null, vormerkung: null, verschiebung: null, zustaende: [], spur: null, runde: null });
     }
     this.ereignisse.push({ art: 'kampfVorbei', sieger: kampf.sieger });
   }
