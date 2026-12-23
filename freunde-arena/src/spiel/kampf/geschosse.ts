@@ -15,6 +15,8 @@ interface Stil {
   /** Drehung im Flug: flach wie eine Frisbee oder überschlagend, in Umdrehungen je Sekunde. */
   flach?: number;
   taumeln?: number;
+  /** Fliegt nach hinten geneigt, damit man von oben etwas erkennt. Im Bogenmaß. */
+  geneigt?: number;
   /** Zieht einen Ärmel hinter sich her und schnellt nach dem Treffer zurück. */
   arm?: number;
   spur?: Funkenart;
@@ -36,7 +38,7 @@ export const STILE: Record<string, Stil> = {
   spielkarte: { form: 'spielkarte', farbe: 0xd8d0ff, kern: 0xffffff, groesse: 0.95, schein: 1.1, flach: 4, spur: { farbe: 0xc8bcff, tempo: 0.3, groesse: 0.24, dauer: 0.24, schwere: 0, streuung: 0.12 }, einschlag: { anzahl: 12, farbe: 0xf4f0ff, leuchten: 0.4, tempo: 5, groesse: 0.24, dauer: 0.35, schwere: 5 } },
   herzbube: { form: 'herzbube', farbe: 0xff3a40, kern: 0xffffff, groesse: 1.4, schein: 2.8, flach: 3, spur: { farbe: 0xff4048, tempo: 0.6, groesse: 0.5, dauer: 0.42, schwere: -0.5, streuung: 0.28 }, einschlag: { anzahl: 40, farbe: 0xff4a50, tempo: 8, groesse: 0.5, dauer: 0.55 } },
   riegel: { form: 'riegel', farbe: 0xffa850, kern: 0xffffff, groesse: 1.15, schein: 1.2, taumeln: 1.8, spur: { farbe: 0xffb060, tempo: 0.3, groesse: 0.26, dauer: 0.3, schwere: 1, streuung: 0.15 }, einschlag: { anzahl: 22, farbe: 0x6a3a1c, leuchten: 0, tempo: 4.5, hoch: 2, groesse: 0.34, dauer: 0.6, schwere: 9 } },
-  tabelle: { form: 'tabelle', farbe: 0x9cc8ff, kern: 0xffffff, groesse: 1.2, schein: 1.7, spur: { farbe: 0xdfe8ff, leuchten: 0.3, tempo: 0.4, groesse: 0.24, dauer: 0.35, schwere: 0, streuung: 0.35 }, einschlag: { anzahl: 22, farbe: 0xffffff, leuchten: 0.25, tempo: 4.5, hoch: 1.5, groesse: 0.26, dauer: 0.7, schwere: 5 } },
+  tabelle: { form: 'tabelle', farbe: 0x9cc8ff, kern: 0xffffff, groesse: 1.25, schein: 1.1, geneigt: 0.95, spur: { farbe: 0xdfe8ff, leuchten: 0.3, tempo: 0.4, groesse: 0.24, dauer: 0.35, schwere: 0, streuung: 0.35 }, einschlag: { anzahl: 22, farbe: 0xffffff, leuchten: 0.25, tempo: 4.5, hoch: 1.5, groesse: 0.26, dauer: 0.7, schwere: 5 } },
   kette: { form: 'bolzen', farbe: 0xd8d4e0, kern: 0xffffff, groesse: 0.55, schein: 0.6, einschlag: { anzahl: 12, farbe: 0xffe9b0, tempo: 5, groesse: 0.28, dauer: 0.3 } },
 };
 const HOEHE = 1.05;
@@ -183,6 +185,7 @@ export class Geschossbilder {
         b.koerper.rotation.y += dt * b.stil.flach * Math.PI * 2;
         b.koerper.rotation.x = 0.35;
       }
+      if (b.stil.geneigt) b.koerper.rotation.set(-b.stil.geneigt, 0, Math.sin((g.x + g.z) * 3) * 0.12);
       if (b.stil.taumeln) b.koerper.rotation.x += dt * b.stil.taumeln * Math.PI * 2;
       this.armSpannen(b, ortVon(g.von), x, z);
       if (b.stil.spur && (b.uhr += dt) > 0.014) {

@@ -40,9 +40,9 @@ const BEWEGUNGEN: Record<Bewegung, { clip: string; ab: number; kontakt: number }
   haken: { clip: 'Unarmed_Melee_Attack_Punch_B', ab: 0.24, kontakt: 0.53 },
   tritt: { clip: 'Unarmed_Melee_Attack_Kick', ab: 0.02, kontakt: 0.36 },
   arme: { clip: 'Spellcast_Raise', ab: 0, kontakt: 0.3 },
-  brett: { clip: '1H_Melee_Attack_Chop', ab: 0.1, kontakt: 0.62 },
+  krug: { clip: '1H_Melee_Attack_Chop', ab: 0.1, kontakt: 0.62 },
   ausschenken: { clip: '1H_Melee_Attack_Slice_Diagonal', ab: 0, kontakt: 0.42 },
-  vorhalten: { clip: 'Unarmed_Melee_Attack_Punch_A', ab: 0.28, kontakt: 0.49 },
+  vorhalten: { clip: 'Punch_A_gespiegelt', ab: 0.28, kontakt: 0.49 },
   packen: { clip: 'Interact', ab: 0.1, kontakt: 0.5 },
   werfen: { clip: '2H_Melee_Attack_Chop', ab: 0.6, kontakt: 0.83 },
 };

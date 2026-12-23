@@ -3,8 +3,9 @@ import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
 import type { Modelle } from '../modelle';
 import type { Aussehen, Koerper } from './index';
 import { V, glut, glutstoff, kartachse, quader, rohr, stern, zigarette } from './bauteile';
-import { KOPFMITTE, RAD, aufKopf, buendeln, gefaerbt, gitter, kopfAbtasten, schale, straehne } from './form';
+import { KOPFMITTE, RAD, aufKopf, buendeln, gefaerbt, kopfAbtasten, schale, straehne } from './form';
 import { farbfelder, toonStoff } from './stoffe';
+import { cap } from './kopf';
 import { dreieckeBehalten, einmal, koerperteilUebernehmen, netzMitNamen, stoffMarkieren } from './teile';
 
 const HAAR = 0xa9784a;
@@ -20,41 +21,8 @@ const kopfschmuck = einmal((modelle: Modelle): THREE.BufferGeometry => {
   const haut = kopfAbtasten(dreieckeBehalten(ritter, (feld) => feld === '0,0'), (m) => Math.abs(m.x) < 0.5);
   const teile: THREE.BufferGeometry[] = [];
 
-  // Kappe: runde Kuppel, die genau auf dem Haaransatz aufsetzt
-  const stoff = new THREE.Color(KAPPE);
-  const dunkel = stoff.clone().multiplyScalar(0.62);
-  const rand = (seite: number): THREE.Vector3 => {
-    let r = 0;
-    for (const d of [-20, -10, 0, 10, 20]) r += form(seite + d, kante(seite)) / 5;
-    const h = kante(seite) * RAD;
-    return V(Math.sin(seite * RAD) * Math.cos(h), Math.sin(h), Math.cos(seite * RAD) * Math.cos(h)).multiplyScalar(r + 0.045).add(KOPFMITTE);
-  };
-  const kuppel = (seite: number, phi: number): THREE.Vector3 => {
-    const r = rand(seite);
-    return V(r.x * Math.cos(phi) ** 0.8, r.y + (2.27 - r.y) * Math.sin(phi), (r.z + 0.02) * Math.cos(phi) ** 0.8);
-  };
-  teile.push(gitter(48, 12, (u, v) => {
-    const seite = u * 360;
-    const phi = Math.max(0, (v * 13 - 1) / 12) * 90 * RAD;
-    const naht = Math.abs(((seite + 30) % 60) - 30) < 4;
-    return {
-      ort: kuppel(seite, phi).add(V(0, v === 0 ? -0.02 : 0, 0)),
-      farbe: v < 0.12 || naht ? dunkel : stoff,
-    };
-  }));
-  // Schirm: oben Stoff, unten dunkel, zur Mitte hin gewölbt
-  const schirm = (unten: boolean) => gitter(18, 5, (u, v) => {
-    const s = (unten ? 1 - u : u) * 2 - 1;
-    const w = s * 58;
-    const r = rand(w);
-    const weit = v * 0.36 * Math.cos(s * 1.25) ** 0.6;
-    return {
-      ort: V(r.x * (1 + v * 0.1), r.y - 0.005 - v * 0.05 - s * s * 0.09 * v - (unten ? 0.032 : 0), r.z + weit - 0.03),
-      farbe: unten ? dunkel : v > 0.9 ? dunkel : stoff,
-    };
-  });
-  teile.push(schirm(false), schirm(true));
-  teile.push(gefaerbt(new THREE.SphereGeometry(0.035, 10, 8).translate(0, 2.29, 0), KAPPE));
+  const { teile: kappe, kuppel } = cap(form, kante, KAPPE);
+  teile.push(...kappe);
   // Weißer Stern vorn, wo sonst ein Markenzeichen säße
   const [tief, hoch] = [kuppel(0, 0.42), kuppel(0, 0.78)];
   const mitte = tief.clone().add(hoch).multiplyScalar(0.5);

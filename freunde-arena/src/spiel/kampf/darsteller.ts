@@ -101,7 +101,8 @@ export class Darsteller {
     this.ansicht.wurzel.add(this.ring.netz, this.fleck, this.sterne, this.huelle, this.fessel, this.aufrecht, this.tabelle);
     this.aufrecht.add(this.bon);
     // Klebt ihm vor der Nase, die Zahlen zeigen zu ihm und nach außen
-    this.tabelle.position.set(0, 1.62, 0.7);
+    this.tabelle.position.set(0, 1.7, 0.74);
+    this.tabelle.scale.setScalar(1.25);
     for (const m of [this.bon, this.tabelle]) {
       m.renderOrder = VOR_FIGUREN;
       m.visible = false;

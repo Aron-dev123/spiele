@@ -31,6 +31,7 @@ export const robin: ChampionDaten = {
     rechnung: ['Stimmt so!', 'Trinkgeld nicht vergessen.'],
   },
   verwirrtexte: ['#WERT!', '#BEZUG!', '#DIV/0!', 'Spalte AK?', '#NAME?', 'WENN DANN WAS?', 'Zeile 4096?', 'Wer hat hier gefiltert?', '#NV'],
+  spritzer: 'bier',
   staerke: 'Heilt sich im Gedränge und bringt die Aufstellung der Gegner durcheinander.',
   schwaeche: 'Auf Abstand kann er wenig, und allein gegen einen heilt er sich kaum.',
   kampf: {
@@ -39,7 +40,7 @@ export const robin: ChampionDaten = {
       leben: 1540, mana: 0, manaProSekunde: 0, angriff: 74, macht: 0, angriffeProSekunde: 0.85, reichweite: 1.8,
       ruestung: 40, widerstand: 36, tempo: 4.4,
     },
-    angriffsbewegungen: ['brett', 'faustLinks'],
+    angriffsbewegungen: ['krug', 'schlag'],
     passive: {
       art: 'gesellschaft', name: 'In Gesellschaft', symbol: 'gesellschaft',
       text: 'Jeder Treffer heilt Robin um einen Teil des Schadens. Je mehr Leute um ihn herumstehen, Freunde wie Gegner, desto mehr.',

@@ -66,7 +66,7 @@ export const REQUISITEN = {
     kasten(0.24, 0.03, 0.1, 0, 0, -0.4, 0xf07a1c, 0.008), ...[-0.08, 0, 0.08].map((x) => kasten(0.03, 0.034, 0.1, x, 0, -0.42, 0xfdf6ea, 0.004)),
     kasten(0.2, 0.11, 0.2, 0, 0, 0.34, 0x5a3018, 0.03), kasten(0.13, 0.115, 0.03, 0, 0, 0.43, 0xfff2dc, 0.01),
   ]),
-  /** Tabelle mit bunten Zellen und einem Fehler mittendrin. Steht aufrecht, die Schrift zeigt nach vorn. */
+  /** Tabelle mit bunten Zellen und einem Fehler mittendrin. Steht aufrecht und ist beidseitig bedruckt. */
   tabelle: () => {
     const flach = (b: number, h: number, x: number, y: number, z: number, farbe: number) => gefaerbt(new THREE.BoxGeometry(b, h, 0.02).translate(x, y, z), farbe, 1);
     const bunt = [0xff8f7d, 0xffd766, 0x8fdc93, 0x9cc8ff, 0xffffff, 0xffffff];
@@ -79,7 +79,8 @@ export const REQUISITEN = {
         if (!fehler) zellen.push(flach(0.1, 0.026, x - 0.01, y, 0.032, r === 0 ? 0xffffff : 0x2b3045));
       }
     }
-    return buendeln([kasten(1.06, 0.78, 0.03, 0, 0, 0, 0xd8dde8, 0.012), ...zellen, flach(0.03, 0.07, 0, -0.005, 0.034, 0xffffff), flach(0.03, 0.022, 0, -0.06, 0.034, 0xffffff)]);
+    zellen.push(flach(0.03, 0.07, 0, 0.005, 0.034, 0xffffff), flach(0.03, 0.022, 0, -0.055, 0.034, 0xffffff));
+    return buendeln([kasten(1.06, 0.78, 0.03, 0, 0, 0, 0xd8dde8, 0.012), ...zellen, ...zellen.map((z) => z.clone().rotateY(Math.PI))]);
   },
   /** Kassenbon, hängt vom Ursprung nach unten. */
   rechnung: () => buendeln([
@@ -94,7 +95,7 @@ export const REQUISITEN = {
     gefaerbt(new THREE.CylinderGeometry(0.13, 0.095, 0.3, 12), 0xe6f4fb, 0.85),
     gefaerbt(new THREE.CylinderGeometry(0.133, 0.112, 0.17, 12).translate(0, 0.02, 0), 0xffa51e, 0.9),
     gefaerbt(new THREE.CylinderGeometry(0.112, 0.112, 0.02, 12).translate(0, 0.146, 0), 0xffc04a, 1),
-  ]),
+  ]).scale(1.5, 1.5, 1.5),
   muenze: () => buendeln([
     gefaerbt(new THREE.CylinderGeometry(0.15, 0.15, 0.045, 16), 0xf6b93a, 0.8),
     gefaerbt(new THREE.CylinderGeometry(0.105, 0.105, 0.055, 16), 0xffd973, 0.9),

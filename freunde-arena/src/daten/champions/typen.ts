@@ -42,6 +42,8 @@ export interface ChampionDaten {
   betaeubungszeichen?: 'fragezeichen';
   /** Worin festgehaltene Gegner stecken. Sonst Eis. */
   fesselzeichen?: 'schokolade';
+  /** Was bei jedem Schlag von der Waffe abfällt. Verwandelt kämpft der Champion ohne sie. */
+  spritzer?: 'schokolade' | 'bier';
   staerke: string | null;
   schwaeche: string | null;
   /** Klasse, Werte und Fähigkeiten. Bei Testfiguren von einer der vier Testklassen geliehen. */

@@ -178,6 +178,7 @@ export const REZEPTE = {
       return k.rauschen({ ab: 0.12, lang: 0.35, f: [[0, 2600], [0.35, 900]], laut: 0.4, an: 0.03, halb: 0.08 });
     },
   },
+  glasschlag: { dauer: 0.45, spitze: 0.4, fassungen: 3, bauen: (k, z) => k.metall({ lang: 0.42, f: 1350 + z() * 350, laut: 0.7, halb: 0.055, verhaeltnis: [1, 2.32, 4.25, 6.63] }).rauschen({ lang: 0.04, f: 3400, laut: 0.5, halb: 0.007 }).rauschen({ ab: 0.04, lang: 0.3, f: [[0, 2400], [0.3, 800]], laut: 0.4, an: 0.02, halb: 0.06 }) },
   kasse: {
     dauer: 0.85, spitze: 0.5, fassungen: 2, bauen: (k, z) => {
       // Schublade springt auf, dann die Klingel

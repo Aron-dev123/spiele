@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Modelle } from '../modelle';
-import { kopfAbtasten } from './form';
+import { V } from './bauteile';
+import { KOPFMITTE, type Kopfform, RAD, gefaerbt, gitter, kopfAbtasten } from './form';
 import { dreieckeBehalten, einmal, netzMitNamen } from './teile';
 
 /** Kopf für eigene Figuren: Gesicht vom Ritter, Schädel vom Barbaren. Haare und Bärte setzt jede Figur selbst darauf. */
@@ -36,3 +37,38 @@ export const haaransatz = (punkte: [seite: number, hoch: number][]) => (seite: n
   }
   return punkte[punkte.length - 1][1];
 };
+
+/** Cap mit Schirm nach vorn. `kante` ist die Unterkante je Richtung, `kuppel` liefert Punkte auf dem Stoff für Aufdrucke. */
+export function cap(form: Kopfform, kante: (seite: number) => number, farbe: number, gipfel = 2.27, schirmweite = 0.36) {
+  const stoff = new THREE.Color(farbe);
+  const dunkel = stoff.clone().multiplyScalar(0.62);
+  const rand = (seite: number): THREE.Vector3 => {
+    let r = 0;
+    for (const d of [-20, -10, 0, 10, 20]) r += form(seite + d, kante(seite)) / 5;
+    const h = kante(seite) * RAD;
+    return V(Math.sin(seite * RAD) * Math.cos(h), Math.sin(h), Math.cos(seite * RAD) * Math.cos(h)).multiplyScalar(r + 0.045).add(KOPFMITTE);
+  };
+  const kuppel = (seite: number, phi: number): THREE.Vector3 => {
+    const r = rand(seite);
+    return V(r.x * Math.cos(phi) ** 0.8, r.y + (gipfel - r.y) * Math.sin(phi), (r.z + 0.02) * Math.cos(phi) ** 0.8);
+  };
+  // Runde Kuppel, die genau auf dem Haaransatz aufsetzt
+  const teile = [gitter(48, 12, (u, v) => {
+    const seite = u * 360;
+    const phi = Math.max(0, (v * 13 - 1) / 12) * 90 * RAD;
+    const naht = Math.abs(((seite + 30) % 60) - 30) < 4;
+    return { ort: kuppel(seite, phi).add(V(0, v === 0 ? -0.02 : 0, 0)), farbe: v < 0.12 || naht ? dunkel : stoff };
+  })];
+  // Schirm: oben Stoff, unten dunkel, zur Mitte hin gewölbt
+  const schirm = (unten: boolean) => gitter(18, 5, (u, v) => {
+    const s = (unten ? 1 - u : u) * 2 - 1;
+    const r = rand(s * 58);
+    const weit = v * schirmweite * Math.cos(s * 1.25) ** 0.6;
+    return {
+      ort: V(r.x * (1 + v * 0.1), r.y - 0.005 - v * 0.05 - s * s * 0.09 * v - (unten ? 0.032 : 0), r.z + weit - 0.03),
+      farbe: unten || v > 0.9 ? dunkel : stoff,
+    };
+  });
+  teile.push(schirm(false), schirm(true), gefaerbt(new THREE.SphereGeometry(0.035, 10, 8).translate(0, gipfel + 0.02, 0), farbe));
+  return { teile, kuppel };
+}

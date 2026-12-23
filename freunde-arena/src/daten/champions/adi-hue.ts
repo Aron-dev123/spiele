@@ -32,6 +32,7 @@ export const adiHue: ChampionDaten = {
     tanz: ['Mach Platz!', 'Der Bass!'],
   },
   fesselzeichen: 'schokolade',
+  spritzer: 'schokolade',
   staerke: 'Taucht aus dem Rauch auf und ist auf der Tanzfläche kaum zu halten.',
   schwaeche: 'Regt sich schnell auf. Rastet er im falschen Moment aus, steht er ohne Fähigkeiten da.',
   kampf: {

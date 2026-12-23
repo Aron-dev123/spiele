@@ -124,7 +124,7 @@ export type Baustein =
 export type Bewegung =
   | 'schlag' | 'hieb' | 'wuchthieb' | 'armbrust' | 'zauber' | 'heben' | 'ritual' | 'wurf' | 'stampfen' | 'block' | 'rolle' | 'sprung' | 'wirbel'
   | 'karte' | 'schnippen' | 'griff' | 'rede' | 'faustRechts' | 'faustLinks' | 'haken' | 'tritt' | 'arme'
-  | 'ausschenken' | 'vorhalten' | 'packen' | 'werfen' | 'brett';
+  | 'ausschenken' | 'vorhalten' | 'packen' | 'werfen' | 'krug';
 
 export interface Faehigkeit {
   name: string;

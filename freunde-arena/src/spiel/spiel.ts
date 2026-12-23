@@ -563,9 +563,15 @@ export class Spiel {
             wellen.zeigen(e!, 1.7, 0xffe6c0, 0.2, { hoehe: 1, hiebGrad: 120, richtung: { x: e!.blickX, z: e!.blickZ } });
             funken.streuen(z.x - e!.blickX * 0.3, 1.15, z.z - e!.blickZ * 0.3, 7, { farbe: 0xfff0c8, tempo: 4.5, groesse: 0.24, dauer: 0.22 });
             this.ton.spielen(x.verstaerkt ? 'wucht' : 'treffer', { ort: z, laut: x.verstaerkt ? 0.8 : 0.75 });
-            // Vom Riegel bröckelt bei jedem Schlag etwas ab
-            if (championNach(e!.champion).fesselzeichen === 'schokolade' && !hat(e!, 'verwandelt')) {
-              funken.streuen(z.x - e!.blickX * 0.3, 1.2, z.z - e!.blickZ * 0.3, 8, { farbe: 0x7a4526, leuchten: 0, tempo: 3.6, hoch: 2, groesse: 0.24, dauer: 0.55, schwere: 9 });
+            const { spritzer } = championNach(e!.champion);
+            if (spritzer && !hat(e!, 'verwandelt')) {
+              const [bei, h, zu] = [{ x: z.x - e!.blickX * 0.3, z: z.z - e!.blickZ * 0.3 }, 1.2, { hoch: 2, groesse: 0.24, dauer: 0.55, schwere: 9 }];
+              if (spritzer === 'schokolade') funken.streuen(bei.x, h, bei.z, 8, { ...zu, farbe: 0x7a4526, leuchten: 0, tempo: 3.6 });
+              else {
+                funken.streuen(bei.x, h, bei.z, 10, { ...zu, farbe: 0xffb52a, leuchten: 0.3, tempo: 4 });
+                funken.streuen(bei.x, h, bei.z, 6, { ...zu, farbe: 0xffffff, leuchten: 0.1, tempo: 2.6, groesse: 0.3 });
+                this.ton.spielen('glasschlag', { ort: z, laut: 0.8 });
+              }
             }
           }
           if (x.verstaerkt) {
