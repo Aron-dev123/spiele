@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { ChampionDaten } from '../daten/champions';
 import type { Bewegung } from '../daten/faehigkeiten';
 import { type Animationssatz, type Koerper, type Lage, aussehenVon } from './aussehen';
+import { durchscheinend, sichtSetzen } from './aussehen/stoffe';
 import type { Modelle } from './modelle';
 
 export { type Lage, RUHE } from './aussehen';
@@ -34,6 +35,11 @@ const BEWEGUNGEN: Record<Bewegung, { clip: string; ab: number; kontakt: number }
   karte: { clip: 'Throw', ab: 0.42, kontakt: 0.74 },
   griff: { clip: 'Unarmed_Melee_Attack_Punch_A', ab: 0.28, kontakt: 0.49 },
   rede: { clip: 'Cheer', ab: 0, kontakt: 0.28 },
+  faustRechts: { clip: 'Unarmed_Melee_Attack_Punch_A', ab: 0.28, kontakt: 0.49 },
+  faustLinks: { clip: 'Punch_A_gespiegelt', ab: 0.28, kontakt: 0.49 },
+  haken: { clip: 'Unarmed_Melee_Attack_Punch_B', ab: 0.24, kontakt: 0.53 },
+  tritt: { clip: 'Unarmed_Melee_Attack_Kick', ab: 0.02, kontakt: 0.36 },
+  arme: { clip: 'Spellcast_Raise', ab: 0, kontakt: 0.3 },
 };
 const TRINKEN_ALLE = 3.4;
 
@@ -90,6 +96,7 @@ export class FigurAnsicht {
   private winkel = 0;
   private neigung = 0;
   private schatten = 1;
+  private sicht = 1;
   private readonly stand: string;
   /** Laufende einmalige Bewegung: bis `kontakt` läuft sie im Takt des Ausholens, danach normal aus. */
   private bewegung: { aktion: THREE.AnimationAction; kontakt: number; art: string } | null = null;
@@ -107,12 +114,12 @@ export class FigurAnsicht {
     this.farbe = new THREE.Color().setHSL(champion.figur.farbton / 360, 0.72, 0.58);
     this.bau = aussehen.bauen(modelle);
     this.umrissMaterial = new THREE.MeshBasicMaterial({ color: UMRISSFARBE, side: THREE.BackSide });
-    this.umrissMaterial.onBeforeCompile = (s) => {
+    durchscheinend(this.umrissMaterial, (s) => {
       s.uniforms.uDicke = this.umrissDicke;
       s.vertexShader = s.vertexShader
         .replace('#include <common>', '#include <common>\nattribute vec3 aGlatt; uniform float uDicke;')
         .replace('#include <begin_vertex>', 'vec3 transformed = position + aGlatt * uDicke;');
-    };
+    });
 
     // Von Mauern verdeckte Teile erscheinen als gerasterte Fläche in der Championfarbe. Reihenfolge:
     // erst die Welt (0), dann die Silhouette (1), dann die Figur (2). So verdeckt sie sich nie selbst.
@@ -295,11 +302,14 @@ export class FigurAnsicht {
       m.color.setScalar(this.schatten);
       m.emissive.setRGB(this.blitz * 0.75, this.blitz * 0.6 + kalt * 0.6, this.blitz * 0.5 + kalt);
     }
+    // Getarnt ist sie nur für das eigene Team noch zu sehen, und zwar blass
+    this.sicht += ((l.getarnt ? 0.42 : 1) - this.sicht) * (1 - Math.exp(-dt * 14));
+    for (const m of [...this.bau.stoffe, this.umrissMaterial]) sichtSetzen(m, this.sicht);
     this.mischer.update(dt);
     // Beim Fahren sitzt die Figur tiefer und etwas weiter vorn
     const sitzt = l.faehrt && !l.gefallen;
     this.bau.modell.position.set(0, sitzt ? this.sitz.y : 0, sitzt ? this.sitz.z : 0);
-    this.bau.bewegen?.(dt, l);
+    this.bau.bewegen?.(dt, l, this.bewegung?.art ?? null);
   }
 
   entsorgen(): void {

@@ -26,6 +26,7 @@ const ANIMATIONEN = [
   '1H_Melee_Attack_Slice_Diagonal', '1H_Melee_Attack_Chop', '2H_Melee_Attack_Slice', '2H_Melee_Attack_Chop', '2H_Melee_Attack_Spinning',
   '2H_Ranged_Shoot', '2H_Ranged_Aiming', 'Spellcast_Shoot', 'Spellcast_Raise', 'Spellcast_Long', 'Throw', 'Block', 'Dodge_Forward', 'Jump_Full_Short',
   '1H_Ranged_Shoot', 'Unarmed_Melee_Attack_Punch_A', 'Use_Item', 'Sit_Chair_Idle', 'Sit_Floor_Down', 'Sit_Floor_Idle', 'Running_B', 'Hit_B', 'Death_B',
+  'Unarmed_Idle', 'Unarmed_Melee_Attack_Punch_B', 'Unarmed_Melee_Attack_Kick',
 ];
 
 const KULISSE = [

@@ -1,8 +1,8 @@
 import * as THREE from 'three';
-import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
 import type { Modelle } from '../modelle';
 import type { Aussehen, Koerper } from './index';
+import { V, glut, glutstoff, quader, rohr, stern, zigarette } from './bauteile';
 import { KOPFMITTE, RAD, aufKopf, buendeln, gefaerbt, gitter, kopfAbtasten, schale, straehne } from './form';
 import { farbfelder, toonStoff } from './stoffe';
 import { dreieckeBehalten, einmal, koerperteilUebernehmen, netzMitNamen, stoffMarkieren } from './teile';
@@ -10,28 +10,6 @@ import { dreieckeBehalten, einmal, koerperteilUebernehmen, netzMitNamen, stoffMa
 const HAAR = 0xa9784a;
 const BART = 0x8f5233;
 const KAPPE = 0x7d1f35;
-const PAPIER = 0xf6efdc;
-const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
-
-/** Fünfzackiger Stern als flache Scheibe. */
-function stern(radius: number, dick: number): THREE.BufferGeometry {
-  const s = new THREE.Shape();
-  for (let i = 0; i < 10; i++) {
-    const r = i % 2 ? radius * 0.42 : radius;
-    const w = (i / 10) * Math.PI * 2 + Math.PI / 2;
-    s[i ? 'lineTo' : 'moveTo'](Math.cos(w) * r, Math.sin(w) * r);
-  }
-  return new THREE.ExtrudeGeometry(s, { depth: dick, bevelEnabled: false });
-}
-const quader = (b: number, h: number, t: number, x: number, y: number, z: number, farbe: number, rund = 0.04, neigung = 0): THREE.BufferGeometry =>
-  gefaerbt(new RoundedBoxGeometry(b, h, t, 2, rund).rotateX(neigung).translate(x, y, z), farbe);
-const rohr = (r: number, von: THREE.Vector3, nach: THREE.Vector3, farbe: number, r2 = r): THREE.BufferGeometry => {
-  const l = nach.clone().sub(von);
-  const g = new THREE.CylinderGeometry(r2, r, l.length(), 10);
-  g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), l.clone().normalize()));
-  return gefaerbt(g.translate(...von.clone().add(nach).multiplyScalar(0.5).toArray()), farbe);
-};
-
 /** Unterkante der Kappe: vorn höher als im Nacken. */
 const kante = (seite: number): number => 13 + 9 * Math.cos(seite * RAD);
 
@@ -132,12 +110,6 @@ const taschen = einmal(() => buendeln([-1, 1].map((s) => {
   const g = new THREE.SphereGeometry(0.1, 10, 8).scale(0.75, 1.25, 0.5);
   return gefaerbt(g.rotateZ(s * 0.25).translate(s * 0.34, 0.33, 0.24), 0xf4ecdc, 0.8);
 })).translate(0, -0.406, 0));
-
-const zigarette = einmal(() => buendeln([
-  rohr(0.024, V(0, 0, 0), V(0, 0, 0.17), PAPIER, 0.03), rohr(0.026, V(0, 0, -0.03), V(0, 0, 0.012), 0xd8a058),
-]));
-const glut = new THREE.SphereGeometry(0.033, 8, 6).translate(0, 0, 0.18);
-const glutstoff = new THREE.MeshBasicMaterial({ color: 0xff6a20 });
 
 /** Drei Karteikarten als Fächer in der Hand. */
 const karten = einmal(() => buendeln([-1, 0, 1].map((i) => {

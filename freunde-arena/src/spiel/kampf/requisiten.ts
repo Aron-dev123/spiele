@@ -13,6 +13,21 @@ function finger(x: number, z: number, lang: number, dick: number, quer = 0): THR
   return [eins, zwei].map((g) => gefaerbt(g.rotateY(quer).translate(x, 0, z), haut, 0.88));
 }
 
+/** Herz, Spitze unten. Umgedreht mit Stiel wird daraus ein Pik. */
+const herzform = (g: number): THREE.Shape => {
+  const s = new THREE.Shape();
+  s.moveTo(0, -0.5 * g);
+  s.bezierCurveTo(-0.12 * g, -0.28 * g, -0.52 * g, -0.06 * g, -0.52 * g, 0.2 * g);
+  s.bezierCurveTo(-0.52 * g, 0.52 * g, -0.1 * g, 0.54 * g, 0, 0.26 * g);
+  s.bezierCurveTo(0.1 * g, 0.54 * g, 0.52 * g, 0.52 * g, 0.52 * g, 0.2 * g);
+  s.bezierCurveTo(0.52 * g, -0.06 * g, 0.12 * g, -0.28 * g, 0, -0.5 * g);
+  return s;
+};
+/** Flach auf der Karte liegende Figur, oben im Bild ist vorn. */
+const aufdruck = (s: THREE.Shape, x: number, z: number, farbe: number, umgedreht = false): THREE.BufferGeometry =>
+  gefaerbt(new THREE.ExtrudeGeometry(s, { depth: 0.03, bevelEnabled: false, curveSegments: 5 }).rotateZ(umgedreht ? Math.PI : 0).rotateX(-Math.PI / 2).translate(x, 0.012, z), farbe, 1);
+const spielkarte = (rand: number): THREE.BufferGeometry[] => [kasten(0.62, 0.03, 0.88, 0, 0, 0, rand, 0.012), kasten(0.54, 0.035, 0.8, 0, 0.003, 0, 0xfffaf0, 0.01)];
+
 /** Kleine Gegenstände, die als Geschoss fliegen oder am Boden stehen. Vorn ist +z. */
 export const REQUISITEN = {
   /** Liegende Karteikarte mit Kopfzeile und Schreiblinien. */
@@ -34,6 +49,23 @@ export const REQUISITEN = {
     gefaerbt(new THREE.CylinderGeometry(0.057, 0.057, 0.12, 8).rotateX(Math.PI / 2).translate(0, 0, -0.2), 0xd89a50, 0.9),
     gefaerbt(new THREE.SphereGeometry(0.075, 8, 6).translate(0, 0, 0.1), 0xff7a28, 1),
   ]),
+  /** Pik-Karte aus Adis Blatt. */
+  spielkarte: () => buendeln([
+    ...spielkarte(0xe8e0d0), aufdruck(herzform(0.36), 0, -0.03, 0x241c2c, true), kasten(0.05, 0.03, 0.14, 0, 0.022, 0.15, 0x241c2c, 0.004), kasten(0.18, 0.03, 0.03, 0, 0.022, 0.22, 0x241c2c, 0.004),
+    aufdruck(herzform(0.1), -0.19, -0.3, 0x241c2c, true), aufdruck(herzform(0.1), 0.19, 0.3, 0x241c2c),
+  ]),
+  /** Der Herzbube: großes Herz mit Krone. */
+  herzbube: () => buendeln([
+    ...spielkarte(0xd22a2a), aufdruck(herzform(0.46), 0, 0.08, 0xe0282e),
+    aufdruck(new THREE.Shape([[-0.17, 0], [0.17, 0], [0.2, 0.2], [0.09, 0.1], [0, 0.23], [-0.09, 0.1], [-0.2, 0.2]].map(([x, y]) => new THREE.Vector2(x, y))), 0, -0.13, 0xf6b93a),
+    aufdruck(herzform(0.1), -0.19, -0.3, 0xe0282e), aufdruck(herzform(0.1), 0.19, 0.3, 0xe0282e, true),
+  ]),
+  /** Schokoriegel im Papier, an einem Ende aufgerissen. */
+  riegel: () => buendeln([
+    kasten(0.26, 0.15, 0.62, 0, 0, -0.04, 0xf07a1c, 0.05), kasten(0.268, 0.158, 0.2, 0, 0, -0.06, 0xfdf6ea, 0.05), kasten(0.274, 0.164, 0.045, 0, 0, 0.05, 0xd22a2a, 0.02),
+    kasten(0.24, 0.03, 0.1, 0, 0, -0.4, 0xf07a1c, 0.008), ...[-0.08, 0, 0.08].map((x) => kasten(0.03, 0.034, 0.1, x, 0, -0.42, 0xfdf6ea, 0.004)),
+    kasten(0.2, 0.11, 0.2, 0, 0, 0.34, 0x5a3018, 0.03), kasten(0.13, 0.115, 0.03, 0, 0, 0.43, 0xfff2dc, 0.01),
+  ]),
   muenze: () => buendeln([
     gefaerbt(new THREE.CylinderGeometry(0.15, 0.15, 0.045, 16), 0xf6b93a, 0.8),
     gefaerbt(new THREE.CylinderGeometry(0.105, 0.105, 0.055, 16), 0xffd973, 0.9),
@@ -54,6 +86,11 @@ export function requisit(art: Requisit): THREE.BufferGeometry {
   if (!g) fertig.set(art, (g = REQUISITEN[art]()));
   return g;
 }
+/**
+ * Zeichenreihenfolge für alles Feste, das vor einer Figur auftauchen kann. Käme es
+ * vor der Silhouette (1) dran, hielte sie es für eine Mauer und malte ihr Raster darüber.
+ */
+export const VOR_FIGUREN = 2;
 export const requisitenstoff = new THREE.MeshLambertMaterial({ vertexColors: true, emissive: 0x2a2420 });
 
 const FLUGZEIT = 0.55;
@@ -68,6 +105,7 @@ export class Muenzregen {
   constructor() {
     this.netz.count = 0;
     this.netz.frustumCulled = false;
+    this.netz.renderOrder = VOR_FIGUREN;
   }
 
   werfen(von: { x: number; z: number }, nach: number, anzahl: number): void {
@@ -113,6 +151,7 @@ export class Leitkegel {
   constructor() {
     this.netz.count = 0;
     this.netz.frustumCulled = false;
+    this.netz.renderOrder = VOR_FIGUREN;
     this.netz.castShadow = true;
   }
 

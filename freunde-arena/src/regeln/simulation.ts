@@ -4,13 +4,13 @@ import { karteNach } from '../daten/karten';
 import { computerBefehle } from './computer';
 import { type Punkt, abstand } from './geometrie';
 import {
-  AUSHOLANTEIL, BELEBUNG, angriffAusfuehren, angriffsdauer, belebbar, faehigkeit, faehigkeitAusfuehren, flaechenSchritt, geschosseSchritt, hat,
-  kampfdaten, laufTempo, lebt, machtPause, pauseBeenden, richtungNach, sichtbarFuer, spurSchritt, verschiebungSchritt,
+  AUSHOLANTEIL, BELEBUNG, angriffAusfuehren, angriffsdauer, belebbar, bezahlbar, enttarnen, faehigkeit, faehigkeitAusfuehren, flaechenSchritt, geschosseSchritt, hat,
+  kampfdaten, laufTempo, lebt, machtPause, pauseBeenden, pulsGeben, pulsSchritt, pulsdaten, richtungNach, sichtbarFuer, spurSchritt, verschiebungSchritt,
 } from './kampf';
 import { type KartenDaten, inBusch } from './karte';
 import { Navigation } from './navigation';
 import {
-  type Befehl, type Einheit, type Ereignis, type Platzbelegung, type Spielstand, type Steuerung, TAKT, inTakten,
+  type Ablehnung, type Befehl, type Einheit, type Ereignis, type Platzbelegung, type Spielstand, type Steuerung, TAKT, inTakten,
 } from './typen';
 import { ganzeZahl, zufallAusStartwert } from './zufall';
 
@@ -75,9 +75,9 @@ export class Simulation {
       return {
         id, platz: b.platz, team, champion: b.champion, steuerung: b.steuerung,
         x: start.x, z: start.z, blickX: -start.x / l, blickZ: -start.z / l,
-        auftrag: 'nichts', weg: [], auftragsziel: null, werte, leben: werte.leben, mana: werte.mana,
+        auftrag: 'nichts', weg: [], auftragsziel: null, werte, leben: werte.leben, mana: championNach(b.champion).kampf.passive.art === 'puls' ? 0 : werte.mana,
         zustaende: [], handlung: null, verschiebung: null, angriffAb: 0, angriffsziel: null, ruheBis: 0,
-        bereitAb: { q: 0, w: 0, e: 0, r: 0 }, vormerkung: null, passiv: { zaehler: 0, bis: 0 }, vorrat: 0, spur: null,
+        bereitAb: { q: 0, w: 0, e: 0, r: 0 }, vormerkung: null, passiv: { zaehler: 0, bis: 0 }, vorrat: 0, trumpf: 0, spur: null,
         busch: null, enttarntBis: 0, letzterSchaden: -1000, gefallen: null, belebung: 0, belebt: false,
         statistik: { schaden: 0, erlitten: 0, heilung: 0, kills: 0 },
         computer: { denktAb: 0, ziel: null, zuletztGesehen: null },
@@ -85,7 +85,7 @@ export class Simulation {
     });
     const beginn = e.vorlauf ? inTakten(e.vorlauf) : 0;
     return new Simulation({
-      version: 3, takt: 0, karte: e.karte, zufall, naechsteId: 1,
+      version: 4, takt: 0, karte: e.karte, zufall, naechsteId: 1,
       kampf: { phase: beginn ? 'vorbereitung' : 'laeuft', seit: 0, beginn, sieger: null },
       einheiten, geschosse: [], flaechen: [],
     });
@@ -97,7 +97,7 @@ export class Simulation {
 
   static laden(text: string): Simulation {
     const stand = JSON.parse(text) as Spielstand;
-    if (stand.version !== 3) throw new Error('Dieser Spielstand stammt aus einer anderen Version.');
+    if (stand.version !== 4) throw new Error('Dieser Spielstand stammt aus einer anderen Version.');
     return new Simulation(stand);
   }
 
@@ -177,14 +177,17 @@ export class Simulation {
   /** Startet eine Fähigkeit, merkt sie kurz vor oder lehnt sie mit Grund ab. */
   private faehigkeitVersuchen(e: Einheit, taste: Taste, ziel: Punkt, melden: boolean): boolean {
     const { takt } = this.stand;
-    const f = faehigkeit(e, taste);
+    const verwandelt = hat(e, 'verwandelt');
+    const f = faehigkeit(e, taste, verwandelt);
+    const puls = !!pulsdaten(e);
     const wartezeit = e.bereitAb[taste] - takt;
-    const ablehnen = (grund: 'abklingzeit' | 'mana' | 'verwurzelt') => {
+    const ablehnen = (grund: Ablehnung) => {
       if (melden) this.ereignisse.push({ art: 'abgelehnt', einheit: e.id, taste, grund });
       return false;
     };
     if (wartezeit > inTakten(VORMERKEN)) return ablehnen('abklingzeit');
-    if (e.mana < f.kosten) return ablehnen('mana');
+    if (hat(e, 'ausgerastet')) return ablehnen('ausgerastet');
+    if (!bezahlbar(e, f)) return ablehnen('mana');
     const beschaeftigt = !!e.verschiebung || holtAus(e) || hat(e, 'betaeubt');
     if (beschaeftigt || wartezeit > 0) {
       if (melden) {
@@ -196,15 +199,17 @@ export class Simulation {
     if (hat(e, 'verwurzelt') && f.bausteine.some((b) => b.art === 'sprung')) return ablehnen('verwurzelt');
     this.angriffAbbrechen(e);
     e.vormerkung = null;
-    e.mana -= f.kosten;
+    enttarnen(e);
+    if (puls) pulsGeben(this, e, f.kosten);
+    else e.mana -= f.kosten;
     e.bereitAb[taste] = takt + inTakten(f.abklingzeit);
     const r = richtungNach(e, ziel, { x: e.blickX, z: e.blickZ });
     e.blickX = r.x;
     e.blickZ = r.z;
     pauseBeenden(this.stand, e);
-    this.ereignisse.push({ art: 'faehigkeitBeginnt', einheit: e.id, taste, dauer: f.ausholen });
-    if (f.ausholen > 0) e.handlung = { art: 'faehigkeit', taste, ziel, beginn: takt, wirkt: takt + inTakten(f.ausholen) };
-    else faehigkeitAusfuehren(this, e, taste, ziel);
+    this.ereignisse.push({ art: 'faehigkeitBeginnt', einheit: e.id, taste, verwandelt, dauer: f.ausholen });
+    if (f.ausholen > 0) e.handlung = { art: 'faehigkeit', taste, verwandelt, ziel, beginn: takt, wirkt: takt + inTakten(f.ausholen) };
+    else faehigkeitAusfuehren(this, e, taste, verwandelt, ziel);
     return true;
   }
 
@@ -226,7 +231,8 @@ export class Simulation {
     const p = kampfdaten(e).passive;
     const pause = p.art === 'pause' && machtPause(this.stand, e);
     if (pause && takt === e.passiv.bis) this.ereignisse.push({ art: 'pauseBeginnt', einheit: e.id });
-    e.mana = Math.min(e.werte.mana, e.mana + (e.werte.manaProSekunde + (pause ? p.manaProSekunde : 0)) * TAKT);
+    if (p.art === 'puls') pulsSchritt(this, e);
+    else e.mana = Math.min(e.werte.mana, e.mana + (e.werte.manaProSekunde + (pause ? p.manaProSekunde : 0)) * TAKT);
     spurSchritt(this, e);
     if (verschiebungSchritt(this, e)) return;
     if (hat(e, 'betaeubt')) {
@@ -238,9 +244,9 @@ export class Simulation {
     }
     if (e.handlung?.art === 'faehigkeit') {
       if (takt < e.handlung.wirkt) return;
-      const { taste, ziel } = e.handlung;
+      const { taste, verwandelt, ziel } = e.handlung;
       e.handlung = null;
-      faehigkeitAusfuehren(this, e, taste, ziel);
+      faehigkeitAusfuehren(this, e, taste, verwandelt, ziel);
     }
     if (e.vormerkung) {
       if (takt > e.vormerkung.bis) e.vormerkung = null;
@@ -273,7 +279,7 @@ export class Simulation {
       angriffAusfuehren(this, e, ziel);
       return;
     }
-    const sucht = e.auftrag === 'angriffsbewegung' || (e.auftrag === 'nichts' && takt >= e.ruheBis);
+    const sucht = e.auftrag === 'angriffsbewegung' || (e.auftrag === 'nichts' && takt >= e.ruheBis && !hat(e, 'getarnt'));
     const suchweite = e.auftrag === 'nichts' ? e.werte.reichweite : Math.max(5, e.werte.reichweite + 1.5);
     if (e.angriffsziel !== null) {
       const alt = nach(e.angriffsziel)!;
@@ -306,6 +312,7 @@ export class Simulation {
       const dauer = angriffsdauer(e);
       e.angriffAb = takt + inTakten(dauer);
       pauseBeenden(stand, e);
+      enttarnen(e);
       e.handlung = { art: 'angriff', ziel: ziel.id, beginn: takt, wirkt: takt + inTakten(dauer * AUSHOLANTEIL) };
       this.ereignisse.push({ art: 'angriffBeginnt', einheit: e.id, ziel: ziel.id, dauer: dauer * AUSHOLANTEIL });
     } else if (e.auftrag === 'nichts') e.angriffsziel = null;

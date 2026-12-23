@@ -14,6 +14,8 @@ export interface OberflaechenZiele {
   weiterspielen(): void;
   zurAuswahl(): void;
   einstellungGeaendert(): void;
+  /** Zeigt die große Figur im Menü in ihrer zweiten Gestalt. */
+  verwandeln(an: boolean): void;
   /** Spielt einen Klang, damit man die Lautstärke hört. */
   tonProbe(): void;
 }
@@ -92,8 +94,9 @@ export class Oberflaeche {
     this.auffrischen();
   }
 
-  championZeigen(id: string): void {
+  championZeigen(id: string, verwandelt = false): void {
     const c = championNach(id);
+    this.ziele.verwandeln(verwandelt);
     this.name.textContent = c.name;
     for (const [k, b] of this.kacheln) b.setAttribute('aria-pressed', String(k === id));
     const { kampf } = c;
@@ -118,8 +121,8 @@ export class Oberflaeche {
     const eintraege = [
       { taste: 'Passiv', name: kampf.passive.name, zeile: 'Wirkt von selbst', text: kampf.passive.text, symbol: kampf.passive.symbol },
       ...TASTEN.map((t) => {
-        const f = kampf.faehigkeiten[t];
-        return { taste: this.einstellungen.tasten[t], name: f.name, zeile: beschreibung(f), text: f.text, symbol: f.symbol };
+        const f = (verwandelt && kampf.verwandelt?.[t]) || kampf.faehigkeiten[t];
+        return { taste: this.einstellungen.tasten[t], name: f.name, zeile: beschreibung(f, kampf.passive.art === 'puls'), text: f.text, symbol: f.symbol };
       }),
     ];
     const zeigen = (i: number) => {
@@ -130,7 +133,15 @@ export class Oberflaeche {
     this.faehigkeiten.replaceChildren(...eintraege.map((f, i) =>
       el('button', { type: 'button', ariaLabel: `${f.taste}: ${f.name}`, onmouseenter: () => zeigen(i), onfocus: () => zeigen(i), onclick: () => zeigen(i) },
         symbolbild(f.symbol, kampf.klasse), el('kbd', {}, f.taste))));
-    zeigen(1);
+    if (kampf.verwandelt) {
+      const knopf = el('button', { type: 'button', class: 'umziehen', ariaPressed: String(verwandelt), title: `Zeigt ${c.name} während der Ultimate` }, 'Umziehen');
+      knopf.onclick = () => {
+        this.championZeigen(id, !verwandelt);
+        this.faehigkeiten.querySelector<HTMLButtonElement>('.umziehen')!.focus({ preventScroll: true });
+      };
+      this.faehigkeiten.append(knopf);
+    }
+    zeigen(verwandelt ? TASTEN.findIndex((t) => kampf.verwandelt![t]) + 1 : 1);
   }
 
   hinweisZeigen(text: string, sekunden: number): void {

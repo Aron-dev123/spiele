@@ -3,7 +3,7 @@ import type { KampfDaten } from '../faehigkeiten';
 export const magier: KampfDaten = {
   klasse: 'magier',
   werte: {
-    leben: 1340, mana: 420, manaProSekunde: 14, angriff: 50, macht: 90, angriffeProSekunde: 0.7, reichweite: 5.5,
+    leben: 1420, mana: 420, manaProSekunde: 14, angriff: 52, macht: 90, angriffeProSekunde: 0.7, reichweite: 5.5,
     ruestung: 24, widerstand: 32, tempo: 4.1,
   },
   angriffsbild: 'funke',

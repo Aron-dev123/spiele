@@ -1,19 +1,19 @@
 import * as THREE from 'three';
-import type { Taste } from '../../daten/faehigkeiten';
 import type { Punkt } from '../../regeln/geometrie';
 import { championNach } from '../../daten/champions';
-import { BELEBUNG, belebbar, flaechenDaten } from '../../regeln/kampf';
-import type { Flaeche, Spielstand } from '../../regeln/typen';
+import { BELEBUNG, belebbar, flaechenDaten, hat, pulsdaten, sichtbarFuer } from '../../regeln/kampf';
+import type { Flaeche, Herkunft, Spielstand } from '../../regeln/typen';
 import { TEAMFARBEN } from './farben';
 import { Flaechenbilder, Wellenbilder } from './flaechen';
 import { Funken } from './funken';
 import { Geschossbilder } from './geschosse';
 import { Leitkegel, Muenzregen, Schriftkreis } from './requisiten';
+import { NEON, Papierfetzen, Tanzboden } from './tanzflaeche';
 
 const sternform = new THREE.OctahedronGeometry(0.24);
 const FALLZEIT = 0.42;
 /** Alle Flächenbilder, die `welle` zeichnen kann. */
-export const FLAECHENBILDER = ['hieb', 'wirbel', 'glut', 'sterne', 'erde', 'fels', 'stau', 'spanisch'];
+export const FLAECHENBILDER = ['hieb', 'wirbel', 'glut', 'sterne', 'erde', 'fels', 'stau', 'spanisch', 'tanzflaeche', 'stroboskop'];
 /** Rot, Weiß, Blau: Jede Welle hat ihre eigene Farbe. */
 const FAHNE = [0xff4a40, 0xffffff, 0x6a9cff];
 
@@ -24,6 +24,8 @@ export class Kampfeffekte {
   readonly geschosse = new Geschossbilder(this.funken);
   readonly wellen = new Wellenbilder();
   readonly muenzen = new Muenzregen();
+  readonly papier = new Papierfetzen();
+  private readonly tanzboden = new Tanzboden();
   private readonly kegel = new Leitkegel();
   private readonly schrift = new Schriftkreis();
   private readonly flaechen = new Flaechenbilder();
@@ -33,7 +35,7 @@ export class Kampfeffekte {
   private zeit = 0;
 
   constructor() {
-    this.gruppe.add(this.funken.netz, this.geschosse.gruppe, this.wellen.gruppe, this.flaechen.gruppe, this.muenzen.netz, this.kegel.netz, this.schrift.gruppe);
+    this.gruppe.add(this.funken.netz, this.geschosse.gruppe, this.wellen.gruppe, this.flaechen.gruppe, this.muenzen.netz, this.kegel.netz, this.schrift.gruppe, this.papier.netz, this.tanzboden.gruppe);
     for (let i = 0; i < 26; i++) {
       const netz = new THREE.Mesh(sternform, this.sternstoff);
       netz.visible = false;
@@ -50,6 +52,9 @@ export class Kampfeffekte {
     this.kegel.beenden();
     this.schrift.beginnen();
     this.schrift.beenden();
+    this.tanzboden.beginnen();
+    this.tanzboden.beenden();
+    this.papier.leeren();
     this.muenzen.leeren();
     this.gestartet.clear();
     for (const s of this.sterne) s.netz.visible = false;
@@ -79,6 +84,7 @@ export class Kampfeffekte {
     this.flaechen.beginnen();
     this.kegel.beginnen();
     this.schrift.beginnen();
+    this.tanzboden.beginnen();
     for (const f of stand.flaechen) {
       const d = flaechenDaten(stand, f);
       const feind = f.team !== meinTeam;
@@ -88,7 +94,7 @@ export class Kampfeffekte {
       // Nur die erste Welle füllt den Kreis, danach bleibt er als Warnung stehen
       const erste = f.wellen === (d.wellen ?? 1);
       const fuellung = erste ? THREE.MathUtils.clamp((stand.takt + anteil - f.beginn) / dauer, 0, 1) : 0;
-      this.flaechen.zeigen(`f${f.id}`, d, ort, { x: f.richtungX, z: f.richtungZ }, d.mitgehend || d.bild === 'stau' ? 0 : fuellung, farbe, feind, this.zeit, d.bild === 'stau' ? 0.5 : d.mitgehend ? 0.75 : 1);
+      this.flaechen.zeigen(`f${f.id}`, d, ort, { x: f.richtungX, z: f.richtungZ }, d.mitgehend || d.bild === 'stau' || d.bild === 'tanzflaeche' ? 0 : fuellung, farbe, feind, this.zeit, d.bild === 'stau' ? 0.5 : d.bild === 'tanzflaeche' ? 0.6 : d.mitgehend ? 0.75 : 1);
       if (d.bild === 'sterne') this.sterneFallen(f, d.form.radius, stand.takt);
       const alter = (stand.takt + anteil - f.beginn) / 60;
       const rest = (f.naechsteWelle - stand.takt - anteil) / 60 + (f.wellen - 1) * (d.abstand ?? 1);
@@ -100,6 +106,7 @@ export class Kampfeffekte {
           this.funken.streuen(f.x, 0.35, f.z, 1, { farbe: 0x8d8790, leuchten: 0, tempo: 0.35, hoch: 0.7, schwere: -0.2, groesse: 1.25, dauer: 1.1, streuung: d.form.radius * 0.7 });
         }
       }
+      if (d.bild === 'tanzflaeche') this.tanzboden.zeigen(f.id, f, d.form.radius, alter, rest);
       if (d.bild === 'spanisch') {
         const text = championNach(stand.einheiten.find((e) => e.id === f.von)!.champion).kampf.faehigkeiten[f.taste].name;
         this.schrift.zeigen(f.id, text, f.x, f.z, d.form.radius, Math.min(1, alter / 0.35, Math.max(0, rest + 0.1) / 0.2), -this.zeit * 0.7);
@@ -107,6 +114,11 @@ export class Kampfeffekte {
       if (d.bild === 'glut' && Math.random() < dt * 30) this.funken.streuen(f.x, 0.1, f.z, 2, { farbe: 0xff8030, tempo: 0.3, hoch: 2.4, schwere: -1, groesse: 0.3, dauer: 0.5, streuung: d.form.radius * 0.9 });
     }
     for (const e of stand.einheiten) {
+      // So weit reichen die Schläge, solange jemand ausgerastet ist
+      if (hat(e, 'ausgerastet') && sichtbarFuer(stand, meinTeam, e)) {
+        const feind = e.team !== meinTeam;
+        this.flaechen.zeigen(`w${e.id}`, { form: { art: 'kreis', radius: pulsdaten(e)!.ausraster.radius } }, ortVon(e.id), { x: 0, z: 1 }, 0, feind ? TEAMFARBEN.feind : TEAMFARBEN.partner, feind, this.zeit, 0.6);
+      }
       // Kreis zum Wiederbeleben. Wer schon einmal aufgestanden ist, bekommt keinen mehr
       if (!belebbar(e) || stand.kampf.phase !== 'laeuft') continue;
       const mein = e.team === meinTeam;
@@ -116,6 +128,8 @@ export class Kampfeffekte {
     this.flaechen.beenden();
     this.kegel.beenden();
     this.schrift.beenden();
+    this.tanzboden.beenden();
+    this.papier.aktualisieren(dt);
     this.muenzen.aktualisieren(dt, ortVon);
     for (const s of this.sterne) {
       if (!s.netz.visible) continue;
@@ -134,8 +148,8 @@ export class Kampfeffekte {
   }
 
   /** Einschlag einer Fläche. Liefert, wie stark die Kamera wackeln soll. */
-  welle(stand: Spielstand, w: { einheit: number; taste: Taste; nr: number; x: number; z: number; richtungX: number; richtungZ: number }, uebrig = 0): number {
-    const d = flaechenDaten(stand, { von: w.einheit, taste: w.taste, nr: w.nr });
+  welle(stand: Spielstand, w: Herkunft & { einheit: number; x: number; z: number; richtungX: number; richtungZ: number }, uebrig = 0): number {
+    const d = flaechenDaten(stand, { ...w, von: w.einheit });
     const r = d.form.radius;
     switch (d.bild) {
       case 'hieb':
@@ -173,6 +187,21 @@ export class Kampfeffekte {
         FAHNE.forEach((f, i) => this.wellen.zeigen(w, r * (1.12 - i * 0.22), f, 0.55 + i * 0.12));
         for (const f of FAHNE) this.funken.streuen(w.x, 0.3, w.z, 24, { farbe: f, tempo: 5.5, hoch: 5, schwere: 9, groesse: 0.42, dauer: 0.8, streuung: r * 0.6 });
         return 0.36;
+      }
+      case 'tanzflaeche': {
+        const erste = uebrig === (d.wellen ?? 1) - 1;
+        const farbe = NEON[uebrig % NEON.length];
+        this.wellen.zeigen(w, r, farbe, erste ? 0.6 : 0.42);
+        for (const f of erste ? NEON : [farbe]) this.funken.streuen(w.x, 0.15, w.z, 9, { farbe: f, tempo: erste ? 6 : 0.6, hoch: erste ? 4 : 2.2, schwere: 4, groesse: 0.3, dauer: 0.6, streuung: r * 0.85 });
+        return erste ? 0.32 : 0.045;
+      }
+      case 'stroboskop': {
+        const grad = d.form.art === 'kegel' ? d.form.grad : 360;
+        const richtung = { x: w.richtungX, z: w.richtungZ };
+        this.wellen.zeigen(w, r, 0xffffff, 0.6, { hoehe: 0.12, lichtGrad: grad, richtung });
+        this.wellen.zeigen(w, r, 0xbfe0ff, 0.42, { hoehe: 1, lichtGrad: grad * 0.7, richtung });
+        for (let i = 2; i < 6; i++) this.funken.streuen(w.x + richtung.x * i * r * 0.18, 1, w.z + richtung.z * i * r * 0.18, 5, { farbe: 0xffffff, tempo: 2, schwere: 0, groesse: 0.3, dauer: 0.4, streuung: i * 0.3 });
+        return 0.05;
       }
       default:
         throw new Error(`Flächenbild „${d.bild}“ gibt es nicht.`);

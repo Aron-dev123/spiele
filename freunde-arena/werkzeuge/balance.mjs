@@ -1,7 +1,8 @@
 // Lässt Computer gegen Computer kämpfen, ohne Grafik und so schnell wie möglich.
 // Aufruf:  npm run balance            (200 Kämpfe je Paarung)
 //          npm run balance -- 1000
-//          npm run balance -- 400 aron   (Champion spielt anstelle seiner Testklasse)
+//          npm run balance -- 400 aron            (Champion spielt anstelle seiner Testklasse)
+//          npm run balance -- 400 adi-hue=tank    (Champion spielt anstelle einer anderen Klasse)
 import { createServer } from 'vite';
 
 const jePaarung = Number(process.argv[2] ?? 200);
@@ -10,7 +11,11 @@ const { Simulation } = await vite.ssrLoadModule('/src/regeln/simulation.ts');
 const { championNach } = await vite.ssrLoadModule('/src/daten/champions/index.ts');
 const FIGUREN = { magier: 'julian', kaempfer: 'robin', schuetze: 'joel', tank: 'tim' };
 const KLASSEN = Object.keys(FIGUREN);
-for (const id of process.argv.slice(3)) FIGUREN[championNach(id).kampf.klasse] = id;
+for (const angabe of process.argv.slice(3)) {
+  const [id, klasse = championNach(id).kampf.klasse] = angabe.split('=');
+  if (!(klasse in FIGUREN)) throw new Error(`Für ${id} bitte sagen, wen er ersetzt, zum Beispiel ${id}=kaempfer.`);
+  FIGUREN[klasse] = id;
+}
 console.log(`Es kämpfen: ${KLASSEN.map((k) => `${k} ${championNach(FIGUREN[k]).status === 'testfigur' ? '(Testklasse)' : FIGUREN[k]}`).join(', ')}`);
 
 const neu = () => Object.fromEntries(KLASSEN.map((k) => [k, { kaempfe: 0, siege: 0, schaden: 0, erlitten: 0, kills: 0 }]));

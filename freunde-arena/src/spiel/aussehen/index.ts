@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
 import type { ChampionDaten } from '../../daten/champions';
 import type { Modelle } from '../modelle';
+import { adiHue } from './adi-hue';
 import { aron } from './aron';
 import { textureUmfaerben, toonStoff } from './stoffe';
 
@@ -20,9 +21,17 @@ export interface Lage {
   faehrt: boolean;
   /** Der Kampf ist gewonnen. */
   siegt: boolean;
+  /** In der zweiten Form, siehe `verwandelt` in den Kampfdaten. */
+  verwandelt: boolean;
+  ausgerastet: boolean;
+  /** Für Gegner unsichtbar. Dem eigenen Team erscheint die Figur durchscheinend. */
+  getarnt: boolean;
+  /** Puls von 0 bis 1. */
+  puls: number;
 }
 export const RUHE: Lage = {
   laeuft: false, tempo: 0, imBusch: false, gefallen: false, wirbelt: false, betaeubt: false, verlangsamt: false, pause: false, faehrt: false, siegt: false,
+  verwandelt: false, ausgerastet: false, getarnt: false, puls: 0,
 };
 
 /** Fertig zusammengesetzte Figur, bevor Umriss und Silhouette dazukommen. */
@@ -37,7 +46,7 @@ export interface Koerper {
   /** Hier steigt Rauch auf, solange das Teil sichtbar ist. */
   rauch?: THREE.Object3D;
   /** Zusätzliche Bewegung je Bild, etwa rollende Räder. */
-  bewegen?: (dt: number, l: Lage) => void;
+  bewegen?: (dt: number, l: Lage, handlung: string | null) => void;
 }
 
 /** Eigene Animationen eines Champions. Fehlt etwas, gilt die übliche. */
@@ -60,7 +69,7 @@ export interface Aussehen {
 }
 
 /** Champions mit eigenem Aussehen. Alle anderen sind umgefärbte Grundfiguren. */
-const EIGENE: Record<string, Aussehen> = { aron };
+const EIGENE: Record<string, Aussehen> = { aron, 'adi-hue': adiHue };
 
 function grundfigur(champion: ChampionDaten): Aussehen {
   const { grundfigur: name, farbton, zubehoer } = champion.figur;

@@ -81,6 +81,9 @@ button { font: 800 17px/1.1 var(--schrift); color: var(--knochen); border: 0; ba
 .faehigkeiten button .symbol { border-radius: 9px; }
 .faehigkeiten button.aktiv .symbol { box-shadow: 0 0 0 3px var(--glut); }
 .faehigkeiten kbd { position: absolute; left: 50%; bottom: -8px; transform: translateX(-50%); }
+.faehigkeiten button.umziehen { width: auto; align-self: center; margin-left: 9px; padding: 9px 14px 11px; font-size: 16px; background: var(--platte); box-shadow: inset 0 0 0 2px rgb(244 234 216 / 0.3); }
+.faehigkeiten button.umziehen:hover { background: var(--platte-hell); }
+.faehigkeiten button.umziehen[aria-pressed='true'] { background: var(--knochen); color: var(--tinte); }
 .erklaerung { margin-top: 20px; min-height: 6.6em; max-width: 46ch; display: grid; align-content: start; }
 .erklaerung strong { font-size: 21px; line-height: 1.2; }
 .erklaerung em, .tipp em { font-style: normal; color: var(--moos); font-size: 15px; font-weight: 800; }
@@ -114,6 +117,7 @@ button { font: 800 17px/1.1 var(--schrift); color: var(--knochen); border: 0; ba
 .lebensleiste .schild { background: repeating-linear-gradient(135deg, #fff 0 3px, #b9c6d6 3px 6px); }
 .lebensleiste s { position: absolute; inset: 0; background: repeating-linear-gradient(90deg, transparent 0 calc(var(--strich) - 1.5px), rgb(23 16 28 / 0.75) calc(var(--strich) - 1.5px) var(--strich)); }
 .manaleiste .mana { background: #8fa8ff; }
+.manaleiste.puls::after { content: ''; position: absolute; left: 50%; top: 0; bottom: 0; width: 2px; background: #fff4de; }
 .balkenkopf.markiert::after { content: ''; position: absolute; right: -15px; bottom: 6px; width: 10px; height: 10px; background: #ffb040; transform: rotate(45deg); box-shadow: 0 0 0 2px #17101c; }
 .ueberkopf > b { position: absolute; left: 0; top: 0; opacity: 0; font-weight: 800; font-size: 21px; line-height: 1; white-space: nowrap; font-variant-numeric: tabular-nums; -webkit-text-stroke: 4px #17101c; paint-order: stroke fill; will-change: transform; }
 .ueberkopf > b:not([class]), .ueberkopf > b[class=''] { display: none; }
@@ -151,7 +155,9 @@ button { font: 800 17px/1.1 var(--schrift); color: var(--knochen); border: 0; ba
 .faehigkeit > b { position: absolute; inset: 0; display: grid; place-items: center; font-size: 25px; font-variant-numeric: tabular-nums; -webkit-text-stroke: 4px #17101c; paint-order: stroke fill; }
 .faehigkeit.passiv > b { font-size: 21px; }
 .faehigkeit.passiv.aktiv .symbol { box-shadow: 0 0 0 3px var(--moos), 0 0 16px var(--moos); }
+.faehigkeit.heiss .symbol { box-shadow: 0 0 0 3px #ff4a3a, 0 0 14px #ff4a3a; }
 .faehigkeit > small { position: absolute; right: -7px; top: -8px; min-width: 24px; height: 24px; padding: 0 5px; display: grid; place-items: center; border-radius: 12px; background: #fff6e4; color: #2a1c30; font-size: 16px; line-height: 1; font-weight: 800; box-shadow: 0 0 0 2px #17101c; }
+.faehigkeit > small.herz { background: #e0282e; color: #fff; padding-bottom: 1px; }
 .faehigkeit kbd { position: absolute; left: 50%; bottom: -6px; transform: translateX(-50%); }
 .faehigkeit.wartet .symbol { filter: saturate(0.35) brightness(0.75); }
 .faehigkeit.mana-fehlt .symbol { filter: saturate(0.2) brightness(0.6) sepia(1) hue-rotate(190deg) saturate(2.4); }
@@ -168,6 +174,9 @@ button { font: 800 17px/1.1 var(--schrift); color: var(--knochen); border: 0; ba
 .balken-gross.mana i { background: #4d63c4; }
 .balken-gross span { position: absolute; inset: 0; display: grid; place-items: center; font-size: 14px; line-height: 1; font-weight: 800; font-variant-numeric: tabular-nums; text-shadow: 0 1px 2px #17101c, 0 0 3px #17101c; }
 .balken-gross.mana span { font-size: 13px; }
+.balken-gross.puls span { place-items: center start; padding-left: 9px; }
+.balken-gross s { position: absolute; top: 0; bottom: 0; width: 3px; margin-left: -1.5px; background: #fff4de; }
+.blendung { position: absolute; inset: 0; opacity: 0; background: radial-gradient(ellipse at 50% 46%, rgb(255 255 255 / 0.12) 12%, rgb(255 255 255 / 0.62) 78%); transition: opacity 0.18s; }
 
 /* Teams, Ansage, Meldung */
 .teams { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 18px; }

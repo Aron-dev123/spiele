@@ -3,7 +3,7 @@ import type { KampfDaten } from '../faehigkeiten';
 export const tank: KampfDaten = {
   klasse: 'tank',
   werte: {
-    leben: 1920, mana: 380, manaProSekunde: 11, angriff: 60, macht: 0, angriffeProSekunde: 0.65, reichweite: 1.9,
+    leben: 1840, mana: 380, manaProSekunde: 11, angriff: 58, macht: 0, angriffeProSekunde: 0.65, reichweite: 1.9,
     ruestung: 58, widerstand: 44, tempo: 4.15,
   },
   angriffsbewegungen: ['schlag'],

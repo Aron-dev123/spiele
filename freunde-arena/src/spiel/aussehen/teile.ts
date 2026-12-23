@@ -71,6 +71,37 @@ export function koerperteilUebernehmen(vorbild: THREE.Mesh, teil: THREE.Mesh, g:
   return neu;
 }
 
+/** Anteile der Knochen an einem Punkt in der Grundhaltung. Zusammen müssen sie nicht 1 ergeben. */
+export type Gewichte = (p: THREE.Vector3) => readonly (readonly [knochen: string, anteil: number])[];
+
+/** Verbindet eine eigene Form mit dem Skelett, damit sie sich mit den Animationen verbiegt. */
+export function haeuten(skelett: THREE.Skeleton, g: THREE.BufferGeometry, gewichte: Gewichte): THREE.BufferGeometry {
+  const p = g.getAttribute('position');
+  const nummern = new Uint16Array(p.count * 4);
+  const anteile = new Float32Array(p.count * 4);
+  const v = new THREE.Vector3();
+  for (let i = 0; i < p.count; i++) {
+    const w = gewichte(v.fromBufferAttribute(p, i)).filter(([, a]) => a > 1e-4);
+    const summe = w.reduce((s, [, a]) => s + a, 0);
+    w.forEach(([name, a], k) => {
+      nummern[i * 4 + k] = skelett.bones.findIndex((b) => b.name === name);
+      anteile[i * 4 + k] = a / summe;
+    });
+  }
+  g.setAttribute('skinIndex', new THREE.BufferAttribute(nummern, 4));
+  g.setAttribute('skinWeight', new THREE.BufferAttribute(anteile, 4));
+  return g;
+}
+
+/** Hängt eine Form, die in der Grundhaltung gebaut ist, starr an einen Knochen. */
+export function ansetzen(skelett: THREE.Skeleton, knochen: string, ...teile: THREE.Object3D[]): void {
+  const i = skelett.bones.findIndex((b) => b.name === knochen);
+  const huelle = new THREE.Group();
+  skelett.boneInverses[i].decompose(huelle.position, huelle.quaternion, huelle.scale);
+  huelle.add(...teile);
+  skelett.bones[i].add(huelle);
+}
+
 /** Berechnet etwas nur beim ersten Mal. Formen werden so von allen gleichen Figuren geteilt. */
 export function einmal<A, T>(f: (a: A) => T): (a: A) => T {
   let fertig: { wert: T } | null = null;

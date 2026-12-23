@@ -29,6 +29,13 @@ export interface Zustand {
   von: number;
 }
 
+/** Welcher Baustein welcher Fähigkeit etwas ausgelöst hat. `verwandelt` merkt sich die Form, in der das war. */
+export interface Herkunft {
+  taste: Taste;
+  nr: number;
+  verwandelt: boolean;
+}
+
 /** Sprung aus eigener Kraft oder Stoß durch einen Gegner. */
 export interface Verschiebung {
   eigen: boolean;
@@ -39,12 +46,15 @@ export interface Verschiebung {
   /** Woher Treffer und Landung stammen, nur bei eigenen Sprüngen. */
   taste: Taste | null;
   nr: number;
+  verwandelt: boolean;
+  /** Wer auf dem Weg schon getroffen wurde. */
+  getroffen: number[];
 }
 
 /** Was die Figur gerade tut und wann es wirkt. */
 export type Handlung =
   | { art: 'angriff'; ziel: number; beginn: number; wirkt: number }
-  | { art: 'faehigkeit'; taste: Taste; ziel: Punkt; beginn: number; wirkt: number };
+  | { art: 'faehigkeit'; taste: Taste; verwandelt: boolean; ziel: Punkt; beginn: number; wirkt: number };
 
 export interface Statistik {
   schaden: number;
@@ -71,6 +81,7 @@ export interface Einheit {
   auftragsziel: Punkt | null;
   werte: Werte;
   leben: number;
+  /** Mana oder Puls, je nach Champion. */
   mana: number;
   zustaende: Zustand[];
   handlung: Handlung | null;
@@ -88,8 +99,10 @@ export interface Einheit {
   passiv: { zaehler: number; bis: number };
   /** Gesammelte Stücke, die eine Fähigkeit später verbraucht. */
   vorrat: number;
+  /** Zählt Geschosse, von denen jedes n-te ein Trumpf ist. */
+  trumpf: number;
   /** Laufende Spur: Woher sie stammt, wann sie endet und wo die letzte Fläche liegt. */
-  spur: { taste: Taste; nr: number; bis: number; letzte: Punkt } | null;
+  spur: (Herkunft & { bis: number; letzte: Punkt }) | null;
   /** Id des Gebüschs, in dem die Figur steht. */
   busch: string | null;
   /** Nach einem Angriff aus dem Gebüsch kurz für alle sichtbar. */
@@ -124,18 +137,18 @@ export interface Geschoss {
   verfolgt: number | null;
   taste: Taste | null;
   nr: number;
+  verwandelt: boolean;
+  trumpf: boolean;
   /** Geschosse eines Fächers gehören zusammen und treffen jeden Gegner nur einmal. */
   gruppe: number;
   getroffen: number[];
 }
 
 /** Eine wirkende oder angekündigte Fläche am Boden. */
-export interface Flaeche {
+export interface Flaeche extends Herkunft {
   id: number;
   von: number;
   team: number;
-  taste: Taste;
-  nr: number;
   x: number;
   z: number;
   richtungX: number;
@@ -158,7 +171,7 @@ export interface Kampf {
 
 /** Vollständiger Spielstand: nur einfache Daten, lässt sich als JSON speichern und übertragen. */
 export interface Spielstand {
-  version: 3;
+  version: 4;
   takt: number;
   karte: string;
   zufall: ZufallsZustand;
@@ -169,7 +182,7 @@ export interface Spielstand {
   flaechen: Flaeche[];
 }
 
-export type Ablehnung = 'abklingzeit' | 'mana' | 'verwurzelt';
+export type Ablehnung = 'abklingzeit' | 'mana' | 'verwurzelt' | 'ausgerastet';
 
 /** Meldungen eines Takts an Grafik und Ton. */
 export type Ereignis =
@@ -182,17 +195,22 @@ export type Ereignis =
   /** `dauer` in Sekunden bis zum Treffer. */
   | { art: 'angriffBeginnt'; einheit: number; ziel: number; dauer: number }
   | { art: 'angriffTrifft'; einheit: number; ziel: number; verstaerkt: boolean }
-  | { art: 'faehigkeitBeginnt'; einheit: number; taste: Taste; dauer: number }
-  | { art: 'faehigkeitWirkt'; einheit: number; taste: Taste; ziel: Punkt }
+  /** Der Angreifer ist geblendet und trifft nicht. */
+  | { art: 'daneben'; einheit: number; ziel: number }
+  | { art: 'faehigkeitBeginnt'; einheit: number; taste: Taste; verwandelt: boolean; dauer: number }
+  | { art: 'faehigkeitWirkt'; einheit: number; taste: Taste; verwandelt: boolean; ziel: Punkt }
   | { art: 'abgebrochen'; einheit: number }
   | { art: 'abgelehnt'; einheit: number; taste: Taste; grund: Ablehnung }
-  | { art: 'welle'; einheit: number; taste: Taste; nr: number; x: number; z: number; richtungX: number; richtungZ: number; uebrig: number }
+  | ({ art: 'welle'; einheit: number; x: number; z: number; richtungX: number; richtungZ: number; uebrig: number } & Herkunft)
   | { art: 'geschossTrifft'; einheit: number; ziel: number; bild: string; x: number; z: number }
+  /** Ein Trumpf ist ausgeflogen, ohne jemanden zu treffen. */
+  | { art: 'trumpfDaneben'; einheit: number; x: number; z: number }
   | { art: 'schaden'; einheit: number; ziel: number; menge: number; typ: 'koerper' | 'magie'; geblockt: number }
   | { art: 'heilung'; ziel: number; menge: number }
   | { art: 'manaraub'; einheit: number; ziel: number; menge: number }
   | { art: 'gesammelt'; einheit: number; ziel: number; vorrat: number }
   | { art: 'pauseBeginnt'; einheit: number }
+  | { art: 'rastetAus'; einheit: number }
   | { art: 'zustand'; ziel: number; zustand: Zustandsart }
   | { art: 'gefallen'; einheit: number; durch: number }
   | { art: 'belebt'; einheit: number; durch: number };

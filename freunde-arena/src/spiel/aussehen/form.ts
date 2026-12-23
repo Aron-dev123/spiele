@@ -64,12 +64,14 @@ export interface Schalenpunkt {
 export function gitter(nu: number, nv: number, punkt: (u: number, v: number) => { ort: THREE.Vector3; farbe: THREE.Color; weg?: boolean }): THREE.BufferGeometry {
   const orte: number[] = [];
   const farben: number[] = [];
+  const uv: number[] = [];
   const weg: boolean[] = [];
   for (let j = 0; j <= nv; j++) {
     for (let i = 0; i <= nu; i++) {
       const p = punkt(i / nu, j / nv);
       orte.push(p.ort.x, p.ort.y, p.ort.z);
       farben.push(p.farbe.r, p.farbe.g, p.farbe.b);
+      uv.push(i / nu, j / nv);
       weg.push(!!p.weg);
     }
   }
@@ -85,8 +87,23 @@ export function gitter(nu: number, nv: number, punkt: (u: number, v: number) => 
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(orte, 3));
   g.setAttribute('color', new THREE.Float32BufferAttribute(farben, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   g.setIndex(ix);
   g.computeVertexNormals();
+  return g;
+}
+
+/** Rohr um eine Achse herum: Am Übergang vom letzten zum ersten Feld ist danach keine Kante mehr zu sehen. */
+export function rundum(nu: number, nv: number, punkt: Parameters<typeof gitter>[2]): THREE.BufferGeometry {
+  const g = gitter(nu, nv, punkt);
+  const n = g.getAttribute('normal');
+  const [a, b] = [new THREE.Vector3(), new THREE.Vector3()];
+  for (let j = 0; j <= nv; j++) {
+    const [p, q] = [j * (nu + 1), j * (nu + 1) + nu];
+    a.fromBufferAttribute(n, p).add(b.fromBufferAttribute(n, q)).normalize();
+    n.setXYZ(p, a.x, a.y, a.z);
+    n.setXYZ(q, a.x, a.y, a.z);
+  }
   return g;
 }
 

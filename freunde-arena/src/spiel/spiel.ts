@@ -3,7 +3,7 @@ import { CHAMPIONS, championNach } from '../daten/champions';
 import { karteNach } from '../daten/karten';
 import type { Taste } from '../daten/faehigkeiten';
 import type { Punkt } from '../regeln/geometrie';
-import { faehigkeit, flaechenDaten, lebt, sichtbarFuer } from '../regeln/kampf';
+import { bezahlbar, faehigkeit, flaechenDaten, hat, lebt, pulsdaten, sichtbarFuer } from '../regeln/kampf';
 import { Simulation } from '../regeln/simulation';
 import { type Befehl, type Einheit, type Ereignis, type Platzbelegung, TAKT } from '../regeln/typen';
 import { Klickmarken, Staub, Weglinie, fussfleck } from './effekte';
@@ -32,6 +32,8 @@ const VORLAUF = 3;
 const ERGEBNIS_NACH = 2.4;
 /** Sekunden, die ein Spruch im Menü stehen bleibt. */
 const SPRUCHZEIT = 7;
+/** Orange, Weiß, Rot und Schokoladenbraun: Adis Verpackung. */
+const PAPIER = [0xf07a1c, 0xfdf6ea, 0xf07a1c, 0xd22a2a, 0x6a3a1e];
 const NIEMAND: ReadonlySet<string | null> = new Set();
 
 /** Du und ein zufälliger Partner gegen zwei Gegner, jede Klasse genau einmal. */
@@ -68,6 +70,9 @@ export class Spiel {
   private readonly ton: Ton;
   private readonly rauchuhr = new Map<FigurAnsicht, number>();
   private spruch = { nr: 0, rest: 0 };
+  /** Zeigt das Menü die Figur gerade so, wie sie in der Ultimate aussieht? */
+  private menueVerwandelt = false;
+  private herzuhr = 0;
   /** Läuft durch die Wörter der Ultimate, damit keines doppelt zu sehen ist. */
   private wortNr = 0;
   /** Große Figur im Menü. */
@@ -106,6 +111,12 @@ export class Spiel {
       weiterspielen: () => this.pause(false),
       zurAuswahl: () => this.beenden(),
       einstellungGeaendert: () => this.einstellungenAnwenden(),
+      verwandeln: (an) => {
+        if (an === this.menueVerwandelt || !this.figur) return;
+        this.menueVerwandelt = an;
+        this.effekte.papier.platzen({ x: 0, z: 0.3 }, 1.1, PAPIER, an ? 40 : 16, 0.8);
+        this.ton.spielen(an ? 'verwandeln' : 'papier', { hoehe: 1, laut: 0.7 });
+      },
       tonProbe: () => this.ton.spielen('vokabel'),
     }, this.ueberkopf.wurzel);
     this.eingabe = new Eingabe(renderer.domElement, einstellungen, {
@@ -117,7 +128,7 @@ export class Spiel {
         this.oberflaeche.hinweisVerbergen();
       },
       brauchtZiel: (taste) => {
-        const f = championNach(this.einstellungen.champion).kampf.faehigkeiten[taste];
+        const f = faehigkeit(this.simulation!.einheit(ICH)!, taste);
         return f.reichweite > 0 || f.bausteine.some((b) =>
           b.art === 'geschoss' || b.art === 'sprung' || (b.art === 'flaeche' && b.form.art === 'kegel'));
       },
@@ -172,6 +183,7 @@ export class Spiel {
     if (this.figur) this.rauchuhr.delete(this.figur);
     this.figur?.entsorgen();
     this.figur = new FigurAnsicht(this.modelle, championNach(id));
+    this.menueVerwandelt = false;
     this.menuefleck ??= fussfleck();
     this.figur.wurzel.add(this.menuefleck);
     // Hutkrempen würden im Menü das ganze Gesicht verdunkeln
@@ -241,6 +253,7 @@ export class Spiel {
 
   private beenden(): void {
     this.aufraeumen();
+    this.oberflaeche.championZeigen(this.einstellungen.champion);
     this.figur.wurzel.visible = true;
     this.oberflaeche.zeige('menue');
     this.spruch.rest = 0;
@@ -360,6 +373,7 @@ export class Spiel {
         if (!e.spur) this.ton.spielen('schritt', { ort: d.ort, laut: e.id === ICH ? 1 : 0.5 });
       }
       if (dt > 0 && d.sichtbar) this.rauchen(d.ansicht, dt);
+      if (dt > 0) this.pulsZeigen(d, e, dt);
       if (e.spur && d.sichtbar && dt > 0) this.spurZeigen(d, e, dt);
     }
     const ichOrt = this.darsteller.get(ICH)!.ort;
@@ -372,7 +386,7 @@ export class Spiel {
     const zielt = lebt(ich) ? this.eingabe.zielt : null;
     if (zielt && maus) {
       const f = faehigkeit(ich, zielt);
-      this.zielanzeige.zeigen(f, ichOrt, maus, stand.takt >= ich.bereitAb[zielt] && ich.mana >= f.kosten);
+      this.zielanzeige.zeigen(f, ichOrt, maus, stand.takt >= ich.bereitAb[zielt] && bezahlbar(ich, f) && !hat(ich, 'ausgerastet'));
     } else this.zielanzeige.verbergen();
     this.effekte.aktualisieren(stand, ich.team, anteil, dt, (id) => this.darsteller.get(id)!.ort);
     this.ueberkopf.aktualisieren(dt, stand.einheiten, this.darsteller, this.kamera.kamera);
@@ -399,6 +413,32 @@ export class Spiel {
     this.rauchuhr.set(f, uhr % 0.13);
     if (uhr < 0.13) return;
     this.effekte.funken.streuen(ort.x, ort.y, ort.z, 1, { farbe: 0xe6e2e0, leuchten: 0.1, tempo: 0.14, hoch: 0.75, schwere: -0.25, groesse: 0.3, dauer: 1.5 });
+  }
+
+  /** Dampf und Funken beim Ausrasten, Herzklopfen kurz davor, Papier am Ende der Verwandlung. */
+  private pulsZeigen(d: Darsteller, e: Einheit, dt: number): void {
+    const verwandelt = hat(e, 'verwandelt');
+    if (d.verwandelt && !verwandelt && lebt(e) && d.sichtbar) {
+      this.effekte.papier.platzen(d.ort, 1, PAPIER, 14, 0.6);
+      this.ton.spielen('papier', { ort: d.ort });
+    }
+    d.verwandelt = verwandelt;
+    if (!pulsdaten(e) || !lebt(e)) return;
+    if (hat(e, 'ausgerastet')) {
+      if (!d.sichtbar || Math.random() > dt * 18) return;
+      const quer = Math.random() < 0.5 ? -1 : 1;
+      const o = { x: d.ort.x + e.blickZ * quer * 0.62, z: d.ort.z - e.blickX * quer * 0.62 };
+      this.effekte.funken.streuen(o.x, 1.6, o.z, 1, { farbe: 0xe8e0dc, leuchten: 0.1, tempo: 0.5, hoch: 2.4, schwere: -0.4, groesse: 0.34, dauer: 0.55 });
+      this.effekte.funken.streuen(d.ort.x, 0.5, d.ort.z, 1, { farbe: 0xff5a30, tempo: 0.8, hoch: 2.6, schwere: -0.5, groesse: 0.3, dauer: 0.5, streuung: 0.6 });
+      return;
+    }
+    // Nur du hörst dein Herz, und zwar so schnell, wie die Anzeige sagt
+    const hoch = e.mana / e.werte.mana;
+    if (e.id !== ICH || hoch < 0.6) return;
+    this.herzuhr -= dt;
+    if (this.herzuhr > 0) return;
+    this.herzuhr = 60 / (60 + 120 * hoch);
+    this.ton.spielen('herzschlag', { laut: 0.35 + (hoch - 0.6) * 1.2, hoehe: 1 });
   }
 
   /** Auspuffwolken und Motor, solange eine Figur eine Spur zieht. */
@@ -455,7 +495,7 @@ export class Spiel {
           if (e!.werte.reichweite < 3 && d!.sichtbar) this.ton.spielen('schwung', { ort: e!, verzug: x.dauer * 0.5, laut: 0.7 });
           break;
         case 'faehigkeitBeginnt': {
-          const f = faehigkeit(e!, x.taste);
+          const f = faehigkeit(e!, x.taste, x.verwandelt);
           if (f.bewegung) d!.ansicht.ausholen(f.bewegung, x.dauer);
           if (x.taste === 'r') this.ausrufe.sagen(d!, e!.champion, 'r');
           if (x.taste === 'r' && d!.sichtbar && x.dauer > 0.2) {
@@ -466,13 +506,14 @@ export class Spiel {
           break;
         }
         case 'faehigkeitWirkt':
+          if (faehigkeit(e!, x.taste, x.verwandelt).bausteine.some((b) => b.art === 'selbst' && b.wirkungen.some((w) => w.art === 'zustand' && w.zustand === 'getarnt'))) this.verschwinden(d!, e!);
           // Reine Verstärkungen haben weder Geschoss noch Fläche und brauchen ein eigenes Zeichen
-          if (faehigkeit(e!, x.taste).bausteine.every((b) => b.art === 'selbst' || b.art === 'partner')) {
+          else if (faehigkeit(e!, x.taste, x.verwandelt).bausteine.every((b) => b.art === 'selbst' || b.art === 'partner')) {
             wellen.zeigen(e!, 1.8, 0xffe0a0, 0.45);
             funken.streuen(e!.x, 0.2, e!.z, 16, { farbe: 0xffd890, tempo: 0.8, hoch: 4, schwere: 3, groesse: 0.3, dauer: 0.6, streuung: 0.7 });
             if (d!.sichtbar) this.ton.spielen('staerkung', { ort: e! });
           }
-          this.ausloesenZeigen(d!, e!, x.taste);
+          this.ausloesenZeigen(d!, e!, x.taste, x.verwandelt);
           break;
         case 'abgebrochen':
           d!.ansicht.abbrechen();
@@ -496,7 +537,31 @@ export class Spiel {
           }
           break;
         }
+        case 'daneben':
+          this.ueberkopf.hinweis(ziel!, 'Daneben');
+          if (d!.sichtbar) this.ton.spielen('schwung', { ort: e!, laut: 0.6 });
+          break;
+        case 'trumpfDaneben':
+          this.ton.spielen('daneben', { ort: x });
+          this.effekte.papier.platzen(x, 0.8, [0xfffaf0, 0xe0282e], 10, 0.5);
+          this.ausrufe.sagen(d!, e!.champion, 'daneben');
+          break;
+        case 'rastetAus':
+          if (!d!.sichtbar) break;
+          wellen.zeigen(e!, 2.8, 0xff3a24, 0.45);
+          funken.streuen(e!.x, 1, e!.z, 34, { farbe: 0xff5030, tempo: 7, hoch: 2, groesse: 0.45, dauer: 0.6 });
+          for (const s of [-1, 1]) funken.streuen(e!.x + e!.blickZ * s * 0.6, 1.6, e!.z - e!.blickX * s * 0.6, 5, { farbe: 0xe8e0dc, leuchten: 0.1, tempo: 0.9, hoch: 3, schwere: -0.3, groesse: 0.42, dauer: 0.6 });
+          this.kamera.wackeln(x.einheit === ICH ? 0.35 : 0.15);
+          this.ton.spielen('wut', { ort: e! });
+          this.ausrufe.sagen(d!, e!.champion, 'rastet');
+          break;
         case 'geschossTrifft':
+          if (x.bild === 'herzbube') {
+            this.kamera.wackeln(0.22);
+            wellen.zeigen(x, 1.7, 0xff4048, 0.35, { hoehe: 1 });
+            this.ausrufe.sagen(d!, e!.champion, 'trumpf');
+          }
+          if (x.bild === 'riegel') this.effekte.papier.platzen(x, 1, PAPIER, 12, 0.7);
           geschosse.einschlagen(x.bild, x.x, x.z);
           if (GESCHOSSTON[x.bild]) this.ton.spielen(GESCHOSSTON[x.bild][1], { ort: x, laut: x.bild === 'glut' || x.bild === 'funke' ? 0.7 : 1 });
           if (x.bild === 'kette') geschosse.ketteSpannen(x.einheit, x.ziel, 0.35);
@@ -519,6 +584,11 @@ export class Spiel {
           break;
         case 'zustand':
           this.ueberkopf.zustand(ziel!, x.zustand);
+          if (x.zustand === 'verwandelt' && ziel!.sichtbar) {
+            this.effekte.papier.platzen(ziel!.ort, 1.1, PAPIER, 46, 1.2);
+            this.ton.spielen('verwandeln', { ort: ziel!.ort, hoehe: 1 });
+          }
+          if (x.zustand === 'geblendet') funken.streuen(ziel!.ort.x, 1.7, ziel!.ort.z, 14, { farbe: 0xffffff, tempo: 2.5, schwere: 0, groesse: 0.4, dauer: 0.4 });
           break;
         case 'gesammelt': {
           const w = championNach(e!.champion).woerter?.gesammelt;
@@ -561,10 +631,22 @@ export class Spiel {
     }
   }
 
-  /** Zeichen und Klänge in dem Moment, in dem eine Fähigkeit losgeht. */
-  private ausloesenZeigen(d: Darsteller, e: Einheit, taste: Taste): void {
+  /** Rauchwolke an der Stelle, an der sich jemand tarnt. Danach verrät nichts mehr, wohin er geht. */
+  private verschwinden(d: Darsteller, e: Einheit): void {
     if (!d.sichtbar) return;
-    const { bausteine } = faehigkeit(e, taste);
+    this.effekte.funken.streuen(e.x, 0.8, e.z, 14, { farbe: 0xc9c2c4, leuchten: 0.05, tempo: 1.7, hoch: 1.2, schwere: -0.2, groesse: 1.25, dauer: 1.3, streuung: 0.6 });
+    this.effekte.funken.streuen(e.x, 0.8, e.z, 12, { farbe: 0xa39da4, leuchten: 0, tempo: 1.9, hoch: 0.9, schwere: -0.2, groesse: 0.9, dauer: 1.1, streuung: 0.7 });
+    this.effekte.funken.streuen(e.x, 1.5, e.z, 6, { farbe: 0xff9a40, tempo: 1.2, hoch: 1, groesse: 0.25, dauer: 0.4 });
+    this.ton.spielen('feuerzeug', { ort: e });
+    this.ausrufe.sagen(d, e.champion, 'e');
+  }
+
+  /** Zeichen und Klänge in dem Moment, in dem eine Fähigkeit losgeht. */
+  private ausloesenZeigen(d: Darsteller, e: Einheit, taste: Taste, verwandelt: boolean): void {
+    if (!d.sichtbar) return;
+    const { bausteine } = faehigkeit(e, taste, verwandelt);
+    if (verwandelt && taste !== 'r') this.ausrufe.sagen(d, e.champion, taste === 'w' ? 'strobo' : 'tanz');
+    if (bausteine.some((b) => b.art === 'geschoss' && b.bild === 'riegel')) this.ausrufe.sagen(d, e.champion, 'w');
     if (bausteine.some((b) => b.art === 'sprung')) this.ton.spielen('sprung', { ort: e });
     if (bausteine.some((b) => b.art === 'spur')) {
       this.ton.spielen('hupe', { ort: e, hoehe: 1 });
@@ -578,10 +660,10 @@ export class Spiel {
   }
 
   private wellenton(sim: Simulation, x: Extract<Ereignis, { art: 'welle' }>): void {
-    const d = flaechenDaten(sim.stand, { von: x.einheit, taste: x.taste, nr: x.nr });
+    const d = flaechenDaten(sim.stand, { ...x, von: x.einheit });
     const klang = FLAECHENTON[d.bild];
     const spanisch = d.bild === 'spanisch';
-    if (klang) this.ton.spielen(spanisch && !x.uebrig ? 'ole' : klang, { ort: x, laut: spanisch && x.uebrig ? 0.8 : 1 });
+    if (klang) this.ton.spielen(spanisch && !x.uebrig ? 'ole' : klang, { ort: x, laut: spanisch && x.uebrig ? 0.8 : 1, hoehe: d.bild === 'tanzflaeche' ? 1 : undefined });
     if (!spanisch) return;
     // Mit jeder Welle steigen ein paar spanische Wörter auf
     const w = championNach(sim.einheit(x.einheit)!.champion).woerter!.flaeche;
@@ -611,9 +693,10 @@ export class Spiel {
   private menuebild(dt: number): void {
     this.menueZeit += dt;
     const macht = championNach(this.einstellungen.champion).kampf.passive.art === 'pause';
-    this.figur.aktualisieren(dt, -0.12, 1, macht ? { ...RUHE, pause: true } : RUHE);
+    this.figur.aktualisieren(dt, -0.12, 1, { ...RUHE, pause: macht, verwandelt: this.menueVerwandelt });
     this.rauchen(this.figur, dt);
     this.effekte.funken.aktualisieren(dt);
+    this.effekte.papier.aktualisieren(dt);
     const k = this.kamera.kamera;
     const breit = k.aspect > 1.2;
     const w = Math.sin(this.menueZeit * 0.12) * 0.08;

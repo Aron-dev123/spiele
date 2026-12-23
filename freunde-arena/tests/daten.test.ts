@@ -3,7 +3,6 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { CHAMPIONS, alleChampionsPruefen, championNach } from '../src/daten/champions';
 import { championPruefen } from '../src/daten/champions/typen';
-import { TASTEN } from '../src/daten/faehigkeiten';
 import { FLAECHENTON, GESCHOSSTON } from '../src/spiel/ton/klaenge';
 import { FLAECHENBILDER } from '../src/spiel/kampf/effekte';
 import { STILE } from '../src/spiel/kampf/geschosse';
@@ -38,12 +37,12 @@ describe('Bilder zu den Fähigkeiten', () => {
     for (const { name, kampf } of CHAMPIONS) {
       expect(SYMBOLNAMEN, name).toContain(kampf.passive.symbol);
       if (kampf.angriffsbild) expect(Object.keys(STILE), name).toContain(kampf.angriffsbild);
-      for (const t of TASTEN) {
-        const f = kampf.faehigkeiten[t];
+      for (const [t, f] of [...Object.entries(kampf.faehigkeiten), ...Object.entries(kampf.verwandelt ?? {})]) {
         expect(SYMBOLNAMEN, `${name} ${t}`).toContain(f.symbol);
         for (const b of f.bausteine) {
           if (b.art === 'geschoss') expect(Object.keys(STILE), `${name} ${t}`).toContain(b.bild);
           if (b.art === 'geschoss') expect(Object.keys(GESCHOSSTON), `${name} ${t}`).toContain(b.bild);
+          if (b.art === 'geschoss' && b.trumpf) for (const o of [STILE, GESCHOSSTON]) expect(Object.keys(o), `${name} ${t}`).toContain(b.trumpf.bild);
           const flaeche = b.art === 'flaeche' ? b : b.art === 'sprung' ? b.landung : b.art === 'spur' ? b.flaeche : undefined;
           if (flaeche) expect(FLAECHENBILDER, `${name} ${t}`).toContain(flaeche.bild);
           if (flaeche) expect(Object.keys(FLAECHENTON), `${name} ${t}`).toContain(flaeche.bild);

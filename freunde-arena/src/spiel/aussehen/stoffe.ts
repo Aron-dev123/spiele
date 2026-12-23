@@ -50,6 +50,32 @@ export interface Muster {
   hemd?: string;
 }
 
+type Schattierer = Parameters<THREE.Material['onBeforeCompile']>[0];
+/** Feines Raster aus 4 mal 4 Punkten. Es braucht im Gegensatz zu echter Durchsichtigkeit keine Sortierung. */
+const RASTER = `
+  uniform float uSicht;
+  float raster(vec2 p) {
+    ivec2 i = ivec2(mod(p, 4.));
+    int a = i.x + i.y * 4;
+    int f[16] = int[16](0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5);
+    return (float(f[a]) + .5) / 16.;
+  }`;
+
+/** Rüstet einen Stoff so aus, dass `sichtSetzen` ihn verblassen lassen kann. */
+export function durchscheinend(m: THREE.Material, weiter?: (s: Schattierer) => void): void {
+  m.userData.sicht = { value: 1 };
+  m.onBeforeCompile = (s) => {
+    s.uniforms.uSicht = m.userData.sicht;
+    s.fragmentShader = s.fragmentShader
+      .replace('#include <common>', `#include <common>\n${RASTER}`)
+      .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif (uSicht < .99 && raster(gl_FragCoord.xy) > uSicht) discard;');
+    weiter?.(s);
+  };
+}
+export const sichtSetzen = (m: THREE.Material, wert: number): void => {
+  if (m.userData.sicht) m.userData.sicht.value = wert;
+};
+
 /**
  * Gezeichnete Schattierung in weichen Stufen mit hellem Rand. Mit `muster`
  * bekommen alle Punkte mit `aStoff` = 1 ein Karo, berechnet aus ihrer Lage in
@@ -59,7 +85,7 @@ export function toonStoff(o: { map?: THREE.Texture; farbig?: boolean; muster?: M
   const m = new THREE.MeshToonMaterial({
     gradientMap: verlauf, vertexColors: !!o.farbig, side: o.beidseitig ? THREE.DoubleSide : THREE.FrontSide, ...(o.map && { map: o.map }),
   });
-  m.onBeforeCompile = (s) => {
+  durchscheinend(m, (s) => {
     s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', `
       float rand = pow(1. - saturate(dot(normal, normalize(vViewPosition))), 3.);
       outgoingLight += rand * vec3(.34, .3, .26) * (.35 + .65 * saturate(normal.y));
@@ -101,7 +127,7 @@ export function toonStoff(o: { map?: THREE.Texture; farbig?: boolean; muster?: M
           }
           diffuseColor.rgb = stoff * hell;
         }`);
-  };
+  });
   // Three.js legt sonst alle Varianten in denselben Topf
   m.customProgramCacheKey = () => `toon-${o.muster ? (o.muster.hemd ? 'offen' : 'karo') : 'glatt'}`;
   return m;

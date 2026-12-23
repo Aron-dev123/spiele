@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { championNach } from '../../daten/champions';
 import type { Zustandsart } from '../../daten/faehigkeiten';
-import { hat, lebt, schild } from '../../regeln/kampf';
+import { hat, lebt, pulsdaten, schild } from '../../regeln/kampf';
 import type { Einheit } from '../../regeln/typen';
 import { el } from '../oberflaeche/dom';
 import type { Darsteller } from './darsteller';
@@ -9,9 +9,11 @@ import type { Seite } from './farben';
 
 /** Texte über der Figur, wenn sie einen Zustand bekommt. */
 const ZUSTANDSTEXT: Partial<Record<Zustandsart, string>> = {
-  betaeubt: 'Betäubt', verwurzelt: 'Festgehalten', unaufhaltsam: 'Unaufhaltsam', abwehr: 'Abwehr',
+  betaeubt: 'Betäubt', verwurzelt: 'Festgehalten', unaufhaltsam: 'Unaufhaltsam', abwehr: 'Abwehr', geblendet: 'Geblendet',
 };
 const LEBEN_JE_STRICH = 250;
+/** Von Gelb über Orange nach Rot, je höher der Puls. */
+export const pulsfarbe = (e: Einheit): string => `hsl(${Math.round(46 - 46 * Math.min(1, e.mana / e.werte.mana))} 96% 60%)`;
 
 interface Balken {
   wurzel: HTMLElement;
@@ -48,7 +50,7 @@ export class Ueberkopf {
       const striche = `--strich: ${(100 * LEBEN_JE_STRICH) / e.werte.leben}%`;
       b.wurzel.append(el('span', {}, championNach(e.champion).name),
         el('div', { class: 'lebensleiste', style: striche }, b.nachlauf, b.leben, b.schild, el('s', {})),
-        ...(e.werte.mana ? [el('div', { class: 'manaleiste' }, b.mana)] : []));
+        ...(e.werte.mana ? [el('div', { class: `manaleiste${pulsdaten(e) ? ' puls' : ''}` }, b.mana)] : []));
       this.wurzel.append(b.wurzel);
       this.balken.set(e.id, b);
     }
@@ -91,6 +93,11 @@ export class Ueberkopf {
     s.e.animate([{ scale: 0.4, opacity: 0 }, { scale: 1.08, opacity: 1, offset: 0.7 }, { scale: 1, opacity: 1 }], { duration: 200 });
   }
 
+  /** Kurzer Hinweis über einer Figur. */
+  hinweis(d: Darsteller, text: string): void {
+    if (d.sichtbar) this.schreiben(d, text, 'zustand');
+  }
+
   /** Einzelnes Wort, das irgendwo in der Welt aufsteigt. */
   wort(x: number, y: number, z: number, text: string, art: string): void {
     const t = this.texte[this.naechster++ % this.texte.length];
@@ -127,6 +134,7 @@ export class Ueberkopf {
       b.leben.style.transform = b.nachlauf.style.transform = leben;
       b.schild.style.transform = `translateX(${(e.leben / voll) * 100}%) scaleX(${s / voll})`;
       if (e.werte.mana) b.mana.style.transform = `scaleX(${e.mana / e.werte.mana})`;
+      if (pulsdaten(e)) b.mana.style.background = pulsfarbe(e);
       if (!zeigen) continue;
       const p = this.aufBild(d.ort.x, 2.75 + d.ansicht.wurzel.position.y * 0.8, d.ort.z, kamera);
       b.wurzel.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px) translate(-50%, -100%)`;

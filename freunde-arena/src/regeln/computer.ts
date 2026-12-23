@@ -1,7 +1,7 @@
 import { FERNKAMPF_AB, type Faehigkeit, TASTEN, type Taste } from '../daten/faehigkeiten';
 import { type Punkt, abstand } from './geometrie';
 import type { KartenDaten } from './karte';
-import { BELEBUNG, type Lauf, belebbar, faehigkeit, flaechenDaten, hat, inForm, laufTempo, lebt, richtungNach, sichtbarFuer } from './kampf';
+import { BELEBUNG, type Lauf, belebbar, bezahlbar, faehigkeit, flaechenDaten, hat, inForm, laufTempo, lebt, pulsdaten, richtungNach, sichtbarFuer } from './kampf';
 import { type Befehl, type Einheit, inTakten } from './typen';
 import { ganzeZahl, naechsteZahl } from './zufall';
 
@@ -70,9 +70,12 @@ function denken(l: Lauf & { karte: KartenDaten }, e: Einheit): Befehl | null {
   // Nicht allein vorlaufen: Beim menschlichen Partner bleiben, bis der Kampf in Reichweite ist
   if (partner && lebt(partner) && partner.steuerung === 'mensch' && d > 9 && weit(partner) > 5) return laufen(partner);
 
+  const puls = pulsdaten(e);
   for (const t of TASTEN) {
     const f = faehigkeit(e, t);
-    if (stand.takt < e.bereitAb[t] || e.mana < f.kosten) continue;
+    if (stand.takt < e.bereitAb[t] || hat(e, 'ausgerastet') || hat(e, 'getarnt') || !bezahlbar(e, f)) continue;
+    // Mit vollem Puls ausrasten lohnt sich nur, wenn jemand zum Umhauen dasteht
+    if (puls && !hat(e, 'verwandelt') && e.mana + f.kosten >= e.werte.mana && d > e.werte.reichweite + 0.6) continue;
     // Beim Beleben nichts benutzen, was aus dem Kreis herausführt
     if (belebt && f.bausteine.some((b) => b.art === 'sprung' || b.art === 'spur')) continue;
     const ort = zielpunkt(l, e, t, f, ziel, naechster, partner, gegner);
@@ -124,6 +127,12 @@ function zielpunkt(
       if (!bedraengt || hat(e, 'verwurzelt')) return null;
       const r = richtungNach(naechster, e, { x: e.blickX, z: e.blickZ });
       return { x: e.x + r.x * 4, z: e.z + r.z * 4 };
+    }
+    case 'tarnen': {
+      // Zum Anschleichen, zum Abhauen oder um den Puls zu senken
+      const anschleichen = d > 3 && d <= weite;
+      const abhauen = nah < 4 && e.leben < e.werte.leben * 0.3;
+      return anschleichen || abhauen || (nah < 6 && e.mana > e.werte.mana * 0.7) ? ziel : null;
     }
     case 'schutz': {
       const inNot = (u: Einheit | null) => !!u && lebt(u) && u.leben < u.werte.leben * 0.8 && l.stand.takt - u.letzterSchaden < 60;

@@ -14,6 +14,7 @@ export type Grundfigur = keyof typeof ZUBEHOER;
 export const ANLAESSE = {
   start: 'Kampf beginnt', kill: 'Gegner besiegt', gefallen: 'selbst am Boden', belebt: 'wiederbelebt', sieg: 'gewonnen',
   q: 'Q', w: 'W', e: 'E', r: 'Ultimate', pause: 'Pause beginnt', leer: 'nichts zu holen', voll: 'Vorrat voll',
+  rastet: 'rastet aus', trumpf: 'Trumpf trifft', daneben: 'Trumpf daneben', strobo: 'W verwandelt', tanz: 'E verwandelt',
 } as const;
 export type Anlass = keyof typeof ANLAESSE;
 
@@ -36,6 +37,8 @@ export interface ChampionDaten {
   woerter?: { gesammelt: string[]; flaeche: string[] };
   /** Was über den Köpfen kreist, wenn dieser Champion jemanden betäubt. Sonst Sterne. */
   betaeubungszeichen?: 'fragezeichen';
+  /** Worin festgehaltene Gegner stecken. Sonst Eis. */
+  fesselzeichen?: 'schokolade';
   staerke: string | null;
   schwaeche: string | null;
   /** Klasse, Werte und Fähigkeiten. Bei Testfiguren von einer der vier Testklassen geliehen. */

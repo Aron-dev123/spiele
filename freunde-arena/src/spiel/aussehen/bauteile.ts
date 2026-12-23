@@ -1,0 +1,34 @@
+import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { buendeln, gefaerbt } from './form';
+import { einmal } from './teile';
+
+/** Kleinteile, die mehrere Figuren benutzen. */
+const PAPIER = 0xf6efdc;
+export const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+
+/** Fünfzackiger Stern als flache Scheibe. */
+export function stern(radius: number, dick: number): THREE.BufferGeometry {
+  const s = new THREE.Shape();
+  for (let i = 0; i < 10; i++) {
+    const r = i % 2 ? radius * 0.42 : radius;
+    const w = (i / 10) * Math.PI * 2 + Math.PI / 2;
+    s[i ? 'lineTo' : 'moveTo'](Math.cos(w) * r, Math.sin(w) * r);
+  }
+  return new THREE.ExtrudeGeometry(s, { depth: dick, bevelEnabled: false });
+}
+export const quader = (b: number, h: number, t: number, x: number, y: number, z: number, farbe: number, rund = 0.04, neigung = 0): THREE.BufferGeometry =>
+  gefaerbt(new RoundedBoxGeometry(b, h, t, 2, rund).rotateX(neigung).translate(x, y, z), farbe);
+export const rohr = (r: number, von: THREE.Vector3, nach: THREE.Vector3, farbe: number, r2 = r): THREE.BufferGeometry => {
+  const l = nach.clone().sub(von);
+  const g = new THREE.CylinderGeometry(r2, r, l.length(), 10);
+  g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), l.clone().normalize()));
+  return gefaerbt(g.translate(...von.clone().add(nach).multiplyScalar(0.5).toArray()), farbe);
+};
+
+
+export const zigarette = einmal(() => buendeln([
+  rohr(0.024, V(0, 0, 0), V(0, 0, 0.17), PAPIER, 0.03), rohr(0.026, V(0, 0, -0.03), V(0, 0, 0.012), 0xd8a058),
+]));
+export const glut = new THREE.SphereGeometry(0.033, 8, 6).translate(0, 0, 0.18);
+export const glutstoff = new THREE.MeshBasicMaterial({ color: 0xff6a20 });

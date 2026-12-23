@@ -164,7 +164,11 @@ export class Wellenbilder {
           void main() {
             float r = length(vP), aus = 1. - uT, a;
             if (r > 1.) discard;
-            if (uHieb > .5) {
+            if (uHieb > 1.5) {
+              // Lichtkegel: einmal hell, dann weich aus
+              float w = atan(vP.x, vP.y);
+              a = smoothstep(0., .1, (uHalb - abs(w)) * r) * (.78 + .22 * sin(w * 34.)) * aus * aus * (1.15 - .75 * r) * smoothstep(0., .04, 1. - r) * smoothstep(0., .06, uT);
+            } else if (uHieb > .5) {
               float w = atan(vP.x, vP.y), kopf = mix(-uHalb, uHalb + .5, 1. - pow(1. - uT, 2.2));
               float hinten = (kopf - w) / uSchweif;                 // 0 an der Klinge, 1 am Ende des Schweifs
               a = step(0., hinten) * pow(max(0., 1. - hinten), 1.6) * step(abs(w), uHalb);
@@ -187,14 +191,14 @@ export class Wellenbilder {
     }
   }
 
-  zeigen(ort: Punkt, radius: number, farbe: number, dauer: number, o: { hoehe?: number; hiebGrad?: number; richtung?: Punkt } = {}): void {
+  zeigen(ort: Punkt, radius: number, farbe: number, dauer: number, o: { hoehe?: number; hiebGrad?: number; lichtGrad?: number; richtung?: Punkt } = {}): void {
     const t = this.teile[this.naechstes++ % this.teile.length];
     t.alter = 0;
     t.dauer = dauer;
     const u = t.netz.material.uniforms;
     u.uFarbe.value.set(farbe);
-    u.uHieb.value = o.hiebGrad ? 1 : 0;
-    u.uHalb.value = (((o.hiebGrad ?? 360) / 2) * Math.PI) / 180;
+    u.uHieb.value = o.lichtGrad ? 2 : o.hiebGrad ? 1 : 0;
+    u.uHalb.value = (((o.lichtGrad ?? o.hiebGrad ?? 360) / 2) * Math.PI) / 180;
     // Ein ganzer Wirbel zieht einen langen Schweif hinter sich her
     u.uSchweif.value = (o.hiebGrad ?? 0) > 300 ? 4.6 : 1.5;
     u.uT.value = 0;

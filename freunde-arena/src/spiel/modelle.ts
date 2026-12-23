@@ -15,6 +15,24 @@ export interface Modelle {
   kulisse: THREE.Object3D;
 }
 
+/** Tauscht links und rechts. Das geht, weil das Skelett der Figuren genau symmetrisch gebaut ist. */
+function gespiegelt(clip: THREE.AnimationClip, name: string): THREE.AnimationClip {
+  const andereSeite = (n: string) => n.replace(/^(.*?)([lr])(\.\w+)$/, (ganz, vorn: string, s: string, rest: string) =>
+    /(handslot|hand|wrist|arm|toes|foot|leg|kneeIK|heelIK|toe|roll|elbowIK|handIK)$/.test(vorn) ? vorn + (s === 'l' ? 'r' : 'l') + rest : ganz);
+  return new THREE.AnimationClip(name, clip.duration, clip.tracks.map((t) => {
+    const k = t.clone();
+    k.name = andereSeite(t.name);
+    k.values = t.values.slice();
+    for (let i = 0; i < k.values.length; i += t.getValueSize()) {
+      if (t instanceof THREE.QuaternionKeyframeTrack) {
+        k.values[i + 1] *= -1;
+        k.values[i + 2] *= -1;
+      } else if (t.name.endsWith('.position')) k.values[i] *= -1;
+    }
+    return k;
+  }));
+}
+
 export async function modelleLaden(fortschritt: (anteil: number) => void): Promise<Modelle> {
   const lader = new GLTFLoader();
   let fertig = 0;
@@ -26,9 +44,11 @@ export async function modelleLaden(fortschritt: (anteil: number) => void): Promi
   const [ritter, barbar, magier, schurke, kapuze, animationen, kulisse] = await Promise.all(
     [ritterUrl, barbarUrl, magierUrl, schurkeUrl, kapuzeUrl, animationenUrl, kulisseUrl].map(laden),
   );
+  const clips = new Map(animationen.animations.map((a) => [a.name, a]));
+  clips.set('Punch_A_gespiegelt', gespiegelt(clips.get('Unarmed_Melee_Attack_Punch_A')!, 'Punch_A_gespiegelt'));
   return {
     figuren: { ritter, barbar, magier, schurke, kapuze },
-    animationen: new Map(animationen.animations.map((a) => [a.name, a])),
+    animationen: clips,
     kulisse: kulisse.scene,
   };
 }

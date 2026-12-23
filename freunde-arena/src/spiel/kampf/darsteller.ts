@@ -1,13 +1,15 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { championNach } from '../../daten/champions';
+import type { Zustandsart } from '../../daten/faehigkeiten';
 import type { Punkt } from '../../regeln/geometrie';
-import { faehigkeit, hat, laufTempo, lebt, machtPause, schild } from '../../regeln/kampf';
+import { faehigkeit, hat, laufTempo, lebt, machtPause, pulsdaten, schild } from '../../regeln/kampf';
 import type { Einheit, Spielstand } from '../../regeln/typen';
 import { Standring, fussfleck } from '../effekte';
 import { FigurAnsicht } from '../figur';
 import type { Modelle } from '../modelle';
 import { type Seite, TEAMFARBEN } from './farben';
+import { VOR_FIGUREN } from './requisiten';
 
 const stern = new THREE.OctahedronGeometry(0.13);
 /** Fragezeichen für alle, die gerade kein Wort verstehen. */
@@ -23,6 +25,17 @@ const eiskranz = mergeGeometries(Array.from({ length: 9 }, (_, i) => {
   return new THREE.ConeGeometry(0.15, h, 5).translate(0, h / 2, 0).rotateZ(-0.35).rotateY(-w).translate(Math.cos(w) * 0.62, 0, Math.sin(w) * 0.62);
 }));
 const eisstoff = new THREE.MeshLambertMaterial({ color: 0xa8e6ff, emissive: 0x2a7aa8, flatShading: true });
+/** Geschmolzene Schokolade: flache Pfütze mit dicken Tropfen, die an den Beinen hochkleben. */
+const schokopfuetze = mergeGeometries([
+  new THREE.SphereGeometry(0.72, 24, 10).scale(1, 0.17, 1),
+  ...Array.from({ length: 8 }, (_, i) => {
+    const w = (i / 8) * Math.PI * 2 + 0.3;
+    const r = 0.17 + (i % 3) * 0.055;
+    return new THREE.SphereGeometry(r, 12, 9).scale(1, 0.62, 1).translate(Math.cos(w) * (0.62 + (i % 2) * 0.16), 0.04, Math.sin(w) * (0.62 + (i % 2) * 0.16));
+  }),
+  ...[-0.2, 0.2].map((x) => new THREE.SphereGeometry(0.25, 14, 10).scale(1, 1.15, 1.1).translate(x, 0.1, 0.02)),
+]);
+const schokostoff = new THREE.MeshPhongMaterial({ color: 0x5c2f16, specular: 0xffd9b0, shininess: 55, emissive: 0x1c0c04 });
 
 /** Eine Figur im Kampf mit allem, was an ihr hängt: Ring, Schatten, Schildblase, Sterne. */
 export class Darsteller {
@@ -34,6 +47,8 @@ export class Darsteller {
   laeuft = false;
   vorher: Punkt = { x: 0, z: 0 };
   schrittUhr = 0;
+  /** Im letzten Bild verwandelt? Damit fällt das Ende der Verwandlung auf. */
+  verwandelt = false;
   private angriffe = 0;
   private hoehe = 0;
   private zeit = 0;
@@ -51,7 +66,8 @@ export class Darsteller {
       }`,
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
   });
-  private readonly eis = new THREE.Mesh(eiskranz, eisstoff);
+  /** Woran eine Figur gerade festhängt: Eis oder Schokolade. */
+  private readonly fessel = new THREE.Mesh<THREE.BufferGeometry, THREE.Material>(eiskranz, eisstoff);
   private readonly huelle = new THREE.Mesh(blase, this.blasenstoff);
 
   constructor(modelle: Modelle, readonly id: number, champion: string, readonly seite: Seite) {
@@ -60,6 +76,7 @@ export class Darsteller {
     for (let i = 0; i < 4; i++) {
       const s = new THREE.Mesh(stern, this.gelb);
       s.position.set(Math.cos((i * Math.PI) / 2) * 0.55, 0, Math.sin((i * Math.PI) / 2) * 0.55);
+      s.renderOrder = VOR_FIGUREN;
       this.sterne.add(s);
     }
     this.sterne.position.y = 2.65;
@@ -68,8 +85,9 @@ export class Darsteller {
     this.huelle.position.y = 1.15;
     this.huelle.renderOrder = 5;
     this.huelle.visible = false;
-    this.ansicht.wurzel.add(this.ring.netz, this.fleck, this.sterne, this.huelle, this.eis);
-    this.eis.scale.setScalar(0.01);
+    this.ansicht.wurzel.add(this.ring.netz, this.fleck, this.sterne, this.huelle, this.fessel);
+    this.fessel.scale.setScalar(0.01);
+    this.fessel.renderOrder = VOR_FIGUREN;
   }
 
   merken(e: Einheit): void {
@@ -92,7 +110,7 @@ export class Darsteller {
     let ziel = 0;
     if (v) {
       const t = THREE.MathUtils.clamp((takt - v.beginn + anteil) / Math.max(1, v.ende - v.beginn), 0, 1);
-      const b = v.eigen ? faehigkeit(e, v.taste!).bausteine[v.nr] : null;
+      const b = v.eigen ? faehigkeit(e, v.taste!, v.verwandelt).bausteine[v.nr] : null;
       ziel = 4 * t * (1 - t) * (b?.art === 'sprung' && b.landung ? 2.9 : 0.35);
     }
     this.hoehe = v ? ziel : Math.max(0, this.hoehe - dt * 12);
@@ -106,12 +124,14 @@ export class Darsteller {
       laeuft: this.laeuft, tempo: laufTempo(e), imBusch: !!e.busch, gefallen: !lebt(e), betaeubt,
       wirbelt: hat(e, 'unaufhaltsam') && !v, verlangsamt: hat(e, 'verlangsamt'),
       pause: kaempft && machtPause(stand, e), faehrt: e.spur !== null, siegt: stand.kampf.phase === 'vorbei' && stand.kampf.sieger === e.team,
+      verwandelt: hat(e, 'verwandelt'), ausgerastet: hat(e, 'ausgerastet'), getarnt: hat(e, 'getarnt'), puls: pulsdaten(e) ? e.mana / e.werte.mana : 0,
     });
-    this.sterne.visible = betaeubt && lebt(e);
-    if (betaeubt) {
-      const von = stand.einheiten.find((u) => u.id === e.zustaende.find((z) => z.art === 'betaeubt')!.von)!;
-      const form = championNach(von.champion).betaeubungszeichen === 'fragezeichen' ? fragezeichen : stern;
-      this.gelb.color.set(form === stern ? 0xffe25a : 0xffffff);
+    const geblendet = hat(e, 'geblendet');
+    this.sterne.visible = (betaeubt || geblendet) && lebt(e);
+    const urheber = (art: Zustandsart) => championNach(stand.einheiten.find((u) => u.id === e.zustaende.find((z) => z.art === art)!.von)!.champion);
+    if (this.sterne.visible) {
+      const form = betaeubt && urheber('betaeubt').betaeubungszeichen === 'fragezeichen' ? fragezeichen : stern;
+      this.gelb.color.set(betaeubt && form === stern ? 0xffe25a : 0xffffff);
       for (const s of this.sterne.children as THREE.Mesh[]) {
         s.geometry = form;
         // Fragezeichen drehen sich mit, damit sie immer lesbar nach vorn zeigen
@@ -119,11 +139,16 @@ export class Darsteller {
       }
     }
     this.sterne.rotation.y = this.zeit * (betaeubt ? 4 : 5);
-    // Die Zacken schießen schnell aus dem Boden und schrumpfen langsam weg
+    // Eiszacken schießen schnell aus dem Boden und schrumpfen langsam weg, Schokolade ebenso
     const fest = hat(e, 'verwurzelt');
-    const gross = this.eis.scale.y + ((fest ? 1 : 0) - this.eis.scale.y) * (1 - Math.exp(-dt * (fest ? 22 : 7)));
-    this.eis.scale.setScalar(Math.max(0.01, gross));
-    this.eis.visible = gross > 0.03;
+    if (fest) {
+      const schoko = urheber('verwurzelt').fesselzeichen === 'schokolade';
+      this.fessel.geometry = schoko ? schokopfuetze : eiskranz;
+      this.fessel.material = schoko ? schokostoff : eisstoff;
+    }
+    const gross = this.fessel.scale.y + ((fest ? 1 : 0) - this.fessel.scale.y) * (1 - Math.exp(-dt * (fest ? 22 : 7)));
+    this.fessel.scale.setScalar(Math.max(0.01, gross));
+    this.fessel.visible = gross > 0.03;
     const abwehr = hat(e, 'abwehr');
     const soll = schild(e) > 0 ? 1 : abwehr ? 0.8 : 0;
     this.schildMenge += (soll - this.schildMenge) * (1 - Math.exp(-dt * 12));

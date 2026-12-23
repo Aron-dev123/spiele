@@ -3,7 +3,7 @@ import type { Punkt } from '../../regeln/geometrie';
 import { type Geschoss, TAKT } from '../../regeln/typen';
 import { lichtfleck } from '../welt/stimmung';
 import type { Funken, Funkenart } from './funken';
-import { type Requisit, requisit, requisitenstoff } from './requisiten';
+import { type Requisit, VOR_FIGUREN, requisit, requisitenstoff } from './requisiten';
 
 interface Stil {
   form: 'kugel' | 'bolzen' | Requisit;
@@ -33,6 +33,9 @@ export const STILE: Record<string, Stil> = {
   glut: { form: 'kippe', farbe: 0xff7a28, kern: 0xffffff, groesse: 1.25, schein: 0.75, taumeln: 3.5, spur: { farbe: 0xff8a3a, tempo: 0.25, groesse: 0.2, dauer: 0.3, schwere: 0.5 }, einschlag: { anzahl: 9, farbe: 0xff9a44, tempo: 3.2, groesse: 0.24, dauer: 0.32 } },
   vokabelkarte: { form: 'karte', farbe: 0xfff0c8, kern: 0xffffff, groesse: 1, schein: 1.5, flach: 2.6, spur: { farbe: 0xffe9b8, tempo: 0.4, groesse: 0.3, dauer: 0.32, schwere: 0, streuung: 0.2 }, einschlag: { anzahl: 18, farbe: 0xfff6e2, leuchten: 0.25, tempo: 5, groesse: 0.26, dauer: 0.6, schwere: 6 } },
   hand: { form: 'hand', farbe: 0xffd070, kern: 0xffffff, groesse: 1.35, schein: 1.1, arm: 0xe6cfa4, einschlag: { anzahl: 12, farbe: 0xffd050, tempo: 4, groesse: 0.28, dauer: 0.35 } },
+  spielkarte: { form: 'spielkarte', farbe: 0xd8d0ff, kern: 0xffffff, groesse: 0.95, schein: 1.1, flach: 4, spur: { farbe: 0xc8bcff, tempo: 0.3, groesse: 0.24, dauer: 0.24, schwere: 0, streuung: 0.12 }, einschlag: { anzahl: 12, farbe: 0xf4f0ff, leuchten: 0.4, tempo: 5, groesse: 0.24, dauer: 0.35, schwere: 5 } },
+  herzbube: { form: 'herzbube', farbe: 0xff3a40, kern: 0xffffff, groesse: 1.4, schein: 2.8, flach: 3, spur: { farbe: 0xff4048, tempo: 0.6, groesse: 0.5, dauer: 0.42, schwere: -0.5, streuung: 0.28 }, einschlag: { anzahl: 40, farbe: 0xff4a50, tempo: 8, groesse: 0.5, dauer: 0.55 } },
+  riegel: { form: 'riegel', farbe: 0xffa850, kern: 0xffffff, groesse: 1.15, schein: 1.2, taumeln: 1.8, spur: { farbe: 0xffb060, tempo: 0.3, groesse: 0.26, dauer: 0.3, schwere: 1, streuung: 0.15 }, einschlag: { anzahl: 22, farbe: 0x6a3a1c, leuchten: 0, tempo: 4.5, hoch: 2, groesse: 0.34, dauer: 0.6, schwere: 9 } },
   kette: { form: 'bolzen', farbe: 0xd8d4e0, kern: 0xffffff, groesse: 0.55, schein: 0.6, einschlag: { anzahl: 12, farbe: 0xffe9b0, tempo: 5, groesse: 0.28, dauer: 0.3 } },
 };
 const HOEHE = 1.05;
@@ -61,6 +64,7 @@ export class Geschossbilder {
 
   constructor(private readonly funken: Funken) {
     this.ketten.frustumCulled = false;
+    this.ketten.renderOrder = VOR_FIGUREN;
     this.ketten.count = 0;
     this.gruppe.add(this.ketten);
   }
@@ -116,12 +120,14 @@ export class Geschossbilder {
       const koerper = new THREE.Mesh(requisit(stil.form), requisitenstoff);
       koerper.scale.setScalar(stil.groesse);
       koerper.castShadow = true;
+      koerper.renderOrder = VOR_FIGUREN;
       wurzel.add(koerper, s);
       const stoff: THREE.Material[] = [kern, huelle, schein];
       let arm: THREE.Mesh | undefined;
       if (stil.arm) {
         const tuch = new THREE.MeshLambertMaterial({ color: stil.arm });
         arm = new THREE.Mesh(aermel, tuch);
+        arm.renderOrder = VOR_FIGUREN;
         this.gruppe.add(arm);
         stoff.push(tuch);
       }
@@ -138,6 +144,7 @@ export class Geschossbilder {
       a.scale.set(dick, dick, stil.groesse);
       b.scale.set(dick * 2.1, dick * 2.1, stil.groesse * 1.25);
     }
+    a.renderOrder = VOR_FIGUREN;
     b.renderOrder = 5;
     wurzel.add(a, b, s);
     return { wurzel, koerper: a, stil, stoff: [kern, huelle, schein], uhr: 0 };

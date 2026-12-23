@@ -3,7 +3,7 @@ import type { KampfDaten } from '../faehigkeiten';
 export const kaempfer: KampfDaten = {
   klasse: 'kaempfer',
   werte: {
-    leben: 1680, mana: 0, manaProSekunde: 0, angriff: 74, macht: 0, angriffeProSekunde: 0.85, reichweite: 1.8,
+    leben: 1570, mana: 0, manaProSekunde: 0, angriff: 74, macht: 0, angriffeProSekunde: 0.85, reichweite: 1.8,
     ruestung: 42, widerstand: 36, tempo: 4.3,
   },
   angriffsbewegungen: ['hieb', 'wuchthieb'],
@@ -20,7 +20,7 @@ export const kaempfer: KampfDaten = {
       bausteine: [{
         art: 'flaeche', ort: 'selbst', bild: 'hieb', form: { art: 'kegel', radius: 2.9, grad: 140 }, verzoegerung: 0,
         treffer: [{ art: 'schaden', typ: 'koerper', grund: 60, angriff: 0.8 }],
-        jeTreffer: [{ art: 'heilung', menge: 50 }],
+        jeTreffer: [{ art: 'heilung', menge: 40 }],
       }],
       computer: { zweck: 'umsich', weite: 2.6 },
     },

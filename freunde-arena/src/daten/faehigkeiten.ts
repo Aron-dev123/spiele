@@ -19,9 +19,14 @@ export type Schadensart = 'koerper' | 'magie';
 /**
  * Zustände einer Figur. `staerke` ist ein Anteil, beim Schild die Menge in
  * Lebenspunkten, bei betaeubt, verwurzelt und unaufhaltsam ohne Bedeutung.
+ *
+ * geblendet: Angriffe gehen daneben. getarnt: für Gegner unsichtbar, bis zum nächsten Angriff
+ * oder zur nächsten Fähigkeit. ausgerastet: Angriffe treffen alle ringsum, Fähigkeiten sind gesperrt.
+ * verwandelt: Es gelten die Fähigkeiten aus `verwandelt` in den Kampfdaten.
  */
 export const ZUSTAENDE = [
   'betaeubt', 'verwurzelt', 'verlangsamt', 'schneller', 'schild', 'abwehr', 'unaufhaltsam', 'angriffstempo', 'markiert',
+  'geblendet', 'getarnt', 'ausgerastet', 'verwandelt',
 ] as const;
 export type Zustandsart = (typeof ZUSTAENDE)[number];
 
@@ -41,6 +46,8 @@ export type Wirkung =
   /** Nimmt dem Ziel Mana weg und gibt es der eigenen Figur. */
   | { art: 'manaraub'; menge: number }
   | { art: 'heilung'; menge: number }
+  /** Lässt den Puls der eigenen Figur steigen oder sinken. */
+  | { art: 'puls'; menge: number }
   | { art: 'stoss'; richtung: 'weg' | 'her'; weite: number; dauer: number };
 
 export type Form = { art: 'kreis'; radius: number } | { art: 'kegel'; radius: number; grad: number };
@@ -59,6 +66,8 @@ export interface FlaechenDaten {
   zuletzt?: Wirkung[];
   /** Wirkung auf die eigene Figur für jeden getroffenen Gegner. */
   jeTreffer?: Wirkung[];
+  /** Verschwindet, sobald die eigene Figur fällt. */
+  nurLebend?: boolean;
 }
 
 export type Baustein =
@@ -71,6 +80,8 @@ export type Baustein =
     faecher?: number;
     /** Wirkung auf die eigene Figur für jeden getroffenen Gegner. */
     jeTreffer?: Wirkung[];
+    /** Jedes n-te Geschoss dieser Fähigkeit ist ein Trumpf. `daneben` wirkt auf die eigene Figur, wenn er niemanden trifft. */
+    trumpf?: { n: number; bild: string; treffer: Wirkung[]; daneben: Wirkung[] };
   }
   | ({ art: 'flaeche'; ort: 'ziel' | 'selbst' | 'mitgehend' } & FlaechenDaten)
   | {
@@ -78,6 +89,8 @@ export type Baustein =
     ueberMauern?: boolean;
     /** Endet beim ersten Gegner und trifft ihn. */
     treffer?: Wirkung[];
+    /** Endet nicht beim ersten Gegner, sondern trifft alle auf dem Weg. */
+    durch?: boolean;
     landung?: FlaechenDaten;
   }
   /** Die Figur zieht eine Zeit lang Flächen hinter sich her, je `alleMeter` gelaufene Meter eine. */
@@ -88,7 +101,7 @@ export type Baustein =
 /** Körperbewegung beim Auslösen. Welche Animation dahintersteckt, weiß nur die Darstellung. */
 export type Bewegung =
   | 'schlag' | 'hieb' | 'wuchthieb' | 'armbrust' | 'zauber' | 'heben' | 'ritual' | 'wurf' | 'stampfen' | 'block' | 'rolle' | 'sprung' | 'wirbel'
-  | 'karte' | 'schnippen' | 'griff' | 'rede';
+  | 'karte' | 'schnippen' | 'griff' | 'rede' | 'faustRechts' | 'faustLinks' | 'haken' | 'tritt' | 'arme';
 
 export interface Faehigkeit {
   name: string;
@@ -98,6 +111,7 @@ export interface Faehigkeit {
   bewegung?: Bewegung;
   text: string;
   abklingzeit: number;
+  /** Mana. Bei Champions mit Puls: So viel steigt er, negative Werte senken ihn. */
   kosten: number;
   /** So weit entfernt darf das Ziel höchstens liegen. 0: wirkt um die eigene Figur. */
   reichweite: number;
@@ -107,7 +121,7 @@ export interface Faehigkeit {
   /** Setzt den gesammelten Vorrat ein und leert ihn. */
   verbrauchtVorrat?: boolean;
   /** Hinweis für Computerspieler, wozu und auf welche Entfernung sie die Fähigkeit benutzen. */
-  computer: { zweck: 'treffen' | 'umsich' | 'heran' | 'weg' | 'schutz'; weite: number };
+  computer: { zweck: 'treffen' | 'umsich' | 'heran' | 'weg' | 'schutz' | 'tarnen'; weite: number };
 }
 
 export type Passive = { name: string; symbol: string; text: string } & (
@@ -121,6 +135,22 @@ export type Passive = { name: string; symbol: string; text: string } & (
   | { art: 'beiKontrolle'; abklingzeit: number; wirkungen: Wirkung[] }
   /** Wer `nach` Sekunden weder angreift noch zaubert, füllt sein Mana schneller auf. */
   | { art: 'pause'; nach: number; manaProSekunde: number }
+  /**
+   * Statt Mana gibt es einen Puls von 0 bis `werte.mana`. Fähigkeiten und eingesteckte
+   * Treffer treiben ihn hoch. Ab `ab` sind Angriffe stärker, voll rastet die Figur aus.
+   */
+  | {
+    art: 'puls';
+    /** So viel Puls bringt ein Prozent verlorenes Leben. */
+    jeLebensprozent: number;
+    /** Nach so vielen Sekunden ohne Aufregung sinkt der Puls. */
+    ruheNach: number;
+    abProSekunde: number;
+    ab: number;
+    bonus: Wirkung[];
+    /** In dieser Zeit fällt der Puls auf null, und Angriffe treffen alle im Umkreis. */
+    ausraster: { dauer: number; radius: number; wirkungen: Wirkung[] };
+  }
 );
 
 export interface Werte {
@@ -152,6 +182,8 @@ export interface KampfDaten {
   angriffsbild?: string;
   passive: Passive;
   faehigkeiten: Record<Taste, Faehigkeit>;
+  /** Diese Fähigkeiten gelten, solange die Figur verwandelt ist. */
+  verwandelt?: Partial<Record<Taste, Faehigkeit>>;
 }
 
 export const FERNKAMPF_AB = 3;
@@ -181,8 +213,9 @@ export function kampfPruefen(k: KampfDaten): string[] {
       } else if (w.art === 'stoss') zwischen(`${ort}: Dauer des Stoßes`, w.dauer, 0.1, 1.5);
     }
   };
-  for (const t of TASTEN) {
-    const f = k.faehigkeiten[t];
+  const alle = [k.faehigkeiten, k.verwandelt ?? {}].flatMap((s) => TASTEN.flatMap((t) => (s[t] ? [[t, s[t]] as const] : [])));
+  if (k.passive.art === 'puls') wirkungen('Ausraster', [...k.passive.bonus, ...k.passive.ausraster.wirkungen]);
+  for (const [t, f] of alle) {
     const ort = `${t.toUpperCase()} „${f.name}“`;
     if (!f.name || !f.text) fehler.push(`${ort}: Name oder Text fehlt.`);
     zwischen(`${ort}: Abklingzeit`, f.abklingzeit, 1, 200);
@@ -190,7 +223,7 @@ export function kampfPruefen(k: KampfDaten): string[] {
     if (f.kosten > k.werte.mana) fehler.push(`${ort}: kostet mehr Mana, als die Figur hat.`);
     if (!f.bausteine.length) fehler.push(`${ort}: hat keine Bausteine.`);
     for (const b of f.bausteine) {
-      if (b.art === 'geschoss' || b.art === 'flaeche') wirkungen(ort, [...b.treffer, ...(b.jeTreffer ?? [])]);
+      if (b.art === 'geschoss' || b.art === 'flaeche') wirkungen(ort, [...b.treffer, ...(b.jeTreffer ?? []), ...(b.art === 'geschoss' ? b.trumpf?.treffer ?? [] : [])]);
       if (b.art === 'spur') {
         wirkungen(ort, b.flaeche.treffer);
         zwischen(`${ort}: Dauer der Spur`, b.dauer, 0.5, 8);
