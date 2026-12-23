@@ -23,7 +23,7 @@ const wirke = (s: Simulation, taste: 'q' | 'w' | 'e' | 'r', ziel: Punkt, sekunde
 
 describe('Aron: Erst mal Pause', () => {
   it('füllt Mana nach drei Sekunden Ruhe schneller auf und endet mit der nächsten Tat', () => {
-    const s = mitAron([['tim', 12, 0]]);
+    const s = mitAron([['test-tank', 12, 0]]);
     const e = s.einheit(0)!;
     wirke(s, 'q', { x: 0, z: 5 }, 0.5);
     expect(machtPause(s.stand, e)).toBe(false);
@@ -46,7 +46,7 @@ describe('Aron: Erst mal Pause', () => {
 
 describe('Aron: Vokabelkarte und ¡Solo español!', () => {
   it('lernt je Treffer ein Wort, höchstens fünf, daneben zählt nicht', () => {
-    const s = mitAron([['tim', 4, 0]]);
+    const s = mitAron([['test-tank', 4, 0]]);
     const e = s.einheit(0)!;
     s.einheit(1)!.leben = s.einheit(1)!.werte.leben = 1e5;
     wirke(s, 'q', { x: -5, z: 0 }, 1);
@@ -61,7 +61,7 @@ describe('Aron: Vokabelkarte und ¡Solo español!', () => {
 
   it('bremst erst und betäubt am Ende, mit gelernten Wörtern länger', () => {
     const betaeubung = (woerter: number) => {
-      const s = mitAron([['tim', 4, 0], ['heiko', 0, 9]]);
+      const s = mitAron([['test-tank', 4, 0], ['test-kaempfer', 0, 9]]);
       s.einheit(0)!.vorrat = woerter;
       wirke(s, 'r', { x: 4, z: 0 }, 1.5);
       expect(s.einheit(0)!.vorrat).toBe(0);
@@ -85,7 +85,7 @@ describe('Aron: Vokabelkarte und ¡Solo español!', () => {
 
 describe('Aron: Schnorren', () => {
   it('klaut Mana und Tempo und gibt einen Schild', () => {
-    const s = mitAron([['tim', 3, 0]]);
+    const s = mitAron([['test-tank', 3, 0]]);
     const [aron, tim] = [s.einheit(0)!, s.einheit(1)!];
     aron.mana = 100;
     tim.mana = 200;
@@ -99,11 +99,11 @@ describe('Aron: Schnorren', () => {
   });
 
   it('funktioniert auch bei leeren Taschen und verfehlt ohne Wirkung', () => {
-    const s = mitAron([['heiko', 3, 0]]);
+    const s = mitAron([['test-kaempfer', 3, 0]]);
     const m = wirke(s, 'w', { x: 3, z: 0 }, 0.6);
     expect(m).toContainEqual({ art: 'manaraub', einheit: 0, ziel: 1, menge: 0 });
     expect(schild(s.einheit(0)!)).toBe(220);
-    const daneben = mitAron([['heiko', 3, 0]]);
+    const daneben = mitAron([['test-kaempfer', 3, 0]]);
     wirke(daneben, 'w', { x: -3, z: 0 }, 0.6);
     expect(schild(daneben.einheit(0)!)).toBe(0);
   });
@@ -111,7 +111,7 @@ describe('Aron: Schnorren', () => {
 
 describe('Aron: Rote Laterne', () => {
   it('bremst Verfolger, aber niemanden vor dem Kart, und macht nicht schneller', () => {
-    const s = mitAron([['heiko', -1.5, 0], ['tim', 9, 3]]);
+    const s = mitAron([['test-kaempfer', -1.5, 0], ['test-tank', 9, 3]]);
     const [aron, heiko, tim] = [s.einheit(0)!, s.einheit(1)!, s.einheit(2)!];
     s.schritt([{ art: 'faehigkeit', einheit: 0, taste: 'e', ziel: { x: 5, z: 0 } }, { art: 'bewegen', einheit: 0, ziel: { x: 8, z: 0 } }]);
     expect(aron.spur).not.toBeNull();
@@ -132,7 +132,7 @@ describe('Aron: Rote Laterne', () => {
   });
 
   it('endet, wenn Aron stürzt', () => {
-    const s = mitAron([['heiko', 1.5, 0], ['tim', 9, 9]]);
+    const s = mitAron([['test-kaempfer', 1.5, 0], ['test-tank', 9, 9]]);
     wirke(s, 'e', { x: 5, z: 0 }, 0.2);
     Object.assign(s.einheit(0)!, { leben: 1 });
     weiter(s, 2, [{ art: 'angreifen', einheit: 1, ziel: 0 }]);
@@ -148,7 +148,7 @@ describe('Aron als Computerspieler', () => {
     for (let startwert = 1; startwert <= 25; startwert++) {
       const s = Simulation.neu({
         startwert, karte: 'herbsthof',
-        belegung: ['aron', 'tim', 'robin', 'joel'].map((champion, platz) => ({ platz, champion, steuerung: 'computer' })),
+        belegung: ['aron', 'test-tank', 'robin', 'test-schuetze'].map((champion, platz) => ({ platz, champion, steuerung: 'computer' })),
       });
       while (s.stand.kampf.phase !== 'vorbei' && s.stand.takt < 60 * 120) {
         for (const m of s.schritt([])) if (m.art === 'faehigkeitWirkt' && m.einheit === 0 && m.taste in benutzt) benutzt[m.taste as keyof typeof benutzt]++;

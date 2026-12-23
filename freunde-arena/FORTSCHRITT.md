@@ -2,7 +2,7 @@
 
 ## Stand
 
-**Etappe 5 (alle 13 Freunde) läuft.** Etappe 1 bis 4 sind abgenommen, ebenso Aron, Adi Hü und Robin (23.12.2026). Der Stand mit dem ganzen Match steht mit Passwort und BETA auf der Webseite. Für die übrigen zehn Freunde fehlen noch die Angaben des Nutzers, bis dahin spielen sie mit Testfiguren.
+**Etappe 5 (alle 13 Freunde) läuft.** Etappe 1 bis 4 sind abgenommen, ebenso Aron, Adi Hü und Robin (23.12.2026). Der Stand mit dem ganzen Match steht mit Passwort und BETA auf der Webseite. Für die übrigen Freunde liegen Vorschläge beim Nutzer zur Freigabe, bis dahin spielen sie mit Testfiguren.
 
 Geprüft mit 394 Regel-, Daten- und Klangtests und 136 Prüfungen im Browser (Chromium), darunter ein ganzes Match von der ersten Runde bis zum Endstand.
 
@@ -26,13 +26,14 @@ Noch nicht dabei: Musik, Schwierigkeitsstufen, Übungsmodus, Einführung, Pings 
 - [x] Okay für Adi Hü mit neuem Outfit, steht so auch auf der Webseite
 - [x] Okay für Robin, steht so auch auf der Webseite
 - [x] Okay für Etappe 4 (ganzes Match) mit den Änderungen vom 23.12.2026, steht so auch auf der Webseite
-- [ ] Angaben zu Meggl, Bastü, Cedi, Julian, Heiko, Joel, Kev, Chiggi, J und Tim München Master
+- [x] `NEUER_CHAMPION.md` geschrieben, Tests und Messungen hängen nicht mehr an den Testfiguren der Freunde
+- [ ] Freigabe der Vorschläge vom 23.12.2026 für die übrigen Freunde, danach Bilder je Person. Zu Meggl, Joel und J fehlen noch Angaben
 - [ ] Adi Hü ist im Match zu schwach, wenn der Computer ihn spielt: etwa 34 % gewonnene Kämpfe. Gehört in den Feinabgleich von Etappe 6
 - [x] Okay für `main`: Das Spiel steht seit dem 23.12.2026 auf Wunsch des Nutzers auf der Webseite, mit Passwort und als BETA gekennzeichnet
 - [ ] Feinabgleich gehört in Etappe 6. Siegquoten der Computer stehen unten
 - [ ] Figuren in Etappe 6 mit acht Champions messen. Gezeichnete Dreiecke samt Umriss: Aron 26.000, Adi 50.000 (Ultimate 38.000), Robin 50.000, Testfigur 16.000
 - [ ] Edge und Firefox sind nicht getestet, nur Chromium (Grundlage von Chrome und Edge)
-- [ ] Fünfte Etappe: 13 Freunde auf sechs Klassen, eine Klasse bekommt also drei
+- [ ] Klassen verteilen: Magier (Aron), Kämpfer (Robin) und Assassine (Adi Hü) brauchen je einen weiteren Freund, Schütze, Tank und Support je zwei. Einer bleibt übrig und macht eine Klasse zu dritt
 - [ ] Partnerinnen als Gaststars kommen erst später (Nutzer, 23.12.2026)
 
 Geklärt: Angriffsbewegung bleibt A mit Linksklick. Die Bilder kamen im Chat und dienen nur als Vorlage.

@@ -324,7 +324,7 @@ describe('Stürzen, Beleben und Ende', () => {
   it('vor dem Startsignal bewegt sich niemand', () => {
     const s = Simulation.neu({
       startwert: 1, karte: 'herbsthof', vorlauf: 3,
-      belegung: [0, 1, 2, 3].map((platz) => ({ platz, champion: ['aron', 'robin', 'joel', 'tim'][platz], steuerung: 'computer' })),
+      belegung: [0, 1, 2, 3].map((platz) => ({ platz, champion: ['aron', 'robin', 'test-schuetze', 'test-tank'][platz], steuerung: 'computer' })),
     });
     const vorher = s.stand.einheiten.map((e) => e.x);
     weiter(s, 2.9, [{ art: 'bewegen', einheit: 0, ziel: { x: 0, z: 0 } }]);

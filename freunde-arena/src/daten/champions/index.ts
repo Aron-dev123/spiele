@@ -10,6 +10,7 @@ import { julian } from './julian';
 import { kev } from './kev';
 import { meggl } from './meggl';
 import { robin } from './robin';
+import { TESTCHAMPIONS } from './testfigur';
 import { tim } from './tim';
 import { type ChampionDaten, championPruefen } from './typen';
 
@@ -20,7 +21,7 @@ export const CHAMPIONS: readonly ChampionDaten[] = [
   aron, robin, meggl, adiHue, bastue, cedi, julian, heiko, joel, kev, chiggi, j, tim,
 ];
 
-const nachId = new Map(CHAMPIONS.map((c) => [c.id, c]));
+const nachId = new Map([...CHAMPIONS, ...TESTCHAMPIONS].map((c) => [c.id, c]));
 
 export function championNach(id: string): ChampionDaten {
   const c = nachId.get(id);
@@ -29,8 +30,8 @@ export function championNach(id: string): ChampionDaten {
 }
 
 export function alleChampionsPruefen(): string[] {
-  const fehler = CHAMPIONS.flatMap(championPruefen);
-  if (nachId.size !== CHAMPIONS.length) fehler.push('Zwei Champions haben dieselbe Id.');
+  const fehler = [...CHAMPIONS, ...TESTCHAMPIONS].flatMap(championPruefen);
+  if (nachId.size !== CHAMPIONS.length + TESTCHAMPIONS.length) fehler.push('Zwei Champions haben dieselbe Id.');
   if (new Set(CHAMPIONS.map((c) => c.name)).size !== CHAMPIONS.length) fehler.push('Zwei Champions haben denselben Namen.');
   return fehler;
 }

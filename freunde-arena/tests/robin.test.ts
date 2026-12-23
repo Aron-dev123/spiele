@@ -30,7 +30,7 @@ const VORN = { x: 0, z: 5 };
 
 describe('Robin: In Gesellschaft', () => {
   it('zählt Freunde und Gegner in der Nähe, aber keine Gefallenen und niemanden, den sein Team nicht sieht', () => {
-    const s = mitRobin([['tim', 0, 1.5], ['joel', 2, 0], ['kev', 0, radius + 1]], ['aron', -1.5, 0]);
+    const s = mitRobin([['test-tank', 0, 1.5], ['test-schuetze', 2, 0], ['test-tank-2', 0, radius + 1]], ['aron', -1.5, 0]);
     const robin = s.einheit(0)!;
     expect(gesellschaft(s.stand, robin)).toBe(3);
     s.einheit(3)!.zustaende.push({ art: 'getarnt', bis: 1e9, staerke: 1, von: 3 });
@@ -41,7 +41,7 @@ describe('Robin: In Gesellschaft', () => {
 
   it('heilt bei jedem Treffer, im Gedränge mehr', () => {
     const heilung = (mehr: [string, number, number][]) => {
-      const s = mitRobin([['tim', 0, 1.4], ...mehr]);
+      const s = mitRobin([['test-tank', 0, 1.4], ...mehr]);
       s.einheit(0)!.leben = 500;
       const m = weiter(s, 0.6, [{ art: 'angreifen', einheit: 0, ziel: 1 }]);
       const treffer = m.find((e) => e.art === 'schaden')!;
@@ -49,7 +49,7 @@ describe('Robin: In Gesellschaft', () => {
       return heil.art === 'heilung' && treffer.art === 'schaden' ? heil.menge / treffer.menge : 0;
     };
     expect(heilung([])).toBeCloseTo(jePerson, 5);
-    expect(heilung([['joel', 2, 0], ['kev', -2, 0]])).toBeCloseTo(3 * jePerson, 5);
+    expect(heilung([['test-schuetze', 2, 0], ['test-tank-2', -2, 0]])).toBeCloseTo(3 * jePerson, 5);
   });
 });
 
@@ -57,7 +57,7 @@ describe('Robin: Die Runde geht auf dich (Q)', () => {
   const { nach } = baustein('q', 'flaeche').treffer.find((w) => w.art === 'spaeter')!;
 
   it('trifft alle vor sich, die Rechnung kommt später und ist teurer', () => {
-    const s = mitRobin([['tim', 0, 2], ['joel', 1.5, 1.5], ['kev', 0, -2]]);
+    const s = mitRobin([['test-tank', 0, 2], ['test-schuetze', 1.5, 1.5], ['test-tank-2', 0, -2]]);
     const m = wirke(s, 'q', VORN, 0.5);
     expect(m.filter((e) => e.art === 'aufgetischt').map((e) => e.art === 'aufgetischt' && e.ziel).sort()).toEqual([1, 2]);
     const sofort = s.einheit(1)!.werte.leben - s.einheit(1)!.leben;
@@ -70,7 +70,7 @@ describe('Robin: Die Runde geht auf dich (Q)', () => {
   });
 
   it('erlässt die Rechnung, wenn der Gast vorher umfällt, aber nicht, wenn Robin umfällt', () => {
-    const s = mitRobin([['tim', 0, 2], ['joel', 1.5, 1.5]]);
+    const s = mitRobin([['test-tank', 0, 2], ['test-schuetze', 1.5, 1.5]]);
     wirke(s, 'q', VORN, 0.5);
     s.einheit(0)!.gefallen = s.stand.takt;
     s.einheit(1)!.gefallen = s.stand.takt;
@@ -84,7 +84,7 @@ describe('Robin: Die Runde geht auf dich (Q)', () => {
 describe('Robin: Pivot-Tabelle (W)', () => {
   it('schickt den Gegner in die falsche Richtung', () => {
     // Er will auf Robin zu und läuft weg
-    const s = mitRobin([['tim', 0, 3]]);
+    const s = mitRobin([['test-tank', 0, 3]]);
     weiter(s, 0.1, [{ art: 'bewegen', einheit: 1, ziel: { x: 0, z: -4 } }]);
     const vorher = s.einheit(1)!.z;
     const m = wirke(s, 'w', VORN, 0.4);
@@ -102,7 +102,7 @@ describe('Robin: Pivot-Tabelle (W)', () => {
   });
 
   it('holt Flüchtende zurück und sperrt Angriffe und Fähigkeiten', () => {
-    const s = mitRobin([['joel', 0, 2.2]]);
+    const s = mitRobin([['test-schuetze', 0, 2.2]]);
     weiter(s, 0.1, [{ art: 'bewegen', einheit: 1, ziel: { x: 0, z: 9 } }]);
     wirke(s, 'w', VORN, 0.6);
     expect(hat(s.einheit(1)!, 'verwirrt')).toBe(true);
@@ -116,7 +116,7 @@ describe('Robin: Pivot-Tabelle (W)', () => {
 
   it('lässt niemanden durch Mauern oder vom Feld laufen', () => {
     for (let i = 0; i < 24; i++) {
-      const s = mitRobin([['tim', 0, 3]]);
+      const s = mitRobin([['test-tank', 0, 3]]);
       const start = s.navigation.naechsterFreierPunkt({ x: Math.cos(i) * (3 + (i % 5) * 3), z: Math.sin(i) * (3 + (i % 5) * 3) });
       const e = Object.assign(s.einheit(1)!, start);
       e.zustaende.push({ art: 'verwirrt', bis: s.stand.takt + 180, staerke: 1, von: 0 });
@@ -133,7 +133,7 @@ describe('Robin: Pivot-Tabelle (W)', () => {
 
 describe('Robin: Vollgas (E)', () => {
   it('fährt alle auf dem Weg um, stößt sie zur Seite und hält am Ziel', () => {
-    const s = mitRobin([['tim', 0.4, 3], ['joel', -0.4, 5], ['kev', 4, 4]]);
+    const s = mitRobin([['test-tank', 0.4, 3], ['test-schuetze', -0.4, 5], ['test-tank-2', 4, 4]]);
     const m = wirke(s, 'e', { x: 0, z: 7 }, 1.4);
     expect(m.filter((e) => e.art === 'sprungTrifft').map((e) => e.art === 'sprungTrifft' && e.ziel)).toEqual([1, 2]);
     expect(s.einheit(0)!.z).toBeCloseTo(7, 0);
@@ -151,7 +151,7 @@ describe('Robin: Auf den Arm genommen (R)', () => {
   const { dauer, wurf } = baustein('r', 'packen');
 
   it('trägt den Gegner mit und wirft ihn auf Tastendruck in die anderen', () => {
-    const s = mitRobin([['tim', 0, 1.8], ['joel', 5, 0.5]]);
+    const s = mitRobin([['test-tank', 0, 1.8], ['test-schuetze', 5, 0.5]]);
     const [robin, tim, joel] = [0, 1, 2].map((i) => s.einheit(i)!);
     const m = wirke(s, 'r', VORN, 0.4);
     expect(m.some((e) => e.art === 'gepackt')).toBe(true);
@@ -172,7 +172,7 @@ describe('Robin: Auf den Arm genommen (R)', () => {
   });
 
   it('wirft am Ende der Zeit von selbst und fliegt dabei über Mauern', () => {
-    const s = mitRobin([['tim', 0, 1.8]]);
+    const s = mitRobin([['test-tank', 0, 1.8]]);
     wirke(s, 'r', VORN, 0.4);
     const m = weiter(s, dauer);
     expect(m.some((e) => e.art === 'geworfen')).toBe(true);
@@ -184,7 +184,7 @@ describe('Robin: Auf den Arm genommen (R)', () => {
 
   it('lässt los, wenn Robin betäubt wird oder umfällt', () => {
     for (const was of ['betaeubt', 'tot'] as const) {
-      const s = mitRobin([['tim', 0, 1.8], ['joel', 6, 0]]);
+      const s = mitRobin([['test-tank', 0, 1.8], ['test-schuetze', 6, 0]]);
       wirke(s, 'r', VORN, 0.4);
       if (was === 'betaeubt') s.einheit(0)!.zustaende.push({ art: 'betaeubt', bis: s.stand.takt + 60, staerke: 1, von: 2 });
       else {
@@ -201,11 +201,11 @@ describe('Robin: Auf den Arm genommen (R)', () => {
   });
 
   it('greift er ins Leere, ist die Fähigkeit schnell wieder da, und solange er trägt, geht sonst nichts', () => {
-    const s = mitRobin([['tim', 0, 6]]);
+    const s = mitRobin([['test-tank', 0, 6]]);
     const m = wirke(s, 'r', VORN, 0.4);
     expect(m.some((e) => e.art === 'insLeere')).toBe(true);
     expect(s.einheit(0)!.bereitAb.r - s.stand.takt).toBeLessThan(inTakten(6));
-    const t = mitRobin([['tim', 0, 1.8]]);
+    const t = mitRobin([['test-tank', 0, 1.8]]);
     wirke(t, 'r', VORN, 0.4);
     expect(wirke(t, 'q', VORN, 0.1).find((e) => e.art === 'abgelehnt')).toMatchObject({ grund: 'haendeVoll' });
     expect(weiter(t, 0.8, [{ art: 'angreifen', einheit: 0, ziel: 1 }]).some((e) => e.art === 'angriffBeginnt')).toBe(false);
@@ -219,7 +219,7 @@ describe('Robin im ganzen Kampf', () => {
     for (let i = 1; i <= 8; i++) {
       const s = Simulation.neu({
         startwert: i * 31, karte: 'herbsthof',
-        belegung: ['robin', 'aron', 'adi-hue', 'joel'].map((champion, platz) => ({ platz, champion, steuerung: 'computer' })),
+        belegung: ['robin', 'aron', 'adi-hue', 'test-schuetze'].map((champion, platz) => ({ platz, champion, steuerung: 'computer' })),
       });
       while (s.stand.kampf.phase !== 'vorbei' && s.stand.takt < 60 * 120) {
         for (const e of s.schritt([])) {
@@ -237,7 +237,7 @@ describe('Robin im ganzen Kampf', () => {
   });
 
   it('läuft nach Speichern und Laden genauso weiter', () => {
-    const s = mitRobin([['tim', 0, 1.8], ['joel', 5, 0]]);
+    const s = mitRobin([['test-tank', 0, 1.8], ['test-schuetze', 5, 0]]);
     wirke(s, 'q', VORN, 0.5);
     wirke(s, 'r', VORN, 0.4);
     const t = Simulation.laden(s.speichern());

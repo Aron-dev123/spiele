@@ -28,7 +28,7 @@ const VORN = { x: 0, z: 5 };
 
 describe('Adi Hü: Puls', () => {
   it('beginnt bei null, steigt mit Fähigkeiten und Treffern und sinkt in Ruhe wieder', () => {
-    const s = mitAdi([['joel', 0, 4]]);
+    const s = mitAdi([['test-schuetze', 0, 4]]);
     const e = s.einheit(0)!;
     expect(e.mana).toBe(0);
     wirke(s, 'q', VORN, 0.1);
@@ -45,7 +45,7 @@ describe('Adi Hü: Puls', () => {
 
   it('macht Angriffe ab der Hälfte stärker', () => {
     const schlag = (puls: number) => {
-      const s = mitAdi([['tim', 0, 1.4]]);
+      const s = mitAdi([['test-tank', 0, 1.4]]);
       Object.assign(s.einheit(0)!, { mana: puls, passiv: { zaehler: 0, bis: 1e9 } });
       return weiter(s, 0.5, [{ art: 'angreifen', einheit: 0, ziel: 1 }]).find((x) => x.art === 'angriffTrifft');
     };
@@ -54,7 +54,7 @@ describe('Adi Hü: Puls', () => {
   });
 
   it('rastet bei vollem Puls aus: trifft alle ringsum, kann nichts zaubern und beruhigt sich danach', () => {
-    const s = mitAdi([['tim', 0, 1.4], ['joel', 1.2, -1.2]]);
+    const s = mitAdi([['test-tank', 0, 1.4], ['test-schuetze', 1.2, -1.2]]);
     const e = s.einheit(0)!;
     e.mana = e.werte.mana;
     const m = weiter(s, 1.5, [{ art: 'angreifen', einheit: 0, ziel: 1 }]);
@@ -81,7 +81,7 @@ describe('Adi Hü: Puls', () => {
 
 describe('Adi Hü: 20 ab', () => {
   it('jede dritte Karte ist der Herzbube und trifft viel härter', () => {
-    const s = mitAdi([['tim', 0, 4]]);
+    const s = mitAdi([['test-tank', 0, 4]]);
     const e = s.einheit(0)!;
     const bilder: string[] = [];
     const schaden: number[] = [];
@@ -98,7 +98,7 @@ describe('Adi Hü: 20 ab', () => {
   });
 
   it('ein Herzbube, der danebengeht, treibt den Puls sofort nach oben', () => {
-    const s = mitAdi([['tim', 9, 0]]);
+    const s = mitAdi([['test-tank', 9, 0]]);
     const e = s.einheit(0)!;
     e.trumpf = 1;
     expect(wirke(s, 'q', VORN, 0.8).some((x) => x.art === 'rastetAus' || x.art === 'trumpfDaneben')).toBe(false);
@@ -112,7 +112,7 @@ describe('Adi Hü: 20 ab', () => {
 
 describe('Adi Hü: Kostprobe und Raucherpause', () => {
   it('der Riegel hält den ersten Gegner fest', () => {
-    const s = mitAdi([['tim', 0, 5], ['joel', 0, 6.5]]);
+    const s = mitAdi([['test-tank', 0, 5], ['test-schuetze', 0, 6.5]]);
     wirke(s, 'w', VORN, 0.75);
     expect(hat(s.einheit(1)!, 'verwurzelt')).toBe(true);
     expect(hat(s.einheit(2)!, 'verwurzelt')).toBe(false);
@@ -121,7 +121,7 @@ describe('Adi Hü: Kostprobe und Raucherpause', () => {
   });
 
   it('im Rauch sieht ihn kein Gegner, der Puls sinkt, und ein Angriff verrät ihn', () => {
-    const s = mitAdi([['tim', 0, 3]]);
+    const s = mitAdi([['test-tank', 0, 3]]);
     const [adi, tim] = [s.einheit(0)!, s.einheit(1)!];
     Object.assign(adi, { mana: 80, passiv: { zaehler: 0, bis: 1e9 } });
     weiter(s, 0.2, [{ art: 'angreifen', einheit: 1, ziel: 0 }]);
@@ -137,7 +137,7 @@ describe('Adi Hü: Kostprobe und Raucherpause', () => {
   });
 
   it('getarnt greift er nicht von selbst an', () => {
-    const s = mitAdi([['tim', 0, 1.5]]);
+    const s = mitAdi([['test-tank', 0, 1.5]]);
     s.einheit(0)!.ruheBis = 0;
     const m = wirke(s, 'e', VORN, 1.8);
     expect(m.some((x) => x.art === 'angriffBeginnt')).toBe(false);
@@ -154,7 +154,7 @@ describe('Adi Hü: Freitagabend', () => {
   };
 
   it('springt ans Ziel, eröffnet die Tanzfläche und tauscht W und E aus', () => {
-    const { s, e, m } = tanzen([['tim', 0, 7]]);
+    const { s, e, m } = tanzen([['test-tank', 0, 7]]);
     expect(e.z).toBeCloseTo(5, 1);
     expect(hat(e, 'verwandelt')).toBe(true);
     expect(faehigkeit(e, 'w').name).toBe('Stroboskop');
@@ -172,7 +172,7 @@ describe('Adi Hü: Freitagabend', () => {
   });
 
   it('auf der Tanzfläche rastet er nicht aus, danach schon', () => {
-    const { s, e } = tanzen([['tim', 0, 14]]);
+    const { s, e } = tanzen([['test-tank', 0, 14]]);
     Object.assign(e, { mana: 100, passiv: { zaehler: 0, bis: 1e9 } });
     weiter(s, 3);
     expect(hat(e, 'ausgerastet')).toBe(false);
@@ -182,7 +182,7 @@ describe('Adi Hü: Freitagabend', () => {
   });
 
   it('geblendete Gegner schlagen daneben', () => {
-    const { s, e } = tanzen([['tim', 0, 6.4]]);
+    const { s, e } = tanzen([['test-tank', 0, 6.4]]);
     const m = wirke(s, 'w', { x: 0, z: 9 }, 1.6);
     expect(hat(s.einheit(1)!, 'geblendet')).toBe(true);
     expect(m.length).toBeGreaterThan(0);
@@ -195,7 +195,7 @@ describe('Adi Hü: Freitagabend', () => {
   });
 
   it('der Tanzschritt geht durch alle Gegner hindurch und trifft jeden einmal', () => {
-    const { s, e } = tanzen([['tim', 12, 0], ['joel', 12, 2]]);
+    const { s, e } = tanzen([['test-tank', 12, 0], ['test-schuetze', 12, 2]]);
     Object.assign(e, { x: 0, z: 0 });
     Object.assign(s.einheit(1)!, { x: 1.6, z: 0 });
     Object.assign(s.einheit(2)!, { x: 2.8, z: 0.3 });
@@ -205,7 +205,7 @@ describe('Adi Hü: Freitagabend', () => {
   });
 
   it('fällt er, geht das Licht aus', () => {
-    const { s, e } = tanzen([['tim', 0, 5.8], ['joel', 14, 0]]);
+    const { s, e } = tanzen([['test-tank', 0, 5.8], ['test-schuetze', 14, 0]]);
     e.leben = 1;
     weiter(s, 1.5, [{ art: 'angreifen', einheit: 1, ziel: 0 }]);
     expect(e.gefallen).not.toBeNull();
@@ -214,7 +214,7 @@ describe('Adi Hü: Freitagabend', () => {
   });
 
   it('Speichern und Laden mitten im Sprung ändert nichts', () => {
-    const { s } = tanzen([['tim', 0, 7]]);
+    const { s } = tanzen([['test-tank', 0, 7]]);
     wirke(s, 'e', VORN, 0.1);
     const t = Simulation.laden(s.speichern());
     weiter(s, 3);
@@ -230,7 +230,7 @@ describe('Adi Hü am Computer', () => {
     for (let i = 0; i < 10; i++) {
       const s = Simulation.neu({
         startwert: i, karte: 'herbsthof',
-        belegung: ['adi-hue', 'aron', 'joel', 'tim'].map((champion, platz) => ({ platz, champion, steuerung: 'computer' as const })),
+        belegung: ['adi-hue', 'aron', 'test-schuetze', 'test-tank'].map((champion, platz) => ({ platz, champion, steuerung: 'computer' as const })),
       });
       while (s.stand.kampf.phase !== 'vorbei' && s.stand.takt < inTakten(240)) {
         for (const x of s.schritt([])) {

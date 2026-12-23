@@ -1,0 +1,79 @@
+# Einen neuen Champion einbauen
+
+Anleitung für alle, die am Programm arbeiten. Vorlagen sind `aron.ts` (Magier), `adi-hue.ts` (Puls und Verwandlung) und `robin.ts` (Packen und Werfen).
+
+Ein neuer Freund braucht eine Datendatei, eine Figur und höchstens einen neuen Baustein. Der Kern der Regeln bleibt, wie er ist.
+
+## 1. Vorschlag und Freigabe
+
+1. Angaben in `Freunde.md` und die Bilder ansehen. Beides ist privat und kommt nie ins Repository. Wer auf welchem Bild ist, sagt der Nutzer. Personen nie nach dem Gesicht zuordnen.
+2. Klasse, Passive, Q, W, E, R, Stärke, Schwäche und Aussehen vorschlagen. Immer drei Freunde auf einmal, in verständlicher Sprache und ohne Zahlenkolonnen. Der Vorschlag steht in `Vorschlaege-Freunde.md`, ebenfalls privat.
+3. Bei Witzen über Körper, Gesundheit, Herkunft, Religion oder Beziehungen vorher fragen, wenn die Angabe nicht vom Nutzer kommt. Tabus beachten.
+4. Erst nach der Freigabe einbauen.
+
+Nicht ins Spiel gehören Nachnamen, Adressen, Arbeitgeber, Marken und Namen weiterer Personen. Kein Fähigkeiten-Set eines bekannten Champions nachbauen.
+
+## 2. Daten: `src/daten/champions/<id>.ts`
+
+Die Datei gibt es schon als Testfigur. `testfigur(...)` durch ein vollständiges `ChampionDaten`-Objekt ersetzen. Die `id` bleibt, Einstellungen und Tests verlassen sich darauf.
+
+| Feld | Inhalt |
+|---|---|
+| `status` | `vorschlag`, nach der Abnahme `freigegeben` |
+| `titel`, `geschichte`, `staerke`, `schwaeche` | Texte für die Championseite |
+| `sprueche` | mindestens drei |
+| `ausrufe` | Sprüche im Kampf je Anlass, höchstens 48 Zeichen. Die Anlässe stehen in `champions/typen.ts` |
+| `kampf.klasse`, `kampf.werte` | Startwerte aus `src/daten/testklassen/` übernehmen und davon abweichen |
+| `kampf.angriffsbewegungen` | Bewegungen beim normalen Schlag. Ab 3 m Reichweite dazu `angriffsbild` |
+| `kampf.passive` | eine der Arten aus `Passive` in `faehigkeiten.ts` |
+| `kampf.faehigkeiten` | Q, W, E, R als Listen aus Bausteinen |
+| `figur` | Grundfigur und Farbton. Der Farbton färbt auch den Hintergrund des Porträts |
+
+Die Bausteine stehen mit Erklärung in `src/daten/faehigkeiten.ts`: `geschoss`, `flaeche`, `sprung`, `packen`, `spur`, `versetzen`, `selbst` und `partner`. Ihre Wirkungen sind Schaden, Zustand, Brand, Zerlegen, Sammeln, Manaraub, Heilung, Abkühlen, Puls, Stoß und Später.
+
+`computer` nicht vergessen: `zweck` und `weite` sagen dem Computer, wann er die Fähigkeit benutzt.
+
+Reicht das nicht, kommt genau ein neuer Baustein dazu: Typ und Prüfung in `faehigkeiten.ts`, Rechnung in `src/regeln/kampf.ts`, Zielwahl in `src/regeln/computer.ts` und ein eigener Test.
+
+## 3. Einkauf: `src/daten/items/index.ts`
+
+Passt der Einkaufszettel der Klasse nicht, einen eigenen mit genau sechs Items in `EIGENE_ZETTEL` eintragen. Für andere Schuhe gibt es `EIGENE_SCHUHTIPPS`.
+
+## 4. Bilder und Töne
+
+Der Datentest nennt alles, was fehlt.
+
+| Was | Wo |
+|---|---|
+| Symbole für Passive, Q, W, E, R | `src/spiel/oberflaeche/symbole.ts` |
+| Geschosse (`bild`, `angriffsbild`) | `STILE` in `src/spiel/kampf/geschosse.ts`, Gegenstände in `kampf/requisiten.ts` |
+| Flächen (`bild`) | `FLAECHENBILDER` und Zeichnung in `src/spiel/kampf/effekte.ts` |
+| Klänge | Rezept in `REZEPTE`, Zuordnung in `GESCHOSSTON` und `FLAECHENTON` (`src/spiel/ton/klaenge.ts`) |
+| neue Bewegung | Typ `Bewegung` in `faehigkeiten.ts`, Clip und Trefferzeitpunkt in `BEWEGUNGEN` (`src/spiel/figur.ts`) |
+| neuer Anlass für Sprüche | `ANLAESSE` in `champions/typen.ts`, Häufigkeit in `src/spiel/kampf/ausrufe.ts` |
+
+Kein schnelles Flackern: höchstens drei helle Blitze in der Sekunde.
+
+## 5. Figur: `src/spiel/aussehen/<id>.ts`
+
+Liefert ein `Aussehen` mit `bauen` und `animationen` und wird in `aussehen/index.ts` unter `EIGENE` eingetragen. Ohne Eintrag erscheint die umgefärbte Grundfigur.
+
+- Alles hängt am Skelett der KayKit-Figur, damit die Animationen passen. `koerper.ts` baut Rumpf, Arme und Beine, `kopf.ts` Haaransatz und Cap, `form.ts` Haare und Bart, `zeichnen.ts` hilft bei Stoffen und Tattoos.
+- Formen und Texturen nur einmal anlegen, mit `einmal()` oder als Konstante. Figuren werden in jeder Runde neu aufgestellt.
+- Teile, die nur zeitweise zu sehen sind, kommen in `wechselteile`.
+- Erkennbar wird jemand aus der Spielkamera über Frisur, Bart, Kopfbedeckung, Farben und den Gegenstand in der Hand. Kleine Einzelheiten sieht man dort nicht.
+- Von allen Seiten ansehen, auch in hoher Auflösung, beim Laufen, Schlagen, Fallen und Jubeln.
+
+## 6. Prüfen
+
+1. Tests nach dem Muster von `tests/robin.test.ts`: jede Fähigkeit, die Passive, und ob der Computer die Fähigkeiten benutzt. Als Gegner die Testchampions nehmen (`test-magier`, `test-kaempfer`, `test-schuetze`, `test-tank`, jeweils auch mit `-2`), nie einen Freund. Dessen Fähigkeiten ändern sich noch.
+2. `npm run check` und `npm test`
+3. Eigene Gruppe im Browsertest, nach dem Muster der Gruppe „Robin“. Danach den Browsertest ganz laufen lassen.
+4. `npm run balance -- 400 <id>` vergleicht mit den Testklassen, `npm run matches -- 120 <id>` misst ganze Matches. Ziel sind 45 bis 55 % gewonnene Kämpfe.
+
+## 7. Eintragen
+
+- `CREDITS.md`: was selbst gebaut ist und was von KayKit stammt
+- `FORTSCHRITT.md`: Zahlen aller Fähigkeiten, Siegquoten, Abnahme
+- `CLAUDE.md`: neue Bausteine und Fallstricke
+- `npm run veroeffentlichen` legt die gebaute Datei in den Hauptordner. Auf die Webseite kommt sie nur nach dem Okay des Nutzers.

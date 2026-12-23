@@ -9,11 +9,11 @@ import { Simulation, navigationFuer } from '../src/regeln/simulation';
 import type { Spielstand } from '../src/regeln/typen';
 import { weiter } from './hilfen';
 
-/** Heiko (0) gegen Tim (1), beide weit auseinander und ohne eigenen Willen. */
+/** Kämpfer (0) gegen Tank (1), beide weit auseinander und ohne eigenen Willen. */
 function duell(ereignisse: Partial<Spielstand['ereignisse']>, startwert = 1): Simulation {
   const s = Simulation.neu({
     startwert, karte: 'herbsthof', ereignisse,
-    belegung: [{ platz: 0, champion: 'heiko', steuerung: 'mensch' }, { platz: 2, champion: 'tim', steuerung: 'mensch' }],
+    belegung: [{ platz: 0, champion: 'test-kaempfer', steuerung: 'mensch' }, { platz: 2, champion: 'test-tank', steuerung: 'mensch' }],
   });
   for (const e of s.stand.einheiten) e.ruheBis = 1e9;
   return s;
@@ -82,7 +82,7 @@ describe('Karten', () => {
 
   it('versperren mit Wasser nur den Weg, nicht den Schuss', () => {
     const s = Simulation.neu({
-      startwert: 1, karte: 'frostlichtung', belegung: [{ platz: 0, champion: 'heiko', steuerung: 'mensch' }, { platz: 2, champion: 'tim', steuerung: 'mensch' }],
+      startwert: 1, karte: 'frostlichtung', belegung: [{ platz: 0, champion: 'test-kaempfer', steuerung: 'mensch' }, { platz: 2, champion: 'test-tank', steuerung: 'mensch' }],
     });
     for (const e of s.stand.einheiten) e.ruheBis = 1e9;
     const [a, b] = s.stand.einheiten;
@@ -101,7 +101,7 @@ describe('Pflanzen', () => {
   const amStrauch = (champion: string) => {
     const s = Simulation.neu({
       startwert: 1, karte: 'herbsthof', ereignisse: { pflanzen: true },
-      belegung: [{ platz: 0, champion, steuerung: 'mensch' }, { platz: 2, champion: 'tim', steuerung: 'mensch' }],
+      belegung: [{ platz: 0, champion, steuerung: 'mensch' }, { platz: 2, champion: 'test-tank', steuerung: 'mensch' }],
     });
     for (const e of s.stand.einheiten) e.ruheBis = 1e9;
     weiter(s, PFLANZENZEIT.brezelstrauch.erst + 0.1);
@@ -110,7 +110,7 @@ describe('Pflanzen', () => {
   };
 
   it('wachsen auf beiden Seiten gegenüber und erst nach 25 Sekunden nach', () => {
-    const { s, p, e } = amStrauch('heiko');
+    const { s, p, e } = amStrauch('test-kaempfer');
     const [a, b] = s.stand.pflanzen.filter((x) => x.art === 'brezelstrauch');
     expect([a.x + b.x, a.z + b.z]).toEqual([0, 0]);
     expect(s.stand.pflanzen.filter((x) => x.art === 'knallerbsen')).toHaveLength(2);
@@ -126,7 +126,7 @@ describe('Pflanzen', () => {
     expect(s.stand.pflanzen.filter((x) => x.art === 'brezelstrauch')).toHaveLength(2);
   });
 
-  it.each(['heiko', 'joel'])('halten drei Angriffe aus, heilen, schützen und verkürzen die Wartezeiten (%s)', (champion) => {
+  it.each(['test-kaempfer', 'test-schuetze'])('halten drei Angriffe aus, heilen, schützen und verkürzen die Wartezeiten (%s)', (champion) => {
     const { s, p, e } = amStrauch(champion);
     Object.assign(e, { x: p.x + 3, z: p.z, leben: 200, mana: 0 });
     const jetzt = s.stand.takt;
@@ -144,7 +144,7 @@ describe('Pflanzen', () => {
   });
 
   it('geben einen Schild, der Schaden abfängt', () => {
-    const { s, p, e } = amStrauch('heiko');
+    const { s, p, e } = amStrauch('test-kaempfer');
     Object.assign(e, { x: p.x + 1, z: p.z });
     s.schritt([{ art: 'pfluecken', einheit: 0, pflanze: p.id }]);
     while (p.leben === 3) s.schritt([]);
@@ -152,7 +152,7 @@ describe('Pflanzen', () => {
   });
 
   it('Knallerbsen schleudern beide Seiten davon, auch über Mauern', () => {
-    const { s, e } = amStrauch('heiko');
+    const { s, e } = amStrauch('test-kaempfer');
     const p = s.stand.pflanzen.find((x) => x.art === 'knallerbsen')!;
     const gegner = s.einheit(1)!;
     Object.assign(e, { x: p.x - 1, z: p.z });
@@ -167,7 +167,7 @@ describe('Pflanzen', () => {
   });
 
   it('lassen sich für einen Gegner in Ruhe stehen lassen', () => {
-    const { s, p, e } = amStrauch('heiko');
+    const { s, p, e } = amStrauch('test-kaempfer');
     Object.assign(e, { x: p.x + 1, z: p.z });
     s.schritt([{ art: 'pfluecken', einheit: 0, pflanze: p.id }]);
     weiter(s, 0.1);
