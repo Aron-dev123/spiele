@@ -181,6 +181,8 @@ const glasradius = (y: number): number => {
 /** So weit unter der Mitte liegt der Boden, die Hand greift ungefähr mittig zu. */
 const GRIFF = 0.24;
 /** Glasboden, Goldrand und ein blaues Etikett mit goldener 1 auf beiden Seiten. */
+/** Eigene Kopie, der Umriss rechnet Werte in die Form hinein. */
+const zettelform = einmal(() => requisit('tabelle').clone());
 const glasfest = einmal(() => {
   const etikett = [0, Math.PI].flatMap((dreh) => {
     const band = (weit: number, hoch: number, ab: number, farbe: number) => gitter(8, 3, (u, v) => {
@@ -306,7 +308,7 @@ function bauen(modelle: Modelle): Koerper {
   const wand = netz(glaswand(0), new THREE.MeshBasicMaterial({ color: 0xdff2fb, transparent: true, opacity: 0.3, depthWrite: false, side: THREE.DoubleSide }));
   krug.add(netz(glasfest(0)), wand, ...inhalt);
   rechts.add(krug);
-  const [buddel, zettel] = [netz(flasche(0)), netz(requisit('tabelle').clone())];
+  const [buddel, zettel] = [netz(flasche(0)), netz(zettelform(0))];
   zettel.position.y = 0.3;
   links.add(buddel, zettel);
 

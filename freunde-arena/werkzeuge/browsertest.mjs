@@ -72,7 +72,7 @@ async function gruppeLaufen(titel, pruefungen, grob) {
   const angekommen = () => warte(() => window.arena.simulation.einheit(0).weg.length === 0);
   /** Startet einen Kampf. Mit `allein` stehen die anderen drei untätig in der Ecke und der Countdown entfällt. */
   const starten = async (allein = true, gegnerMitMana = false) => {
-    await seite.click('text=Kampf starten');
+    await seite.click('text=Nur ein Kampf');
     await warte(() => window.arena.simulation);
     // Die Gegner werden ausgelost. Kämpfer haben kein Mana, Adi hat einen Puls: Ist es einer von ihnen, wird neu gelost
     if (gegnerMitMana) {
@@ -481,7 +481,8 @@ gruppe('Adi Hü', async ({ seite, pruefe, warte, figur, bildpunkt, starten, stel
     await auf('q', -2, -5);
     await hat(0, 'ausgerastet');
     await gespielt('wut');
-    await warte(() => document.querySelectorAll('.leiste .faehigkeit.gesperrt').length === 4);
+    // Alle vier Fähigkeiten und die Zauber auf D und F
+    await warte(() => document.querySelectorAll('.leiste .faehigkeit.gesperrt').length === 6);
     await seite.keyboard.press('w');
     await warte(() => document.querySelector('.meldung.offen')?.textContent === 'Du bist auf hundertachtzig');
   });
@@ -663,6 +664,271 @@ gruppe('Ganze Kämpfe', async ({ seite, pruefe }) => {
     arena.laufen();
     return `${siege.filter((s) => s === 'Sieg').length} Siege, im Mittel ${Math.round(zeit / siege.length)} s`;
   }));
+});
+gruppe('Match bedienen', async ({ seite, pruefe, warte }) => {
+  const ich = () => seite.evaluate(() => structuredClone(window.arena.match.spieler(0)));
+  await seite.click('.riege button:has-text("Aron")');
+  await pruefe('Partner lässt sich aussuchen, alle acht Champions sind verschieden', async () => {
+    await seite.selectOption('.partnerwahl select', { label: 'Robin' });
+    await seite.click('text=Match starten');
+    await warte(() => window.arena.match);
+    const namen = await seite.evaluate(() => window.arena.match.stand.spieler.map((s) => s.champion));
+    return namen[0] === 'aron' && namen[1] === 'robin' && new Set(namen).size === 8 && (await seite.$$('.tafel .mannschaft')).length === 4;
+  });
+  await pruefe('Augmentwahl bleibt auch mit langen Texten in kleinen Fenstern bedienbar', async () => {
+    const echt = (await ich()).angebot;
+    const anbieten = (angebot) => seite.evaluate((x) => (window.arena.match.spieler(0).angebot = x), angebot);
+    const falsch = [];
+    for (const [width, height] of [[1000, 600], [1366, 625], [1280, 720]]) {
+      await seite.setViewportSize({ width, height });
+      await anbieten({ seltenheit: 'prismatisch', ids: ['nachtmensch', 'bienenschwarm', 'kurze-zuendschnur'], gewuerfelt: false });
+      await warte(() => document.querySelector('.augmentkarte strong')?.textContent === 'Nachtmensch');
+      await seite.waitForTimeout(200);
+      const da = await seite.evaluate(() => [...document.querySelectorAll('.augmentkarte, .augmentwahl .neben')].every((k) => {
+        const r = k.getBoundingClientRect();
+        return r.top >= 0 && r.bottom <= innerHeight && k.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+      }));
+      if (!da) falsch.push(`${width} × ${height}`);
+    }
+    await seite.setViewportSize({ width: 1000, height: 600 });
+    await anbieten(echt);
+    await warte((id) => window.arena.match.spieler(0).angebot.ids[0] === id && document.querySelector('.augmentkarte strong').textContent !== 'Nachtmensch', echt.ids[0]);
+    if (falsch.length) throw new Error(`nicht bei ${falsch.join(', ')}`);
+  });
+  await pruefe('Augment: drei zur Wahl, einmal neu würfeln bei gleicher Seltenheit', async () => {
+    const vorher = (await ich()).angebot;
+    if ((await seite.$$('.augmentkarte')).length !== 3) return false;
+    await seite.click('.augmentwahl .neben');
+    await warte(() => window.arena.match.spieler(0).angebot.gewuerfelt && document.querySelector('.augmentwahl .neben').disabled);
+    const nachher = (await ich()).angebot;
+    if (nachher.seltenheit !== vorher.seltenheit || nachher.ids.some((id) => vorher.ids.includes(id))) return false;
+    await seite.click('.augmentkarte >> nth=1');
+    await warte(() => !window.arena.match.spieler(0).angebot);
+    return (await ich()).augments[0] === nachher.ids[1];
+  });
+  await pruefe('Shop: kaufen, zurücknehmen, verkaufen', async () => {
+    // Augments können Gold bringen oder Preise senken. Hier zählt der Shop allein
+    await seite.evaluate(() => Object.assign(window.arena.match.spieler(0), { gold: 1500, augments: [] }));
+    await seite.click('.kachel:has-text("Taschenlampe")');
+    await warte(() => window.arena.match.spieler(0).items.length === 1);
+    const gekauft = await ich();
+    await seite.click('text=Zurücknehmen');
+    await warte(() => window.arena.match.spieler(0).items.length === 0);
+    const zurueck = await ich();
+    await seite.click('.kachel:has-text("Isomatte")');
+    await warte(() => window.arena.match.spieler(0).items.length === 1);
+    await seite.click('.rucksack button >> nth=0');
+    await warte(() => window.arena.match.spieler(0).items.length === 0);
+    const verkauft = await ich();
+    if (gekauft.gold !== 900 || zurueck.gold !== 1500 || !(verkauft.gold < 1500 && verkauft.gold > 900)) throw new Error(`Gold ${gekauft.gold}, ${zurueck.gold}, ${verkauft.gold}`);
+    return `Verkauf bringt ${verkauft.gold - 900} von 600 Gold`;
+  });
+  await pruefe('Zu Teures bleibt im Regal, das Wertepaket landet beim Champion', async () => {
+    await seite.evaluate(() => (window.arena.match.spieler(0).gold = 1300));
+    await seite.click('.kachel:has-text("Überraschung")');
+    await seite.waitForTimeout(300);
+    const s = await ich();
+    if (s.gold !== 1300 || s.items.length) return false;
+    await seite.click('.kachel:has-text("Wertepaket")');
+    await warte(() => window.arena.match.spieler(0).pakete.length === 1);
+    return (await ich()).gold === 800;
+  });
+  await pruefe('Übersicht aller Teams öffnet und schließt sich', async () => {
+    await seite.click('.vorbereitung button:has-text("Alle Teams")');
+    const offen = (await seite.$$('.uebersicht .endtabelle tbody')).length === 4 && (await seite.isVisible('.uebersicht'));
+    await seite.click('.uebersicht');
+    return offen && !(await seite.isVisible('.uebersicht'));
+  });
+  await pruefe('Esc hält auch die Einkaufszeit an', async () => {
+    await seite.keyboard.press('Escape');
+    await warte(() => window.arena.pausiert);
+    const a = await seite.evaluate(() => window.arena.match.stand.takt);
+    await seite.waitForTimeout(600);
+    const b = await seite.evaluate(() => window.arena.match.stand.takt);
+    await seite.keyboard.press('Escape');
+    await warte((t) => window.arena.match.stand.takt > t, b);
+    return a === b;
+  });
+  await pruefe('Bereit startet den Kampf, sobald alle fertig sind', async () => {
+    await seite.evaluate(() => Object.assign(window.arena.match.spieler(0), { items: ['megafon', 'klohaeuschen'] }));
+    await seite.click('text=Bereit');
+    await warte(() => window.arena.match.stand.phase === 'kampf' && window.arena.simulation, null, 30000);
+    return seite.evaluate(() => {
+      const { match, simulation } = window.arena;
+      return match.kaempfe.length === 2 && match.kaempfe.every((k) => k.stand.einheiten.length === 4) && simulation.einheit(0).champion === 'aron';
+    });
+  });
+  // Die anderen drei bleiben stehen, damit nur zählt, was die Tasten tun
+  await seite.evaluate(() => {
+    const { stand } = window.arena.simulation;
+    stand.kampf.beginn = stand.takt;
+    for (const e of stand.einheiten) if (e.id !== 0) Object.assign(e, { steuerung: 'mensch', ruheBis: 1e9, weg: [], auftrag: 'nichts' });
+  });
+  await warte(() => window.arena.simulation.stand.kampf.phase === 'laeuft');
+  const figur = () => seite.evaluate(() => structuredClone(window.arena.simulation.einheit(0)));
+  await pruefe('R bleibt vor Runde 3 gesperrt', async () => {
+    await seite.keyboard.press('r');
+    await seite.waitForTimeout(300);
+    return !(await figur()).handlung && (await seite.$$('.leiste .zu, .faehigkeit.zu')).length > 0;
+  });
+  await pruefe('D springt zum Mauszeiger und fehlt danach', async () => {
+    const a = await figur();
+    // Zur Mitte hin, denn das eigene Team startet mal links, mal rechts
+    const zurMitte = a.x < 0 ? 1 : -1;
+    await seite.mouse.move(500 + 260 * zurMitte, 240);
+    await seite.keyboard.press('d');
+    await warte(([x, z]) => Math.hypot(window.arena.simulation.einheit(0).x - x, window.arena.simulation.einheit(0).z - z) > 2.5, [a.x, a.z]);
+    const b = await figur();
+    await seite.waitForTimeout(400);
+    await seite.mouse.move(500 - 260 * zurMitte, 240);
+    await seite.keyboard.press('d');
+    await seite.waitForTimeout(400);
+    const c = await figur();
+    return Math.hypot(b.x - c.x, b.z - c.z) < 0.1 && `${Math.hypot(b.x - a.x, b.z - a.z).toFixed(1)} m`;
+  });
+  await pruefe('F macht schneller', async () => {
+    await seite.keyboard.press('f');
+    await warte(() => window.arena.simulation.einheit(0).zustaende.some((z) => z.art === 'schneller'));
+  });
+  await pruefe('Die Zahlentasten benutzen die Items im Rucksack', async () => {
+    await seite.waitForTimeout(300);
+    await seite.keyboard.press('2');
+    await warte(() => window.arena.simulation.einheit(0).zustaende.some((z) => z.art === 'unverwundbar'));
+    await seite.screenshot({ path: path.join(bilder, 'match-item.png') });
+    return (await seite.$$('.gepaeck .faecher > *')).length === 6;
+  });
+  await pruefe('Tab zeigt die Übersicht, solange die Taste gedrückt ist', async () => {
+    await seite.keyboard.down('Tab');
+    await warte(() => document.querySelector('.uebersicht .endtabelle')?.offsetParent);
+    await seite.keyboard.up('Tab');
+    await warte(() => !document.querySelector('.uebersicht .endtabelle')?.offsetParent);
+  });
+  await pruefe('Aus dem Match geht es zurück zur Auswahl', async () => {
+    await seite.keyboard.press('Escape');
+    await seite.click('text=Zur Auswahl');
+    await warte(() => !window.arena.match && !window.arena.simulation);
+    return (await seite.$$('.riege button')).length === 13 && (await seite.isVisible('text=Match starten'));
+  });
+});
+gruppe('Ganzes Match', async ({ seite, pruefe }) => {
+  await pruefe('läuft von der ersten Runde bis zum Endstand durch alle Ansichten', () => seite.evaluate(async () => {
+    const { arena } = window;
+    const { renderer } = arena;
+    renderer.setAnimationLoop(null);
+    const zeichnen = renderer.render;
+    let t = performance.now();
+    arena.championWaehlen('robin');
+    arena.matchStarten(4711);
+    arena.match.steuerungSetzen(0, 'computer');
+    const gesehen = new Set();
+    let n = 0;
+    while (arena.match.stand.phase !== 'ende') {
+      renderer.render = n % 120 ? () => {} : zeichnen;
+      arena.bild((t += 1000 / 30));
+      const { phase } = arena.match.stand;
+      const da = (q) => document.querySelector(q)?.offsetParent;
+      if (phase === 'vorbereitung' && da('.vorbereitung')) gesehen.add('Vorbereitung');
+      if (phase === 'kampf' && da('.leiste, .faehigkeiten, .kampfanzeige')) gesehen.add('Kampf');
+      if (phase === 'kampf' && da('.zuschauer')) gesehen.add('Zuschauen');
+      if (phase === 'ergebnis' && da('.rundenergebnis')) gesehen.add('Rundenergebnis');
+      if (da('.gastmeldung')) gesehen.add('Gaststar');
+      if (arena.simulation?.stand.ring) gesehen.add('Ring');
+      if (++n > 60000) throw new Error('kein Ende nach 33 Minuten');
+      if (n % 300 === 0) await new Promise((f) => setTimeout(f));
+    }
+    arena.bild((t += 1000 / 30));
+    renderer.render = zeichnen;
+    arena.laufen();
+    const { stand } = arena.match;
+    const fehlt = ['Vorbereitung', 'Kampf', 'Zuschauen', 'Rundenergebnis', 'Gaststar', 'Ring'].filter((x) => !gesehen.has(x));
+    if (fehlt.length) throw new Error(`nie zu sehen: ${fehlt.join(', ')}`);
+    if (document.querySelectorAll('.endstand .endtabelle tbody tr').length !== 8) throw new Error('Im Endstand stehen nicht acht Champions');
+    if (stand.teams.map((x) => x.platzierung).sort().join() !== '1,2,3,4') throw new Error('Platzierungen stimmen nicht');
+    return `${stand.runde} Runden, Platz ${stand.teams[0].platzierung}`;
+  }));
+  await pruefe('Endstand als Bild', async () => {
+    await seite.waitForTimeout(400);
+    await seite.screenshot({ path: path.join(bilder, 'endstand.png') });
+  });
+  await pruefe('mehrere Matches hintereinander füllen den Grafikspeicher nicht', () => seite.evaluate(async () => {
+    const { arena } = window;
+    const { memory } = arena.renderer.info;
+    arena.renderer.setAnimationLoop(null);
+    let t = performance.now();
+    const stand = [];
+    for (let i = 0; i < 4; i++) {
+      arena.matchStarten(100);
+      arena.match.steuerungSetzen(0, 'computer');
+      for (let n = 0; arena.match.stand.phase !== 'kampf' || n % 60; n++) arena.takten(1 / 60 + 1e-9);
+      for (let k = 0; k < 4; k++) arena.bild((t += 33));
+      arena.beenden();
+      arena.bild((t += 33));
+      stand.push([memory.geometries, memory.textures]);
+      await new Promise((f) => setTimeout(f));
+    }
+    arena.laufen();
+    const [a, b] = [stand[1], stand[3]];
+    if (b[0] > a[0] || b[1] > a[1]) throw new Error(`Formen ${a[0]} → ${b[0]}, Texturen ${a[1]} → ${b[1]}`);
+    return `${b[0]} Formen, ${b[1]} Texturen`;
+  }));
+});
+gruppe('Kartenereignisse', async ({ seite, pruefe, warte, starten, stellen }) => {
+  await seite.click('.riege button:has-text("Aron")');
+  /** Neuer Kampf mit Ring, Pflanzen oder Gaststar. */
+  const mitEreignis = async (ereignisse) => {
+    await seite.evaluate(() => window.arena.beenden());
+    await starten();
+    await seite.evaluate((x) => {
+      const { arena } = window;
+      const { simulation } = arena;
+      Object.assign(simulation.stand.ereignisse, x);
+      simulation.stand.kampf.beginn = simulation.stand.takt;
+      // Neu aufstellen, damit Beete und Gaststar dazukommen
+      arena.aufraeumen();
+      arena.kampfZeigen(simulation);
+    }, ereignisse);
+  };
+  /** Springt ohne Bilder vor, damit niemand auf den Auftritt warten muss. */
+  const vor = (sekunden) => seite.evaluate((s) => {
+    const { arena } = window;
+    for (let i = 0; i < s * 60; i++) arena.takten(1 / 60 + 1e-9);
+  }, sekunden);
+  for (const [id, name, erst] of [['oma-hilde', 'Oma Hilde', 7], ['hausmeister-schorsch', 'Hausmeister Schorsch', 6], ['frau-streng', 'Frau Streng', 8], ['dj-bassbert', 'DJ Bassbert', 9]]) {
+    await pruefe(`${name} stellt sich vor und legt los`, async () => {
+      await mitEreignis({ gast: id });
+      await vor(1);
+      await warte((n) => document.querySelector('.gastmeldung')?.textContent.includes(n), name);
+      await vor(erst - 1);
+      await warte(() => window.arena.simulation.stand.flaechen.some((f) => f.gast));
+      await seite.waitForTimeout(500);
+      return seite.evaluate(() => `${window.arena.simulation.stand.flaechen.filter((f) => f.gast).length} Stellen`);
+    });
+  }
+  await pruefe('Pflanzen wachsen, wer darüberläuft, erntet sie', async () => {
+    await mitEreignis({ pflanzen: true });
+    await vor(6.2);
+    const p = await seite.evaluate(() => structuredClone(window.arena.simulation.stand.pflanzen));
+    if (p.length !== 4) throw new Error(`${p.length} Pflanzen statt vier`);
+    await stellen(0, p[0].x, p[0].z, { leben: 700 });
+    await warte(() => window.arena.simulation.stand.pflanzen.length === 3);
+    return p.map((x) => x.art).join(', ');
+  });
+  await pruefe('Der Ring wird enger und kostet draußen Leben', async () => {
+    await mitEreignis({ ring: true });
+    await stellen(0, -13, 0);
+    await stellen(1, 0, 0);
+    await vor(30.2);
+    await warte(() => document.querySelector('.anzeige').textContent.includes('Sperrstunde'));
+    await vor(28);
+    await warte(() => document.querySelector('.draussen'));
+    await seite.waitForTimeout(700);
+    await seite.screenshot({ path: path.join(bilder, 'ring.png') });
+    return seite.evaluate(() => {
+      const { stand } = window.arena.simulation;
+      const [a, b] = stand.einheiten;
+      return a.leben < a.werte.leben && b.leben === b.werte.leben && `Radius ${stand.ring.radius.toFixed(1)} m`;
+    });
+  });
 });
 gruppe('Kamera', async ({ seite, pruefe, versetzen, starten }) => {
   await starten();

@@ -7,7 +7,7 @@ import { RAD, aufKopf, buendeln, gefaerbt, gitter } from './form';
 import type { Aussehen } from './index';
 import { cap, kopfformen } from './kopf';
 import { type Feld, farbfelder, toonStoff } from './stoffe';
-import { ansetzen, dreieckeBehalten } from './teile';
+import { ansetzen, dreieckeBehalten, einmal } from './teile';
 
 /** Aussehen der Gaststars: umgefärbte Grundfiguren mit eigenen Kleinteilen. Alles ist in der Grundhaltung gebaut. */
 interface Bauplan {
@@ -121,9 +121,12 @@ const PLAENE: Record<string, Bauplan> = {
   },
 };
 
-const gastaussehen = (plan: Bauplan): Aussehen => ({
-  animationen: { steht: plan.steht ?? 'Idle' },
-  bauen: (modelle) => {
+const gastaussehen = (plan: Bauplan): Aussehen => {
+  // Die Formen entstehen einmal und werden bei jedem Auftritt wieder benutzt
+  const teile = einmal((modelle: Modelle) => Object.entries(plan.teile(modelle)).map(([knochen, formen]) => [knochen, buendeln(formen)] as const));
+  const haende = einmal(() => [['handslotr', plan.rechts], ['handslotl', plan.links]].flatMap(([platz, formen]) => (typeof formen === 'function' ? [[platz as string, buendeln(formen())] as const] : [])));
+  const rumpf = einmal((form: THREE.BufferGeometry) => dreieckeBehalten(form, (feld) => !plan.ohne!.includes(feld)));
+  const bauen: Aussehen['bauen'] = (modelle) => {
     const modell = SkeletonUtils.clone(modelle.figuren[plan.grund].scene);
     const netze: THREE.Mesh[] = [];
     modell.traverse((o) => {
@@ -137,14 +140,13 @@ const gastaussehen = (plan: Bauplan): Aussehen => ({
       n.material = stoff;
       if (n instanceof THREE.SkinnedMesh) skelett = n.skeleton;
       if (!(n instanceof THREE.SkinnedMesh) || /_(Hat|Cape)$/.test(n.name)) n.removeFromParent();
-      else if (plan.ohne && n.name.endsWith('_Body')) n.geometry = dreieckeBehalten(n.geometry, (feld) => !plan.ohne!.includes(feld));
+      else if (plan.ohne && n.name.endsWith('_Body')) n.geometry = rumpf(n.geometry);
     }
-    for (const [knochen, formen] of Object.entries(plan.teile(modelle))) ansetzen(skelett!, knochen, new THREE.Mesh(buendeln(formen), farbig));
-    for (const [platz, formen] of [['handslotr', plan.rechts], ['handslotl', plan.links]] as const) {
-      if (formen) modell.getObjectByName(platz)!.add(new THREE.Mesh(buendeln(formen()), farbig));
-    }
+    for (const [knochen, form] of teile(modelle)) ansetzen(skelett!, knochen, new THREE.Mesh(form, farbig));
+    for (const [platz, form] of haende(0)) modell.getObjectByName(platz)!.add(new THREE.Mesh(form, farbig));
     return { modell, stoffe: [stoff, farbig], texturen: [textur] };
-  },
-});
+  };
+  return { animationen: { steht: plan.steht ?? 'Idle' }, bauen };
+};
 
 export const GASTFIGUREN: Record<string, Aussehen> = Object.fromEntries(Object.entries(PLAENE).map(([id, plan]) => [id, gastaussehen(plan)]));

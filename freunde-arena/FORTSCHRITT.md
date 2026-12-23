@@ -2,24 +2,29 @@
 
 ## Stand
 
-**Etappe 4 (ganzes Match) ist in Arbeit.** Etappe 1 bis 3 sind abgenommen, ebenso Aron, Adi Hü und Robin (23.12.2026).
+**Etappe 4 (ganzes Match) ist fertig gebaut und wartet auf das Okay des Nutzers.** Etappe 1 bis 3 sind abgenommen, ebenso Aron, Adi Hü und Robin (23.12.2026). Auf der Webseite steht noch der Stand vor Etappe 4.
 
-Geprüft mit 221 Regel- und Klangtests und 81 Prüfungen im Browser (Chromium), darunter dreizehn ganze Kämpfe bis zum Ergebnis.
+Geprüft mit 311 Regel-, Daten- und Klangtests und @@PRUEFUNGEN@@ Prüfungen im Browser (Chromium), darunter ein ganzes Match von der ersten Runde bis zum Endstand.
 
-- Robin, „Kämpfer auf deine Rechnung“, Kämpfer. Schwarze Cap mit weißer 1 und kleiner Zielflagge, weites weißes T-Shirt, helle weite Jeans, silberne Uhr links, Kettchen rechts (Wunsch vom 23.12.2026, ersetzt den Rennanzug mit Schnapsglas-Gürtel und Klemmbrett).
-- Seine Waffe ist ein volles Bierglas. Bei jedem Schlag schwappt etwas heraus, nach zweieinhalb Sekunden ohne Schlag ist es wieder voll. Im Kart und in der Ultimate ist es weg. Beim Sieg trinkt er daraus.
-- Fähigkeiten: In Gesellschaft (passiv), Die Runde geht auf dich (Q), Pivot-Tabelle (W), Vollgas (E), Auf den Arm genommen (R, zweiter Druck wirft).
-- Neue Bausteine für alle künftigen Champions: Schaden mit Verspätung, Verwirrung, Hochheben und Werfen, Sprung bis genau zum Mauszeiger, Heilung nach Zahl der Umstehenden.
-- Ton: jetzt 62 Klänge, alle vom Programm berechnet. Geprüft sind nur Messwerte, die elf neuen hat noch niemand gehört.
+- Ablauf: Championauswahl, auf Wunsch mit Partner, dann Runden aus Vorbereitung, Kampf und Rundenergebnis, bis ein Team übrig ist. Es laufen immer zwei Kämpfe gleichzeitig. Wer früher fertig ist, schaut beim anderen zu. Bei drei Teams setzt reihum eines aus.
+- „Nur ein Kampf“ im Menü startet weiterhin den einzelnen Testkampf ohne Shop.
+- Shop mit 31 Items, dazu Wertepaket und Überraschung (eines von 8 prismatischen Items). Sterne markieren Empfehlungen, Unpassendes ist blass. Zurücknehmen gilt für alle Käufe derselben Vorbereitung.
+- 30 Augments, je 10 in Silber, Gold und Prismatisch, in den Runden 1, 4, 7 und 10.
+- Zauber: Husch auf D, Fersengeld auf F. Bestimmte Augments tauschen F aus. Benutzbare Items liegen auf 1 bis 6, Tab zeigt alle Teams.
+- Karte: Sperrstunde (violetter Ring) ab Sekunde 35, zwei Pflanzen, zwei von vier Gaststars je Match (Oma Hilde, Hausmeister Schorsch, Frau Streng, DJ Bassbert). Alle vier sind erfunden.
+- 18 neue Klänge, jetzt 80. Geprüft sind nur Messwerte, gehört hat sie noch niemand.
+- Behobener Fehler: Jede neu aufgestellte Figur ließ Reste im Grafikspeicher zurück. Bei einem ganzen Match mit vielen Kämpfen wäre das aufgefallen. Ein Browsertest wacht jetzt darüber.
 
-Noch nicht dabei: Musik (Etappe 6), Zusatzzauber auf D und F, Items, Runden (Etappe 4).
+Noch nicht dabei: Musik, Schwierigkeitsstufen, zweite Karte, Übungsmodus, Einführung, Pings (alles Etappe 6).
 
 ## Offen
 
 - [x] Adis Alltagsoutfit geändert (Wunsch vom 23.12.2026): keine Krawatte, schwarzer Rollkragenpullover, helle Jeans, Schokoriegel in der Hand als Waffe
 - [x] Okay für Adi Hü mit neuem Outfit, steht so auch auf der Webseite
 - [x] Okay für Robin, steht so auch auf der Webseite
-- [ ] Etappe 4: ganzes Match
+- [ ] Okay für Etappe 4 (ganzes Match)
+- [ ] Okay, ob Etappe 4 auf die Webseite soll
+- [ ] Adi Hü ist im Match zu schwach, wenn der Computer ihn spielt: etwa 35 % gewonnene Kämpfe, im Einzelkampf 59 %. Gehört in den Feinabgleich von Etappe 6
 - [x] Okay für `main`: Das Spiel steht seit dem 23.12.2026 auf Wunsch des Nutzers auf der Webseite, mit Passwort und als BETA gekennzeichnet
 - [ ] Feinabgleich gehört in Etappe 6. Siegquoten der Computer stehen unten
 - [ ] Figuren in Etappe 6 mit acht Champions messen. Gezeichnete Dreiecke samt Umriss: Aron 26.000, Adi 50.000 (Ultimate 38.000), Robin 50.000, Testfigur 16.000
@@ -34,7 +39,7 @@ Geklärt: Angriffsbewegung bleibt A mit Linksklick. Die Bilder kamen im Chat und
 1. Grundlage: abgenommen
 2. Kampf mit vier Testklassen, 2 gegen 2: abgenommen
 3. Stilprobe: Aron in Endqualität: abgenommen. Dazu vorgezogen: Adi Hü (abgenommen), Robin (abgenommen)
-4. Ganzes Match
+4. Ganzes Match: gebaut, Okay steht aus
 5. Alle 13 Freunde, dazu `NEUER_CHAMPION.md`
 6. Feinschliff
 7. Online-Test (erst auf Ansage)
@@ -64,6 +69,10 @@ Geklärt: Angriffsbewegung bleibt A mit Linksklick. Die Bilder kamen im Chat und
 | Adis Riegel | erfundene Verpackung ohne Aufschrift | keine Marken im Spiel, nur die gewünschten Farben |
 | Robins Bierglas | Form, Goldrand und blaues Etikett wie auf dem Bild, darauf eine goldene 1 | keine Marken im Spiel, passt zur Cap |
 | Robins Tabelle | heißt im Spiel nur „Pivot-Tabelle“ | kein Programmname, die Formelfehler versteht trotzdem jeder |
+| Shop | alle Items auf einen Blick, ohne Reiter und Scrollen ab 1280 × 720 | 30 Sekunden reichen nicht zum Blättern |
+| Zwei Kämpfe gleichzeitig | beide werden wirklich ausgerechnet | wer früher fertig ist, kann zuschauen, und niemand bekommt gewürfelte Ergebnisse |
+| Leben je Stufe | feste 150 Punkte statt eines Anteils | so gewinnt jeder gleich viel dazu, mit einem Anteil wüchsen Tanks schneller als Magier |
+| Gaststar | steht auf einer Bierkiste hinter der Mauer und legt nach Ansage los | man sieht, wer eingreift, und die Regel gilt für beide Teams gleich |
 | Verwirrte Gegner | laufen genau von dem Punkt weg, zu dem sie eigentlich wollen, und können nichts tun | man merkt sofort, dass die eigene Steuerung verkehrt herum läuft |
 
 ## Startwerte
@@ -113,7 +122,7 @@ Nach den ersten Testkämpfen angehoben, weil Aron nur 19 % gewann: Schaden, Schi
 
 ### Adi Hü
 
-Leben 1450, Laufen 4,5 m/s, Angriff 74, Rüstung 34, Magieschutz 34, Reichweite 1,75 m. Puls von 60 bis 180 statt Mana.
+Leben 1540 (bis Etappe 3: 1450), Laufen 4,5 m/s, Angriff 74, Rüstung 34, Magieschutz 34, Reichweite 1,75 m. Puls von 60 bis 180 statt Mana.
 
 | Fähigkeit | Wirkung | Abklingzeit | Puls |
 |---|---|---|---|
@@ -139,10 +148,35 @@ Leben 1540, Laufen 4,4 m/s, Angriff 74, Rüstung 40, Magieschutz 36, Reichweite 
 
 Nach den ersten Testkämpfen gesenkt, weil Robin deutlich über 60 % gewann.
 
+### Match
+
+| Wert | Größe |
+|---|---|
+| Teamleben | 100, Niederlage kostet 15 (Runde 1 bis 4), 20 (5 bis 7), 30 (8 bis 10), 35 (ab 11) |
+| Vorbereitung | 50 s in Runde 1, 40 s mit Augment, sonst 30 s. Endet früher, wenn alle bereit sind |
+| Vorlauf und Rundenergebnis | 3 s und 8 s |
+| Gold | 1250 zum Start, danach 900 und je Runde 50 mehr, für alle gleich |
+| Verkauf | 70 % des Preises, in derselben Vorbereitung voller Preis über Zurücknehmen |
+| Preise | kleine Items 600 bis 650, große 1200 bis 1400, Wertepaket 500, Überraschung 2400 |
+| Stufe | gleich der Runde. Je Stufe 150 Leben, 3 % Angriff, 4,5 % Zaubermacht und Fähigkeitsschaden, 1,2 Rüstung und Magieschutz |
+| Husch | fehlt nach dem Benutzen eine volle Runde |
+| Ultimate | ab Runde 3, die Wartezeit läuft über die Runden weiter |
+| Ring | kommt nach 35 s, ist nach 78 s eng, nach 110 s ganz zu. Draußen erst 3,5 % Leben pro Sekunde, dann mehr |
+| Pflanzen | erste nach 6 s, wachsen nach 18 s nach |
+
+Gemessen in 60 Matches zwischen Computern (`npm run matches -- 60`): meist 10 bis 12 Runden, 13,0 bis 17,7 Minuten, in der Mitte 15,1. Kampfdauer in der Mitte 27 s. Durch Ring oder Gaststar fallen 0,3 % der Champions.
+
+Platz im Schnitt je Klasse (2,5 wäre ausgeglichen): Tank 2,10, Kämpfer 2,54, Schütze 2,55, Magier 2,60, Assassine (nur Adi Hü) 3,09. Gewonnene Kämpfe im Match: Aron 58 %, Robin 51 %, Adi Hü etwa 35 %.
+
+In Etappe 4 geändert:
+
+- Adi Hü: Leben 1450 auf 1540. „20 ab“ 50 Schaden + halber Angriff auf 60 + 55 % des Angriffs, Herzbube 140 + voller Angriff auf 155 + 110 %. Die Tabelle zu Adi oben zeigt den Stand davor.
+- Items für Magier gestärkt, weil sie im Match zurückfielen: Lavalampe, Nebelmaschine, Verstärker, Laserpointer, Karaoke-Mikro, Klohäuschen.
+
 ### Allgemein
 
 - Laufgeschwindigkeit vorher für alle 4,2
-- Kampfdauer zwischen Computern: meist 23 bis 35 Sekunden, ohne Zeitlimit (das kommt mit der Feuerzone in Etappe 4)
+- Kampfdauer zwischen Computern: meist 23 bis 35 Sekunden, ohne Zeitlimit. Im Match sorgt der Ring für ein Ende
 - Wiederbelebt mit 45 % Leben nach 3 s im Kreis, Radius 1,7 m, einmal je Champion und Runde. Treffer unterbrechen nicht
 - Fähigkeiten dürfen bis 0,4 s vor Ablauf der Abklingzeit gedrückt werden
 - Figurenradius: 0,55 m

@@ -2,7 +2,9 @@ import * as THREE from 'three';
 import type { Punkt } from '../regeln/geometrie';
 import { lichtfleck } from './welt/stimmung';
 
-const bodenEbene = () => new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+// Einmal für alle: Figuren kommen und gehen in jeder Runde, eigene Formen blieben auf der Grafikkarte liegen
+const bodenebene = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+const fleckebene = new THREE.PlaneGeometry(2.3, 2.3).rotateX(-Math.PI / 2);
 
 /** Rückmeldung auf einen Klick: vier Pfeile laufen zusammen, bei Angriffsbewegung ein Kreuz. */
 export class Klickmarken {
@@ -11,9 +13,8 @@ export class Klickmarken {
   private naechste = 0;
 
   constructor() {
-    const g = bodenEbene();
     for (let i = 0; i < 5; i++) {
-      const netz = new THREE.Mesh(g, new THREE.ShaderMaterial({
+      const netz = new THREE.Mesh(bodenebene, new THREE.ShaderMaterial({
         uniforms: { uT: { value: 1 }, uAngriff: { value: 0 } },
         vertexShader: 'varying vec2 vP; void main() { vP = uv * 2. - 1.; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
         fragmentShader: `varying vec2 vP; uniform float uT; uniform float uAngriff;
@@ -66,7 +67,7 @@ export class Klickmarken {
 /** Weicher dunkler Fleck unter einer Figur, wenn echte Schatten abgeschaltet sind. */
 export function fussfleck(): THREE.Mesh {
   const m = new THREE.Mesh(
-    new THREE.PlaneGeometry(2.3, 2.3).rotateX(-Math.PI / 2),
+    fleckebene,
     new THREE.MeshBasicMaterial({ map: lichtfleck(), color: 0x000000, transparent: true, opacity: 0.9, depthWrite: false }),
   );
   m.position.y = 0.03;
@@ -78,7 +79,7 @@ export class Standring {
   readonly netz: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>;
 
   constructor(farbe: THREE.Color) {
-    this.netz = new THREE.Mesh(bodenEbene(), new THREE.ShaderMaterial({
+    this.netz = new THREE.Mesh(bodenebene, new THREE.ShaderMaterial({
       uniforms: { uFarbe: { value: farbe } },
       vertexShader: 'varying vec2 vP; void main() { vP = uv * 2. - 1.; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
       fragmentShader: `varying vec2 vP; uniform vec3 uFarbe;

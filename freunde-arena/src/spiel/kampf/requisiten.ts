@@ -185,8 +185,8 @@ export const REQUISITEN = {
         ...[-0.14, 0, 0.14].map((x) => kasten(0.03, 0.03, 0.03, x, -0.2 + Math.abs(x) * 0.2, 0.06, 0xffffff, 0.004))]);
     };
     return buendeln([
-      ...[[0, 0.55, 0, 0.52], [0.36, 0.36, 0.14, 0.36], [-0.36, 0.38, 0.1, 0.37], [0.04, 0.34, 0.38, 0.33], [0, 0.4, -0.34, 0.36]].map(([x, y, z, r], i) => gefaerbt(new THREE.IcosahedronGeometry(r, 1).rotateY(i).translate(x, y, z), [0x5fae4a, 0x4f9a42, 0x6cbc54][i % 3], 0.6)),
-      ...[[0.02, 0.98, 0.3, -0.95, 0], [0.6, 0.62, 0.34, -0.9, 0.35], [-0.58, 0.64, 0.32, -0.9, -0.35], [0.02, 0.46, 0.76, -0.8, 0]].map(([x, y, z, kipp, seite]) => brezel().scale(1.25, 1.25, 1.25).rotateX(kipp).rotateY(seite).translate(x, y, z)),
+      ...[[0, 0.6, 0, 0.6], [0.5, 0.36, 0.2, 0.46], [-0.5, 0.38, 0.14, 0.47], [0.04, 0.34, 0.54, 0.44], [0, 0.42, -0.46, 0.46]].map(([x, y, z, r], i) => gefaerbt(new THREE.IcosahedronGeometry(r, 1).rotateY(i).translate(x, y, z), [0x5fae4a, 0x4f9a42, 0x6cbc54][i % 3], 0.6)),
+      ...[[0.04, 1.14, 0.1, -1.05, 0], [0.74, 0.62, 0.42, -0.9, 0.35], [-0.7, 0.66, 0.36, -0.9, -0.35], [0.04, 0.5, 0.94, -0.8, 0]].map(([x, y, z, kipp, seite]) => brezel().scale(1.05, 1.05, 1.05).rotateX(kipp).rotateY(seite).translate(x, y, z)),
     ]);
   },
   /** Staude mit einer dampfenden Tasse als Blüte. */

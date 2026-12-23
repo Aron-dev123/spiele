@@ -309,7 +309,7 @@ button { font: 800 17px/1.1 var(--schrift); color: var(--knochen); border: 0; ba
 .leise { color: var(--staub); }
 .werte { display: flex; flex-wrap: wrap; gap: 2px 14px; padding: 0; list-style: none; font-size: 16px; font-weight: 800; color: var(--moos); }
 
-.augmentwahl { display: grid; align-content: center; justify-items: start; gap: 22px; }
+.augmentwahl { display: grid; align-content: safe center; justify-items: start; gap: 22px; padding: 8px 4px; overflow: auto; }
 .titelzeile p { max-width: 62ch; }
 .vorbereitung .titelzeile h3 { font: 650 38px/1 var(--titel); color: var(--art); margin-bottom: 4px; }
 .silber { --art: #c4d2e4; }
@@ -437,6 +437,20 @@ fieldset.zeile legend { float: left; padding: 0; }
 .taste { min-width: 98px; font-size: 15px; padding: 7px 12px 8px; border-radius: 7px; background: var(--platte-hell); box-shadow: 0 2px 0 rgb(0 0 0 / 0.45); }
 .taste:hover { background: #4d3b5c; }
 
+/* Schmale Fenster: die ganze Match-Ansicht verkleinern statt Spalten zu quetschen */
+@media (max-width: 1240px) { .match { zoom: 0.87; } }
+@media (max-width: 1080px) { .match { zoom: 0.76; } }
+/* Niedrige Fenster, etwa kleine Laptops mit Browserleiste */
+@media (max-height: 700px) {
+  .augmentwahl { gap: 12px; }
+  .vorbereitung .titelzeile h3 { font-size: 30px; margin-bottom: 0; }
+  .augmentwahl .karten { gap: 10px; }
+  .augmentkarte { grid-template: auto 1fr auto / 48px minmax(0, 1fr); align-items: center; gap: 7px 11px; padding: 12px 13px 14px; min-height: 0; }
+  .augmentkarte .symbol { width: 48px; }
+  .augmentkarte strong { font-size: 19px; }
+  .augmentkarte > :not(.symbol, strong) { grid-column: 1 / -1; }
+  .augmentkarte > span:not(.symbol) { align-self: start; font-size: 15px; line-height: 1.22; }
+}
 @media (max-width: 1000px) {
   .vorstellung h2 { font-size: 56px; }
   .riege span { font-size: 12px; padding: 5px 2px 7px; }

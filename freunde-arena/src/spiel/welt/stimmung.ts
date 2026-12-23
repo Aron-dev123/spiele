@@ -1,7 +1,10 @@
 import * as THREE from 'three';
 
-/** Weicher runder Lichtfleck als Textur. */
+let fleck: THREE.CanvasTexture | null = null;
+
+/** Weicher runder Lichtfleck als Textur, einmal gemalt und überall benutzt. */
 export function lichtfleck(): THREE.CanvasTexture {
+  if (fleck) return fleck;
   const c = document.createElement('canvas');
   c.width = c.height = 64;
   const g = c.getContext('2d')!;
@@ -11,7 +14,7 @@ export function lichtfleck(): THREE.CanvasTexture {
   v.addColorStop(1, 'rgba(255,255,255,0)');
   g.fillStyle = v;
   g.fillRect(0, 0, 64, 64);
-  return new THREE.CanvasTexture(c);
+  return (fleck = new THREE.CanvasTexture(c));
 }
 
 /** Flackernder Schein um die Fackeln, alle in einem Zeichenaufruf. */

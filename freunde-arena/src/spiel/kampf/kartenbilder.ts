@@ -16,8 +16,8 @@ import { NEON } from './tanzflaeche';
 /** Farbe des Rings. Violett kommt sonst weder bei Teams noch im Laub vor. */
 export const RINGFARBE = 0x8a52ff;
 /** Hier steht der Gaststar, wenn er nichts tut: auf einer Bierkiste hinter der nördlichen Brüstung. */
-/** Neben der Bildmitte, denn dort liegen oben Uhr und Porträts. */
-const STANDPLATZ = { x: -6.2, z: -15.7, hoch: 0.95 };
+/** Zwischen den beiden Türmen, links neben Uhr und Porträts. */
+const STANDPLATZ = { x: -3.4, z: -15.7, hoch: 0.95 };
 /** So lange vor dem Aufschlag fällt der Knödel sichtbar vom Himmel. */
 const KNOEDELFALL = 0.5;
 const PFLANZENBILD: Record<PflanzenId, Requisit> = { brezelstrauch: 'brezelstrauch', kaffeekraut: 'kaffeekraut' };
@@ -258,7 +258,10 @@ export class Kartenbilder {
       const { netz } = a;
       if (d.bild === 'knoedel') {
         netz.visible = bis < KNOEDELFALL;
-        netz.position.set(a.x, 0.45 + (Math.max(0, bis) / KNOEDELFALL) ** 1.2 * 13, a.z);
+        // Von hinten oben, sonst fliegt er der Kamera durchs Bild
+        const hoch = (Math.max(0, bis) / KNOEDELFALL) ** 1.2;
+        netz.position.set(a.x, 0.45 + hoch * 6.5, a.z - hoch * 5);
+        netz.scale.setScalar(1 - 0.45 * hoch);
         netz.rotation.x += dt * 5;
       } else {
         netz.position.set(a.x, 0, a.z);
