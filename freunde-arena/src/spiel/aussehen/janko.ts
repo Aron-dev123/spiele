@@ -29,7 +29,7 @@ const lockengrenze = haaransatz([[0, 37], [40, 36], [70, 31], [110, 27], [180, 2
  */
 const locke = (von: THREE.Vector3, hoch: THREE.Vector3, quer: THREE.Vector3, gross: number, dick: number, farbe: number, dreh: number): THREE.BufferGeometry => {
   const seitlich = hoch.clone().cross(quer);
-  const [N, R] = [18, 8];
+  const [N, R] = [15, 6];
   const bogen = new THREE.CatmullRomCurve3(Array.from({ length: 11 }, (_, i) => {
     const t = i / 10;
     const w = dreh + t * Math.PI * 2 * 1.4;
@@ -58,7 +58,7 @@ const haare = (schaedel: Kopfform): THREE.BufferGeometry[] => {
   const [seiten, haut, silber, wurzel] = [DUNKEL, 0xc98f6c, 0xb9bdca, 0x767a88].map((f) => new THREE.Color(f));
   const teile = [
     // Kurze dunkle Seiten, zum Rand hin ausrasiert
-    schale(schaedel, 80, 12, (u, v) => {
+    schale(schaedel, 56, 8, (u, v) => {
       const seite = u * 360;
       const unten = ansatz(seite);
       const hoch = unten + (Math.max(unten + 3, lockengrenze(seite) + 12) - unten) * v;
@@ -67,7 +67,7 @@ const haare = (schaedel: Kopfform): THREE.BufferGeometry[] => {
       return { seite, hoch, dicke: (0.036 + rau) * saum - 0.006 * (1 - saum), farbe: seiten.clone().multiplyScalar(0.9 + rau * 24).lerp(haut, 0.45 * (1 - saum)) };
     }),
     // Darunter eine geschlossene silberne Schicht, damit zwischen den Locken keine Lücke bleibt
-    schale(schaedel, 64, 14, (u, v) => {
+    schale(schaedel, 44, 8, (u, v) => {
       const seite = u * 360;
       const unten = lockengrenze(seite);
       const hoch = unten + (90 - unten) * v;
@@ -122,7 +122,7 @@ const nase = einmal((modelle: Modelle): THREE.BufferGeometry => {
     const s = THREE.MathUtils.clamp((t - a[0]) / (b[0] - a[0]), 0, 1);
     return [a[1] + (b[1] - a[1]) * s, a[2] + (b[2] - a[2]) * s];
   };
-  const form = gitter(30, 32, (u, v) => {
+  const form = gitter(22, 24, (u, v) => {
     // Unten enger gestaffelt, dort knickt die Form am stärksten
     const s = 1 - (1 - v) ** 1.35;
     const zone = Math.exp(-(((s - 0.77) / 0.15) ** 4));
@@ -186,7 +186,7 @@ const kopfschmuck = einmal((modelle: Modelle): THREE.BufferGeometry => {
 
   // Vollbart: zu den Koteletten hin kurz, am Kinn lang und dicht
   const bart = new THREE.Color(DUNKEL);
-  teile.push(schale(gesicht, 72, 26, (u, v) => {
+  teile.push(schale(gesicht, 60, 22, (u, v) => {
     const seite = (u - 0.5) * 166;
     const s = Math.abs(seite);
     const oben = s < 24 ? -14.8 - s * 0.1 : s < 50 ? -17.2 - THREE.MathUtils.smoothstep(s, 24, 48) * 9 : -26.2 + THREE.MathUtils.smoothstep(s, 50, 82) * 28;
@@ -350,13 +350,13 @@ const koerperteile = einmal((modelle: Modelle) => {
 /** Handy mit rot-weiß karierter Hülle. Vorn (+z) die Linsen und das Blitzlicht, hinten der Bildschirm mit seiner Story. */
 const handyform = einmal(() => {
   const teile = [quader(0.3, 0.54, 0.05, 0, 0, 0, 0x24222c, 0.022)];
-  for (let r = 0; r < 6; r++) for (let c = 0; c < 3; c++) teile.push(quader(0.088, 0.083, 0.012, (c - 1) * 0.089, (r - 2.5) * 0.084, 0.024, (r + c) % 2 ? 0xe03a42 : 0xfdf8f2, 0.002));
+  for (let r = 0; r < 6; r++) for (let c = 0; c < 3; c++) teile.push(gefaerbt(new THREE.BoxGeometry(0.088, 0.083, 0.012).translate((c - 1) * 0.089, (r - 2.5) * 0.084, 0.024), (r + c) % 2 ? 0xe03a42 : 0xfdf8f2, 1));
   teile.push(quader(0.13, 0.16, 0.022, -0.068, 0.16, 0.036, 0x2c2a35, 0.01));
   for (const y of [0.195, 0.125]) teile.push(gefaerbt(new THREE.CylinderGeometry(0.03, 0.03, 0.02, 16).rotateX(Math.PI / 2).translate(-0.082, y, 0.05), 0x8fa6c8, 0.7), gefaerbt(new THREE.CylinderGeometry(0.017, 0.017, 0.006, 12).rotateX(Math.PI / 2).translate(-0.082, y, 0.062), 0x14141c, 1));
   teile.push(gefaerbt(new THREE.CylinderGeometry(0.014, 0.014, 0.008, 10).rotateX(Math.PI / 2).translate(-0.03, 0.205, 0.05), 0xfff6c8, 1));
   // Bildschirm: Fortschrittsbalken der Story, ein Gesicht, unten ein Herz
-  teile.push(quader(0.262, 0.49, 0.008, 0, 0, -0.024, 0x7fd0ff, 0.003), quader(0.262, 0.2, 0.004, 0, -0.145, -0.027, 0xffb45c, 0.002));
-  for (let i = 0; i < 3; i++) teile.push(quader(0.07, 0.012, 0.006, (i - 1) * 0.08, 0.218, -0.029, i < 2 ? 0xffffff : 0xd6ecff, 0.002));
+  teile.push(gefaerbt(new THREE.BoxGeometry(0.262, 0.49, 0.008).translate(0, 0, -0.024), 0x7fd0ff, 1), gefaerbt(new THREE.BoxGeometry(0.262, 0.2, 0.004).translate(0, -0.145, -0.027), 0xffb45c, 1));
+  for (let i = 0; i < 3; i++) teile.push(gefaerbt(new THREE.BoxGeometry(0.07, 0.012, 0.006).translate((i - 1) * 0.08, 0.218, -0.029), i < 2 ? 0xffffff : 0xd6ecff, 1));
   teile.push(gefaerbt(new THREE.CircleGeometry(0.07, 20).rotateY(Math.PI).translate(0, 0.02, -0.03), 0xf4c8a6, 1), gefaerbt(new THREE.CircleGeometry(0.074, 20, 0, Math.PI).rotateY(Math.PI).translate(0, 0.035, -0.031), 0xe4e6ee, 1), gefaerbt(new THREE.CircleGeometry(0.066, 20, Math.PI, Math.PI).rotateY(Math.PI).translate(0, 0.004, -0.031), DUNKEL, 1));
   const herz = new THREE.Shape();
   herz.moveTo(0, -0.034);
