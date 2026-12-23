@@ -301,6 +301,7 @@ function bauen(modelle: Modelle): Koerper {
 
   const [rechts, links] = [modell.getObjectByName('handslotr')!, modell.getObjectByName('handslotl')!];
   const krug = new THREE.Group();
+  krug.name = 'Bierglas';
   const inhalt = bier(0).map(([fluessig, schaum]) => netz(fluessig).add(netz(schaum, requisitenstoff)));
   const wand = netz(glaswand(0), new THREE.MeshBasicMaterial({ color: 0xdff2fb, transparent: true, opacity: 0.3, depthWrite: false, side: THREE.DoubleSide }));
   krug.add(netz(glasfest(0)), wand, ...inhalt);
@@ -310,6 +311,7 @@ function bauen(modelle: Modelle): Koerper {
   links.add(buddel, zettel);
 
   const wagen = new THREE.Group();
+  wagen.name = 'Kart';
   const [achse1, achse2] = [netz(vorn(0)), netz(hinten(0))];
   achse1.position.set(0, 0.2, 0.8);
   achse2.position.set(0, 0.26, -0.72);

@@ -25,7 +25,7 @@
 | `npm run balance -- 400` | lässt Computer gegeneinander kämpfen (hier 400 Kämpfe je Paarung) und zeigt Siegquoten je Klasse. Mit `-- 400 aron` kämpft Aron anstelle seiner Testklasse, mit `-- 400 adi-hue=tank` Adi anstelle des Tanks. Beides lässt sich kombinieren |
 | `npm run check` | Typprüfung, auch dass die Regeln ohne Browser auskommen |
 | `npm run build` | baut `dist/Freunde-Arena.html`, läuft per Doppelklick |
-| `npm run browsertest` | spielt die gebaute Datei im Browser durch, gut 2 Minuten, immer drei Fenster gleichzeitig. Mit `-- kamera` oder `-- adi` nur eine Gruppe. Braucht das Passwort in der Umgebungsvariable `ARENA_PASSWORT` |
+| `npm run browsertest` | spielt die gebaute Datei im Browser durch, gut 2 Minuten, immer drei Fenster gleichzeitig. Mit `-- kamera` oder `-- robin` nur eine Gruppe. Braucht das Passwort in der Umgebungsvariable `ARENA_PASSWORT` |
 | `npm run veroeffentlichen` | baut das Spiel und legt es als `freunde-arena.html` in den Hauptordner, von wo die Webseite es ausliefert. Lädt nichts hoch |
 | `npm run passwort -- neuespasswort` | rechnet den Prüfwert für `src/spiel/zugang.ts` aus |
 | `npm run modelle -- <ordner>` | baut `src/modelle/*.glb` aus den KayKit-Originalen neu |
@@ -39,7 +39,7 @@
   - `computer.ts`: Computerspieler. Er sieht nur, was sein Team sieht, und schickt dieselben Befehle wie ein Mensch
   - `navigation.ts`: Wegfindung von Mauerecke zu Mauerecke mit A*-Suche
   - `karte.ts`, `geometrie.ts`, `zufall.ts`
-- `src/daten/`: Champions (je eine Datei) und Karten, mit Prüfung in `typen.ts`. `faehigkeiten.ts` beschreibt die Bausteine (Geschoss, Fläche, Sprung, Spur, Selbst, Partner), aus denen jede Fähigkeit zusammengesetzt ist, `testklassen/` die vier geliehenen Klassen. `aron.ts` ist die Vorlage für einen fertigen Champion, mit `ausrufe` (Sprüche im Kampf) und `woerter`. `adi-hue.ts` zeigt Puls statt Mana, Trumpf und `verwandelt` (andere Fähigkeiten während der Ultimate, dazu `angriffsbewegungenVerwandelt` für andere Schläge). Status `testfigur`, `vorschlag` oder `freigegeben`.
+- `src/daten/`: Champions (je eine Datei) und Karten, mit Prüfung in `typen.ts`. `faehigkeiten.ts` beschreibt die Bausteine (Geschoss, Fläche, Sprung, Spur, Selbst, Partner), aus denen jede Fähigkeit zusammengesetzt ist, `testklassen/` die vier geliehenen Klassen. `aron.ts` ist die Vorlage für einen fertigen Champion, mit `ausrufe` (Sprüche im Kampf) und `woerter`. `adi-hue.ts` zeigt Puls statt Mana, Trumpf und `verwandelt` (andere Fähigkeiten während der Ultimate, dazu `angriffsbewegungenVerwandelt` für andere Schläge). `robin.ts` zeigt `packen` (hochheben, zweiter Druck wirft), `spaeter` (Wirkung mit Verspätung), den Zustand `verwirrt`, `sprung` mit `bisZiel` und die Passive `gesellschaft`. Status `testfigur`, `vorschlag` oder `freigegeben`.
 - `src/spiel/`: Darstellung und Bedienung mit Three.js. Liest den Spielstand und schickt Befehle, ändert ihn aber nie direkt.
   - `spiel.ts`: Ablauf je Bild, weiche Bewegung zwischen zwei Takten, übersetzt Ereignisse in Bilder
   - `kampf/`: alles, was man im Kampf sieht. `darsteller.ts` (eine Figur mit Ring, Schild, Sternen), `effekte.ts` (Flächen, Einschläge), `geschosse.ts`, `flaechen.ts` (Bodenzeichen, Zielanzeige), `funken.ts` (alle Partikel in einem Zeichenaufruf), `ueberkopf.ts` (Lebensbalken, Zahlen)
@@ -47,8 +47,8 @@
   - `figur.ts`: Umfärben, Bewegungen mit gemessenem Trefferzeitpunkt, Umriss, Silhouette hinter Mauern, Animationen
   - `welt/boden.ts`: Boden wird beim Laden einmal auf der Grafikkarte gemalt
   - `welt/kulisse.ts`, `welt/gebuesch.ts`, `welt/stimmung.ts`, `effekte.ts`, `kamera.ts`, `eingabe.ts`, `oberflaeche/`
-  - `aussehen/`: eigene Figuren. `index.ts` sucht je Champion die passende heraus (Liste `EIGENE`), bisher `aron.ts` und `adi-hue.ts` (mit gezeichneten Texturen in `adi-stoffe.ts`). `form.ts`, `teile.ts` und `bauteile.ts` helfen beim Bauen, `stoffe.ts` bei Farben, Mustern und der Durchsicht beim Tarnen. Alles hängt am KayKit-Skelett, damit die Animationen passen
-  - `kampf/requisiten.ts` (Karten, Riegel, Hand, Münzen, Leitkegel, Schriftkreis), `kampf/tanzflaeche.ts` (Tanzboden, Papierfetzen), `kampf/ausrufe.ts` (wer wann etwas sagt)
+  - `aussehen/`: eigene Figuren. `index.ts` sucht je Champion die passende heraus (Liste `EIGENE`), bisher `aron.ts`, `adi-hue.ts` und `robin.ts` (mit gezeichneten Texturen in `adi-stoffe.ts` und `robin-stoffe.ts`). `koerper.ts` baut Rumpf, Arme und Beine, `kopf.ts` Gesicht, Haaransatz und Cap, `zeichnen.ts` hilft bei Stofftexturen, `form.ts`, `teile.ts` und `bauteile.ts` bei allem anderen, `stoffe.ts` bei Farben, Mustern und der Durchsicht beim Tarnen. Alles hängt am KayKit-Skelett, damit die Animationen passen
+  - `kampf/requisiten.ts` (Karten, Riegel, Hand, Münzen, Leitkegel, Schriftkreis, Tabelle, Kassenbon, Schnapsglas), `kampf/tanzflaeche.ts` (Tanzboden, Papierfetzen), `kampf/ausrufe.ts` (wer wann etwas sagt)
   - `ton/`: `bausteine.ts` (Klangerzeugung samt Stimme), `klaenge.ts` (Rezepte und Zuordnung zu Geschossen und Flächen), `ton.ts` (Abspielen im Raum). Test-Hilfe: `window.arena.ton.gespielt`
   - `zugang.ts`: Passwortabfrage beim Start, im Entwicklungsmodus (`npm start`) abgeschaltet
 - `werkzeuge/`: Modelle verkleinern, Browsertest, Bauhilfe.
@@ -69,7 +69,9 @@ Bezeichner und Kommentare sind deutsch. Maße in Metern, x nach rechts, z zur Ka
 - Fähigkeiten immer über `faehigkeit(e, taste)` holen, nie direkt aus den Championdaten. Sonst fehlt die Verwandlung. Bei Ereignissen und Flächen das mitgelieferte `verwandelt` übergeben, die Form kann inzwischen gewechselt haben.
 - `zeigen` bei den `wechselteile` einer Figur bekommt die laufende Bewegung und ob deren Treffer schon vorbei ist. So verschwindet Adis Riegel genau im Moment des Wurfs aus der Hand.
 - `e.mana` ist bei Adi der Puls. Ob eine Fähigkeit bezahlbar ist, sagt `bezahlbar(e, f)`.
-- Zusätzliche Knochendrehungen über die Klasse `Zusatz` in `adi-hue.ts`. Der Mischer schreibt stillstehende Knochen nicht neu, Drehungen würden sich sonst aufschaukeln.
+- Zusätzliche Knochendrehungen über die Klasse `Zusatz` in `koerper.ts`. Die Drehung des Unterarms zählt relativ zum Oberarm. Der Mischer schreibt stillstehende Knochen nicht neu, Drehungen würden sich sonst aufschaukeln.
+- Texturen auf dem Rumpf liegen von vorn gesehen gespiegelt. Schrift und Zahlen dort seitenverkehrt zeichnen.
+- Wer getragen wird, steht in den Regeln am Ort des Trägers. Versatz und Höhe rechnet nur `darsteller.ts`.
 - Umrisse hängen als Kopie neben dem Netz. Wer Kleidung ein- und ausblendet, blendet die ganze Gruppe um.
 - Kein schnelles Flackern: höchstens drei helle Blitze in der Sekunde.
 - In der Cloud-Umgebung zeichnet der Prozessor statt einer Grafikkarte. Die Bildrate dort (5 bis 20) sagt nichts über echte Rechner aus.

@@ -38,3 +38,5 @@ Boden, Gebüsch, Laub, Effekte, Mauszeiger und Symbole sind im Programm selbst e
 Arons Kappe, Haare, Bart, Jacke, Bücher, Kart, Karteikarte, Hand, Münzen und Leitkegel sind ebenfalls im Programm gebaut. Körper und Bewegungen darunter stammen von der KayKit-Figur `Mage.glb`.
 
 Bei Adi Hü sind Rumpf, Arme, Haare, Schnurrbart, Brille, Kleidung, Tattoo, Riegel und Spielkarten im Programm gebaut oder gezeichnet. Gesicht, Hände und Beine stammen aus `Knight.glb` und `Barbarian.glb`, die Verpackung der Riegel ist erfunden.
+
+Bei Robin sind Cap, Haare, Bart, Shirt, Jeans, Arme, Uhr, Bierglas, Flasche, Tabelle, Kassenbon und Kart im Programm gebaut oder gezeichnet. Gesicht, Hände und Schuhe stammen aus `Knight.glb` und `Barbarian.glb`. Etikett und Kartlackierung sind erfunden.

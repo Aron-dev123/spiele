@@ -2,17 +2,15 @@
 
 ## Stand
 
-**Adi Hü ist abgenommen (23.12.2026), Robin ist in Arbeit.** Etappe 1 bis 3 sind abgenommen, die Vorschläge für Aron, Adi Hü und Robin sind freigegeben. Nach Robin kommt Etappe 4.
+**Robin ist fertig gebaut und wartet auf das Okay des Nutzers.** Etappe 1 bis 3 sind abgenommen, ebenso Aron und Adi Hü. Nach Robin kommt Etappe 4.
 
-Geprüft mit 188 Regel- und Klangtests und 71 Prüfungen im Browser (Chromium), darunter dreizehn ganze Kämpfe bis zum Ergebnis.
+Geprüft mit 221 Regel- und Klangtests und 81 Prüfungen im Browser (Chromium), darunter dreizehn ganze Kämpfe bis zum Ergebnis.
 
-- Adi Hü, „Vertreter auf hundertachtzig“, Assassine. Zwei Outfits: im Alltag schwarzer Rollkragenpullover, helle Jeans, weiße Schuhe und Silberkette, in der Ultimate weißes Tanktop, Sonnenbrille und Drachentattoo am rechten Oberarm. Seine Waffe ist ein übergroßer Schokoriegel in Orange, Weiß und Rot, in der Ultimate schlägt er mit den Fäusten.
-- Fähigkeiten: Auf hundertachtzig (passiv, Puls statt Mana), 20 ab (Q), Kostprobe (W), Raucherpause (E), Freitagabend (R). In der Ultimate werden W und E zu Stroboskop und Tanzschritt, Symbole und Texte wechseln mit.
-- Knopf „Umziehen“ in der Auswahl zeigt das zweite Outfit und die beiden anderen Fähigkeiten.
-- Neue Bausteine für alle künftigen Champions: Puls statt Mana, jedes n-te Geschoss als Trumpf, Tarnung, Blendung, Verwandlung mit eigenen Fähigkeiten.
-- Wiederbeleben nach dem Wunsch des Nutzers: drei Sekunden im Kreis des Partners stehen, Treffer unterbrechen nicht. Jeder Champion kann je Runde einmal aufstehen.
-- Ton: jetzt 51 Klänge, alle vom Programm berechnet. Geprüft sind nur Messwerte, die neuen 13 hat noch niemand gehört.
-- Behoben: Flog ein Gegenstand vor einer Figur vorbei, erschien dort das Raster, das sonst nur hinter Mauern kommt.
+- Robin, „Kämpfer auf deine Rechnung“, Kämpfer. Schwarze Cap mit weißer 1 und kleiner Zielflagge, weites weißes T-Shirt, helle weite Jeans, silberne Uhr links, Kettchen rechts (Wunsch vom 23.12.2026, ersetzt den Rennanzug mit Schnapsglas-Gürtel und Klemmbrett).
+- Seine Waffe ist ein volles Bierglas. Bei jedem Schlag schwappt etwas heraus, nach zweieinhalb Sekunden ohne Schlag ist es wieder voll. Im Kart und in der Ultimate ist es weg. Beim Sieg trinkt er daraus.
+- Fähigkeiten: In Gesellschaft (passiv), Die Runde geht auf dich (Q), Pivot-Tabelle (W), Vollgas (E), Auf den Arm genommen (R, zweiter Druck wirft).
+- Neue Bausteine für alle künftigen Champions: Schaden mit Verspätung, Verwirrung, Hochheben und Werfen, Sprung bis genau zum Mauszeiger, Heilung nach Zahl der Umstehenden.
+- Ton: jetzt 62 Klänge, alle vom Programm berechnet. Geprüft sind nur Messwerte, die elf neuen hat noch niemand gehört.
 
 Noch nicht dabei: Musik (Etappe 6), Zusatzzauber auf D und F, Items, Runden (Etappe 4).
 
@@ -20,10 +18,11 @@ Noch nicht dabei: Musik (Etappe 6), Zusatzzauber auf D und F, Items, Runden (Eta
 
 - [x] Adis Alltagsoutfit geändert (Wunsch vom 23.12.2026): keine Krawatte, schwarzer Rollkragenpullover, helle Jeans, Schokoriegel in der Hand als Waffe
 - [x] Okay für Adi Hü mit neuem Outfit, steht so auch auf der Webseite
-- [ ] Danach Robin in derselben Qualität, vor Etappe 5
+- [ ] Okay für Robin, danach fragen, ob der Stand auf die Webseite soll
+- [ ] Etappe 4 nach dem Okay für Robin
 - [x] Okay für `main`: Das Spiel steht seit dem 23.12.2026 auf Wunsch des Nutzers auf der Webseite, mit Passwort und als BETA gekennzeichnet
 - [ ] Feinabgleich gehört in Etappe 6. Siegquoten der Computer stehen unten
-- [ ] Figuren in Etappe 6 mit acht Champions messen. Gezeichnete Dreiecke samt Umriss: Aron 26.000, Adi 50.000 (Ultimate 38.000), Testfigur 16.000
+- [ ] Figuren in Etappe 6 mit acht Champions messen. Gezeichnete Dreiecke samt Umriss: Aron 26.000, Adi 50.000 (Ultimate 38.000), Robin 50.000, Testfigur 16.000
 - [ ] Edge und Firefox sind nicht getestet, nur Chromium (Grundlage von Chrome und Edge)
 - [ ] Fünfte Etappe: 13 Freunde auf sechs Klassen, eine Klasse bekommt also drei
 - [ ] Partnerinnen als Gaststars kommen erst später (Nutzer, 23.12.2026)
@@ -34,7 +33,7 @@ Geklärt: Angriffsbewegung bleibt A mit Linksklick. Die Bilder kamen im Chat und
 
 1. Grundlage: abgenommen
 2. Kampf mit vier Testklassen, 2 gegen 2: abgenommen
-3. Stilprobe: Aron in Endqualität: abgenommen. Dazu vorgezogen: Adi Hü (abgenommen), Robin (in Arbeit)
+3. Stilprobe: Aron in Endqualität: abgenommen. Dazu vorgezogen: Adi Hü (abgenommen), Robin (fertig, Okay offen)
 4. Ganzes Match
 5. Alle 13 Freunde, dazu `NEUER_CHAMPION.md`
 6. Feinschliff
@@ -63,6 +62,9 @@ Geklärt: Angriffsbewegung bleibt A mit Linksklick. Die Bilder kamen im Chat und
 | Adis Puls | Anzeige in Schlägen pro Minute von 60 bis 180, intern 0 bis 100 | sofort verständlich, ein Strich zeigt die Hälfte |
 | Tanzfläche und Stroboskop | weiche Farbwechsel und ein einzelner Lichtimpuls, kein Flackern | Flackerlicht kann Anfälle auslösen |
 | Adis Riegel | erfundene Verpackung ohne Aufschrift | keine Marken im Spiel, nur die gewünschten Farben |
+| Robins Bierglas | Form, Goldrand und blaues Etikett wie auf dem Bild, darauf eine goldene 1 | keine Marken im Spiel, passt zur Cap |
+| Robins Tabelle | heißt im Spiel nur „Pivot-Tabelle“ | kein Programmname, die Formelfehler versteht trotzdem jeder |
+| Verwirrte Gegner | laufen genau von dem Punkt weg, zu dem sie eigentlich wollen, und können nichts tun | man merkt sofort, dass die eigene Steuerung verkehrt herum läuft |
 
 ## Startwerte
 
@@ -81,13 +83,19 @@ Je 300 bis 400 Kämpfe pro Paarung. Ideal wären überall 50 %.
 
 | Aufstellung | Magier | Kämpfer | Schütze | Tank | mittlere Dauer |
 |---|---|---|---|---|---|
-| nur Testklassen | 48 % | 60 % | 42 % | 51 % | 33 s |
+| nur Testklassen | 47 % | 60 % | 42 % | 51 % | 33 s |
 | Aron als Magier | 52 % | 41 % | 54 % | 53 % | 37 s |
 | Adi statt des Magiers | **57 %** | 59 % | 51 % | 33 % | 32 s |
 | Adi statt des Kämpfers | 46 % | **54 %** | 43 % | 56 % | 29 s |
 | Adi statt des Schützen | 62 % | 46 % | **51 %** | 40 % | 28 s |
 | Adi statt des Tanks | 54 % | 61 % | 34 % | **51 %** | 24 s |
 | Aron als Magier, Adi statt des Kämpfers | 51 % | **43 %** | 50 % | 57 % | 31 s |
+| Robin als Kämpfer | 47 % | **58 %** | 44 % | 51 % | 31 s |
+| Robin statt des Magiers | **53 %** | 63 % | 51 % | 33 % | 37 s |
+| Robin statt des Schützen | 58 % | 60 % | **59 %** | 24 % | 30 s |
+| Robin statt des Tanks | 44 % | 54 % | 38 % | **64 %** | 24 s |
+| Aron und Robin | 52 % | **43 %** | 51 % | 55 % | 35 s |
+| Aron und Robin, Adi statt des Schützen | 53 % | **60 %** | 55 % | 33 % | 31 s |
 
 ### Aron
 
@@ -116,6 +124,20 @@ Leben 1450, Laufen 4,5 m/s, Angriff 74, Rüstung 34, Magieschutz 34, Reichweite 
 | Freitagabend (R) | Sprung, 8 s Tanzfläche mit 9 Wellen je 39 Schaden, schlägt 35 % schneller | 50 s | 0 |
 | Stroboskop (W in der Ultimate) | 90 Schaden, 2 s lang gehen Angriffe daneben | 6 s | +12 |
 | Tanzschritt (E in der Ultimate) | 93 Schaden, 4,2 m durch Gegner hindurch | 2,2 s | +7 |
+
+### Robin
+
+Leben 1540, Laufen 4,4 m/s, Angriff 74, Rüstung 40, Magieschutz 36, Reichweite 1,8 m. Kein Mana.
+
+| Fähigkeit | Wirkung | Abklingzeit |
+|---|---|---|
+| In Gesellschaft | jeder Treffer heilt um 5 % des Schadens je Person im Umkreis von 4,2 m, höchstens sieben | keine |
+| Die Runde geht auf dich (Q) | 61 Schaden im Bogen vor ihm, nach 1,4 s kommt die Rechnung mit 108 | 5,5 s |
+| Pivot-Tabelle (W) | 80 Schaden, 1,25 s verwirrt | 13 s |
+| Vollgas (E) | bis 10 m im Kart, 93 Schaden, schleudert zur Seite, danach 1,4 s um 30 % langsamer | 12 s |
+| Auf den Arm genommen (R) | trägt bis 2,5 s, Wurf bis 7 m mit 127 Schaden, bei der Landung 144 für alle in 2,4 m und 0,8 s betäubt | 45 s, daneben 5 s |
+
+Nach den ersten Testkämpfen gesenkt, weil Robin deutlich über 60 % gewann.
 
 ### Allgemein
 

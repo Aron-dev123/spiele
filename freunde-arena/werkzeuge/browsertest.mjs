@@ -341,7 +341,7 @@ gruppe('Aron', async ({ seite, pruefe, warte, figur, bildpunkt, klick, starten, 
     && window.arena.figur.rauchOrt(window.arena.kamera.mitte.clone())));
   await pruefe('mehrfaches Wechseln lässt keinen Grafikspeicher liegen', async () => {
     const wechseln = () => seite.evaluate(async () => {
-      for (const id of ['robin', 'aron', 'robin', 'aron', 'robin', 'aron']) {
+      for (const id of ['joel', 'aron', 'joel', 'aron', 'joel', 'aron']) {
         window.arena.championWaehlen(id);
         await new Promise((f) => requestAnimationFrame(() => requestAnimationFrame(f)));
       }
@@ -431,7 +431,7 @@ gruppe('Adi Hü', async ({ seite, pruefe, warte, figur, bildpunkt, starten, stel
   });
   await pruefe('mehrfaches Wechseln lässt keinen Grafikspeicher liegen', async () => {
     const wechseln = () => seite.evaluate(async () => {
-      for (const id of ['robin', 'adi-hue', 'robin', 'adi-hue', 'robin', 'adi-hue']) {
+      for (const id of ['joel', 'adi-hue', 'joel', 'adi-hue', 'joel', 'adi-hue']) {
         window.arena.championWaehlen(id);
         await new Promise((f) => requestAnimationFrame(() => requestAnimationFrame(f)));
       }
@@ -515,6 +515,123 @@ gruppe('Adi Hü', async ({ seite, pruefe, warte, figur, bildpunkt, starten, stel
     });
     await warte(() => !window.arena.darsteller.get(2).sichtbar && Number(document.querySelector('.blendung').style.opacity) > 0.9);
     return (await seite.$$('.balkenkopf.feind[hidden]')).length === 1;
+  });
+});
+gruppe('Robin', async ({ seite, pruefe, warte, figur, bildpunkt, starten, stellen }) => {
+  const gespielt = (name) => warte((n) => window.arena.ton.gespielt[n] > 0, name);
+  const auf = async (taste, x, z) => {
+    const p = await bildpunkt(x, z);
+    await seite.mouse.move(p.x, p.y);
+    await seite.keyboard.press(taste);
+  };
+  const hat = (id, art) => warte(([i, a]) => window.arena.simulation.einheit(i).zustaende.some((z) => z.art === a), [id, art]);
+  const frisch = (x = -1.5) => stellen(0, x, 0, { zustaende: [], bereitAb: { q: 0, w: 0, e: 0, r: 0 } });
+  const gegner = () => seite.evaluate(() => window.arena.simulation.einheit(2).leben);
+  const angreifen = () => seite.evaluate(() => window.arena.befehle.push({ art: 'angreifen', einheit: 0, ziel: 2 }));
+  /** Wartet, bis Robin den Gegenstand bei sich hat, oder eben nicht. */
+  const zeigt = (name, soll) => warte(([n, ja]) => window.arena.darsteller.get(0).ansicht.wurzel.getObjectByName(n).visible === ja, [name, soll]);
+
+  await seite.click('.riege button:has-text("Robin")');
+  await pruefe('Championseite zeigt Titel und alle fünf Fähigkeiten', async () => {
+    const namen = [];
+    for (const k of await seite.$$('.faehigkeiten button')) {
+      await k.hover();
+      namen.push(await seite.textContent('.erklaerung strong'));
+    }
+    return (await seite.textContent('.vorstellung .titel')) === 'Kämpfer auf deine Rechnung'
+      && namen.join() === 'In Gesellschaft,Die Runde geht auf dich,Pivot-Tabelle,Vollgas,Auf den Arm genommen';
+  });
+  await pruefe('mehrfaches Wechseln lässt keinen Grafikspeicher liegen', async () => {
+    const wechseln = () => seite.evaluate(async () => {
+      for (const id of ['joel', 'robin', 'joel', 'robin', 'joel', 'robin']) {
+        window.arena.championWaehlen(id);
+        await new Promise((f) => requestAnimationFrame(() => requestAnimationFrame(f)));
+      }
+      const { geometries, textures } = window.arena.renderer.info.memory;
+      return [geometries, textures];
+    });
+    const [a, b] = [await wechseln(), await wechseln()];
+    if (b[0] > a[0] || b[1] > a[1]) throw new Error(`vorher ${a}, nachher ${b}`);
+    return `${b[0]} Formen, ${b[1]} Texturen`;
+  });
+
+  await starten();
+  await warte(() => window.arena.ton.bereit);
+  const zaeh = { leben: 6000, werte: { ...(await seite.evaluate(() => window.arena.simulation.einheit(2).werte)), leben: 6000 } };
+  await stellen(2, 0, 0, zaeh);
+  await pruefe('er trägt das Bierglas und schlägt damit zu', async () => {
+    await frisch();
+    await zeigt('Bierglas', true);
+    await angreifen();
+    await gespielt('glasschlag');
+    await seite.keyboard.press('s');
+  });
+  await pruefe('in Gesellschaft heilen seine Treffer', async () => {
+    await stellen(0, -1.5, 0, { leben: 700 });
+    await angreifen();
+    await warte(() => window.arena.simulation.einheit(0).leben > 700);
+    await seite.keyboard.press('s');
+  });
+  await pruefe('Q schenkt aus, kurz danach kommt die Rechnung', async () => {
+    await frisch();
+    const vorher = await gegner();
+    await auf('q', 0, 0);
+    await warte(() => window.arena.simulation.stand.spaeter.length > 0);
+    const gleich = vorher - (await gegner());
+    await gespielt('einschenken');
+    await warte(() => window.arena.simulation.stand.spaeter.length === 0);
+    await gespielt('kasse');
+    const ganz = vorher - (await gegner());
+    return gleich > 0 && ganz > gleich * 2 && `erst ${Math.round(gleich)}, dann ${Math.round(ganz - gleich)} Schaden`;
+  });
+  await pruefe('W verwirrt den Gegner, und er läuft von selbst los', async () => {
+    await stellen(2, 1, 0);
+    await frisch();
+    await auf('w', 1, 0);
+    await hat(2, 'verwirrt');
+    await gespielt('fehlerton');
+    await warte(() => {
+      const e = window.arena.simulation.einheit(2);
+      return Math.hypot(e.x - 1, e.z) > 0.8;
+    });
+    await warte(() => !window.arena.simulation.einheit(2).zustaende.some((z) => z.art === 'verwirrt'));
+  });
+  await pruefe('E rast ohne Bierglas im Kart durch den Gegner bis zum Mauszeiger', async () => {
+    await stellen(2, 0.5, 0.2);
+    await frisch(-2.5);
+    const vorher = await gegner();
+    // Die Fahrt dauert keine halbe Sekunde. Mitschreiben, was dabei zu sehen war
+    const sah = seite.evaluate(async () => {
+      const teil = (n) => window.arena.darsteller.get(0).ansicht.wurzel.getObjectByName(n);
+      for (let i = 0; i < 400; i++) {
+        await new Promise((f) => requestAnimationFrame(f));
+        if (teil('Kart').visible) return teil('Bierglas').visible ? 'Das Glas ist noch da' : 'gut';
+      }
+      return 'Kein Kart zu sehen';
+    });
+    await auf('e', 3.5, 0);
+    const ergebnis = await sah;
+    if (ergebnis !== 'gut') throw new Error(ergebnis);
+    await warte(() => window.arena.simulation.einheit(0).x > 3);
+    await gespielt('rempler');
+    await zeigt('Kart', false);
+    await zeigt('Bierglas', true);
+    return (await gegner()) < vorher && Math.abs((await figur()).x - 3.5) < 0.6;
+  });
+  await pruefe('R hebt den Gegner hoch, noch einmal R wirft ihn, bei der Landung ist er betäubt', async () => {
+    await stellen(2, 0, 0);
+    await frisch();
+    await auf('r', 0, 0);
+    await hat(2, 'getragen');
+    await zeigt('Bierglas', false);
+    await warte(() => document.querySelector('.leiste .faehigkeit.wurf'));
+    const vorher = await gegner();
+    await auf('r', 4, 0);
+    await hat(2, 'betaeubt');
+    await gespielt('bauchlandung');
+    await zeigt('Bierglas', true);
+    const x = await seite.evaluate(() => window.arena.simulation.einheit(2).x);
+    return x > 2 && (await gegner()) < vorher && `${Math.round(vorher - (await gegner()))} Schaden`;
   });
 });
 gruppe('Ganze Kämpfe', async ({ seite, pruefe }) => {
