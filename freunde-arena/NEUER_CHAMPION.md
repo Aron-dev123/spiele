@@ -1,6 +1,6 @@
 # Einen neuen Champion einbauen
 
-Anleitung für alle, die am Programm arbeiten. Vorlagen sind `aron.ts` (Magier), `adi-hue.ts` (Puls und Verwandlung), `robin.ts` (Packen und Werfen) und `meggl.ts` (Doppelgänger, jeder vierte Schlag).
+Anleitung für alle, die am Programm arbeiten. Vorlagen sind `aron.ts` (Magier), `adi-hue.ts` (Puls und Verwandlung), `robin.ts` (Packen und Werfen), `meggl.ts` (Doppelgänger, jeder vierte Schlag) und `j.ts` (Janik: gelaufene Meter, Wette, Schlussrunde).
 
 Ein neuer Freund braucht eine Datendatei, eine Figur und höchstens einen neuen Baustein. Der Kern der Regeln bleibt, wie er ist.
 
@@ -29,7 +29,7 @@ Die Datei gibt es schon als Testfigur. `testfigur(...)` durch ein vollständiges
 | `kampf.faehigkeiten` | Q, W, E, R als Listen aus Bausteinen |
 | `figur` | Grundfigur und Farbton. Der Farbton färbt auch den Hintergrund des Porträts |
 
-Die Bausteine stehen mit Erklärung in `src/daten/faehigkeiten.ts`: `geschoss`, `flaeche`, `sprung`, `packen`, `spur`, `versetzen`, `attrappe`, `selbst` und `partner`. Ihre Wirkungen sind Schaden, Zustand, Brand, Zerlegen, Sammeln, Manaraub, Heilung, Abkühlen, Reinigen, Puls, Stoß und Später.
+Die Bausteine stehen mit Erklärung in `src/daten/faehigkeiten.ts`: `geschoss`, `flaeche`, `sprung`, `packen`, `spur`, `versetzen`, `attrappe`, `runde`, `selbst` und `partner`. Ihre Wirkungen sind Schaden, Zustand, Brand, Zerlegen, Sammeln, Manaraub, Heilung, Abkühlen, Reinigen, Puls, Stoß, Später und Wette.
 
 `computer` nicht vergessen: `zweck` und `weite` sagen dem Computer, wann er die Fähigkeit benutzt.
 
@@ -60,6 +60,7 @@ Liefert ein `Aussehen` mit `bauen` und `animationen` und wird in `aussehen/index
 
 - Alles hängt am Skelett der KayKit-Figur, damit die Animationen passen. `koerper.ts` baut Rumpf, Arme und Beine, `kopf.ts` Haaransatz und Cap, `form.ts` Haare und Bart, `zeichnen.ts` hilft bei Stoffen und Tattoos.
 - Formen und Texturen nur einmal anlegen, mit `einmal()` oder als Konstante. Figuren werden in jeder Runde neu aufgestellt.
+- Wer keine Haare oder Mütze hat, braucht eine eigene Kuppel wie Janik (`kuppel` und `gesichtsform` in `janik.ts`). Am Rand müssen beide Teile dieselbe Lichtrichtung haben, sonst sieht man die Naht.
 - Teile, die nur zeitweise zu sehen sind, kommen in `wechselteile`.
 - Erkennbar wird jemand aus der Spielkamera über Frisur, Bart, Kopfbedeckung, Farben und den Gegenstand in der Hand. Kleine Einzelheiten sieht man dort nicht.
 - Von allen Seiten ansehen, auch in hoher Auflösung, beim Laufen, Schlagen, Fallen und Jubeln.

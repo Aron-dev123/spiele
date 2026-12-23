@@ -2,9 +2,9 @@
 
 ## Stand
 
-**Etappe 5 (alle 14 Freunde) läuft.** Etappe 1 bis 4 sind abgenommen, ebenso Aron, Adi Hü, Robin und Kusi (23.12.2026). Der Stand mit dem ganzen Match steht mit Passwort und BETA auf der Webseite. Die Fähigkeiten aller übrigen Freunde sind freigegeben. Kusi und Arons neues Outfit sind abgenommen, liegen aber nur auf dem Arbeitszweig und noch nicht auf der Webseite. Als Nächstes kommen Janik und Janko, dafür fehlen noch die Bilder. Bis zum Einbau spielen die anderen mit Testfiguren.
+**Etappe 5 (alle 14 Freunde) läuft.** Etappe 1 bis 4 sind abgenommen, ebenso Aron, Adi Hü, Robin und Kusi (23.12.2026). Janik ist eingebaut und geprüft, sein Okay steht noch aus. Der Stand mit Kusi, Arons neuem Outfit und Janik ist mit Passwort und BETA für die Webseite freigegeben. Die Fähigkeiten aller übrigen Freunde sind freigegeben. Als Nächstes kommt Janko, dafür fehlen noch die Bilder. Bis zum Einbau spielen die anderen mit Testfiguren.
 
-Geprüft mit 421 Regel-, Daten- und Klangtests und 148 Prüfungen im Browser (Chromium), darunter ein ganzes Match von der ersten Runde bis zum Endstand.
+Geprüft mit 447 Regel-, Daten- und Klangtests und 158 Prüfungen im Browser (Chromium), darunter ein ganzes Match von der ersten Runde bis zum Endstand.
 
 - Ablauf: Championauswahl, auf Wunsch mit Partner, dann Runden aus Vorbereitung, Kampf und Rundenergebnis, bis ein Team übrig ist. Es laufen immer zwei Kämpfe gleichzeitig. Wer früher fertig ist, schaut beim anderen zu. Bei drei Teams setzt reihum eines aus.
 - Festzelt vor Runde 2 und 8: Drei Gaststars stehen zur Wahl, alle laufen auf eines der drei Felder, dann wird jemand gezogen. Der Gast auf seinem Feld bleibt bis zum Ende des Matchs. Zwölf Gaststars, alle erfunden. Fünf greifen in den Kampf ein, sieben ändern eine Regel für alle.
@@ -16,7 +16,7 @@ Geprüft mit 421 Regel-, Daten- und Klangtests und 148 Prüfungen im Browser (Ch
 - Husch schlägt mit goldenem Blitz am Start und am Ziel ein.
 - Zwölf Grundwerte stehen im Kampf links in der Leiste und im Shop unter der Figur, Kills, Tode und Vorlagen oben rechts.
 - „Nur ein Kampf“ im Menü startet weiterhin den einzelnen Testkampf ohne Shop. Die Karte lässt sich daneben aussuchen.
-- 96 Klänge. Geprüft sind nur Messwerte, gehört hat sie noch niemand.
+- 105 Klänge. Geprüft sind nur Messwerte, gehört hat sie noch niemand.
 
 Noch nicht dabei: Musik, Schwierigkeitsstufen, Übungsmodus, Einführung, Pings (alles Etappe 6).
 
@@ -29,14 +29,16 @@ Noch nicht dabei: Musik, Schwierigkeitsstufen, Übungsmodus, Einführung, Pings 
 - [x] `NEUER_CHAMPION.md` geschrieben, Tests und Messungen hängen nicht mehr an den Testfiguren der Freunde
 - [x] Vorschläge für zehn weitere Freunde sind freigegeben (23.12.2026)
 - [x] Freigabe des Vorschlags für Joel, seine E heißt „Umsetzen“
-- [ ] Bilder je Person vom Nutzer, danach Einbau in Dreiergruppen. Bilder von Kusi sind da, es fehlen als Nächstes Janik und Janko
+- [ ] Bilder je Person vom Nutzer, danach Einbau in Dreiergruppen. Bilder von Kusi und Janik sind da, als Nächstes fehlt Janko
 - [x] Okay für Kusi (23.12.2026)
 - [x] Okay für Arons neues Outfit (Wunsch vom 23.12.2026): Karate-Anzug mit Stirnband, keine Cap, Jonglierbälle statt Bierkrug
 - [x] Aron wirft beim normalen Angriff Jonglierbälle statt Kippen zu schnippen (Wunsch vom 23.12.2026)
-- [ ] Okay für `main` mit Kusi und dem neuen Aron
+- [x] Okay für `main` mit Kusi, dem neuen Aron und Janik (Nutzer, 23.12.2026)
+- [ ] Okay für Janik: Aussehen und Spielgefühl
 - [ ] Janko kommt als 14. Freund dazu. Klassen dann: Assassine und Kämpfer je drei, die übrigen je zwei
 - [ ] Adi Hü ist im Match zu schwach, wenn der Computer ihn spielt: etwa 34 % gewonnene Kämpfe. Gehört in den Feinabgleich von Etappe 6
 - [x] Okay für `main`: Das Spiel steht seit dem 23.12.2026 auf Wunsch des Nutzers auf der Webseite, mit Passwort und als BETA gekennzeichnet
+- [ ] Janik ist bei „Nur ein Kampf“ zu stark: 93 % gewonnene Kämpfe, im Match 47 %. Gehört in den Feinabgleich von Etappe 6
 - [ ] Feinabgleich gehört in Etappe 6. Siegquoten der Computer stehen unten
 - [ ] Figuren in Etappe 6 mit acht Champions messen. Gezeichnete Dreiecke samt Umriss: Aron 26.000, Adi 50.000 (Ultimate 38.000), Robin 50.000, Testfigur 16.000
 - [ ] Edge und Firefox sind nicht getestet, nur Chromium (Grundlage von Chrome und Edge)
@@ -80,6 +82,9 @@ Geklärt: Angriffsbewegung bleibt A mit Linksklick. Die Bilder kamen im Chat und
 | Robins Bierglas | Form, Goldrand und blaues Etikett wie auf dem Bild, darauf eine goldene 1 | keine Marken im Spiel, passt zur Cap |
 | Arons Outfit | weißer Karate-Anzug, Stirnband mit erfundenem Muster, schwarzer Gürtel | Wunsch des Nutzers. Nur die Richtung stammt aus einem bekannten Film, Name und Figur kommen nicht vor |
 | Kusis Doppelgänger | hält drei Treffer oder 3,5 s, für Gegner heißt er „Kusi“, für das eigene Team „Doppelgänger“ | Gegner sollen darauf hereinfallen, der Partner nicht |
+| Janiks Wette | gilt auch, wenn jemand anderes den Gegner besiegt oder schon die Karte reicht. Fällt Janik selbst, verfällt sie | sonst fühlt sich ein Gewinn wie ein Fehler an |
+| Janiks Schlussrunde | überrundet wird, wer beim Laufen näher als 1,7 m kommt, je Gegner höchstens alle 0,8 s | belohnt das Laufen, Stehenbleiben bringt nichts |
+| Janiks Startnummer | 42 und sein Name, kein Veranstalter | keine Marken im Spiel. 42 steht für den Marathon |
 | Robins Tabelle | heißt im Spiel nur „Pivot-Tabelle“ | kein Programmname, die Formelfehler versteht trotzdem jeder |
 | Shop | ein Regal je Klasse, dazu „Für dich“, „Schuhe“ und „Alle“ (ohne Schuhe) | Wunsch des Nutzers. Blass ist nur, was einem Champion gar nichts bringt, etwa Mana ohne Mana |
 | Markennamen der Schuhe | echte Namen als Text, neutral gezeichnete Schuhe ohne Logos und Streifen | Entscheidung des Nutzers vom 23.12.2026, das Restrisiko ist ihm bekannt. Vor Etappe 8 noch einmal ansprechen |
@@ -194,6 +199,20 @@ Leben 1760, Laufen 4,4 m/s, Angriff 82, 0,92 Schläge pro Sekunde, Rüstung 42, 
 | Leonie ruft an: ab nach Hause! (R) | 253 Schaden im Kegel bis 6,2 m, wer getroffen ist, läuft 2 s nach Hause | 45 s |
 
 Beim Einbau angehoben, weil er im Match anfangs zu oft verlor: Leben 1640 auf 1760, Angriff 74 auf 82, Schläge pro Sekunde 0,85 auf 0,92, Schaden aller Fähigkeiten, Wartezeit von Q und W. Gemessen in 180 Matches zwischen Computern: 48 % der Kämpfe gewonnen, 15 % der Matches, Platz 2,63 im Schnitt. Im Einzelkampf mit den Testklassen 63 % (Kämpfer der Testklasse 60 %).
+
+### Janik
+
+Leben 1800, Laufen 4,6 m/s, Angriff 82, 0,95 Schläge pro Sekunde, Rüstung 40, Magieschutz 38, Reichweite 1,75 m. Kein Mana.
+
+| Fähigkeit | Wirkung | Abklingzeit |
+|---|---|---|
+| Warmgelaufen | jeder Meter macht schneller, bis zu 15 % nach 10 m. Dann macht der nächste Schlag 152 Schaden zusätzlich, und es geht von vorn los | keine |
+| Zwischensprint (Q) | 4,8 m durch Gegner hindurch, 174 Schaden | 6,5 s |
+| Spiegelglatze (W) | 106 Schaden im Kegel bis 5,5 m, 1,5 s lang gehen Angriffe daneben | 11 s |
+| Doppelt oder nichts (E) | 156 Schaden, Wette über 4 s. Gewonnen: Q und E sofort bereit. Verloren: 1,5 s um 30 % langsamer | 11 s |
+| Schlussrunde (R) | 5 s lang 30 bis 90 % schneller, 119 Schaden je Überrundung, am Ende 250 Schaden in 2,8 m und 1,2 s um 35 % langsamer | 48 s |
+
+Beim Einbau angehoben, weil er im Match anfangs nur 31 % der Kämpfe gewann: Leben 1560 auf 1800, Angriff 76 auf 82, Rüstung 34 auf 40, Magieschutz 34 auf 38, Warmlaufen 12 auf 10 m, Schaden aller Fähigkeiten außer W, Wartezeit von Q 7,5 auf 6,5 s. Gemessen in 150 Matches zwischen Computern: 47 % der Kämpfe gewonnen, 15 % der Matches, Platz 2,62 im Schnitt. Dauer der Matches dabei meist 13,2 bis 20,0 Minuten, in der Mitte 15,8. Aron kam auf 52 %, Robin auf 54 %, Kusi auf 48 %, Adi Hü auf 39 %. Im Einzelkampf mit den Testklassen gewinnt er dagegen 93 %, auch ohne Ultimate noch 82 %. Ohne Items ist er also viel zu stark, im Match fällt er ab Runde 6 zurück. Versucht am 23.12.2026: weniger Grundschaden mit mehr Zuwachs durch Items, weniger Leben oder Angriff, robusterer Einkaufszettel. Sobald der Einzelkampf auf 60 bis 73 % sinkt, gewinnt er im Match nur noch 36 bis 40 % der Kämpfe. Die Werte bleiben deshalb bis Etappe 6 auf das Match abgestimmt.
 
 ### Match
 

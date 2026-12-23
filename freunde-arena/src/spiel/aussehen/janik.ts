@@ -21,7 +21,7 @@ const TUERKIS = 0x17b3a4;
 // ---------- Kopf ----------
 
 /** Wo die Glatze unten endet: über den Brauen, vor den Ohren, im Nacken. */
-const ansatz = haaransatz([[0, 19], [40, 19], [62, 15], [78, 5], [98, 2], [109, -18], [146, -28], [180, -32]]);
+const ansatz = haaransatz([[0, 19], [40, 19], [62, 14], [74, 4], [84, -5], [98, -9], [110, -20], [146, -28], [180, -32]]);
 const hoehenwinkel = (p: THREE.Vector3) => Math.atan2(p.y - KOPFMITTE.y, Math.hypot(p.x, p.z)) / RAD;
 const seitenwinkel = (p: THREE.Vector3) => Math.atan2(p.x, p.z) / RAD;
 /** Stelle in der Farbtabelle, aus der die Haut kommt. Je größer `dunkel`, desto dunkler. */
@@ -61,7 +61,7 @@ const gesichtsform = einmal((modelle: Modelle): THREE.BufferGeometry[] => {
 
 /** Blank polierter Schädel, eiförmig und höher als bei den anderen. An den Seiten ein Hauch rasierter Haare. */
 const kuppel = einmal((modelle: Modelle): Kopfform => {
-  const HOCH = 0.61;
+  const HOCH = 0.54;
   const { gesicht, schaedel: hinten } = kopfformen(modelle);
   // Vorn und an der Schläfe sitzt der Rand auf dem Gesicht, dahinter auf dem Schädel
   const schaedel: Kopfform = (seite, hoch) => {
