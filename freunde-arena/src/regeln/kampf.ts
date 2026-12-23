@@ -14,7 +14,8 @@ export interface Lauf {
 
 /** Trefferfläche einer Figur gegen Geschosse und Flächen. */
 export const TREFFER_RADIUS = 0.5;
-export const BELEBUNG = { radius: 1.7, dauer: 3, jeWeitere: 1.5, leben: 0.45, stoerung: 0.6 };
+/** Der Partner steht `dauer` Sekunden im Kreis. Treffer unterbrechen das nicht, dafür geht es nur einmal je Champion und Runde. */
+export const BELEBUNG = { radius: 1.7, dauer: 3, leben: 0.45 };
 const ANGRIFFSGESCHOSS_TEMPO = 17;
 /** Anteil der Zeit zwischen zwei Angriffen, der aufs Ausholen entfällt. */
 export const AUSHOLANTEIL = 0.27;
@@ -23,6 +24,9 @@ export const lebt = (e: Einheit): boolean => e.gefallen === null;
 export const kampfdaten = (e: Einheit) => championNach(e.champion).kampf;
 export const faehigkeit = (e: Einheit, t: Taste): Faehigkeit => kampfdaten(e).faehigkeiten[t];
 export const hat = (e: Einheit, art: Zustandsart): boolean => e.zustaende.some((z) => z.art === art);
+
+/** Liegt die Figur am Boden und darf in dieser Runde noch einmal aufstehen? */
+export const belebbar = (e: Einheit): boolean => !lebt(e) && !e.belebt;
 
 /** Stärkster Zustand einer Art. Gleiche Zustände addieren sich nicht. */
 export function staerke(e: Einheit, art: Zustandsart): number {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { abstand } from '../src/regeln/geometrie';
-import { BELEBUNG, faehigkeit, hat, laufTempo, nachAbwehr, schild, sichtbarFuer } from '../src/regeln/kampf';
+import { BELEBUNG, belebbar, faehigkeit, hat, laufTempo, nachAbwehr, schild, sichtbarFuer } from '../src/regeln/kampf';
 import { Simulation } from '../src/regeln/simulation';
 import type { Befehl, Ereignis } from '../src/regeln/typen';
 import { type K, kampf, weiter } from './hilfen';
@@ -267,15 +267,46 @@ describe('Stürzen, Beleben und Ende', () => {
     expect(a.leben).toBeCloseTo(a.werte.leben * BELEBUNG.leben);
   });
 
-  it('Schaden unterbricht die Wiederbelebung', () => {
+  it('Treffer unterbrechen die Wiederbelebung nicht, der Helfer kann dabei aber fallen', () => {
+    const s = aufbau();
+    const a = s.einheit(0)!;
+    const p = s.einheit(1)!;
+    Object.assign(p, { x: a.x + 1, z: a.z });
+    Object.assign(s.einheit(3)!, { x: a.x + 2.2, z: a.z });
+    const e = weiter(s, BELEBUNG.dauer + 0.1, [{ art: 'angreifen', einheit: 3, ziel: 1 }]);
+    expect(von(e, 'schaden').filter((x) => x.ziel === 1).length).toBeGreaterThan(1);
+    expect(von(e, 'belebt')).toHaveLength(1);
+
+    const t = aufbau();
+    Object.assign(t.einheit(1)!, { x: a.x + 1, z: a.z, leben: 1 });
+    Object.assign(t.einheit(3)!, { x: a.x + 2.2, z: a.z });
+    const f = weiter(t, BELEBUNG.dauer + 0.1, [{ art: 'angreifen', einheit: 3, ziel: 1 }]);
+    expect(von(f, 'belebt')).toHaveLength(0);
+    expect(von(f, 'kampfVorbei')).toEqual([{ art: 'kampfVorbei', sieger: 1 }]);
+  });
+
+  it('jeder Champion steht je Runde nur einmal wieder auf', () => {
+    const s = aufbau();
+    const a = s.einheit(0)!;
+    Object.assign(s.einheit(1)!, { x: a.x + 1, z: a.z });
+    expect(von(weiter(s, BELEBUNG.dauer + 0.1), 'belebt')).toHaveLength(1);
+    Object.assign(a, { leben: 0, gefallen: s.stand.takt });
+    expect(belebbar(a)).toBe(false);
+    expect(von(weiter(s, BELEBUNG.dauer * 2), 'belebt')).toHaveLength(0);
+    // Sein Partner hat seine Wiederbelebung noch
+    expect(s.einheit(1)!.belebt).toBe(false);
+  });
+
+  it('wer den Kreis verlässt, verliert den Fortschritt nach und nach', () => {
     const s = aufbau();
     const a = s.einheit(0)!;
     const p = s.einheit(1)!;
     Object.assign(p, { x: a.x + 1, z: a.z });
     weiter(s, 2);
-    expect(a.belebung).toBeGreaterThan(60);
-    p.letzterSchaden = s.stand.takt;
-    s.schritt([]);
+    Object.assign(p, { x: a.x - 5, z: a.z });
+    weiter(s, 0.5);
+    expect(a.belebung).toBeGreaterThan(40);
+    weiter(s, 1);
     expect(a.belebung).toBe(0);
   });
 
@@ -353,5 +384,16 @@ describe('Computerspieler', () => {
       belebt += von(weiter(s, 7), 'belebt').length;
     }
     expect(belebt).toBe(10);
+  });
+
+  it('beleben auch unter Beschuss, wenn das eigene Leben reicht', () => {
+    let belebt = 0;
+    for (let i = 0; i < 10; i++) {
+      const s = kampf([[0, 'magier', -8, 0], [1, 'tank', -10, 1], [2, 'schuetze', -4, 0]], 'mensch', i);
+      Object.assign(s.einheit(0)!, { gefallen: 0, leben: 0 });
+      s.steuerungSetzen(1, 'computer');
+      belebt += von(weiter(s, 6, [{ art: 'angreifen', einheit: 2, ziel: 1 }]), 'belebt').length;
+    }
+    expect(belebt).toBeGreaterThanOrEqual(8);
   });
 });

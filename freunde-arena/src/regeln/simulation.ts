@@ -4,7 +4,7 @@ import { karteNach } from '../daten/karten';
 import { computerBefehle } from './computer';
 import { type Punkt, abstand } from './geometrie';
 import {
-  AUSHOLANTEIL, BELEBUNG, angriffAusfuehren, angriffsdauer, faehigkeit, faehigkeitAusfuehren, flaechenSchritt, geschosseSchritt, hat,
+  AUSHOLANTEIL, BELEBUNG, angriffAusfuehren, angriffsdauer, belebbar, faehigkeit, faehigkeitAusfuehren, flaechenSchritt, geschosseSchritt, hat,
   kampfdaten, laufTempo, lebt, machtPause, pauseBeenden, richtungNach, sichtbarFuer, spurSchritt, verschiebungSchritt,
 } from './kampf';
 import { type KartenDaten, inBusch } from './karte';
@@ -78,7 +78,7 @@ export class Simulation {
         auftrag: 'nichts', weg: [], auftragsziel: null, werte, leben: werte.leben, mana: werte.mana,
         zustaende: [], handlung: null, verschiebung: null, angriffAb: 0, angriffsziel: null, ruheBis: 0,
         bereitAb: { q: 0, w: 0, e: 0, r: 0 }, vormerkung: null, passiv: { zaehler: 0, bis: 0 }, vorrat: 0, spur: null,
-        busch: null, enttarntBis: 0, letzterSchaden: -1000, gefallen: null, belebung: 0, belebt: 0,
+        busch: null, enttarntBis: 0, letzterSchaden: -1000, gefallen: null, belebung: 0, belebt: false,
         statistik: { schaden: 0, erlitten: 0, heilung: 0, kills: 0 },
         computer: { denktAb: 0, ziel: null, zuletztGesehen: null },
       };
@@ -312,20 +312,16 @@ export class Simulation {
     else if (!e.weg.length || (takt + e.id) % 6 === 0) e.weg = this.navigation.findeWeg(e, ziel);
   }
 
-  /** Ein gefallener Champion steht wieder auf, wenn der Partner ungestört bei ihm bleibt. */
+  /** Ein gefallener Champion steht wieder auf, wenn der Partner lange genug bei ihm bleibt, auch unter Beschuss. */
   private beleben(e: Einheit): void {
-    const { takt } = this.stand;
+    if (!belebbar(e)) return;
     const helfer = this.stand.einheiten.find((u) => u.team === e.team && u.id !== e.id && lebt(u) && abstand(u, e) <= BELEBUNG.radius);
     if (!helfer) {
       e.belebung = Math.max(0, e.belebung - 2);
       return;
     }
-    if (takt - helfer.letzterSchaden < inTakten(BELEBUNG.stoerung)) {
-      e.belebung = 0;
-      return;
-    }
-    if (++e.belebung < inTakten(BELEBUNG.dauer + e.belebt * BELEBUNG.jeWeitere)) return;
-    Object.assign(e, { gefallen: null, belebung: 0, belebt: e.belebt + 1, leben: e.werte.leben * BELEBUNG.leben, angriffAb: takt });
+    if (++e.belebung < inTakten(BELEBUNG.dauer)) return;
+    Object.assign(e, { gefallen: null, belebung: 0, belebt: true, leben: e.werte.leben * BELEBUNG.leben, angriffAb: this.stand.takt });
     this.ereignisse.push({ art: 'belebt', einheit: e.id, durch: helfer.id });
   }
 

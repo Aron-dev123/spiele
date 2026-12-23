@@ -99,8 +99,8 @@ export interface Einheit {
   gefallen: number | null;
   /** Fortschritt der Wiederbelebung in Takten. */
   belebung: number;
-  /** Jede Wiederbelebung dauert länger als die vorige. */
-  belebt: number;
+  /** In dieser Runde schon wiederbelebt? Das geht nur einmal. */
+  belebt: boolean;
   statistik: Statistik;
   /** Gedächtnis des Computerspielers. */
   computer: { denktAb: number; ziel: number | null; zuletztGesehen: Punkt | null };

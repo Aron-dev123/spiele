@@ -42,7 +42,7 @@ Baue mit mir ein 3D-Arena-Spiel für den Browser. Vorbild für Spielablauf, Kame
 - Jedes Team startet mit 100 Teamleben. Das Verliererteam eines Kampfes verliert in Runde 1–4 je 15 Punkte, in Runde 5–7 je 20, in Runde 8–10 je 30 und ab Runde 11 je 35. Bei 0 oder weniger scheidet das Team aus.
 - Eine Runde dauert im Schnitt etwa 90 Sekunden, davon rund 30 Sekunden Vorbereitung. Damit dauert ein Match meist 10 bis 13 Runden, also etwa 15 bis 20 Minuten. Weicht die gemessene Dauer ab, passe zuerst die Rundengrenzen und die Phasenlängen an, nicht die Punktwerte 100, 15, 20, 30 und 35.
 - Paarungen: Vor einer Wiederholung trifft jedes Team auf jedes andere. Bei drei Teams hat reihum eines ein Freilos und verliert dabei kein Teamleben. Alle Teams erhalten gleich viel Rundengold.
-- Fällt ein Champion, kann der Partner ihn wiederbeleben, indem er kurz in dessen Kreis stehen bleibt. Schaden durch Gegner unterbricht das. Der Kampf endet, wenn beide eines Teams am Boden liegen.
+- Fällt ein Champion, kann der Partner ihn wiederbeleben, indem er drei Sekunden in dessen Kreis stehen bleibt. Das geht einmal pro Champion und Runde. Treffer unterbrechen es nicht, der Partner kann dabei aber selbst fallen (geändert vom Nutzer am 23.12.2026). Der Kampf endet, wenn beide eines Teams am Boden liegen.
 - Lebenspunkte, Mana und Grundfähigkeiten sind zu Beginn jeder Runde zurückgesetzt. Die Abklingzeit der Ultimate läuft über Runden weiter, die von Blitz gilt für eine volle Runde.
 - Stufen steigen mit den Runden. Die Ultimate ist ab Runde 3 verfügbar, damit sie in jedem Match oft vorkommt.
 

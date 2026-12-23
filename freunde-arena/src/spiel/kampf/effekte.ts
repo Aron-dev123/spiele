@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { Taste } from '../../daten/faehigkeiten';
 import type { Punkt } from '../../regeln/geometrie';
 import { championNach } from '../../daten/champions';
-import { flaechenDaten } from '../../regeln/kampf';
+import { BELEBUNG, belebbar, flaechenDaten } from '../../regeln/kampf';
 import type { Flaeche, Spielstand } from '../../regeln/typen';
 import { TEAMFARBEN } from './farben';
 import { Flaechenbilder, Wellenbilder } from './flaechen';
@@ -107,11 +107,11 @@ export class Kampfeffekte {
       if (d.bild === 'glut' && Math.random() < dt * 30) this.funken.streuen(f.x, 0.1, f.z, 2, { farbe: 0xff8030, tempo: 0.3, hoch: 2.4, schwere: -1, groesse: 0.3, dauer: 0.5, streuung: d.form.radius * 0.9 });
     }
     for (const e of stand.einheiten) {
-      // Kreis zum Wiederbeleben
-      if (e.gefallen === null || stand.kampf.phase !== 'laeuft') continue;
+      // Kreis zum Wiederbeleben. Wer schon einmal aufgestanden ist, bekommt keinen mehr
+      if (!belebbar(e) || stand.kampf.phase !== 'laeuft') continue;
       const mein = e.team === meinTeam;
-      this.flaechen.zeigen(`b${e.id}`, { form: { art: 'kreis', radius: 1.7 } }, e, { x: 0, z: 1 },
-        Math.min(1, e.belebung / (60 * (3 + e.belebt * 1.5))), mein ? 0x8affa0 : 0xc88a9a, false, this.zeit, mein ? 1 : 0.6);
+      this.flaechen.zeigen(`b${e.id}`, { form: { art: 'kreis', radius: BELEBUNG.radius } }, e, { x: 0, z: 1 },
+        Math.min(1, e.belebung / (60 * BELEBUNG.dauer)), mein ? 0x8affa0 : 0xc88a9a, false, this.zeit, mein ? 1 : 0.6);
     }
     this.flaechen.beenden();
     this.kegel.beenden();

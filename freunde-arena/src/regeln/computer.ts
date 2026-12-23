@@ -1,8 +1,8 @@
 import { FERNKAMPF_AB, type Faehigkeit, TASTEN, type Taste } from '../daten/faehigkeiten';
 import { type Punkt, abstand } from './geometrie';
 import type { KartenDaten } from './karte';
-import { type Lauf, faehigkeit, flaechenDaten, hat, inForm, laufTempo, lebt, richtungNach, sichtbarFuer } from './kampf';
-import type { Befehl, Einheit } from './typen';
+import { BELEBUNG, type Lauf, belebbar, faehigkeit, flaechenDaten, hat, inForm, laufTempo, lebt, richtungNach, sichtbarFuer } from './kampf';
+import { type Befehl, type Einheit, inTakten } from './typen';
 import { ganzeZahl, naechsteZahl } from './zufall';
 
 /**
@@ -15,6 +15,8 @@ const DENKPAUSE = { mindestens: 9, dazu: 9 };
 const ENTSCHLOSSENHEIT = 0.45;
 const AUSWEICHEN = 0.18;
 const ZIELFEHLER = 0.6;
+/** Ab diesem Anteil des eigenen Lebens belebt ein Computerspieler den Partner auch unter Beschuss. */
+const WAGNIS = 0.4;
 
 export function computerBefehle(l: Lauf & { karte: KartenDaten }): Befehl[] {
   const { stand } = l;
@@ -47,13 +49,18 @@ function denken(l: Lauf & { karte: KartenDaten }, e: Einheit): Befehl | null {
     return laufen({ x: f.x + r.x * (d.form.radius + 1.2), z: f.z + r.z * (d.form.radius + 1.2) });
   }
 
-  // Den gefallenen Partner beleben, sobald kein Gegner in der Nähe ist
-  if (partner && !lebt(partner)) {
+  // Den gefallenen Partner beleben. Unter Beschuss nur, wenn das eigene Leben dafür reicht oder es fast geschafft ist
+  let belebt = false;
+  if (partner && belebbar(partner)) {
     const gefahr = gegner.some((g) => abstand(g, partner) < 4.2 || weit(g) < 4);
-    if (!gefahr) return weit(partner) > 0.9 ? laufen(partner) : e.weg.length ? { art: 'stopp', einheit: e.id } : null;
+    if (!gefahr || e.leben > e.werte.leben * WAGNIS || partner.belebung > inTakten(BELEBUNG.dauer) * 0.6) {
+      if (weit(partner) > BELEBUNG.radius * 0.7) return laufen(partner);
+      if (e.weg.length) return { art: 'stopp', einheit: e.id };
+      belebt = true;
+    }
   }
 
-  if (!naechster) return suchen(l, e, partner);
+  if (!naechster) return belebt ? null : suchen(l, e, partner);
 
   const ziel = zielWaehlen(e, gegner);
   e.computer.ziel = ziel.id;
@@ -66,9 +73,14 @@ function denken(l: Lauf & { karte: KartenDaten }, e: Einheit): Befehl | null {
   for (const t of TASTEN) {
     const f = faehigkeit(e, t);
     if (stand.takt < e.bereitAb[t] || e.mana < f.kosten) continue;
+    // Beim Beleben nichts benutzen, was aus dem Kreis herausführt
+    if (belebt && f.bausteine.some((b) => b.art === 'sprung' || b.art === 'spur')) continue;
     const ort = zielpunkt(l, e, t, f, ziel, naechster, partner, gegner);
     if (ort && zufall() < ENTSCHLOSSENHEIT) return { art: 'faehigkeit', einheit: e.id, taste: t, ziel: ort };
   }
+
+  // Im Kreis stehen bleiben. Wer in Reichweite kommt, wird von selbst angegriffen
+  if (belebt) return null;
 
   // Fernkämpfer gehen zwischen zwei Angriffen einen Schritt zurück. Wer gerade eine Spur zieht, läuft damit davon.
   const fern = e.werte.reichweite >= FERNKAMPF_AB;

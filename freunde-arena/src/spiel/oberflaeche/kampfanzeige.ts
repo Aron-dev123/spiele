@@ -1,6 +1,6 @@
 import { championNach } from '../../daten/champions';
 import { type Faehigkeit, KLASSEN, TASTEN, type Taste } from '../../daten/faehigkeiten';
-import { hat, lebt, machtPause, schild } from '../../regeln/kampf';
+import { belebbar, hat, lebt, machtPause, schild } from '../../regeln/kampf';
 import type { Ablehnung, Einheit, Spielstand } from '../../regeln/typen';
 import type { Einstellungen } from '../einstellungen';
 import { el } from './dom';
@@ -160,8 +160,13 @@ export class Kampfanzeige {
     if (kampf.phase === 'vorbereitung') this.ansagen(String(Math.ceil((kampf.beginn - takt) / 60)), 'zahl');
     else if (kampf.phase === 'vorbei') this.ansagen(kampf.sieger === e.team ? 'Sieg' : 'Niederlage', kampf.sieger === e.team ? 'sieg' : 'niederlage');
     else if (takt - kampf.beginn < 50) this.ansagen('Kampf!', 'zahl');
-    else if (!lebt(e)) this.ansagen('Du liegst am Boden. Dein Partner kann dich wiederbeleben.', 'klein');
-    else if (partner && !lebt(partner)) this.ansagen('Dein Partner liegt am Boden. Stell dich in seinen Kreis, um ihn wiederzubeleben.', 'klein');
+    else if (!lebt(e)) {
+      this.ansagen(belebbar(e) ? 'Du liegst am Boden. Dein Partner kann dich einmal wiederbeleben.' : 'Du bist für diese Runde ausgeschieden.', 'klein');
+    } else if (partner && !lebt(partner)) {
+      this.ansagen(belebbar(partner)
+        ? 'Dein Partner liegt am Boden. Bleib drei Sekunden in seinem Kreis, um ihn wiederzubeleben.'
+        : 'Dein Partner ist für diese Runde ausgeschieden.', 'klein');
+    }
     else this.ansagen('');
   }
 }
