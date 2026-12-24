@@ -361,7 +361,9 @@ gruppe('Kampf bedienen', async ({ seite, pruefe, warte, figur, bildpunkt, klick,
   });
   await pruefe('Gegner im Gebüsch verschwindet samt Lebensbalken', async () => {
     await stellen(0, 0, 0);
-    await stellen(2, -4.6, 6.3, { enttarntBis: 0 });
+    // Der zweite Gegner bleibt in Sicht, sonst wäre auch sein Balken weg
+    await stellen(3, 4, 0);
+    await stellen(2, -4.6, 6.3, { enttarntBis: 0, verratenBis: 0 });
     await warte(() => !window.arena.darsteller.get(2).sichtbar);
     return (await seite.$$('.balkenkopf.feind[hidden]')).length === 1;
   });
@@ -404,7 +406,7 @@ gruppe('Kampf bedienen', async ({ seite, pruefe, warte, figur, bildpunkt, klick,
       const bilder = (n) => { for (let i = 0; i < n; i++) arena.bild((t += 17)); };
       while (s.stand.kampf.phase !== 'laeuft') bilder(1);
       const [b] = s.karte.buesche;
-      s.stand.einheiten.forEach((e, i) => Object.assign(e, i === 3 ? { x: b.x, z: b.z } : s.navigation.naechsterFreierPunkt({ x: -b.x + i, z: -b.z }), { ruheBis: 1e9, weg: [] }));
+      s.stand.einheiten.forEach((e, i) => Object.assign(e, i === 3 ? { x: b.x, z: b.z } : s.navigation.naechsterFreierPunkt({ x: b.x + 5 + i, z: b.z - 2 }), { ruheBis: 1e9, weg: [] }));
       bilder(6);
       const d = arena.darsteller.get(3);
       if (d.sichtbar) throw new Error('Cedi ist im Gebüsch zu sehen');
@@ -424,6 +426,114 @@ gruppe('Kampf bedienen', async ({ seite, pruefe, warte, figur, bildpunkt, klick,
     });
   });
 });
+gruppe('Nebel', async ({ seite, pruefe, warte, starten, stellen }) => {
+  await starten();
+  await stellen(1, -8, 2);
+  const boden = (x, z) => seite.evaluate(([a, b]) => {
+    const { arena } = window;
+    const gl = arena.renderer.getContext();
+    const v = arena.kamera.mitte.clone().set(a, 0, b).project(arena.kamera.kamera);
+    arena.renderer.render(arena.welt.szene, arena.kamera.kamera);
+    const [w, h, n] = [gl.drawingBufferWidth, gl.drawingBufferHeight, 5];
+    const bild = new Uint8Array(n * n * 4);
+    gl.readPixels(Math.round(((v.x + 1) / 2) * w) - 2, Math.round(((v.y + 1) / 2) * h) - 2, n, n, gl.RGBA, gl.UNSIGNED_BYTE, bild);
+    return bild.reduce((s, x, i) => (i % 4 === 3 ? s : s + x), 0) / (n * n * 3);
+  }, [x, z]);
+  await pruefe('Gegner verschwinden außer Sichtweite und hinter Mauern samt Lebensbalken', async () => {
+    const zuSehen = () => seite.evaluate(() => [2, 3].map((i) => window.arena.darsteller.get(i).ansicht.wurzel.visible));
+    const balken = async () => (await seite.$$('.balkenkopf.feind:not([hidden])')).length;
+    await stellen(0, -5, 0);
+    await stellen(2, 3, 0, { verratenBis: 0 });
+    await stellen(3, 9, 0, { verratenBis: 0 });
+    if (JSON.stringify(await zuSehen()) !== '[true,false]' || (await balken()) !== 1) throw new Error(`8 und 14 m weit weg: ${await zuSehen()}, ${await balken()} Balken`);
+    // Dieselbe Entfernung, einmal mit der langen Mauer dazwischen und einmal daneben
+    await stellen(0, -4, 5);
+    await stellen(2, -4, 11);
+    await stellen(3, 3, 8);
+    if (JSON.stringify(await zuSehen()) !== '[false,true]' || (await balken()) !== 1) throw new Error(`hinter und neben der Mauer: ${await zuSehen()}, ${await balken()} Balken`);
+  });
+  await pruefe('der Partner sieht mit', async () => {
+    await stellen(0, -14, 0);
+    await stellen(1, -14, 2);
+    await stellen(2, 4, 0, { verratenBis: 0 });
+    if (await seite.evaluate(() => window.arena.darsteller.get(2).sichtbar)) throw new Error('auch ohne den Partner zu sehen');
+    await stellen(1, -3, 1);
+    return seite.evaluate(() => window.arena.darsteller.get(2).sichtbar);
+  });
+  await pruefe('was niemand sieht, liegt im Dunkeln und wird hell, wenn man hingeht', async () => {
+    await stellen(1, -14, 2);
+    await stellen(0, -8, 5);
+    await stellen(2, 14, -6);
+    await seite.evaluate(() => { const k = window.arena.kamera; k.zoomen(40); });
+    await seite.waitForTimeout(700);
+    const dunkel = await boden(4, 3);
+    await stellen(0, -1, 4);
+    await seite.waitForTimeout(700);
+    const hell = await boden(4, 3);
+    if (!(hell > dunkel * 1.4)) throw new Error(`Helligkeit ${dunkel.toFixed(0)} im Nebel, ${hell.toFixed(0)} in Sicht`);
+    return `Helligkeit ${dunkel.toFixed(0)} im Nebel, ${hell.toFixed(0)} in Sicht`;
+  });
+  await pruefe('auch ganz herausgezoomt passt nie die ganze Karte ins Bild', async () => {
+    const raus = await seite.evaluate(() => {
+      const { arena } = window;
+      const { grenze } = arena.simulation.karte;
+      return grenze.filter((p) => { const v = arena.kamera.mitte.clone().set(p.x, 0, p.z).project(arena.kamera.kamera); return Math.abs(v.x) > 1 || Math.abs(v.y) > 1; }).length;
+    });
+    return raus > 0;
+  });
+  await pruefe('Geschosse, Funken, Schrift und Töne aus dem Nebel verraten nichts', async () => seite.evaluate(() => {
+    const { arena } = window;
+    const Kampf = arena.simulation.constructor;
+    arena.renderer.setAnimationLoop(null);
+    arena.aufraeumen();
+    arena.kampfZeigen(Kampf.neu({ startwert: 5, karte: 'herbsthof', belegung: ['robin', 'janko', 'julian', 'cedi'].map((champion, platz) => ({ platz, champion, steuerung: 'mensch' })) }));
+    const { simulation: s } = arena;
+    let t = performance.now();
+    const bilder = (n) => { for (let i = 0; i < n; i++) arena.bild((t += 17)); };
+    while (s.stand.kampf.phase !== 'laeuft') bilder(1);
+    const orte = [[-12, 0], [-12, 2], [10, 5.5], [11, 0]];
+    s.stand.einheiten.forEach((e, i) => Object.assign(e, { x: orte[i][0], z: orte[i][1], ruheBis: 1e9, weg: [] }));
+    bilder(6);
+    const { funken, geschosse } = arena.effekte;
+    const lebendig = () => funken.teile.filter((f) => f.alter < 1 && f.x > 2).length;
+    funken.leeren();
+    const toene = [];
+    const altesLager = arena.ton.lage;
+    arena.ton.lage = function (ort) { if (ort) toene.push(ort.x); return altesLager.call(this, ort); };
+    // Der Aufschlag von Cedi fliegt 14 m weit, aus dem Nebel ins Helle
+    arena.befehle.push({ art: 'faehigkeit', einheit: 3, taste: 'q', ziel: { x: -4, z: 0 } }, { art: 'faehigkeit', einheit: 2, taste: 'w', ziel: { x: 8, z: 5.5 } });
+    let [dunkel, hell, falsch] = [0, 0, 0];
+    for (let i = 0; i < 90; i++) {
+      bilder(1);
+      for (const g of s.stand.geschosse) {
+        const b = geschosse.bilder.get(g.id);
+        if (!b) continue;
+        const weit = Math.min(...s.stand.einheiten.filter((e) => !e.team).map((e) => Math.hypot(e.x - g.x, e.z - g.z)));
+        if (weit > 11.5) { if (b.wurzel.visible) falsch++; else dunkel++; } else if (weit < 10.5 && b.wurzel.visible) hell++;
+      }
+      falsch += lebendig();
+    }
+    delete arena.ton.lage;
+    const laut = toene.filter((x) => x > 2).length;
+    arena.laufen();
+    if (falsch || laut || !dunkel || !hell) throw new Error(`falsch ${falsch}, Töne ${laut}, im Dunkeln ${dunkel}, im Hellen ${hell}`);
+    return `${dunkel} Bilder lang verborgen, ${hell} lang zu sehen`;
+  }));
+  await pruefe('nach dem Kampf und im Menü ist kein Nebel mehr da', async () => {
+    const hellste = () => seite.evaluate(() => Math.min(...window.arena.welt.sichtnebel.wert));
+    if ((await hellste()) > 0.01) throw new Error('im Kampf fehlt der Nebel');
+    await seite.evaluate(() => {
+      const { stand } = window.arena.simulation;
+      for (const e of stand.einheiten) if (e.team) Object.assign(e, { leben: 0, gefallen: stand.takt });
+    });
+    await warte(() => document.querySelector('.ergebnis'));
+    if ((await hellste()) < 0.99) throw new Error('nach dem Kampf ist es noch dunkel');
+    await seite.keyboard.press('Escape');
+    await warte(() => !window.arena.simulation && document.querySelector('.menue.offen'));
+    return (await hellste()) === 1;
+  });
+});
+
 gruppe('Aron', async ({ seite, pruefe, warte, figur, bildpunkt, klick, starten, stellen }) => {
   const gespielt = (name) => warte((n) => window.arena.ton.gespielt[n] > 0, name);
   const auf = async (taste, x, z) => {
@@ -3167,7 +3277,7 @@ gruppe('Kamera', async ({ seite, pruefe, versetzen, starten }) => {
     await seite.waitForTimeout(1500);
     const nah = await seite.evaluate(() => window.arena.kamera.entfernung);
     for (let i = 0; i < 4; i++) await seite.mouse.wheel(0, 200);
-    return fern > 25 && fern <= 26 && nah < 12 && nah >= 11;
+    return fern > 21 && fern <= 22 && nah < 12 && nah >= 11;
   });
   await pruefe('freie Kamera wandert am Bildrand, Leertaste holt sie zurück', async () => {
     await seite.keyboard.press('y');
