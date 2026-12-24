@@ -38,17 +38,17 @@ export const adiHue: ChampionDaten = {
   kampf: {
     klasse: 'assassine',
     werte: {
-      leben: 1670, mana: 100, manaProSekunde: 0, angriff: 81, macht: 0, angriffeProSekunde: 0.95, reichweite: 1.75,
+      leben: 1680, mana: 100, manaProSekunde: 0, angriff: 81, macht: 0, angriffeProSekunde: 0.95, reichweite: 1.75,
       ruestung: 34, widerstand: 46, tempo: 4.5,
     },
-    lebenJeStufe: 198,
+    lebenJeStufe: 206,
     angriffsbewegungen: ['schlag', 'stampfen'],
     angriffsbewegungenVerwandelt: ['faustRechts', 'faustLinks', 'haken', 'faustLinks', 'tritt'],
     passive: {
       art: 'puls', name: 'Auf hundertachtzig', symbol: 'puls',
       text: 'Statt Mana hat Adi einen Puls. Fähigkeiten und eingesteckte Treffer treiben ihn hoch, und ab der Hälfte schlägt Adi härter zu. Bei 180 rastet er aus: Ein paar Sekunden lang haut er schneller zu und trifft alle um sich herum, kann aber keine Fähigkeiten benutzen.',
       jeLebensprozent: 1, ruheNach: 2.5, abProSekunde: 8, ab: 50,
-      bonus: [{ art: 'schaden', typ: 'koerper', grund: 15, angriff: 0.2, zielleben: 0.025 }],
+      bonus: [{ art: 'schaden', typ: 'koerper', grund: 16, angriff: 0.2, zielleben: 0.025 }],
       ausraster: {
         dauer: 4, radius: 2.4,
         wirkungen: [
@@ -64,10 +64,10 @@ export const adiHue: ChampionDaten = {
         abklingzeit: 4.5, kosten: 20, reichweite: 7, ausholen: 0.16,
         bausteine: [{
           art: 'geschoss', bild: 'spielkarte', tempo: 17, radius: 0.35, reichweite: 7,
-          treffer: [{ art: 'schaden', typ: 'koerper', grund: 120, angriff: 1.65 }],
+          treffer: [{ art: 'schaden', typ: 'koerper', grund: 125, angriff: 1.65 }],
           trumpf: {
             n: 3, bild: 'herzbube',
-            treffer: [{ art: 'schaden', typ: 'koerper', grund: 270, angriff: 2.45 }],
+            treffer: [{ art: 'schaden', typ: 'koerper', grund: 280, angriff: 2.45 }],
             daneben: [{ art: 'puls', menge: 100 }],
           },
         }],
@@ -80,7 +80,7 @@ export const adiHue: ChampionDaten = {
         bausteine: [{
           art: 'geschoss', bild: 'riegel', tempo: 14, radius: 0.4, reichweite: 7.5,
           treffer: [
-            { art: 'schaden', typ: 'koerper', grund: 115, angriff: 0.92 },
+            { art: 'schaden', typ: 'koerper', grund: 120, angriff: 0.92 },
             { art: 'zustand', zustand: 'verwurzelt', dauer: 2 },
           ],
         }],
@@ -114,7 +114,7 @@ export const adiHue: ChampionDaten = {
             landung: {
               bild: 'tanzflaeche', form: { art: 'kreis', radius: 3.4 }, verzoegerung: 0, wellen: 9, abstand: 0.96, nurLebend: true,
               treffer: [
-                { art: 'schaden', typ: 'magie', grund: 30, angriff: 0.34 },
+                { art: 'schaden', typ: 'magie', grund: 31, angriff: 0.34 },
                 { art: 'zustand', zustand: 'verlangsamt', dauer: 0.5, staerke: 0.25 },
               ],
             },
@@ -131,7 +131,7 @@ export const adiHue: ChampionDaten = {
         bausteine: [{
           art: 'flaeche', ort: 'selbst', bild: 'stroboskop', form: { art: 'kegel', radius: 5.5, grad: 70 }, verzoegerung: 0,
           treffer: [
-            { art: 'schaden', typ: 'magie', grund: 95, angriff: 0.86 },
+            { art: 'schaden', typ: 'magie', grund: 100, angriff: 0.86 },
             { art: 'zustand', zustand: 'geblendet', dauer: 2 },
           ],
         }],
@@ -143,7 +143,7 @@ export const adiHue: ChampionDaten = {
         abklingzeit: 2.5, kosten: 6, reichweite: 4.2, ausholen: 0,
         bausteine: [{
           art: 'sprung', weite: 4.2, tempo: 13, durch: true,
-          treffer: [{ art: 'schaden', typ: 'koerper', grund: 95, angriff: 0.92 }],
+          treffer: [{ art: 'schaden', typ: 'koerper', grund: 100, angriff: 0.92 }],
         }],
         computer: { zweck: 'treffen', weite: 3.6 },
       },

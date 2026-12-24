@@ -34,10 +34,10 @@ export const julian: ChampionDaten = {
   kampf: {
     klasse: 'magier',
     werte: {
-      leben: 2100, mana: 420, manaProSekunde: 12, angriff: 56, macht: 86, angriffeProSekunde: 0.72, reichweite: 5.3,
+      leben: 2080, mana: 420, manaProSekunde: 12, angriff: 57, macht: 86, angriffeProSekunde: 0.72, reichweite: 5.3,
       ruestung: 20, widerstand: 32, tempo: 4.1,
     },
-    lebenJeStufe: 132,
+    lebenJeStufe: 118,
     angriffsbild: 'squashball',
     angriffsbewegungen: ['squash'],
     passive: {
@@ -53,7 +53,7 @@ export const julian: ChampionDaten = {
         bausteine: [{
           art: 'geschoss', bild: 'bandenball', tempo: 15, radius: 0.32, reichweite: 9,
           prallt: { mal: 3, mehr: 0.35, weite: 7 },
-          treffer: [{ art: 'schaden', typ: 'magie', grund: 265, macht: 1.25 }],
+          treffer: [{ art: 'schaden', typ: 'magie', grund: 250, macht: 1.3 }],
         }],
         computer: { zweck: 'treffen', weite: 8 },
       },
@@ -64,7 +64,7 @@ export const julian: ChampionDaten = {
         bausteine: [{
           art: 'geschoss', bild: 'spielkarte-20ab', tempo: 15, radius: 0.32, reichweite: 6.5, anzahl: 3, faecher: 26,
           treffer: [
-            { art: 'schaden', typ: 'magie', grund: 120, macht: 0.6 },
+            { art: 'schaden', typ: 'magie', grund: 115, macht: 0.62 },
             { art: 'zustand', zustand: 'verlangsamt', dauer: 1.75, staerke: 0.4 },
           ],
           alleAufEinen: [{ art: 'zustand', zustand: 'betaeubt', dauer: 1.6 }],
@@ -74,7 +74,7 @@ export const julian: ChampionDaten = {
       e: {
         symbol: 'steuerbescheid',
         name: 'Steuererstattung', text: 'Reicht alle Belege ein: Julian bekommt einen Teil des Lebens zurück, das er in den letzten vier Sekunden verloren hat, und setzt sich ein Stück ab.',
-        abklingzeit: 17.5, kosten: 60, reichweite: 4, ausholen: 0,
+        abklingzeit: 17, kosten: 60, reichweite: 4, ausholen: 0,
         bausteine: [
           { art: 'erstattung', dauer: 4, anteil: 0.45 },
           { art: 'sprung', weite: 4, tempo: 13, bisZiel: true },
@@ -88,7 +88,7 @@ export const julian: ChampionDaten = {
         bausteine: [{
           art: 'flaeche', ort: 'ziel', bild: 'stuhlkreis', form: { art: 'kreis', radius: 3.3 }, verzoegerung: 0.65, wellen: 7, abstand: 0.5,
           treffer: [
-            { art: 'schaden', typ: 'magie', grund: 60, macht: 0.3 },
+            { art: 'schaden', typ: 'magie', grund: 65, macht: 0.37 },
             { art: 'zustand', zustand: 'stumm', dauer: 0.7 },
             { art: 'zustand', zustand: 'verlangsamt', dauer: 0.7, staerke: 0.4 },
           ],

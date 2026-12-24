@@ -33,16 +33,16 @@ export const chiggi: ChampionDaten = {
   kampf: {
     klasse: 'tank',
     werte: {
-      leben: 1920, mana: 0, manaProSekunde: 0, angriff: 61, macht: 0, angriffeProSekunde: 0.68, reichweite: 2.1,
+      leben: 1840, mana: 0, manaProSekunde: 0, angriff: 60, macht: 0, angriffeProSekunde: 0.68, reichweite: 2.1,
       ruestung: 34, widerstand: 56, tempo: 4.15,
     },
-    lebenJeStufe: 102,
+    lebenJeStufe: 86,
     angriffsbewegungen: ['fahnenhieb', 'scheinklatsche'],
     passive: {
       art: 'gehilfe', name: 'Fußvolk', symbol: 'fussvolk',
       text: 'Nach jeder Fähigkeit kommt ein Mitarbeiter dazu. Sobald ein Gegner in der Nähe ist, rennt er hin und haut einmal zu.',
       radius: 6, dauer: 5, hoechstens: 2, tempo: 9,
-      treffer: [{ art: 'schaden', typ: 'koerper', grund: 50, angriff: 0.64 }],
+      treffer: [{ art: 'schaden', typ: 'koerper', grund: 55, angriff: 0.62 }],
     },
     faehigkeiten: {
       q: {
@@ -52,13 +52,13 @@ export const chiggi: ChampionDaten = {
         bausteine: [{
           art: 'geschoss', bild: 'leiter', tempo: 22, radius: 0.55, reichweite: 7.5, durchschlag: true,
           treffer: [
-            { art: 'schaden', typ: 'koerper', grund: 180, angriff: 1.05 },
+            { art: 'schaden', typ: 'koerper', grund: 200, angriff: 1 },
             { art: 'zustand', zustand: 'verlangsamt', dauer: 1.5, staerke: 0.35 },
           ],
           zug: {
             tempo: 16,
             treffer: [
-              { art: 'schaden', typ: 'koerper', grund: 80, angriff: 0.3 },
+              { art: 'schaden', typ: 'koerper', grund: 90, angriff: 0.29 },
               { art: 'stoss', richtung: 'seite', weite: 1.8, dauer: 0.5, hoch: 0.9 },
             ],
           },
@@ -75,7 +75,7 @@ export const chiggi: ChampionDaten = {
             { art: 'zustand', zustand: 'geblendet', dauer: 0.9 },
             { art: 'zustand', zustand: 'verlangsamt', dauer: 0.6, staerke: 0.35 },
           ],
-          einmal: [{ art: 'schaden', typ: 'koerper', grund: 125, angriff: 0.58 }],
+          einmal: [{ art: 'schaden', typ: 'koerper', grund: 140, angriff: 0.56 }],
         }],
         computer: { zweck: 'umsich', weite: 2.9 },
       },
@@ -86,7 +86,7 @@ export const chiggi: ChampionDaten = {
         bausteine: [
           {
             art: 'flaeche', ort: 'ziel', bild: 'fahnenspitze', form: { art: 'kreis', radius: 1.6 }, verzoegerung: 0.35,
-            treffer: [{ art: 'schaden', typ: 'koerper', grund: 135, angriff: 0.58 }],
+            treffer: [{ art: 'schaden', typ: 'koerper', grund: 150, angriff: 0.56 }],
           },
           {
             art: 'flaeche', ort: 'ziel', bild: 'fahne', form: { art: 'kreis', radius: 3.6 }, verzoegerung: 0.35, wellen: 17, abstand: 0.5,
@@ -104,7 +104,7 @@ export const chiggi: ChampionDaten = {
           landung: {
             bild: 'bauzaun', form: { art: 'kreis', radius: 3.4 }, verzoegerung: 0, zaun: 3,
             treffer: [
-              { art: 'schaden', typ: 'koerper', grund: 535, angriff: 2.45 },
+              { art: 'schaden', typ: 'koerper', grund: 600, angriff: 2.4 },
               { art: 'zustand', zustand: 'verlangsamt', dauer: 1.75, staerke: 0.5 },
             ],
           },

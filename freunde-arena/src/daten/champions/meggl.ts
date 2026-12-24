@@ -37,16 +37,16 @@ export const meggl: ChampionDaten = {
     klasse: 'kaempfer',
     ragtHeraus: true,
     werte: {
-      leben: 1840, mana: 0, manaProSekunde: 0, angriff: 87, macht: 0, angriffeProSekunde: 0.92, reichweite: 1.8,
+      leben: 1740, mana: 0, manaProSekunde: 0, angriff: 88, macht: 0, angriffeProSekunde: 0.92, reichweite: 1.8,
       ruestung: 34, widerstand: 46, tempo: 4.4,
     },
-    lebenJeStufe: 144,
+    lebenJeStufe: 140,
     angriffsbewegungen: ['faustRechts', 'faustLinks'],
     passive: {
       art: 'jederNte', name: 'Dickschädel', symbol: 'dickschaedel',
       text: 'Jeder vierte Schlag ist eine Kopfnuss, die kurz betäubt und mehr Schaden macht, umso mehr, je mehr Leben der Gegner insgesamt hat. Der große Kopf hat einen Haken: Er schaut aus jedem Gebüsch heraus, und Gegner sehen Kusi dort.',
       n: 4, bewegung: 'kopfnuss',
-      bonus: [{ art: 'schaden', typ: 'koerper', grund: 24, angriff: 1.25, zielleben: 0.052 }, { art: 'zustand', zustand: 'betaeubt', dauer: 0.9 }],
+      bonus: [{ art: 'schaden', typ: 'koerper', grund: 26, angriff: 1.3, zielleben: 0.055 }, { art: 'zustand', zustand: 'betaeubt', dauer: 0.9 }],
     },
     faehigkeiten: {
       q: {
@@ -56,7 +56,7 @@ export const meggl: ChampionDaten = {
         bausteine: [{
           art: 'sprung', weite: 5.6, tempo: 13.5, hoch: 1.5,
           treffer: [
-            { art: 'schaden', typ: 'koerper', grund: 155, angriff: 2.45 },
+            { art: 'schaden', typ: 'koerper', grund: 170, angriff: 2.6 },
             { art: 'zustand', zustand: 'verlangsamt', dauer: 1.75, staerke: 0.4 },
           ],
         }],
@@ -69,7 +69,7 @@ export const meggl: ChampionDaten = {
         bausteine: [
           {
             art: 'flaeche', ort: 'mitgehend', bild: 'putzen', form: { art: 'kreis', radius: 2.7 }, verzoegerung: 0,
-            treffer: [{ art: 'schaden', typ: 'koerper', grund: 120, angriff: 1.6 }],
+            treffer: [{ art: 'schaden', typ: 'koerper', grund: 130, angriff: 1.7 }],
           },
           { art: 'selbst', wirkungen: [{ art: 'reinigen' }, { art: 'zustand', zustand: 'schneller', dauer: 1.6, staerke: 0.22 }] },
           { art: 'partner', radius: 5, wirkungen: [{ art: 'reinigen' }, { art: 'zustand', zustand: 'schneller', dauer: 1.6, staerke: 0.22 }] },
@@ -93,7 +93,7 @@ export const meggl: ChampionDaten = {
         bausteine: [{
           art: 'flaeche', ort: 'selbst', bild: 'anruf', form: { art: 'kegel', radius: 6.2, grad: 80 }, verzoegerung: 0,
           treffer: [
-            { art: 'schaden', typ: 'koerper', grund: 605, angriff: 4.35 },
+            { art: 'schaden', typ: 'koerper', grund: 660, angriff: 4.6 },
             { art: 'zustand', zustand: 'heimwaerts', dauer: 2 },
           ],
         }],
