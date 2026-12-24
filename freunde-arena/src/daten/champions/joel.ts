@@ -37,7 +37,7 @@ export const joel: ChampionDaten = {
   kampf: {
     klasse: 'assassine',
     werte: {
-      leben: 1830, mana: 0, manaProSekunde: 0, angriff: 72, macht: 0, angriffeProSekunde: 0.92, reichweite: 1.85,
+      leben: 1840, mana: 0, manaProSekunde: 0, angriff: 71, macht: 0, angriffeProSekunde: 0.92, reichweite: 1.85,
       ruestung: 34, widerstand: 46, tempo: 4.5,
     },
     angriffsbewegungen: ['controllerhieb', 'controllerschwung'],
@@ -53,7 +53,7 @@ export const joel: ChampionDaten = {
         abklingzeit: 6.75, kosten: 0, reichweite: 7.5, ausholen: 0.2,
         bausteine: [{
           art: 'geschoss', bild: 'sprechblase', tempo: 14, radius: 0.55, reichweite: 7.5, durchschlag: true,
-          treffer: [{ art: 'schaden', typ: 'koerper', grund: 130, angriff: 1.5 }],
+          treffer: [{ art: 'schaden', typ: 'koerper', grund: 125, angriff: 1.5 }],
         }],
         computer: { zweck: 'treffen', weite: 6.5 },
       },
@@ -80,7 +80,7 @@ export const joel: ChampionDaten = {
             landung: {
               bild: 'hantel', form: { art: 'kreis', radius: 1.5 }, verzoegerung: 0,
               treffer: [
-                { art: 'schaden', typ: 'koerper', grund: 170, angriff: 1.3 },
+                { art: 'schaden', typ: 'koerper', grund: 165, angriff: 1.3 },
                 { art: 'zustand', zustand: 'betaeubt', dauer: 1.25 },
               ],
             },
@@ -97,7 +97,7 @@ export const joel: ChampionDaten = {
           {
             art: 'flaeche', ort: 'selbst', bild: 'kuechenqualm', form: { art: 'kreis', radius: 4.2 }, verzoegerung: 0, wellen: 6, abstand: 0.5,
             treffer: [
-              { art: 'schaden', typ: 'koerper', grund: 27, angriff: 0.17 },
+              { art: 'schaden', typ: 'koerper', grund: 22, angriff: 0.15 },
               { art: 'zustand', zustand: 'verlangsamt', dauer: 0.7, staerke: 0.35 },
             ],
           },
@@ -105,7 +105,7 @@ export const joel: ChampionDaten = {
             art: 'sprung', weite: 5, tempo: 12, ueberMauern: true, oben: 1.1, hoch: 3.4,
             landung: {
               bild: 'palmsprung', form: { art: 'kreis', radius: 2.2 }, verzoegerung: 0,
-              treffer: [{ art: 'schaden', typ: 'koerper', grund: 195, angriff: 1.45 }],
+              treffer: [{ art: 'schaden', typ: 'koerper', grund: 160, angriff: 1.25 }],
             },
           },
           {

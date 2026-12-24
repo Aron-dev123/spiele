@@ -41,7 +41,7 @@ export const cedi: ChampionDaten = {
   kampf: {
     klasse: 'schuetze',
     werte: {
-      leben: 1560, mana: 0, manaProSekunde: 0, angriff: 77, macht: 0, angriffeProSekunde: 0.95, reichweite: 6.1,
+      leben: 1490, mana: 0, manaProSekunde: 0, angriff: 79, macht: 0, angriffeProSekunde: 0.95, reichweite: 6.1,
       ruestung: 22, widerstand: 30, tempo: 4.2,
     },
     angriffsbewegungen: ['vorhand', 'rueckhand'],
@@ -50,27 +50,27 @@ export const cedi: ChampionDaten = {
       art: 'ballwechsel', name: '15, 30, 40, Spiel!', symbol: 'ballwechsel',
       text: 'Trifft Cedi denselben Gegner mehrmals, zählt er mit: 15, 30, 40. Der vierte Ball ist ein Ass, fliegt schneller und macht viel mehr Schaden, am meisten bei Gegnern mit viel Leben. Danach beginnt das nächste Spiel. Sechs Sekunden ohne Treffer, und der Punktestand verfällt.',
       punkte: ['15', '30', '40', 'Spiel!'], dauer: 6, bild: 'ass',
-      bonus: [{ art: 'schaden', typ: 'koerper', grund: 36, angriff: 0.96, zielleben: 0.035 }],
+      bonus: [{ art: 'schaden', typ: 'koerper', grund: 35, angriff: 1, zielleben: 0.037 }],
     },
     faehigkeiten: {
       q: {
         symbol: 'aufschlag', bewegung: 'aufschlag',
         name: 'Aufschlag', text: 'Wirft den Ball hoch und schlägt ihn quer über den Platz. Er fliegt sehr weit und durch alle Gegner hindurch.',
-        abklingzeit: 8.5, kosten: 0, reichweite: 14, ausholen: 0.45,
+        abklingzeit: 9.5, kosten: 0, reichweite: 14, ausholen: 0.45,
         bausteine: [{
           art: 'geschoss', bild: 'aufschlag', tempo: 24, radius: 0.36, reichweite: 14, durchschlag: true,
-          treffer: [{ art: 'schaden', typ: 'koerper', grund: 125, angriff: 1.5 }],
+          treffer: [{ art: 'schaden', typ: 'koerper', grund: 120, angriff: 1.6 }],
         }],
         computer: { zweck: 'treffen', weite: 11 },
       },
       w: {
         symbol: 'flachwitz', bewegung: 'flachwitz',
         name: 'Flachwitz', text: 'Erzählt einen Witz. Wer vor ihm steht und ihn hören muss, bleibt fast zwei Sekunden fassungslos stehen und kommt danach nur langsam wieder in Gang.',
-        abklingzeit: 14, kosten: 0, reichweite: 6, ausholen: 0.25,
+        abklingzeit: 15.5, kosten: 0, reichweite: 6, ausholen: 0.25,
         bausteine: [{
           art: 'flaeche', ort: 'selbst', bild: 'flachwitz', form: { art: 'kegel', radius: 6, grad: 70 }, verzoegerung: 0.1,
           treffer: [
-            { art: 'schaden', typ: 'koerper', grund: 90, angriff: 0.7 },
+            { art: 'schaden', typ: 'koerper', grund: 85, angriff: 0.74 },
             { art: 'zustand', zustand: 'verwurzelt', dauer: 1.75 },
             { art: 'zustand', zustand: 'verlangsamt', dauer: 2.75, staerke: 0.4 },
           ],
@@ -80,10 +80,10 @@ export const cedi: ChampionDaten = {
       e: {
         symbol: 'pasta', bewegung: 'pasta',
         name: 'Pasta-Pause', text: 'Isst im Stehen einen Teller Spaghetti. Das heilt ihn sofort, und vier Sekunden lang schlägt er deutlich schneller.',
-        abklingzeit: 16.5, kosten: 0, reichweite: 0, ausholen: 0.5,
+        abklingzeit: 18.5, kosten: 0, reichweite: 0, ausholen: 0.5,
         bausteine: [{
           art: 'selbst', wirkungen: [
-            { art: 'heilung', menge: 155, anteil: 0.097 },
+            { art: 'heilung', menge: 150, anteil: 0.105 },
             { art: 'zustand', zustand: 'angriffstempo', dauer: 4, staerke: 0.5 },
           ],
         }],
@@ -92,13 +92,13 @@ export const cedi: ChampionDaten = {
       r: {
         symbol: 'matchball', bewegung: 'matchball',
         name: 'Matchball', text: 'Drischt einen riesigen Tennisball in die Luft. Er kracht auf die gewählte Stelle und springt von dort noch zweimal weiter. Jeder Aufprall trifft alle ringsum und bremst sie.',
-        abklingzeit: 85, kosten: 0, reichweite: 10, ausholen: 0.5,
+        abklingzeit: 95, kosten: 0, reichweite: 10, ausholen: 0.5,
         bausteine: [{
           art: 'huepfer', spruenge: 2, weite: 4.2, pause: 0.6,
           flaeche: {
             bild: 'matchball', form: { art: 'kreis', radius: 2.4 }, verzoegerung: 0.85,
             treffer: [
-              { art: 'schaden', typ: 'koerper', grund: 215, angriff: 1.45 },
+              { art: 'schaden', typ: 'koerper', grund: 310, angriff: 2.3 },
               { art: 'zustand', zustand: 'verlangsamt', dauer: 1, staerke: 0.4 },
               { art: 'stoss', richtung: 'weg', weite: 0.8, dauer: 0.6, hoch: 1.6 },
             ],

@@ -34,7 +34,7 @@ export const heiko: ChampionDaten = {
   kampf: {
     klasse: 'kaempfer',
     werte: {
-      leben: 1430, mana: 0, manaProSekunde: 0, angriff: 70, macht: 0, angriffeProSekunde: 0.92, reichweite: 1.8,
+      leben: 1600, mana: 0, manaProSekunde: 0, angriff: 68, macht: 0, angriffeProSekunde: 0.92, reichweite: 1.8,
       ruestung: 34, widerstand: 46, tempo: 4.4,
     },
     angriffsbewegungen: ['turnfaust', 'turnkick'],
@@ -47,23 +47,23 @@ export const heiko: ChampionDaten = {
       q: {
         symbol: 'flickflack', bewegung: 'flickflack',
         name: 'Flickflack', text: 'Schlägt Flickflacks geradeaus, mitten durch die Gegner hindurch. Wer im Weg steht, wird getroffen.',
-        abklingzeit: 8.5, kosten: 0, reichweite: 5, ausholen: 0.1,
+        abklingzeit: 9.5, kosten: 0, reichweite: 5, ausholen: 0.1,
         bausteine: [{
           art: 'sprung', weite: 5, tempo: 11, durch: true, hoch: 0.7,
-          treffer: [{ art: 'schaden', typ: 'koerper', grund: 33, angriff: 3.55 }],
+          treffer: [{ art: 'schaden', typ: 'koerper', grund: 28, angriff: 3.8 }],
         }],
         computer: { zweck: 'treffen', weite: 4.6 },
       },
       w: {
         symbol: 'aufex', bewegung: 'aufex',
         name: 'Auf ex', text: 'Trinkt sein Glas in einem Zug leer. Drei Sekunden lang kommt nur die Hälfte vom Schaden an, und der nächste Schlag kommt sofort und sitzt richtig: Er macht mehr Schaden, umso mehr, je mehr Leben der Gegner hat, und bremst ihn.',
-        abklingzeit: 11.5, kosten: 0, reichweite: 0, ausholen: 0.3,
+        abklingzeit: 13, kosten: 0, reichweite: 0, ausholen: 0.3,
         bausteine: [
           { art: 'selbst', wirkungen: [{ art: 'zustand', zustand: 'abwehr', dauer: 3, staerke: 0.5 }] },
           {
             art: 'schlag', dauer: 5, bewegung: 'prosit',
             bonus: [
-              { art: 'schaden', typ: 'koerper', grund: 17, angriff: 2.35, zielleben: 0.15 },
+              { art: 'schaden', typ: 'koerper', grund: 14, angriff: 2.5, zielleben: 0.16 },
               { art: 'zustand', zustand: 'verlangsamt', dauer: 1.75, staerke: 0.4 },
             ],
           },
@@ -73,7 +73,7 @@ export const heiko: ChampionDaten = {
       e: {
         symbol: 'kreuzhang', bewegung: 'kreuzhang',
         name: 'Kreuzhang', text: 'Hängt eine Sekunde lang in den Ringen, und nichts bringt ihn aus dem Gleichgewicht. Beim Abgang stößt er alle ringsum weg.',
-        abklingzeit: 15.5, kosten: 0, reichweite: 0, ausholen: 0.05,
+        abklingzeit: 17.5, kosten: 0, reichweite: 0, ausholen: 0.05,
         bausteine: [
           { art: 'selbst', wirkungen: [{ art: 'zustand', zustand: 'unaufhaltsam', dauer: 1.05 }] },
           {
@@ -81,7 +81,7 @@ export const heiko: ChampionDaten = {
             landung: {
               bild: 'ringstoss', form: { art: 'kreis', radius: 3.2 }, verzoegerung: 0,
               treffer: [
-                { art: 'schaden', typ: 'koerper', grund: 50, angriff: 4 },
+                { art: 'schaden', typ: 'koerper', grund: 40, angriff: 4.25 },
                 { art: 'stoss', richtung: 'weg', weite: 2.6, dauer: 0.6, hoch: 1.3 },
               ],
             },
@@ -92,13 +92,13 @@ export const heiko: ChampionDaten = {
       r: {
         symbol: 'riesenfelge', bewegung: 'riesenfelge',
         name: 'Riesenfelge', text: 'Schwingt sich am Reck einmal ganz herum, lässt los und fliegt ins Getümmel, auch über Mauern. Wo er landet, sind alle betäubt.',
-        abklingzeit: 85, kosten: 0, reichweite: 9, ausholen: 0.75,
+        abklingzeit: 95, kosten: 0, reichweite: 9, ausholen: 0.75,
         bausteine: [{
           art: 'sprung', weite: 9, tempo: 13, ueberMauern: true, hoch: 3.6,
           landung: {
             bild: 'abgang', form: { art: 'kreis', radius: 3 }, verzoegerung: 0,
             treffer: [
-              { art: 'schaden', typ: 'koerper', grund: 175, angriff: 3.55 },
+              { art: 'schaden', typ: 'koerper', grund: 220, angriff: 5.65 },
               { art: 'zustand', zustand: 'betaeubt', dauer: 1.5 },
             ],
           },

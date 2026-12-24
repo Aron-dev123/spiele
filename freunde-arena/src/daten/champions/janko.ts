@@ -34,7 +34,7 @@ export const janko: ChampionDaten = {
   kampf: {
     klasse: 'unterstuetzer',
     werte: {
-      leben: 1620, mana: 0, manaProSekunde: 0, angriff: 57, macht: 60, angriffeProSekunde: 0.8, reichweite: 5.5,
+      leben: 1710, mana: 0, manaProSekunde: 0, angriff: 58, macht: 60, angriffeProSekunde: 0.8, reichweite: 5.5,
       ruestung: 54, widerstand: 22, tempo: 4.3,
     },
     angriffsbewegungen: ['tippen'],
@@ -43,7 +43,7 @@ export const janko: ChampionDaten = {
       art: 'mitfilmen', name: 'Story läuft', symbol: 'story',
       text: 'Janko filmt seinen Partner. Jeder Treffer des Partners bringt ein Herz, und bei zehn Herzen werden beide geheilt. Danach zählt er wieder von vorn.',
       n: 10, pause: 0.35,
-      wirkungen: [{ art: 'heilung', menge: 85, macht: 0.54, anteil: 0.043 }],
+      wirkungen: [{ art: 'heilung', menge: 80, macht: 0.52, anteil: 0.042 }],
     },
     faehigkeiten: {
       q: {
@@ -53,7 +53,7 @@ export const janko: ChampionDaten = {
         bausteine: [{
           art: 'flaeche', ort: 'selbst', bild: 'blitzlicht', form: { art: 'kegel', radius: 5.5, grad: 60 }, verzoegerung: 0,
           treffer: [
-            { art: 'schaden', typ: 'magie', grund: 150, macht: 1.05 },
+            { art: 'schaden', typ: 'magie', grund: 145, macht: 1 },
             { art: 'zustand', zustand: 'geblendet', dauer: 2 },
           ],
         }],
@@ -65,7 +65,7 @@ export const janko: ChampionDaten = {
         abklingzeit: 12.5, kosten: 0, reichweite: 0, ausholen: 0,
         bausteine: [{
           art: 'partner', radius: 9, sonstSelbst: true, wirkungen: [
-            { art: 'zustand', zustand: 'schild', dauer: 3, staerke: 280, macht: 1.5 },
+            { art: 'zustand', zustand: 'schild', dauer: 3, staerke: 270, macht: 1.45 },
             { art: 'zustand', zustand: 'schneller', dauer: 2.5, staerke: 0.25 },
           ],
         }],
@@ -85,13 +85,13 @@ export const janko: ChampionDaten = {
         bausteine: [
           {
             art: 'selbst', wirkungen: [
-              { art: 'heilung', menge: 295, macht: 1.5, anteil: 0.115 },
+              { art: 'heilung', menge: 240, macht: 1.2, anteil: 0.095 },
               { art: 'zustand', zustand: 'getarnt', dauer: 3 }, { art: 'zustand', zustand: 'schneller', dauer: 3, staerke: 0.2 },
             ],
           },
           {
             art: 'partner', radius: 9, wirkungen: [
-              { art: 'heilung', menge: 295, macht: 1.5, anteil: 0.115 },
+              { art: 'heilung', menge: 240, macht: 1.2, anteil: 0.095 },
               { art: 'zustand', zustand: 'getarnt', dauer: 3 }, { art: 'zustand', zustand: 'schneller', dauer: 3, staerke: 0.2 },
             ],
           },

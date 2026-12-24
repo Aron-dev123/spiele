@@ -42,7 +42,7 @@ export const aron: ChampionDaten = {
   kampf: {
     klasse: 'magier',
     werte: {
-      leben: 1910, mana: 420, manaProSekunde: 12, angriff: 53, macht: 85, angriffeProSekunde: 0.72, reichweite: 5.5,
+      leben: 2000, mana: 420, manaProSekunde: 12, angriff: 53, macht: 85, angriffeProSekunde: 0.72, reichweite: 5.5,
       ruestung: 20, widerstand: 32, tempo: 4.0,
     },
     angriffsbild: 'jonglierball',
@@ -59,7 +59,7 @@ export const aron: ChampionDaten = {
         abklingzeit: 5.5, kosten: 55, reichweite: 9.5, ausholen: 0.2,
         bausteine: [{
           art: 'geschoss', bild: 'vokabelkarte', tempo: 15, radius: 0.35, reichweite: 9.5,
-          treffer: [{ art: 'schaden', typ: 'magie', grund: 255, macht: 1.1 }, { art: 'sammeln', hoechstens: 5 }],
+          treffer: [{ art: 'schaden', typ: 'magie', grund: 265, macht: 1.05 }, { art: 'sammeln', hoechstens: 5 }],
         }],
         computer: { zweck: 'treffen', weite: 8.5 },
       },
@@ -70,12 +70,12 @@ export const aron: ChampionDaten = {
         bausteine: [{
           art: 'geschoss', bild: 'hand', tempo: 16, radius: 0.4, reichweite: 5.5,
           treffer: [
-            { art: 'schaden', typ: 'magie', grund: 175, macht: 1.05 },
+            { art: 'schaden', typ: 'magie', grund: 180, macht: 1 },
             { art: 'manaraub', menge: 80 },
             { art: 'zustand', zustand: 'verlangsamt', dauer: 2, staerke: 0.4 },
           ],
           jeTreffer: [
-            { art: 'zustand', zustand: 'schild', dauer: 4, staerke: 375 },
+            { art: 'zustand', zustand: 'schild', dauer: 4, staerke: 385 },
             { art: 'zustand', zustand: 'schneller', dauer: 2, staerke: 0.3 },
           ],
         }],
@@ -101,7 +101,7 @@ export const aron: ChampionDaten = {
         bausteine: [{
           art: 'flaeche', ort: 'ziel', bild: 'spanisch', form: { art: 'kreis', radius: 3.6 }, verzoegerung: 0.6, wellen: 5, abstand: 0.4,
           treffer: [
-            { art: 'schaden', typ: 'magie', grund: 115, macht: 0.46 },
+            { art: 'schaden', typ: 'magie', grund: 105, macht: 0.39 },
             { art: 'zustand', zustand: 'verlangsamt', dauer: 0.6, staerke: 0.5 },
           ],
           zuletzt: [{ art: 'zustand', zustand: 'betaeubt', dauer: 1.25, jeVorrat: 0.25 }],
