@@ -58,6 +58,8 @@ export class Welt {
     const boden = new THREE.Mesh(new THREE.PlaneGeometry(BODEN_BREITE, BODEN_TIEFE, 24, 24).rotateX(-Math.PI / 2), this.bodenMaterial);
     boden.receiveShadow = true;
     this.szene.add(boden);
+    // Nach einem Ausfall der Grafikkarte (Rechner zugeklappt, Treiber neu gestartet) ist das gemalte Bild weg
+    renderer.domElement.addEventListener('webglcontextrestored', () => this.stufe && this.bodenNeu());
     this.karteZeigen(karte);
   }
 

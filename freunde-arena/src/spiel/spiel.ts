@@ -107,9 +107,9 @@ export class Spiel {
   private herzuhr = 0;
   /** Läuft durch die Wörter der Ultimate, damit keines doppelt zu sehen ist. */
   private wortNr = 0;
-  /** Was Gegner gleich zu einem Witz sagen, `rest` in Sekunden bis dahin. */
   /** Bis zu welchem Takt jemand noch als verstummt gilt, je Figur. */
   private readonly verstummtBis = new Map<number, number>();
+  /** Was Gegner gleich zu einem Witz sagen, `rest` in Sekunden bis dahin. */
   private readonly reaktionen: { d: Darsteller; text: string; rest: number }[] = [];
   /** Große Figur im Menü. */
   private figur!: FigurAnsicht;
@@ -216,6 +216,10 @@ export class Spiel {
     });
     this.oberflaeche.kampf.beiKlang = (was) => this.ton.spielen(was, { hoehe: 1 });
     window.addEventListener('resize', () => this.groesseAnpassen());
+    // Fällt die Grafikkarte aus, soll niemand blind weiterkämpfen
+    renderer.domElement.addEventListener('webglcontextlost', () => {
+      if ((this.simulation || this.match) && !this.oberflaeche.fensterOffen) this.oberflaeche.einstellungenZeigen(true);
+    });
     this.figurWechseln(einstellungen.champion);
     this.einstellungenAnwenden();
     this.groesseAnpassen();
@@ -706,7 +710,11 @@ export class Spiel {
     if (this.match) {
       // Der andere Kampf läuft noch: hinüberschauen
       const andere = this.match.stand.phase === 'kampf' ? this.match.kaempfe.findIndex((k) => k.stand.kampf.phase !== 'vorbei') : -1;
-      if (andere >= 0) this.matchkampfZeigen(andere);
+      if (andere >= 0) {
+        this.matchkampfZeigen(andere);
+        // Sonst stünden die neuen Figuren ein Bild lang alle in der Kartenmitte
+        this.spielbild(this.simulation!, 0);
+      }
     } else {
       this.ergebnisOffen = true;
       this.eingabe.loslassen();
@@ -842,6 +850,8 @@ export class Spiel {
   }
 
   private ereignisseZeigen(sim: Simulation, ereignisse: Ereignis[]): void {
+    // Wer eben aus dem Gebüsch heraus zugeschlagen hat, ist jetzt zu sehen, nicht erst im nächsten Bild
+    for (const e of sim.stand.einheiten) this.darsteller.get(e.id)!.sichtbar = this.blick.zuschauen || sichtbarFuer(sim.stand, this.blick.team, e);
     const { funken, geschosse, wellen } = this.effekte;
     const { stand } = sim;
     for (const x of ereignisse) {

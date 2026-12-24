@@ -13,14 +13,13 @@ export class Programmhalter {
   private anzahl = 0;
 
   constructor(private readonly renderer: THREE.WebGLRenderer) {
-    const { properties } = renderer;
     const entsorgen = THREE.Material.prototype.dispose;
     // Eigene Schattierer erkennt Three.js an einer Kennung, die mit dem letzten Material verfällt.
     // Deshalb bleibt von jeder Sorte das erste Material stehen, das wirklich benutzt wurde.
     const sorten = new Map<string, THREE.ShaderMaterial>();
     THREE.ShaderMaterial.prototype.dispose = function (this: THREE.ShaderMaterial): void {
       const sorte = this.vertexShader + this.fragmentShader;
-      if (!sorten.has(sorte) && properties.has(this)) sorten.set(sorte, this);
+      if (!sorten.has(sorte) && renderer.properties.has(this)) sorten.set(sorte, this);
       if (sorten.get(sorte) !== this) entsorgen.call(this);
     };
   }

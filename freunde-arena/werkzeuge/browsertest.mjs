@@ -391,6 +391,32 @@ gruppe('Kampf bedienen', async ({ seite, pruefe, warte, figur, bildpunkt, klick,
     await warte(() => !window.arena.simulation && document.querySelector('.menue.offen'));
     return (await seite.evaluate(() => window.arena.darsteller.size)) === 0;
   });
+  await pruefe('wer aus dem Gebüsch heraus zaubert, ist im selben Moment zu sehen', () => seite.evaluate(() => {
+    const { arena } = window;
+    const Kampf = arena.simulation.constructor;
+    arena.renderer.setAnimationLoop(null);
+    arena.aufraeumen();
+    arena.kampfZeigen(Kampf.neu({ startwert: 5, karte: 'herbsthof', belegung: ['robin', 'janko', 'julian', 'heiko'].map((champion, platz) => ({ platz, champion, steuerung: 'mensch' })) }));
+    const { simulation: s } = arena;
+    const [b] = s.karte.buesche;
+    s.stand.einheiten.forEach((e, i) => Object.assign(e, i === 3 ? { x: b.x, z: b.z } : s.navigation.naechsterFreierPunkt({ x: -b.x + i, z: -b.z }), { ruheBis: 1e9, weg: [] }));
+    let t = performance.now();
+    for (let i = 0; i < 6; i++) arena.bild((t += 17));
+    const d = arena.darsteller.get(3);
+    if (d.sichtbar) throw new Error('Heiko ist im Gebüsch zu sehen');
+    // Beim ersten Ton, der bei ihm entsteht, muss er schon als sichtbar gelten
+    let dabei = null;
+    const alt = arena.ereignisseZeigen;
+    arena.ereignisseZeigen = function (sim, liste) {
+      alt.call(this, sim, liste);
+      if (liste.some((x) => x.art === 'faehigkeitBeginnt' && x.einheit === 3)) dabei = d.sichtbar;
+    };
+    arena.befehle.push({ art: 'faehigkeit', einheit: 3, taste: 'q', ziel: { x: 0, z: 0 } });
+    for (let i = 0; i < 6; i++) arena.bild((t += 17));
+    delete arena.ereignisseZeigen;
+    arena.laufen();
+    if (dabei !== true) throw new Error(dabei === null ? 'Heiko hat nicht gezaubert' : 'Heiko gilt noch als versteckt');
+  }));
 });
 gruppe('Aron', async ({ seite, pruefe, warte, figur, bildpunkt, klick, starten, stellen }) => {
   const gespielt = (name) => warte((n) => window.arena.ton.gespielt[n] > 0, name);
@@ -2549,6 +2575,31 @@ gruppe('Match bedienen', async ({ seite, pruefe, warte }) => {
     await warte((namen) => [...document.querySelectorAll('.augmentkarte strong')].map((k) => k.textContent).join() === namen, echteNamen);
     if (falsch.length) throw new Error(`nicht bei ${falsch.join(', ')}`);
   });
+  await pruefe('mit zwei Gaststars und langen Regeln bleibt „Bereit“ in jedem Fenster ganz zu sehen', async () => {
+    const falsch = [];
+    for (const [width, height] of [[1000, 600], [1093, 526], [1280, 585], [1366, 625], [1366, 657], [1280, 720], [1440, 789], [1536, 730]]) {
+      await seite.setViewportSize({ width, height });
+      const zuTief = await seite.evaluate(() => {
+        const { match, oberflaeche } = window.arena;
+        const { stand } = match;
+        const s = match.spieler(0);
+        const echt = [stand.gaeste, stand.paarungen, s.bereit, s.pakete];
+        let tief = 0;
+        for (const gaeste of [['frau-streng', 'dj-bassbert'], ['hausmeister-schorsch', 'frau-streng'], ['trainer-torsten', 'opa-alfons']]) for (const bereit of [false, true]) {
+          Object.assign(stand, { gaeste, paarungen: [[s.team, (s.team + 1) % 4]] });
+          Object.assign(s, { bereit, pakete: ['angriff', 'macht', 'hektik', 'eile', 'beine', 'durst', 'pflege', 'macht-gross', 'beine-gross'] });
+          oberflaeche.match.vorbereitungAuffrischen(match, s, false);
+          for (const k of document.querySelectorAll('.vorbereitung aside button')) tief = Math.max(tief, k.getBoundingClientRect().bottom - innerHeight);
+        }
+        [stand.gaeste, stand.paarungen, s.bereit, s.pakete] = echt;
+        oberflaeche.match.vorbereitungAuffrischen(match, s, false);
+        return Math.ceil(tief);
+      });
+      if (zuTief > 0) falsch.push(`${width} × ${height} (${zuTief} px)`);
+    }
+    await seite.setViewportSize({ width: 1000, height: 600 });
+    if (falsch.length) throw new Error(`nicht bei ${falsch.join(', ')}`);
+  });
   await pruefe('Augment: jede der drei Karten lässt sich genau einmal neu würfeln', async () => {
     if ((await seite.$$('.augmentkarte')).length !== 3) return false;
     const gesehen = new Set((await ich()).angebot.ids);
@@ -2736,6 +2787,11 @@ gruppe('Ganzes Match', async ({ seite, pruefe }) => {
       if (phase === 'ergebnis' && da('.rundenergebnis')) gesehen.add('Rundenergebnis');
       if (da('.gastmeldung')) gesehen.add('Gaststar');
       if (arena.simulation?.stand.ring) gesehen.add('Ring');
+      // Auch beim Hinüberschauen zum anderen Kampf stehen alle vom ersten Bild an am richtigen Ort
+      for (const e of arena.simulation?.stand.einheiten ?? []) {
+        const { x, z } = arena.darsteller.get(e.id).ansicht.wurzel.position;
+        if (e.leben > 0 && Math.hypot(x - e.x, z - e.z) > 4.5) throw new Error(`${e.champion} steht in Runde ${arena.match.stand.runde} ein Bild lang am falschen Ort`);
+      }
       if (++n > 60000) throw new Error('kein Ende nach 33 Minuten');
       if (n % 300 === 0) await new Promise((f) => setTimeout(f));
     }
@@ -3083,7 +3139,7 @@ gruppe('Pause und Einstellungen', async ({ seite, pruefe, warte, figur, versetze
     return mitS > 0 && (await figur()).weg.length === 0 && (await figur()).champion === 'tim';
   });
 });
-gruppe('Grafikstufen', async ({ seite, pruefe, starten }) => {
+gruppe('Grafikstufen', async ({ seite, pruefe, warte, starten }) => {
   await starten();
   for (const stufe of ['mittel', 'hoch']) {
     await pruefe(`Grafikstufe ${stufe} läuft`, async () => {
@@ -3099,6 +3155,32 @@ gruppe('Grafikstufen', async ({ seite, pruefe, starten }) => {
       });
     });
   }
+  await pruefe('fällt die Grafikkarte kurz aus, pausiert das Spiel, und danach ist der Boden wieder da', async () => {
+    /** Mittlere Helligkeit des gemalten Bodens. */
+    const boden = () => seite.evaluate(() => {
+      const { renderer, welt } = window.arena;
+      const punkte = new Uint8Array(4 * 64 * 64);
+      renderer.readRenderTargetPixels(welt.bodenbild, 700, 700, 64, 64, punkte);
+      return punkte.reduce((s, p, i) => s + (i % 4 < 3 ? p : 0), 0) / (3 * 64 * 64);
+    });
+    const vorher = await boden();
+    await seite.evaluate(() => {
+      window.ausfall = window.arena.renderer.getContext().getExtension('WEBGL_lose_context');
+      window.ausfall.loseContext();
+    });
+    await warte(() => window.arena.pausiert && window.arena.renderer.getContext().isContextLost());
+    const takt = await seite.evaluate(() => window.arena.simulation.stand.takt);
+    await seite.waitForTimeout(500);
+    if ((await seite.evaluate(() => window.arena.simulation.stand.takt)) !== takt) throw new Error('Der Kampf läuft ohne Bild weiter');
+    await seite.evaluate(() => window.ausfall.restoreContext());
+    await warte(() => !window.arena.renderer.getContext().isContextLost());
+    await seite.click('text=Weiterspielen');
+    await warte((t) => window.arena.simulation.stand.takt > t + 5, takt, 40000);
+    const nachher = await boden();
+    if (vorher < 20 || Math.abs(nachher - vorher) > 1) throw new Error(`Helligkeit vorher ${vorher.toFixed(0)}, nachher ${nachher.toFixed(0)}`);
+    await seite.screenshot({ path: path.join(bilder, 'nach-ausfall.png') });
+    return `Helligkeit ${vorher.toFixed(0)} und ${nachher.toFixed(0)}`;
+  });
 }, false);
 
 const helfer = async () => {

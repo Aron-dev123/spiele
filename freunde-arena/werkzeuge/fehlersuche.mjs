@@ -33,7 +33,7 @@ for (const m of zeilen) for (const [was, wo] of Object.entries(m.fehler)) {
 }
 const summe = (k) => zeilen.reduce((s, m) => s + m[k], 0);
 console.log(`${zeilen.length} Matches, ${summe('runden')} Runden, ${(summe('takte') / 3600).toFixed(0)} Spielminuten, ${summe('faehigkeiten')} Fähigkeiten, ${summe('geladen')}-mal mitten im Match gespeichert und geladen.`);
-console.log(`Nie benutzt: ${nieBenutzt() || 'nichts'}`);
+console.log(`Fähigkeiten, Items, Wirkungen, Augments, Zauber, Gaststars und Karten: ${new Set(zeilen.flatMap((m) => m.alles)).size}, davon nie benutzt: ${nieBenutzt() || 'nichts'}`);
 if (!topf.size) console.log('Keine Auffälligkeiten.');
 for (const [was, { n, wo }] of [...topf].sort((a, b) => b[1].n - a[1].n)) console.log(`${String(n).padStart(4)}×  ${was}   (zuerst: ${wo})`);
 process.exit(topf.size ? 1 : 0);
@@ -51,6 +51,7 @@ async function suchen(ab, bis) {
   const { CHAMPIONS } = await vite.ssrLoadModule('/src/daten/champions/index.ts');
   const { ITEMS } = await vite.ssrLoadModule('/src/daten/items/index.ts');
   const { AUGMENTS } = await vite.ssrLoadModule('/src/daten/augments/index.ts');
+  const { ZAUBER } = await vite.ssrLoadModule('/src/daten/zauber.ts');
   const { GAESTE } = await vite.ssrLoadModule('/src/daten/gaeste/index.ts');
   const { KARTEN } = await vite.ssrLoadModule('/src/daten/karten/index.ts');
   const { naechsteZahl, zufallAusStartwert } = await vite.ssrLoadModule('/src/regeln/zufall.ts');
@@ -60,7 +61,8 @@ async function suchen(ab, bis) {
   const FREUNDE = CHAMPIONS.filter((c) => c.status === 'freigegeben').map((c) => c.id);
   const ALLES = [
     ...FREUNDE.flatMap((c) => ['q', 'w', 'e', 'r'].map((t) => `${c} ${t}`)), ...ITEMS.map((i) => `Item ${i.id}`), ...AUGMENTS.map((a) => `Augment ${a.id}`),
-    ...GAESTE.map((g) => `Gast ${g.id}`), ...KARTEN.map((k) => `Karte ${k.id}`),
+    ...[...ITEMS, ...AUGMENTS].flatMap((x) => [...(x.ausloeser ?? []).map((_, i) => `Wirkung ${x.id}-${i}`), ...(x.stapel ? [`Stapel ${x.id}`] : []), ...(x.aktiv ? [`Aktiv ${x.id}`] : [])]),
+    ...Object.keys(ZAUBER).map((z) => `Zauber ${z}`), ...GAESTE.map((g) => `Gast ${g.id}`), ...KARTEN.map((k) => `Karte ${k.id}`),
   ];
 
   /** Zahlen, die keine mehr sind, und Felder ohne Wert. Beides ginge beim Speichern verloren. */
@@ -147,7 +149,11 @@ async function suchen(ab, bis) {
               const id = x[feld];
               if (typeof id === 'number' && !(id >= 100 || id < 0) && !k.einheit(id)) melden(`Meldung „${x.art}“ nennt bei ${feld} eine Figur, die es in diesem Kampf nicht gibt (${id})`);
             }
-            if (x.art === 'faehigkeitWirkt') { faehigkeiten++; benutzt.add(`${k.einheit(x.einheit).champion} ${x.taste}`); }
+            if (x.art === 'faehigkeitWirkt') {
+              const u = k.einheit(x.einheit);
+              faehigkeiten++;
+              benutzt.add(x.taste === 'd' || x.taste === 'f' ? `Zauber ${u.zauber[x.taste]}` : Number(x.taste) ? `Aktiv ${u.items[x.taste - 1]}` : `${u.champion} ${x.taste}`);
+            }
           }
           if (st.kampf.phase === 'laeuft') pruefe(takt - st.kampf.beginn < 60 * 150, 'Ein Kampf dauert länger als 150 Sekunden');
           pruefe(st.geschosse.length < 150, 'Über 150 Geschosse gleichzeitig');
@@ -157,6 +163,10 @@ async function suchen(ab, bis) {
           for (const e of st.einheiten) {
             const c = e.champion;
             const v = vorher.get(e.id);
+            if (n % 60 === 0) {
+              for (const [id, a] of Object.entries(e.ausloeser)) if (a.n) benutzt.add(`Wirkung ${id}`);
+              for (const [id, a] of Object.entries(e.stapel)) if (a.n) benutzt.add(`Stapel ${id}`);
+            }
             if (n % 30 === 0) for (const p of kaputt(e, 'figur')) melden(`${c}: keine Zahl oder ohne Wert: ${p}`);
             pruefe(e.leben >= 0 && e.leben <= e.werte.leben + 0.01, () => `${c}: Leben ${e.leben.toFixed(0)} von ${e.werte.leben.toFixed(0)}`);
             pruefe(e.mana >= -0.01 && e.mana <= Math.max(e.werte.mana, 100) + 0.01, () => `${c}: Mana ${e.mana.toFixed(0)} von ${e.werte.mana}`);
