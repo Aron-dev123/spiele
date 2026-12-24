@@ -60,7 +60,7 @@ async function suchen(ab, bis) {
   const { GAESTE } = await vite.ssrLoadModule('/src/daten/gaeste/index.ts');
   const { KARTEN } = await vite.ssrLoadModule('/src/daten/karten/index.ts');
   const { naechsteZahl, zufallAusStartwert } = await vite.ssrLoadModule('/src/regeln/zufall.ts');
-  const { hat, GESPERRT, sichtbarFuer } = await vite.ssrLoadModule('/src/regeln/kampf.ts');
+  const { hat, GESPERRT, lebt, sichtbarFuer } = await vite.ssrLoadModule('/src/regeln/kampf.ts');
   const { abstand } = await vite.ssrLoadModule('/src/regeln/geometrie.ts');
   const TASTEN = ['q', 'w', 'e', 'r', 'd', 'f', '1', '2', '3', '4', '5', '6'];
   const FREUNDE = CHAMPIONS.filter((c) => c.status === 'freigegeben').map((c) => c.id);
