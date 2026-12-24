@@ -2,9 +2,9 @@
 
 ## Stand
 
-**Etappe 6 (Feinschliff) ist fertig gebaut und geprüft und wartet auf das Okay des Nutzers.** Etappe 1 bis 5 sind abgenommen, alle 14 Freunde sind freigegeben. Auf der Webseite steht der Stand nach Etappe 6, mit Passwort und BETA. Danach kamen stärkere Fähigkeiten mit längeren Abklingzeiten und eine zweite Angleichung dazu (24.12.2026). Das liegt bisher nur auf dem Arbeitszweig.
+**Etappe 6 (Feinschliff) ist fertig gebaut und geprüft und wartet auf das Okay des Nutzers.** Etappe 1 bis 5 sind abgenommen, alle 14 Freunde sind freigegeben. Auf der Webseite steht der Stand nach Etappe 6, mit Passwort und BETA. Danach kamen am 24.12.2026 stärkere Fähigkeiten mit längeren Abklingzeiten, zwei weitere Angleichungen und der Nebel dazu. Das liegt bisher nur auf dem Arbeitszweig.
 
-Geprüft mit 814 Regel-, Daten- und Klangtests und 317 Prüfungen im Browser (Chromium), darunter ein ganzes Match von der ersten Runde bis zum Endstand.
+Geprüft mit 827 Regel-, Daten- und Klangtests und 326 Prüfungen im Browser (Chromium), darunter ein ganzes Match von der ersten Runde bis zum Endstand.
 
 - Ablauf: Championauswahl, auf Wunsch mit Partner, dann Runden aus Vorbereitung, Kampf und Rundenergebnis, bis ein Team übrig ist. Es laufen immer zwei Kämpfe gleichzeitig. Wer früher fertig ist, schaut beim anderen zu. Bei drei Teams setzt reihum eines aus.
 - Festzelt vor Runde 2 und 8: Drei Gaststars stehen zur Wahl, alle laufen auf eines der drei Felder, dann wird jemand gezogen. Der Gast auf seinem Feld bleibt bis zum Ende des Matchs. Zwölf Gaststars, alle erfunden. Fünf greifen in den Kampf ein, sieben ändern eine Regel für alle.
@@ -21,6 +21,7 @@ Geprüft mit 814 Regel-, Daten- und Klangtests und 317 Prüfungen im Browser (Ch
 
 Seit Etappe 6 dazu:
 
+- Nebel: Man sieht nur, was man selbst oder der Partner sieht, bis 11 m weit. Mauern und Felsen verdecken, der Rest der Karte liegt im Dunkeln. Computer halten sich daran.
 - Drei Schwierigkeitsstufen im Menü: Leicht, Mittel, Schwer. Sie unterscheiden sich nur im Können (Reaktion, Zielen, Ausweichen, Zielwahl, Einkauf). Extra-Werte bekommt niemand, und Verstecktes sieht der Computer auf keiner Stufe.
 - Zeichen an den Partner: G heißt „hier angreifen“, V heißt „zurück“. Computerpartner richten sich ein paar Sekunden danach.
 - Übungsmodus mit zwei Puppen und Partner: Gegner, Stärke und Items einstellbar, auf Wunsch ohne Abklingzeiten oder mit Gegnern, die sich wehren. Zeigt den Schaden je Sekunde.
@@ -69,9 +70,10 @@ Seit Etappe 6 dazu:
 - [ ] Konter zwischen Klassen: Der Vorteil von 55 bis 65 % aus dem Auftrag ist nicht erreicht, siehe „Angleichung in Etappe 6“
 - [x] Betäubungen und Fähigkeiten wirken stärker, Abklingzeiten sind länger (Wunsch vom 24.12.2026)
 - [x] Freunde noch enger angeglichen, mit 1000 ganzen Matches bestätigt (Wunsch vom 24.12.2026)
+- [x] Freunde noch näher zusammen, mit 4000 ganzen Matches bestätigt (Wunsch vom 24.12.2026), siehe „Dritte Angleichung“
 - [x] Nebel: Man sieht nur, was das eigene Team gerade sehen kann (Wunsch vom 24.12.2026)
 - [ ] Okay des Nutzers für den neuen Stand auf `main` (Webseite)
-- [ ] „Nur ein Kampf“ läuft ohne Items. Dort sind die Unterschiede etwas größer als im Match, siehe „Stärkere Fähigkeiten und zweite Angleichung“
+- [ ] „Nur ein Kampf“ läuft ohne Items. Dort sind die Unterschiede größer als im Match (44 bis 55 %), siehe „Dritte Angleichung“
 - [ ] Musik und Klänge anhören (kann nur der Nutzer)
 - [ ] Edge und Firefox sind nicht getestet, nur Chromium (Grundlage von Chrome und Edge)
 - [ ] Partnerinnen als Gaststars kommen erst später (Nutzer, 23.12.2026)
@@ -461,7 +463,7 @@ Nachgestellt wurde mit eingeschaltetem Nebel: sieben Durchgänge mit je 400 Matc
 - Ein erster Lauf mit neun Durchgängen war ungültig, weil das Messskript eine alte Fassung ohne Nebel gemessen hatte. Seine Werte wurden verworfen und waren nie im Spiel.
 - Ultimates wirken mindestens ein Viertel stärker als auf der Webseite (Stand nach Etappe 6), Bastüs Schaden 24 %. Diese Grenze gilt auch für künftige Angleichungen.
 
-- „Nur ein Kampf“ ohne Items: Messung mit den neuen Werten steht noch aus.
+- „Nur ein Kampf“ ohne Items, 4000 Kämpfe je Stufe: Mittel 46 bis 55 % (vorher 44 bis 58), Schwer 44 bis 54 % (vorher 43 bis 56). „Vorher“ ist hier der Stand der zweiten Angleichung ohne Nebel.
 
 Alle Werte vor und nach der dritten Angleichung, gerechnet für Stufe 1 ohne Items:
 
