@@ -60,7 +60,7 @@ async function suchen(ab, bis) {
   const { GAESTE } = await vite.ssrLoadModule('/src/daten/gaeste/index.ts');
   const { KARTEN } = await vite.ssrLoadModule('/src/daten/karten/index.ts');
   const { naechsteZahl, zufallAusStartwert } = await vite.ssrLoadModule('/src/regeln/zufall.ts');
-  const { hat, GESPERRT } = await vite.ssrLoadModule('/src/regeln/kampf.ts');
+  const { hat, GESPERRT, sichtbarFuer } = await vite.ssrLoadModule('/src/regeln/kampf.ts');
   const { abstand } = await vite.ssrLoadModule('/src/regeln/geometrie.ts');
   const TASTEN = ['q', 'w', 'e', 'r', 'd', 'f', '1', '2', '3', '4', '5', '6'];
   const FREUNDE = CHAMPIONS.filter((c) => c.status === 'freigegeben').map((c) => c.id);
@@ -240,10 +240,13 @@ async function suchen(ab, bis) {
             const weg = v ? Math.hypot(e.x - v.x, e.z - v.z) : 0;
             if (v && !v.fliegt && !e.verschiebung && !hat(e, 'getragen') && v.gefallen === null && e.gefallen === null && st.kampf.phase === 'laeuft') pruefe(weg < 1.2 || ['d', 'f'].some((t) => (kampf[nrK] ?? []).some((x) => x.einheit === e.id)) || (kampf[nrK] ?? []).some((x) => x.einheit === e.id || x.ziel === e.id), () => `${c} springt ohne Grund über einen Meter weit`, () => ` ${v.x.toFixed(1)},${v.z.toFixed(1)} nach ${e.x.toFixed(1)},${e.z.toFixed(1)} ${v.dabei} danach ${JSON.stringify([e.zustaende.map((z) => z.art), e.handlung?.art, e.auftrag])} Meldungen ${(kampf[nrK] ?? []).map((x) => `${x.art}:${x.einheit ?? ''}>${x.ziel ?? ''}`).join(' ')} ich ${e.id}`);
             if (n % 12 === 0 && e.leben > 0 && !e.verschiebung && !hat(e, 'getragen')) pruefe(abstand(e, k.navigation.naechsterFreierPunkt(e, 0)) < 0.12, `${c} steckt in einer Mauer (${st.karte})`);
-            // Computer, die lange gar nichts tun, hängen fest
-            if (st.kampf.phase === 'laeuft' && e.steuerung === 'computer') {
+            // Computer, die lange gar nichts tun, hängen fest. Neben einem Menschen, der selbst stillsteht, darf er warten, solange niemand zu sehen ist
+            const wartet = () => st.einheiten.some((u) => u.team === e.team && u.id !== e.id && u.steuerung === 'mensch' && lebt(u) && abstand(u, e) < 3.5)
+              && !st.einheiten.some((u) => u.team !== e.team && lebt(u) && sichtbarFuer(st, e.team, u));
+            if (e.steuerung !== 'computer') ruhig.delete(e.id);
+            else if (st.kampf.phase === 'laeuft') {
               const r = ruhig.get(e.id);
-              if (!r || weg > 0.004 || e.leben <= 0 || e.handlung || e.verschiebung || e.zustaende.some((z) => ['betaeubt', 'getragen', 'verwurzelt'].includes(z.art)) || r.st !== st) ruhig.set(e.id, { st, seit: takt });
+              if (!r || weg > 0.004 || e.leben <= 0 || e.handlung || e.verschiebung || e.zustaende.some((z) => ['betaeubt', 'getragen', 'verwurzelt'].includes(z.art)) || r.st !== st || (takt - r.seit > 60 * 8 && wartet())) ruhig.set(e.id, { st, seit: takt });
               else pruefe(takt - r.seit < 60 * 9, () => `${c} (Computer) steht neun Sekunden untätig herum`, () => ` ${st.karte} ${JSON.stringify([e.x, e.z, e.auftrag, e.zustaende.map((z) => z.art)])} andere ${JSON.stringify(st.einheiten.map((u) => [u.champion, u.team, Math.round(u.x), Math.round(u.z), Math.round(u.leben), u.busch, u.zustaende.map((z) => z.art).join()]))} Ring ${JSON.stringify(st.ring)}`);
             }
           }
