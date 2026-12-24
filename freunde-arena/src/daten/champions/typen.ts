@@ -24,6 +24,7 @@ export const ANLAESSE = {
   fussvolk: 'Mitarbeiter rennt los',
   extrem: 'zwischen zwei Extremen gewechselt', prosit: 'aufgeladener Schlag trifft',
   aufwachen: 'aus dem Tiefschlaf aufgewacht', ruhig: 'Betäubung prallt ab',
+  kombo: 'volle Kombo', rauch: 'riecht Rauch',
 } as const;
 export type Anlass = keyof typeof ANLAESSE;
 
@@ -54,6 +55,10 @@ export interface ChampionDaten {
   witztexte?: string[];
   /** Was Gegner sagen, die dieser Champion am Zaubern hindert. */
   stummtexte?: string[];
+  /** Was in den Sprechblasen steht, die dieser Champion durch die Gegend schickt. */
+  ansagen?: string[];
+  /** Was die Jugendlichen dieses Champions den Gegnern erzählen. */
+  gruppentexte?: string[];
   /** Was über den Köpfen kreist, wenn dieser Champion jemanden betäubt. Sonst Sterne. */
   betaeubungszeichen?: 'fragezeichen' | 'tropfen';
   /** Worin festgehaltene Gegner stecken. Sonst Eis. */
@@ -61,7 +66,7 @@ export interface ChampionDaten {
   /** Was über dem Kopf schwebt, solange ein Schild dieses Champions hält. */
   schildzeichen?: 'blumenkranz';
   /** Was bei jedem Schlag von der Waffe abfällt. Verwandelt kämpft der Champion ohne sie. */
-  spritzer?: 'schokolade' | 'bier' | 'daunen';
+  spritzer?: 'schokolade' | 'bier' | 'daunen' | 'knoepfe';
   staerke: string | null;
   schwaeche: string | null;
   /** Klasse, Werte und Fähigkeiten. Bei Testfiguren von einer der vier Testklassen geliehen. */

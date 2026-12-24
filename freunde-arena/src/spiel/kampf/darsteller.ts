@@ -3,12 +3,13 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { championNach } from '../../daten/champions';
 import type { Ausloesetaste, Zustandsart } from '../../daten/faehigkeiten';
 import type { Punkt } from '../../regeln/geometrie';
-import { assBereit, faehigkeit, hat, kampfdaten, ladungsdaten, laufTempo, lebt, machtPause, pulsdaten, schild } from '../../regeln/kampf';
+import { assBereit, faehigkeit, hat, kampfdaten, ladungsdaten, laufTempo, lebt, machtPause, pulsdaten, schild, setztAb } from '../../regeln/kampf';
 import type { Einheit, Spielstand } from '../../regeln/typen';
 import { Standring, fussfleck } from '../effekte';
 import { FigurAnsicht } from '../figur';
 import type { Modelle } from '../modelle';
 import { type Seite, TEAMFARBEN } from './farben';
+import { aufDerPalme } from './kueche';
 import { VOR_FIGUREN, herzform, requisit, requisitenstoff, tropfenform } from './requisiten';
 
 const stern = new THREE.OctahedronGeometry(0.13);
@@ -56,6 +57,14 @@ const FESSELN: Record<Fesselart, () => [THREE.BufferGeometry, THREE.Material]> =
 
 /** So hoch und so weit vorn liegt, wer auf den Arm genommen wurde. */
 const ARM = { hoch: 0.92, vorn: 0.66 };
+/** So hoch hält Joel jemanden über den Kopf, bevor er ihn hinter sich absetzt. */
+const UEBERKOPF = 2.32;
+/** Von der Seite sähe man von Stange und Getragenem nur das Ende. Beide drehen sich dafür halb zur Kamera. */
+function stemmblick(e: Einheit): Punkt {
+  const z = e.blickZ + (e.blickZ < -0.3 ? -0.9 : 0.9) * Math.abs(e.blickX);
+  const l = Math.hypot(e.blickX, z) || 1;
+  return { x: e.blickX / l, z: z / l };
+}
 
 /** Eine Figur im Kampf mit allem, was an ihr hängt: Ring, Schatten, Schildblase, Sterne. */
 export class Darsteller {
@@ -123,6 +132,11 @@ export class Darsteller {
   private readonly tabelle = new THREE.Mesh(requisit('tabelle'), requisitenstoff);
   private readonly klo = new THREE.Mesh(requisit('klohaeuschen'), requisitenstoff);
   private kloSeit = 0;
+  /** Scheiben an beiden Enden, solange Joel die Figur stemmt. */
+  private readonly hantel = new THREE.Mesh(requisit('hantel'), requisitenstoff);
+  private gehoben: number | null = null;
+  /** Aus dieser Höhe beginnt der Flug, wenn sie geworfen wird. */
+  private wurfhoehe = ARM.hoch;
 
   constructor(modelle: Modelle, readonly id: number, champion: string, readonly seite: Seite) {
     this.ansicht = new FigurAnsicht(modelle, championNach(champion));
@@ -139,7 +153,14 @@ export class Darsteller {
     this.huelle.position.y = 1.15;
     this.huelle.renderOrder = 5;
     this.huelle.visible = false;
-    this.ansicht.wurzel.add(this.ring.netz, this.fleck, this.sterne, this.huelle, this.fessel, this.aufrecht, this.tabelle, this.klo);
+    this.ansicht.wurzel.add(this.ring.netz, this.fleck, this.sterne, this.huelle, this.fessel, this.aufrecht, this.tabelle, this.klo, this.hantel);
+    this.hantel.position.y = 0.42;
+    // Der Getragene liegt entlang der Stange
+    this.hantel.rotation.y = Math.PI / 2;
+    this.hantel.renderOrder = VOR_FIGUREN;
+    this.hantel.castShadow = true;
+    this.hantel.visible = false;
+    this.hantel.name = 'Hantel';
     this.klo.castShadow = true;
     this.aufrecht.add(this.bon, this.handy, this.wette, this.duft, this.uhr);
     this.uhr.add(new THREE.Mesh(requisit('uhr'), requisitenstoff), ...this.zeiger);
@@ -193,14 +214,24 @@ export class Darsteller {
     const t = v ? THREE.MathUtils.clamp((takt - v.beginn + anteil) / Math.max(1, v.ende - v.beginn), 0, 1) : 0;
     const getragen = hat(e, 'getragen');
     const geworfen = !!v && v.werfer !== null;
+    // Joel reißt hoch wie eine Langhantel: vom Boden vor ihm bis über den Kopf
+    const heber = getragen ? stand.einheiten.find((u) => u.traegt?.ziel === e.id && setztAb(u)) : undefined;
+    const hub = heber ? THREE.MathUtils.smoothstep(this.zeit - (this.gehoben ??= this.zeit), 0.03, 0.26) : 0;
+    if (!heber) this.gehoben = null;
     this.aufArm = getragen ? this.aufArm + (1 - this.aufArm) * (1 - Math.exp(-dt * 20)) : 0;
     // Wer über seinem Platz bleibt, hängt dort still, statt einen Bogen zu fliegen
     const haengt = !!v?.eigen && !!v.taste && faehigkeit(e, v.taste, v.verwandelt).bausteine.some((b) => b.art === 'sprung' && b.weite === 0);
     // Ein Wurf beginnt auf Armhöhe
-    if (v && haengt) this.hoehe = v.hoch * THREE.MathUtils.smoothstep(t, 0, 0.17) * (1 - THREE.MathUtils.smoothstep(t, 0.87, 1));
-    else if (v) this.hoehe = 4 * t * (1 - t) * v.hoch + (geworfen ? ARM.hoch * (1 - t) : 0);
+    const oben = aufDerPalme(e, takt + anteil);
+    if (oben) this.hoehe = oben.hoch;
+    else if (v && haengt) this.hoehe = v.hoch * THREE.MathUtils.smoothstep(t, 0, 0.17) * (1 - THREE.MathUtils.smoothstep(t, 0.87, 1));
+    else if (v) this.hoehe = 4 * t * (1 - t) * v.hoch + (geworfen ? this.wurfhoehe * (1 - t) : 0);
+    else if (heber) this.hoehe = 0.35 * this.aufArm + (UEBERKOPF - 0.35) * hub;
     else this.hoehe = getragen ? ARM.hoch * this.aufArm : Math.max(0, this.hoehe - dt * 12);
-    this.ansicht.wurzel.position.set(this.ort.x + e.blickX * ARM.vorn * this.aufArm, this.hoehe, this.ort.z + e.blickZ * ARM.vorn * this.aufArm);
+    if (getragen) this.wurfhoehe = this.hoehe;
+    const vorn = (heber ? 1.05 * (1 - hub) : ARM.vorn) * this.aufArm;
+    this.ansicht.wurzel.position.set(this.ort.x + e.blickX * vorn, this.hoehe, this.ort.z + e.blickZ * vorn);
+    this.hantel.visible = !!heber && this.sichtbar;
     this.ansicht.wurzel.visible = this.sichtbar;
     for (const m of [this.ring.netz, this.fleck]) m.position.y = 0.033 - this.hoehe;
     // Im Portal ist nur ein Lichtball unterwegs, den malt `Spiel`
@@ -230,17 +261,18 @@ export class Darsteller {
     // Getragen liegt sie quer vor dem anderen
     const seitenwechsel = kampfdaten(e).passive.art === 'extreme' && takt < e.passiv.bis;
     // Im Kreuzhang dreht er sich zur Kamera
-    this.ansicht.aktualisieren(dt, haengt ? 0 : getragen ? e.blickZ : e.blickX, haengt ? 1 : getragen ? -e.blickX : e.blickZ, {
+    const blick = haengt ? { x: 0, z: 1 } : heber || (e.traegt && setztAb(e)) ? stemmblick(e) : { x: e.blickX, z: e.blickZ };
+    this.ansicht.aktualisieren(dt, getragen ? blick.z : blick.x, getragen ? -blick.x : blick.z, {
       laeuft: this.laeuft, tempo: laufTempo(e), imBusch: !!e.busch, gefallen: !lebt(e), betaeubt, ausgerutscht: betaeubung === 'tropfen' && !getragen,
       wirbelt: hat(e, 'unaufhaltsam') && !v, verlangsamt: hat(e, 'verlangsamt'),
       pause: kaempft && machtPause(stand, e), faehrt: e.spur !== null || this.rast || steigtEin, rast: this.rast,
       traegt: e.traegt !== null, getragen, verwirrt, fliegt: geworfen && lebt(e) ? t : null, siegt: stand.kampf.phase === 'vorbei' && stand.kampf.sieger === e.team,
       verwandelt: hat(e, 'verwandelt'), ausgerastet: hat(e, 'ausgerastet'), getarnt: hat(e, 'getarnt'), puls: pulsdaten(e) ? e.mana / e.werte.mana : 0, arbeitet: false, rechnet: !!e.abschluss, ass: assBereit(e),
-      qBereit: takt >= e.bereitAb.q, wBereit: takt >= e.bereitAb.w, springt: !!v?.eigen, sprungtaste: v?.eigen ? v.taste : null, sprungzeit: t,
+      qBereit: takt >= e.bereitAb.q, wBereit: takt >= e.bereitAb.w, springt: !!v?.eigen, sprungtaste: v?.eigen ? v.taste : null, sprungzeit: t, oben: !!oben?.sitzt,
       seite: seitenwechsel ? e.passiv.zaehler : 0, geladen: !!ladungsdaten(stand, e), zaehlt: zaehlt ? 4 - zaehlt.wellen : 0,
       moderiert: stand.flaechen.some((f) => f.von === e.id && faehigkeit(e, f.taste, f.verwandelt).bewegung === 'vortragen'),
       schnarcht: stand.flaechen.some((f) => f.von === e.id && faehigkeit(e, f.taste, f.verwandelt).bewegung === 'schnarchen'),
-      zugedeckt: e.zustaende.some((z) => z.art === 'abwehr' && z.von === e.id),
+      zugedeckt: e.zustaende.some((z) => z.art === 'abwehr' && z.von === e.id), wuetend: hat(e, 'stark'),
     });
     const geblendet = hat(e, 'geblendet');
     // Im Klohäuschen kann niemand etwas tun, ihm aber auch niemand etwas

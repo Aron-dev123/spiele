@@ -8,7 +8,7 @@ import { type Punkt, abstand } from './geometrie';
 import {
   AUSHOLANTEIL, BELEBUNG, BETOERT, GESPERRT, angriffAusfuehren, attrappenSchritt, aufTaste, angriffsdauer, ausserGefecht, belebbar, bezahlbar, brandSchritt, enttarnen, faehigkeit, faehigkeitAusfuehren, abschlussSchritt, fleissSchritt, faehrtenSchritt, flaechenSchritt,
   geschosseSchritt, hat, kampfdaten, laufSchritt, laufTempo, lebt, loslassen, machtPause, pauseBeenden, portalBetreten, pulsGeben, pulsSchritt, pulsdaten, richtungNach, sichtbarFuer, spaeterSchritt,
-  spurSchritt, tragenSchritt, verschiebungSchritt, wartezeit, werfen, kostenJetzt, verstummt, gehilfenSchritt, zaeuneSchritt,
+  spurSchritt, tragenSchritt, verschiebungSchritt, wartezeit, werfen, kostenJetzt, verstummt, gehilfenSchritt, zaeuneSchritt, rauchMelden, setztAb,
 } from './kampf';
 import { gastSchritt, pflanzenSchritt, portaleZiehen, ringSchritt } from './kartenereignisse';
 import { type KartenDaten, inBusch } from './karte';
@@ -97,7 +97,7 @@ export class Simulation {
         bereitAb: {
           q: 0, w: 0, e: 0, r: a.ultimateFrei ? beginn + a.ultimateRest : GESPERRT, d: a.huschBereit ? 0 : GESPERRT, f: 0, 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0,
         },
-        vormerkung: null, passiv: { zaehler: 0, bis: 0 }, vorrat: 0, trumpf: 0, spur: null, runde: null, faehrte: null, abschluss: null, ladung: null, stempel: [], belege: [], traegt: null,
+        vormerkung: null, passiv: { zaehler: 0, bis: 0 }, kombo: null, vorrat: 0, trumpf: 0, spur: null, runde: null, faehrte: null, abschluss: null, ladung: null, stempel: [], belege: [], traegt: null,
         busch: null, enttarntBis: 0, letzterSchaden: -1000, gefallen: null, belebung: 0, belebt: false,
         statistik: { schaden: 0, erlitten: 0, heilung: 0, kills: 0, tode: 0, vorlagen: 0 },
         computer: { denktAb: 0, ziel: null, zuletztGesehen: null },
@@ -105,7 +105,7 @@ export class Simulation {
     });
     const ereignisse = { ring: false, pflanzen: false, portale: false, gast: null, ...e.ereignisse };
     return new Simulation({
-      version: 15, takt: 0, karte: e.karte, zufall, naechsteId: 1,
+      version: 16, takt: 0, karte: e.karte, zufall, naechsteId: 1,
       kampf: { phase: e.frei ? 'frei' : beginn ? 'vorbereitung' : 'laeuft', seit: 0, beginn, sieger: null },
       einheiten, geschosse: [], flaechen: [], spaeter: [],
       ring: null, ereignisse, pflanzen: [], attrappen: [], zaeune: [], beete: { brezelstrauch: [], knallerbsen: [] }, portale: ereignisse.portale ? portaleZiehen(karte, zufall) : [], gastAb: 0,
@@ -118,7 +118,7 @@ export class Simulation {
 
   static laden(text: string): Simulation {
     const stand = JSON.parse(text) as Spielstand;
-    if (stand.version !== 15) throw new Error('Dieser Spielstand stammt aus einer anderen Version.');
+    if (stand.version !== 16) throw new Error('Dieser Spielstand stammt aus einer anderen Version.');
     return new Simulation(stand);
   }
 
@@ -245,7 +245,7 @@ export class Simulation {
     const puls = !!pulsdaten(e);
     const warten = e.bereitAb[taste] - takt;
     // Wer jemanden trägt, kann ihn nur werfen
-    if (e.traegt?.taste === taste && !ausserGefecht(e)) {
+    if (e.traegt?.taste === taste && !ausserGefecht(e) && !setztAb(e)) {
       werfen(this, e, ziel);
       return true;
     }
@@ -305,7 +305,10 @@ export class Simulation {
     e.zustaende = e.zustaende.filter((z) => z.bis > takt);
     const p = kampfdaten(e).passive;
     const pause = p.art === 'pause' && machtPause(this.stand, e);
-    if (pause && takt === e.passiv.bis) this.ereignisse.push({ art: 'pauseBeginnt', einheit: e.id });
+    if (pause && takt === e.passiv.bis) {
+      this.ereignisse.push({ art: 'pauseBeginnt', einheit: e.id });
+      if (p.geraucht) rauchMelden(this, e);
+    }
     if (p.art === 'puls') pulsSchritt(this, e);
     else e.mana = Math.min(e.werte.mana, e.mana + (e.werte.manaProSekunde + (pause ? p.manaProSekunde : 0)) * TAKT);
     spurSchritt(this, e);

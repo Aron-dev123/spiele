@@ -150,6 +150,12 @@ button { font: 800 17px/1.1 var(--schrift); color: var(--knochen); border: 0; ba
 .ueberkopf > .wort.laut { font-size: 27px; }
 .ueberkopf > .wort.s0 { font-size: 24px; }
 .ueberkopf > .wort.s2 { font-size: 46px; }
+.ueberkopf > .wort.kombo { font-size: 32px; color: #ffd24a; }
+.ueberkopf > .wort.k3 { font-size: 37px; color: #ffa03c; }
+.ueberkopf > .wort.k4 { font-size: 42px; color: #ff7048; }
+.ueberkopf > .wort.k5 { font-size: 48px; color: #ff6ad8; }
+.ueberkopf > .wort.husten { font: 800 21px/1 var(--schrift); color: #d6d0d4; }
+.ueberkopf > .wort.quatsch { -webkit-text-stroke: 0; padding: 4px 10px 5px; border-radius: 11px 11px 11px 2px; background: #fff6e4; color: #2a1c30; font: 800 17px/1.1 var(--schrift); }
 .ueberkopf > .wort.opfer { font: 800 19px/1 var(--schrift); color: #ff8a7a; }
 .ueberkopf > .wort.vokabel { font: 800 20px/1 var(--schrift); color: #ffe9b0; }
 .ueberkopf > .mana { color: #a9b8ff; font-size: 19px; }

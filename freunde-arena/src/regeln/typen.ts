@@ -1,5 +1,5 @@
 import type { ZauberId } from '../daten/ausruestung';
-import type { Ausloesetaste, Kampfwerte, Wirkung, Zustandsart } from '../daten/faehigkeiten';
+import type { Ausloesetaste, Kampfwerte, Taste, Wirkung, Zustandsart } from '../daten/faehigkeiten';
 import type { PflanzenId } from '../daten/pflanzen';
 import type { Punkt } from './geometrie';
 import type { ZufallsZustand } from './zufall';
@@ -183,6 +183,8 @@ export interface Einheit {
   vormerkung: { taste: Ausloesetaste; ziel: Punkt; bis: number } | null;
   /** Zähler der passiven Fähigkeit und Takt, bis zu dem er gilt. */
   passiv: { zaehler: number; bis: number };
+  /** Womit der letzte Treffer der laufenden Kombo kam. */
+  kombo: Taste | 'angriff' | null;
   /** Gesammelte Stücke, die eine Fähigkeit später verbraucht. */
   vorrat: number;
   /** Zählt Geschosse, von denen jedes n-te ein Trumpf ist. */
@@ -338,7 +340,7 @@ export interface Zaun {
 
 /** Vollständiger Spielstand: nur einfache Daten, lässt sich als JSON speichern und übertragen. */
 export interface Spielstand {
-  version: 15;
+  version: 16;
   takt: number;
   karte: string;
   zufall: ZufallsZustand;
@@ -468,6 +470,12 @@ export type Ereignis =
   | { art: 'gewachsen'; pflanze: number }
   /** Eine Betäubung oder Bremse von `von` ist an der Ruhe von `einheit` abgeprallt. */
   | { art: 'bleibtRuhig'; einheit: number; von: number }
+  /** Ein neuer Treffer in der Kombo von `einheit`, `stand` zählt alle. */
+  | { art: 'kombo'; einheit: number; ziel: number; stand: number }
+  /** Drei Jugendliche rennen zu `ziel`, sind nach `dauer` Sekunden da und bleiben `bleiben` Sekunden. */
+  | { art: 'gruppeLos'; einheit: number; ziel: number; dauer: number; bleiben: number }
+  /** `von` hat sich in der Nähe von `einheit` eine angezündet. */
+  | { art: 'rauchGerochen'; einheit: number; von: number }
   /** Eine gegnerische Fähigkeit ist an einem Schutz abgeprallt. */
   | { art: 'abgeprallt'; einheit: number; ziel: number }
   /** Eine Pflanze wurde getroffen, `rest` sind ihre übrigen Leben. */

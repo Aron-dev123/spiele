@@ -32,11 +32,11 @@ const kleiner = (a: number, b: number) => Math.min(a, b);
 describe('Belegung', () => {
   it('hat acht verschiedene Champions, den gewünschten Partner und in jedem Team zwei Klassen', () => {
     for (let i = 0; i < 200; i++) {
-      const b = matchBelegung(i, 'adi-hue', i % 2 ? 'joel' : null);
+      const b = matchBelegung(i, 'adi-hue', i % 2 ? 'kev' : null);
       expect(new Set(b.map((x) => x.champion)).size).toBe(8);
       expect(b.map((x) => x.platz)).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
       expect(b[0].champion).toBe('adi-hue');
-      if (i % 2) expect(b[1].champion).toBe('joel');
+      if (i % 2) expect(b[1].champion).toBe('kev');
       for (let t = 0; t < 4; t++) {
         const [x, y] = [b[t * 2], b[t * 2 + 1]].map((p) => championNach(p.champion).kampf.klasse);
         expect(x, `Startwert ${i}, Team ${t}`).not.toBe(y);

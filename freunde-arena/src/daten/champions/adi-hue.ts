@@ -88,7 +88,7 @@ export const adiHue: ChampionDaten = {
       e: {
         symbol: 'raucherpause',
         name: 'Raucherpause', text: 'Adi zündet sich eine an und verschwindet im Rauch. Zwei Sekunden lang sehen ihn die Gegner nicht, er läuft schneller, und sein Puls sinkt deutlich. Angriffe und Fähigkeiten verraten ihn.',
-        abklingzeit: 13, kosten: -45, reichweite: 0, ausholen: 0,
+        abklingzeit: 13, kosten: -45, reichweite: 0, ausholen: 0, geraucht: true,
         bausteine: [{
           art: 'selbst', wirkungen: [
             { art: 'zustand', zustand: 'getarnt', dauer: 2 },

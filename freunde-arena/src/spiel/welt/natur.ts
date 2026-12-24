@@ -47,7 +47,8 @@ function wedel(lang: number, breit: number, hebt: number, farbe: number): G {
   g.computeVertexNormals();
   return gefaerbt(g, farbe, 0.6);
 }
-function palme(hoch: number, krone: number, wedelzahl: number): G {
+/** Auch für die Palme, auf die Joel geht. */
+export function palme(hoch: number, krone: number, wedelzahl: number): G {
   const teile: G[] = [];
   const stufen = Math.round(hoch / 0.3);
   const neigung = (t: number) => 0.32 * hoch * 0.3 * t * t;

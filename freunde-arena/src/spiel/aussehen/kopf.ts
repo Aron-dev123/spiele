@@ -103,3 +103,9 @@ export function cap(form: Kopfform, kante: (seite: number) => number, farbe: num
   teile.push(schirm(false), schirm(true), gefaerbt(new THREE.SphereGeometry(0.035, 10, 8).translate(0, gipfel + 0.02, 0), farbe));
   return { teile, kuppel };
 }
+
+/** Das Grundgesicht ohne dessen eigene Brauen, dahinter der Schädel. Alle teilen sich dieselben Formen. */
+export const gesichtOhneBrauen = einmal((modelle: Modelle) => {
+  const [vorn, hinten] = gesichtsteile(modelle);
+  return [dreieckeBehalten(vorn, (feld) => feld !== '1,0'), hinten];
+});

@@ -50,7 +50,7 @@ export const aron: ChampionDaten = {
     passive: {
       art: 'pause', name: 'Erst mal Pause', symbol: 'pause',
       text: 'Wenn du drei Sekunden lang weder angreifst noch zauberst, jongliert Aron erst einmal, Zigarette im Mundwinkel. Bis zur nächsten Tat füllt sich sein Mana viel schneller.',
-      nach: 3, manaProSekunde: 45,
+      nach: 3, manaProSekunde: 45, geraucht: true,
     },
     faehigkeiten: {
       q: {

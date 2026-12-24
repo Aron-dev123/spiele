@@ -8,7 +8,7 @@ import { type Ablauf, type Haltung, armdrehung, ausrichten, haltungBei, mischen 
 import { armbild, geripptesTop, hemdstoff } from './heiko-stoffe';
 import type { Aussehen, Koerper, Lage } from './index';
 import { type Profil, armdicke, armgewicht, beingewicht, rumpfForm, rumpfgewicht, umfangVon, umlegekragen, zusatzFuer } from './koerper';
-import { gesichtsteile, haaransatz, kopfformen, nase, ohr } from './kopf';
+import { gesichtOhneBrauen, haaransatz, kopfformen, nase, ohr } from './kopf';
 import { farbfelder, toonStoff } from './stoffe';
 import { type Gewichte, dreieckeBehalten, einmal, haeuten, netzMitNamen } from './teile';
 
@@ -385,8 +385,7 @@ function bauen(modelle: Modelle): Koerper {
     modell.add(n);
     return n;
   };
-  const [vorn, hinten] = gesichtsteile(modelle);
-  [dreieckeBehalten(vorn, (feld) => feld !== '1,0'), hinten].forEach((f) => haut(f, stoffe.kopf));
+  gesichtOhneBrauen(modelle).forEach((f) => haut(f, stoffe.kopf));
   [...g.haende, g.huefte].forEach((f) => haut(f, stoffe.barbar));
   haut(g.top, stoffe.top);
   g.arme.forEach((f, i) => haut(f, i ? stoffe.arm : stoffe.tattoo));

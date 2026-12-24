@@ -23,6 +23,8 @@ interface Stil {
   zurKamera?: number;
   /** Zieht einen Ärmel hinter sich her und schnellt nach dem Treffer zurück. */
   arm?: number;
+  /** Trägt einen Text aus den Championdaten (`ansagen`). */
+  beschriftet?: boolean;
   /** Springt vom Ziel ab und hüpft noch einmal auf dem Boden. */
   prallt?: boolean;
   spur?: Funkenart;
@@ -50,6 +52,7 @@ export const STILE: Record<string, Stil> = {
   pokal: { form: 'pokal', prallt: true, farbe: 0xffd24a, kern: 0xffffff, groesse: 1.3, schein: 0, taumeln: 1.6, spur: { farbe: 0xffc85a, leuchten: 0.4, tempo: 0.5, groesse: 0.24, dauer: 0.32, schwere: 6, streuung: 0.14 }, einschlag: { anzahl: 22, farbe: 0xffb52e, leuchten: 0.35, tempo: 4.2, hoch: 2.6, schwere: 10, groesse: 0.32, dauer: 0.55 } },
   vokabelkarte: { form: 'karte', farbe: 0xfff0c8, kern: 0xffffff, groesse: 1, schein: 1.5, flach: 2.6, spur: { farbe: 0xffe9b8, tempo: 0.4, groesse: 0.3, dauer: 0.32, schwere: 0, streuung: 0.2 }, einschlag: { anzahl: 18, farbe: 0xfff6e2, leuchten: 0.25, tempo: 5, groesse: 0.26, dauer: 0.6, schwere: 6 } },
   kussmund: { form: 'kussmund', farbe: 0xff5a78, kern: 0xffffff, groesse: 0.92, schein: 0, zurKamera: 0.95, spur: { farbe: 0xff9ab0, leuchten: 0.4, tempo: 0.15, groesse: 0.19, dauer: 0.26, schwere: 0, streuung: 0.06 }, einschlag: { anzahl: 9, farbe: 0xff8aa4, leuchten: 0.5, tempo: 3.2, hoch: 1.2, groesse: 0.23, dauer: 0.35 } },
+  sprechblase: { form: 'sprechblase', beschriftet: true, farbe: 0xfff4dc, kern: 0xffffff, groesse: 1.25, schein: 0, zurKamera: 0.95, spur: { farbe: 0xfff0d0, leuchten: 0.3, tempo: 0.2, groesse: 0.28, dauer: 0.3, schwere: 0, streuung: 0.4 }, einschlag: { anzahl: 16, farbe: 0xffe08a, tempo: 5, groesse: 0.3, dauer: 0.32 } },
   koffer: { form: 'koffer', farbe: 0xc4783a, kern: 0xffffff, groesse: 1.25, schein: 0, taumeln: 1.1, spur: { farbe: 0xd8c8b0, leuchten: 0.1, tempo: 0.3, groesse: 0.32, dauer: 0.35, schwere: 0, streuung: 0.2 }, einschlag: { anzahl: 14, farbe: 0xc4783a, leuchten: 0.1, tempo: 4, groesse: 0.28, dauer: 0.4 } },
   zwinkerherz: { form: 'zwinkerherz', farbe: 0xff6aa0, kern: 0xffffff, groesse: 1.15, schein: 0, zurKamera: 0.95, spur: { farbe: 0xff8ab8, leuchten: 0.6, tempo: 0.4, groesse: 0.34, dauer: 0.4, schwere: -0.4, streuung: 0.2 }, einschlag: { anzahl: 24, farbe: 0xff6aa0, leuchten: 0.7, tempo: 5, hoch: 2, groesse: 0.36, dauer: 0.5 } },
   hand: { form: 'hand', farbe: 0xffd070, kern: 0xffffff, groesse: 1.35, schein: 1.1, arm: 0xe6cfa4, einschlag: { anzahl: 12, farbe: 0xffd050, tempo: 4, groesse: 0.28, dauer: 0.35 } },
@@ -77,9 +80,36 @@ const GLIEDER: Record<string, THREE.Color | undefined> = { kette: new THREE.Colo
 
 interface Bild { wurzel: THREE.Group; schein: THREE.Sprite; koerper: THREE.Object3D; stil: Stil; stoff: THREE.Material[]; uhr: number; arm?: THREE.Mesh }
 
+const schriftfeld = new THREE.PlaneGeometry(1.42, 0.62).translate(0, 0, 0.078);
+const schriften = new Map<string, THREE.MeshBasicMaterial>();
+/** Text für eine Sprechblase. Jeder wird nur einmal gemalt. */
+function schrift(text: string): THREE.MeshBasicMaterial {
+  let m = schriften.get(text);
+  if (m) return m;
+  const c = document.createElement('canvas');
+  [c.width, c.height] = [512, 224];
+  const g = c.getContext('2d')!;
+  g.fillStyle = '#a81f26';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  // Längere Sätze auf zwei Zeilen, geteilt an der Lücke, die der Mitte am nächsten liegt
+  const luecken = [...text].flatMap((z, i) => (z === ' ' ? [i] : [])).sort((a, b) => Math.abs(a - text.length / 2) - Math.abs(b - text.length / 2));
+  const zeilen = text.length > 8 && luecken.length ? [text.slice(0, luecken[0]), text.slice(luecken[0] + 1)] : [text];
+  let gross = zeilen.length > 1 ? 112 : 156;
+  do g.font = `800 ${(gross -= 6)}px 'Alegreya Sans', sans-serif`; while (zeilen.some((z) => g.measureText(z).width > 484));
+  zeilen.forEach((z, i) => g.fillText(z, 256, zeilen.length > 1 ? 64 + i * 102 : 118));
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 8;
+  schriften.set(text, (m = new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false })));
+  return m;
+}
+
 /** Zeichnet alle fliegenden Geschosse und die Kette zwischen Werfer und Ziel. */
 export class Geschossbilder {
   readonly gruppe = new THREE.Group();
+  /** Was jeder Werfer auf seine Sprechblasen schreibt. */
+  readonly aufschriften = new Map<number, readonly string[]>();
   private readonly bilder = new Map<number, Bild>();
   /** Arme, die nach dem Treffer zurückschnellen. */
   private readonly rueckzuege: { bild: Bild; von: number; x: number; z: number; alter: number }[] = [];
@@ -151,6 +181,12 @@ export class Geschossbilder {
       koerper.castShadow = true;
       koerper.renderOrder = VOR_FIGUREN;
       wurzel.add(koerper, s);
+      const texte = stil.beschriftet ? this.aufschriften.get(g.von) : undefined;
+      if (texte?.length) {
+        const feld = new THREE.Mesh(schriftfeld, schrift(texte[g.id % texte.length]));
+        feld.renderOrder = VOR_FIGUREN + 1;
+        koerper.add(feld);
+      }
       const stoff: THREE.Material[] = [kern, huelle, schein];
       let arm: THREE.Mesh | undefined;
       if (stil.arm) {

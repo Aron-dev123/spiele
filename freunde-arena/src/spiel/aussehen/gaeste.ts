@@ -61,6 +61,34 @@ const bauhelm = (modelle: Modelle, farbe = 0xf8c81e): THREE.BufferGeometry[] => 
 /** Leuchtstreifen quer über der Brust. */
 const reflektoren = () => [1.12, 0.94].map((y) => gefaerbt(new THREE.TorusGeometry(0.37, 0.022, 6, 28).scale(1.06, 0.94, 1.6).rotateX(Math.PI / 2).translate(0, y, 0.02), 0xf4f6d8, 1));
 
+/** Kapuze im Nacken mit zwei Bändeln vorn. */
+const kapuze = (farbe: number): THREE.BufferGeometry[] => [
+  gefaerbt(new THREE.TorusGeometry(0.3, 0.1, 10, 26).scale(1.1, 1, 1).rotateX(Math.PI / 2 + 0.22).translate(0, 1.2, -0.05), farbe, 0.8), kugel(0.2, 0, 1.14, -0.32, farbe, 0.8),
+  ...[-1, 1].map((s) => rohr(0.016, V(s * 0.1, 1.14, 0.33), V(s * 0.12, 0.92, 0.4), 0xfdfaf2)),
+];
+/** Cap, auf Wunsch verkehrt herum. */
+const kappe = (modelle: Modelle, farbe: number, verkehrt: boolean): THREE.BufferGeometry[] =>
+  cap(kopfformen(modelle).schaedel, (seite) => 27 + 5 * Math.cos(seite * RAD) * (verkehrt ? -1 : 1), farbe, 2.27, 0.26).teile.map((g) => (verkehrt ? g.rotateY(Math.PI) : g));
+const kopfhoerer = (modelle: Modelle, farbe: number, polster: number): THREE.BufferGeometry[] => {
+  const { schaedel } = kopfformen(modelle);
+  const buegel = new THREE.CatmullRomCurve3(Array.from({ length: 13 }, (_, i) => aufKopf(schaedel, i < 6 ? 90 : -90, i < 6 ? -4 + i * 15.6 : 90 - (i - 6) * 15.6, 0.09)));
+  return [gefaerbt(new THREE.TubeGeometry(buegel, 32, 0.045, 7), farbe, 0.9), ...[90, -90].flatMap((s) => {
+    const o = aufKopf(schaedel, s, -6, 0.05);
+    return [gefaerbt(new THREE.CylinderGeometry(0.19, 0.19, 0.12, 20).rotateZ(Math.PI / 2).translate(o.x, o.y, o.z), polster, 0.85), gefaerbt(new THREE.CylinderGeometry(0.13, 0.13, 0.17, 20).rotateZ(Math.PI / 2).translate(o.x + Math.sign(o.x) * 0.02, o.y, o.z), farbe, 0.9)];
+  })];
+};
+/** Strickmütze mit Umschlag. */
+const muetze = (modelle: Modelle, farbe: number): THREE.BufferGeometry[] => {
+  const { schaedel } = kopfformen(modelle);
+  const strick = (unten: number, oben: number, dicke: number, hell: number) => gitter(60, 8, (u, v) => {
+    const hoch = unten + (oben - unten) * v;
+    return { ort: aufKopf(schaedel, u * 360, hoch, dicke + 0.012 * Math.abs(Math.sin(u * Math.PI * 30)) * Math.cos(hoch * RAD)), farbe: new THREE.Color(farbe).multiplyScalar(hell * (0.92 + 0.12 * Math.abs(Math.sin(u * Math.PI * 30)))) };
+  });
+  return [strick(22, 90, 0.05, 1), strick(20, 34, 0.085, 0.84)];
+};
+/** Handy mit leuchtendem Bildschirm. */
+const mobil = (farbe: number): THREE.BufferGeometry[] => [quader(0.2, 0.36, 0.035, 0, 0.12, 0.03, 0x24222e, 0.015), gefaerbt(new THREE.BoxGeometry(0.165, 0.3, 0.01).translate(0, 0.12, 0.05), farbe, 1), gefaerbt(new THREE.BoxGeometry(0.165, 0.3, 0.01).translate(0, 0.12, 0.01), farbe, 1)];
+
 const PLAENE: Record<string, Bauplan> = {
   // Chiggis Mitarbeiter: Blaumann, Bauhelm und Werkzeug
   'fussvolk-1': {
@@ -79,6 +107,29 @@ const PLAENE: Record<string, Bauplan> = {
     teile: (modelle) => ({ head: bauhelm(modelle), chest: reflektoren() }),
     // Vorschlaghammer
     rechts: () => [rohr(0.036, V(0, -0.26, 0), V(0, 0.62, 0), 0xa87440), quader(0.17, 0.17, 0.36, 0, 0.66, 0, 0x5a6270, 0.03), quader(0.18, 0.18, 0.05, 0, 0.66, 0.16, 0xe8492e, 0.015), quader(0.18, 0.18, 0.05, 0, 0.66, -0.16, 0xe8492e, 0.015)],
+  },
+  // Joels Jugendgruppe: Kapuzenpulli, Kopfhörer, Handy, Skateboard
+  'jugend-1': {
+    grund: 'schurke',
+    farben: { '1,0': '#3a2418', '0,1': '#ff8a2a', '1,1': '#ff8a2a', '5,0': '#ff8a2a', '6,0': '#e8701a', '7,1': '#3c4a68', '3,2': '#f4f2ee', '5,2': '#3c4a68', '3,0': '#ff8a2a' },
+    teile: (modelle) => ({ head: kappe(modelle, 0x2c2b38, true), chest: kapuze(0xff8a2a) }),
+    rechts: () => mobil(0x5ad8ff),
+  },
+  'jugend-2': {
+    grund: 'schurke',
+    farben: { '1,0': '#e0b050', '0,1': '#28b0a0', '1,1': '#28b0a0', '5,0': '#28b0a0', '6,0': '#1e8a7e', '7,1': '#2c2b38', '3,2': '#f4f2ee', '5,2': '#2c2b38', '3,0': '#28b0a0' },
+    teile: (modelle) => ({ head: kopfhoerer(modelle, 0xf4f2ee, 0xd8322e), chest: kapuze(0x28b0a0) }),
+    // Skateboard
+    links: () => [
+      quader(0.3, 1.02, 0.045, 0, 0.12, 0, 0x7a4ac8, 0.02), quader(0.3, 0.2, 0.045, 0, 0.68, 0.045, 0x7a4ac8, 0.02, -0.4), quader(0.3, 0.2, 0.045, 0, -0.44, 0.045, 0x7a4ac8, 0.02, 0.4), quader(0.16, 0.5, 0.05, 0, 0.12, 0.004, 0xffd84a, 0.02),
+      ...[-0.24, 0.48].flatMap((y) => [-1, 1].map((s) => gefaerbt(new THREE.CylinderGeometry(0.06, 0.06, 0.07, 12).rotateZ(Math.PI / 2).translate(s * 0.13, y, 0.08), 0xfff4dc, 0.9))),
+    ],
+  },
+  'jugend-3': {
+    grund: 'schurke',
+    farben: { '1,0': '#8a3a22', '0,1': '#8a5ae0', '1,1': '#8a5ae0', '5,0': '#8a5ae0', '6,0': '#6a40bc', '7,1': '#8a8c98', '3,2': '#d8322e', '5,2': '#8a8c98', '3,0': '#8a5ae0' },
+    teile: (modelle) => ({ head: muetze(modelle, 0xf2cc3a), chest: kapuze(0x8a5ae0) }),
+    rechts: () => mobil(0xff8ad0),
   },
   'oma-hilde': {
     grund: 'magier',

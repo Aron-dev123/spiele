@@ -59,6 +59,8 @@ Bei Heiko sind Haare, Brauen, Vollbart, Ohrschmuck, Sonnenbrille, Streifenhemd, 
 
 Bei Kev sind Haare, Brauen, Lider, Schnauzer, Bartstoppeln, T-Shirt, Schlafanzughose, Hausschuhe, Kissen, Schlafblase und der Umhang im Programm gebaut oder gezeichnet. Der Umhang zeigt die Flagge der USA, sie ist gemeinfrei. Gesicht und Hände stammen aus `Knight.glb` und `Barbarian.glb`.
 
+Bei Joel sind Haare, Brauen, Schnauzer, Bart, Münder, Nasenring, Kette, Schnürhemd, Gürtel, Tasche, Hose, Sandalen, Uhr, Controller, Sprechblase, Hantel, Küchenboden und die Beintattoos im Programm gebaut oder gezeichnet. Die Tattoos sind erfundene Motive, der Controller ist erfunden, Marken und Zeichen kommen nicht vor. Gesicht und Hände stammen aus `Knight.glb` und `Barbarian.glb`. Seine drei Jugendlichen sind umgefärbte Figuren aus `Rogue.glb` mit eigener Kapuze, Cap, Mütze, Kopfhörern, Handy und Skateboard. Die Palme ist dieselbe selbst gebaute wie auf der Karte Palmenoase.
+
 Bei Tim München Master sind Locken, Brauen, Schnauzer, Bartstoppeln, Mund, Helm, Shirt, Gurt, Umhängetasche, Karohemd, Shorts, Socken, Armbänder, Kette, Koffer, Kleidungsstücke, Kussmund, Herz, Stempel und die Ziffern auf dem Boden im Programm gebaut oder gezeichnet. Gesicht, Hände und Schuhe stammen aus `Knight.glb` und `Barbarian.glb`. Aufkleber und Aufnäher sind einfarbige Flächen ohne Flaggen, Marken und Logos.
 
 Bei Adi Hü sind Rumpf, Arme, Haare, Schnurrbart, Brille, Kleidung, Tattoo, Riegel und Spielkarten im Programm gebaut oder gezeichnet. Gesicht, Hände und Beine stammen aus `Knight.glb` und `Barbarian.glb`, die Verpackung der Riegel ist erfunden.

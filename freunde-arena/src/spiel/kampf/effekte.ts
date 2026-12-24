@@ -10,6 +10,7 @@ import { Flaechenbilder, Wellenbilder } from './flaechen';
 import { Funken } from './funken';
 import { Geschossbilder } from './geschosse';
 import { Huschlicht } from './husch';
+import { Kueche } from './kueche';
 import { Leitkegel, Muenzregen, Schriftkreis } from './requisiten';
 import { Kleiderregen, ZAEHLFARBEN, Zaehlwerk } from './reise';
 import { NEON, Papierfetzen, Tanzboden } from './tanzflaeche';
@@ -19,13 +20,15 @@ import { Stuhlkreis, ZETTEL } from './workshop';
 const sternform = new THREE.OctahedronGeometry(0.24);
 const FALLZEIT = 0.42;
 /** Alle Flächenbilder, die `welle` zeichnen kann. */
-export const FLAECHENBILDER = ['stuhlkreis', 'hieb', 'wirbel', 'glut', 'sterne', 'erde', 'fels', 'stau', 'spanisch', 'tanzflaeche', 'stroboskop', 'bauchlandung', 'maehen', 'rakete', 'rauswurf', 'knoedel', 'laubwind', 'halteverbot', 'drop', 'luftstoss', 'nass', 'putzen', 'anruf', 'spiegelglatze', 'zielband', 'blitzlicht', 'schweisspfuetze', 'bilanz', 'flachwitz', 'matchball', 'klamotten', 'baum', 'geldregen', 'fahnenspitze', 'fahne', 'bauzaun', 'ringstoss', 'abgang', 'platscher', 'schnarchen', 'tiefschlaf', 'aufwachen'];
+export const FLAECHENBILDER = ['hantel', 'kuechenqualm', 'palmsprung', 'stuhlkreis', 'hieb', 'wirbel', 'glut', 'sterne', 'erde', 'fels', 'stau', 'spanisch', 'tanzflaeche', 'stroboskop', 'bauchlandung', 'maehen', 'rakete', 'rauswurf', 'knoedel', 'laubwind', 'halteverbot', 'drop', 'luftstoss', 'nass', 'putzen', 'anruf', 'spiegelglatze', 'zielband', 'blitzlicht', 'schweisspfuetze', 'bilanz', 'flachwitz', 'matchball', 'klamotten', 'baum', 'geldregen', 'fahnenspitze', 'fahne', 'bauzaun', 'ringstoss', 'abgang', 'platscher', 'schnarchen', 'tiefschlaf', 'aufwachen'];
 /** Freundliche Farbe für Flächen, in die man hineinlaufen will. */
 const GUTE_FLAECHE: Record<string, number> = { knoedel: 0x8affa0, drop: 0xff6ae0 };
 /** Rot, Weiß, Blau: Jede Welle hat ihre eigene Farbe. */
 const FAHNE = [0xff4a40, 0xffffff, 0x6a9cff];
 /** Daunen aus Kevs Kissen. */
 export const DAUNEN = [0xffffff, 0xfff8ea, 0xe8f0ff];
+
+const PALMBLATT = [0x5aa03c, 0x74b848, 0x4c9040, 0x8ac84a];
 
 /** Sammelt alle Kampfeffekte und übersetzt die Bildnamen aus den Championdaten. */
 export class Kampfeffekte {
@@ -52,6 +55,7 @@ export class Kampfeffekte {
   private readonly fahnen = new Einsatzfahnen();
   private readonly bauzaeune = new Bauzaeune();
   private readonly stuhlkreis = new Stuhlkreis();
+  private readonly kueche = new Kueche();
   private readonly pfuetzen = new Pfuetzen();
   private readonly tanzboden = new Tanzboden();
   private readonly kegel = new Leitkegel();
@@ -63,7 +67,7 @@ export class Kampfeffekte {
   private zeit = 0;
 
   constructor() {
-    this.gruppe.add(this.geldregen.gruppe, this.drehleiter.gruppe, this.fahnen.gruppe, this.bauzaeune.gruppe, this.kleider.gruppe, this.zaehlwerk.gruppe, this.marken.netz, this.stuhlkreis.gruppe, this.asse.netz, this.funken.netz, this.geschosse.gruppe, this.wellen.gruppe, this.flaechen.gruppe, this.muenzen.netz, this.herzen.netz, this.belege.netz, this.daumen.netz, this.tropfen.netz, this.pfuetzen.gruppe, this.kontenblatt.gruppe, this.kegel.netz, this.schrift.gruppe, this.papier.netz, this.tanzboden.gruppe, this.huschlicht.gruppe, this.aufsteller.gruppe, this.matchball.gruppe);
+    this.gruppe.add(this.kueche.gruppe, this.geldregen.gruppe, this.drehleiter.gruppe, this.fahnen.gruppe, this.bauzaeune.gruppe, this.kleider.gruppe, this.zaehlwerk.gruppe, this.marken.netz, this.stuhlkreis.gruppe, this.asse.netz, this.funken.netz, this.geschosse.gruppe, this.wellen.gruppe, this.flaechen.gruppe, this.muenzen.netz, this.herzen.netz, this.belege.netz, this.daumen.netz, this.tropfen.netz, this.pfuetzen.gruppe, this.kontenblatt.gruppe, this.kegel.netz, this.schrift.gruppe, this.papier.netz, this.tanzboden.gruppe, this.huschlicht.gruppe, this.aufsteller.gruppe, this.matchball.gruppe);
     for (let i = 0; i < 26; i++) {
       const netz = new THREE.Mesh(sternform, this.sternstoff);
       netz.visible = false;
@@ -100,6 +104,7 @@ export class Kampfeffekte {
     this.zaehlwerk.leeren();
     this.stuhlkreis.beginnen();
     this.stuhlkreis.beenden();
+    this.kueche.leeren();
     this.pfuetzen.beginnen();
     this.pfuetzen.beenden();
     this.kontenblatt.leeren();
@@ -227,6 +232,7 @@ export class Kampfeffekte {
     this.fahnen.beenden();
     this.drehleiter.aktualisieren(stand, anteil, dt, ortVon);
     this.bauzaeune.aktualisieren(stand, anteil, dt);
+    this.kueche.aktualisieren(stand, anteil, dt, this.funken, (e) => sichtbarFuer(stand, meinTeam, e), ortVon);
     this.geldregen.aktualisieren(dt);
     this.papier.aktualisieren(dt);
     this.muenzen.aktualisieren(dt, ortVon);
@@ -539,6 +545,35 @@ export class Kampfeffekte {
         }
         this.papier.platzen(w, 0.9, DAUNEN, 16, 1.2);
         return 0.42;
+      case 'hantel':
+        // Abgelegt, und zwar mit Schwung: Staub zur Seite, Eisen scheppert
+        this.wellen.zeigen(w, r, 0xffd8a0, 0.42);
+        this.wellen.zeigen(w, r * 0.6, 0xffffff, 0.28, { hoehe: 0.3 });
+        for (let i = 0; i < 20; i++) {
+          const a = (i / 20) * Math.PI * 2;
+          this.funken.streuen(w.x + Math.sin(a) * 0.5, 0.12, w.z + Math.cos(a) * 0.5, 1, { farbe: 0xb8a888, leuchten: 0.03, tempo: 0.6, hoch: 0.7, schwere: 0.8, groesse: 0.8, dauer: 0.5, wind: { x: Math.sin(a) * r * 2, z: Math.cos(a) * r * 2 } });
+        }
+        this.funken.streuen(w.x, 0.3, w.z, 16, { farbe: 0xffe0a0, tempo: 5.5, hoch: 3, schwere: 11, groesse: 0.26, dauer: 0.45 });
+        return 0.3;
+      case 'kuechenqualm':
+        // Boden und Schwaden zeichnet `Kueche`, hier drückt nur jede Welle den Rauch nach außen
+        if (uebrig === (d.wellen ?? 1) - 1) {
+          this.wellen.zeigen(w, r * 0.5, 0xc8a878, 0.4);
+          this.funken.streuen(w.x, 0.15, w.z, 26, { farbe: 0x8a6c4a, leuchten: 0, tempo: 5, hoch: 6, schwere: 14, groesse: 0.36, dauer: 0.7, streuung: 0.4 });
+          return 0.3;
+        }
+        return 0.02;
+      case 'palmsprung':
+        this.wellen.zeigen(w, r, 0xff7a3a, 0.5);
+        this.wellen.zeigen(w, r * 0.62, 0xffffff, 0.34, { hoehe: 0.5 });
+        for (let i = 0; i < 26; i++) {
+          const a = (i / 26) * Math.PI * 2;
+          this.funken.streuen(w.x + Math.sin(a) * 0.7, 0.12, w.z + Math.cos(a) * 0.7, 1, { farbe: 0xc8b898, leuchten: 0.03, tempo: 0.7, hoch: 0.9, schwere: 0.8, groesse: 0.95, dauer: 0.6, wind: { x: Math.sin(a) * r * 1.8, z: Math.cos(a) * r * 1.8 } });
+        }
+        // Mit ihm kommen Blattfetzen und Kokosnüsse herunter
+        this.papier.platzen(w, 1.4, PALMBLATT, 26, 1.6);
+        this.funken.streuen(w.x, 1.6, w.z, 7, { farbe: 0x6a4020, leuchten: 0, tempo: 3.6, hoch: 3.4, schwere: 13, groesse: 0.5, dauer: 0.9 });
+        return 0.45;
       case 'schnarchen': {
         // Schallwellen rollen den Kegel entlang und nehmen Staub mit
         const grad = d.form.art === 'kegel' ? d.form.grad : 360;

@@ -168,6 +168,8 @@ export type Baustein =
     imKart?: boolean;
     /** So viele Sekunden dauert er mindestens. Mit `weite: 0` bleibt die Figur so lange über ihrem Platz. */
     dauer?: number;
+    /** So viele Sekunden sitzt sie erst über ihrem Platz und springt dann los. Die ganze Zeit erreicht sie niemand. */
+    oben?: number;
     /** Scheitelhöhe in Metern, nur fürs Bild. Ohne Angabe flach, mit Landung hoch. */
     hoch?: number;
     landung?: FlaechenDaten;
@@ -184,7 +186,15 @@ export type Baustein =
     daneben: number;
     /** `treffer` gilt nur für den Geworfenen, `landung` für alle, die dort stehen. */
     wurf: { weite: number; tempo: number; treffer: Wirkung[]; landung: FlaechenDaten };
+    /** Reißt ihn nur hoch und setzt ihn am Ende der Zeit hinter sich ab. Früher werfen geht dann nicht. */
+    hinter?: boolean;
   }
+  /**
+   * Schickt drei Jugendliche los, zu dem Gegner in Reichweite, der dem Mauszeiger am nächsten ist. Sie rennen mit `tempo` Metern je
+   * Sekunde hin und reden `dauer` Sekunden auf ihn ein, dabei wirkt `treffer`. Sobald sie da sind, springt die Figur hinterher, auch über
+   * Mauern, und trifft ihn mit `sprung.treffer`. Ist niemand in Reichweite, dauert die Abklingzeit nur `daneben` Sekunden.
+   */
+  | { art: 'gruppe'; weite: number; tempo: number; dauer: number; daneben: number; treffer: Wirkung[]; sprung: { tempo: number; hoch: number; treffer: Wirkung[] } }
   /** Die Figur zieht eine Zeit lang Flächen hinter sich her, je `alleMeter` gelaufene Meter eine. */
   | { art: 'spur'; dauer: number; alleMeter: number; flaeche: FlaechenDaten }
   /**
@@ -242,7 +252,8 @@ export type Bewegung =
   | 'kusshand' | 'kussschwung' | 'kofferwurf' | 'zwinkern' | 'lastminute' | 'zaehlen'
   | 'fahnenhieb' | 'scheinklatsche' | 'drehleiter' | 'geldregen' | 'fahnenwurf' | 'absperrung'
   | 'turnfaust' | 'turnkick' | 'prosit' | 'flickflack' | 'aufex' | 'kreuzhang' | 'riesenfelge'
-  | 'kissenhieb' | 'kissenwucht' | 'bauchlandung' | 'schnarchen' | 'zudecken' | 'tiefschlaf';
+  | 'kissenhieb' | 'kissenwucht' | 'bauchlandung' | 'schnarchen' | 'zudecken' | 'tiefschlaf'
+  | 'controllerhieb' | 'controllerschwung' | 'ansage' | 'losschicken' | 'umsetzen' | 'palme';
 
 /**
  * hilfe: heilt dich oder den Partner. notfall: rettet das eigene Leben. sprung: heran, wenn es für einen Kill reicht, sonst zur Flucht.
@@ -270,6 +281,10 @@ export interface Faehigkeit {
   bausteine: Baustein[];
   /** Setzt den gesammelten Vorrat ein und leert ihn. */
   verbrauchtVorrat?: boolean;
+  /** Dabei zündet sich die Figur eine an. */
+  geraucht?: boolean;
+  /** Zündet sich jemand im Umkreis sichtbar eine an, fällt dieser Anteil der restlichen Wartezeit weg. Nur bei der Ultimate. */
+  rauchmelder?: { radius: number; anteil: number };
   /** Hinweis für Computerspieler, wozu und auf welche Entfernung sie die Fähigkeit benutzen. */
   computer: { zweck: Zweck; weite: number };
 }
@@ -317,12 +332,17 @@ export type Passive = { name: string; symbol: string; text: string } & (
   | { art: 'extreme'; seiten: [string, string]; zweite: Taste[]; dauer: number; mehr: number }
   /** Die nächste Betäubung oder Bremse prallt ab, danach erst wieder nach `abklingzeit` Sekunden. Schaden, Stöße und Griffe kommen trotzdem an. */
   | { art: 'ruhe'; abklingzeit: number }
+  /**
+   * Treffer mit immer wieder anderen Mitteln (Angriff, Q, W, E, R) zählen hoch, bis `hoechstens`. Derselbe noch einmal zählt nicht.
+   * Nach `dauer` Sekunden ohne neuen Treffer ist Schluss. Ab dem zweiten macht jeder um den Anteil `mehr` mehr Schaden.
+   */
+  | { art: 'kombo'; dauer: number; hoechstens: number; mehr: number }
   /** Wer einen Gegner betäubt, festhält oder zieht, bekommt eine Wirkung. */
   | { art: 'beiKontrolle'; abklingzeit: number; wirkungen: Wirkung[] }
   /** Jeder Treffer heilt um einen Anteil des Schadens, für jede sichtbare Figur im Umkreis um `jePerson` mehr. */
   | { art: 'gesellschaft'; radius: number; jePerson: number; hoechstens: number }
   /** Wer `nach` Sekunden weder angreift noch zaubert, füllt sein Mana schneller auf. */
-  | { art: 'pause'; nach: number; manaProSekunde: number }
+  | { art: 'pause'; nach: number; manaProSekunde: number; /** Dabei wird geraucht. */ geraucht?: boolean }
   /**
    * Statt Mana gibt es einen Puls von 0 bis `werte.mana`. Fähigkeiten und eingesteckte
    * Treffer treiben ihn hoch. Ab `ab` sind Angriffe stärker, voll rastet die Figur aus.
@@ -460,6 +480,11 @@ export function kampfPruefen(k: KampfDaten): string[] {
     zwischen(`${k.passive.name}: Zuschlag`, k.passive.mehr, 0.05, 1);
     zwischen(`${k.passive.name}: Tasten auf der zweiten Seite`, k.passive.zweite.length, 1, 3);
   }
+  if (k.passive.art === 'kombo') {
+    zwischen(`${k.passive.name}: Dauer`, k.passive.dauer, 1, 10);
+    zwischen(`${k.passive.name}: Treffer`, k.passive.hoechstens, 2, 10);
+    zwischen(`${k.passive.name}: Zuschlag je Treffer`, k.passive.mehr, 0.01, 0.3);
+  }
   if (k.passive.art === 'ruhe') zwischen(`${k.passive.name}: Abklingzeit`, k.passive.abklingzeit, 3, 60);
   if (k.passive.art === 'stempel') {
     zwischen(`${k.passive.name}: Tempo je Stempel`, k.passive.tempo, 0, 0.15);
@@ -515,6 +540,7 @@ export function kampfPruefen(k: KampfDaten): string[] {
         zwischen(`${ort}: Meter je Fläche`, b.alleMeter, 0.4, 4);
       }
       if (b.art === 'selbst' || b.art === 'partner') wirkungen(ort, b.wirkungen);
+      if (b.art === 'sprung' && b.oben !== undefined) zwischen(`${ort}: Zeit oben`, b.oben, 0.2, 3);
       if (b.art === 'sprung') wirkungen(ort, [...(b.treffer ?? []), ...(b.landung?.treffer ?? [])]);
       if (b.art === 'flaeche') wirkungen(ort, [...(b.freunde ?? []), ...(b.selbst ?? [])]);
       const zaun = b.art === 'flaeche' ? b.zaun : b.art === 'sprung' ? b.landung?.zaun : undefined;
@@ -549,6 +575,12 @@ export function kampfPruefen(k: KampfDaten): string[] {
         wirkungen(ort, [...b.wurf.treffer, ...b.wurf.landung.treffer]);
         zwischen(`${ort}: Tragen`, b.dauer, 0.5, 4);
         zwischen(`${ort}: Wurfweite`, b.wurf.weite, 1, 10);
+      }
+      if (b.art === 'gruppe') {
+        wirkungen(ort, [...b.treffer, ...b.sprung.treffer]);
+        zwischen(`${ort}: Reichweite der Gruppe`, b.weite, 3, 12);
+        zwischen(`${ort}: Tempo der Gruppe`, b.tempo, 5, 25);
+        zwischen(`${ort}: Dauer des Gesprächs`, b.dauer, 0.5, 4);
       }
       if (b.art === 'flaeche' && (b.wellen ?? 1) > 1 && !b.abstand) fehler.push(`${ort}: Mehrere Wellen brauchen einen Abstand.`);
     }

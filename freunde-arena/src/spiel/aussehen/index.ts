@@ -12,6 +12,7 @@ import { GASTFIGUREN } from './gaeste';
 import { heiko } from './heiko';
 import { janik } from './janik';
 import { janko } from './janko';
+import { joel } from './joel';
 import { julian } from './julian';
 import { kev } from './kev';
 import { kusi } from './kusi';
@@ -80,11 +81,15 @@ export interface Lage {
   schnarcht: boolean;
   /** Hat sich den Umhang über den Kopf gezogen. */
   zugedeckt: boolean;
+  /** Ist auf der Palme und schlägt gerade härter zu. */
+  wuetend: boolean;
+  /** Sitzt noch oben auf der Palme. */
+  oben: boolean;
 }
 export const RUHE: Lage = {
   laeuft: false, tempo: 0, imBusch: false, gefallen: false, wirbelt: false, betaeubt: false, ausgerutscht: false, verlangsamt: false, pause: false, faehrt: false, rast: false, traegt: false,
   getragen: false, verwirrt: false, fliegt: null, siegt: false,
-  verwandelt: false, ausgerastet: false, getarnt: false, puls: 0, arbeitet: false, rechnet: false, ass: false, qBereit: true, springt: false, sprungtaste: null, sprungzeit: 0, wBereit: true, seite: 0, geladen: false, zaehlt: 0, moderiert: false, schnarcht: false, zugedeckt: false,
+  verwandelt: false, ausgerastet: false, getarnt: false, puls: 0, arbeitet: false, rechnet: false, ass: false, qBereit: true, springt: false, sprungtaste: null, sprungzeit: 0, wBereit: true, seite: 0, geladen: false, zaehlt: 0, moderiert: false, schnarcht: false, zugedeckt: false, wuetend: false, oben: false,
 };
 
 /** Fertig zusammengesetzte Figur, bevor Umriss und Silhouette dazukommen. */
@@ -131,7 +136,7 @@ export interface Aussehen {
 export type Vorbild = Pick<ChampionDaten, 'id' | 'figur'> & Partial<Pick<ChampionDaten, 'kampf'>>;
 
 /** Champions und Gaststars mit eigenem Aussehen. Alle anderen sind umgefärbte Grundfiguren. */
-const EIGENE: Record<string, Aussehen> = { aron, 'adi-hue': adiHue, robin, meggl: kusi, j: janik, janko, bastue, cedi, julian, tim, chiggi, heiko, kev, ...GASTFIGUREN };
+const EIGENE: Record<string, Aussehen> = { aron, 'adi-hue': adiHue, robin, meggl: kusi, j: janik, janko, bastue, cedi, julian, tim, chiggi, heiko, joel, kev, ...GASTFIGUREN };
 
 function grundfigur(champion: Vorbild): Aussehen {
   const { grundfigur: name, farbton, zubehoer } = champion.figur;

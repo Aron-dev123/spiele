@@ -133,7 +133,7 @@ function denken(l: Lauf & { karte: KartenDaten }, e: Einheit): Befehl | null {
     // Mit vollem Puls ausrasten lohnt sich nur, wenn jemand zum Umhauen dasteht
     if (puls && !hat(e, 'verwandelt') && e.mana + f.kosten >= e.werte.mana && d > e.werte.reichweite + 0.6) continue;
     // Beim Beleben nichts benutzen, was aus dem Kreis herausführt
-    if (belebt && f.bausteine.some((b) => b.art === 'sprung' || b.art === 'spur' || b.art === 'versetzen')) continue;
+    if (belebt && f.bausteine.some((b) => b.art === 'sprung' || b.art === 'spur' || b.art === 'versetzen' || b.art === 'gruppe')) continue;
     const ort = zielpunkt(l, e, t, f, ziel, naechster, partner, gegner);
     if (ort && zufall() < ENTSCHLOSSENHEIT) return { art: 'faehigkeit', einheit: e.id, taste: t, ziel: ort };
   }
@@ -224,6 +224,7 @@ function portalWaehlen(l: Lauf, e: Einheit, gegner: Einheit[], partner: Einheit 
 function tragen(l: Lauf, e: Einheit, gegner: Einheit[]): Befehl | null {
   const { ziel, taste, bis } = e.traegt!;
   const b = faehigkeit(e, taste).bausteine.find((x) => x.art === 'packen')!;
+  if (b.hinter) return null;
   const andere = gegner.filter((g) => g.id !== ziel).sort((a, c) => abstand(e, a) - abstand(e, c))[0];
   if (!andere) return { art: 'faehigkeit', einheit: e.id, taste, ziel: { x: e.x + e.blickX * 4, z: e.z + e.blickZ * 4 } };
   const eilig = bis - l.stand.takt < 24;

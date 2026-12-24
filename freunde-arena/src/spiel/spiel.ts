@@ -7,7 +7,7 @@ import { gastNach, gastflaeche } from '../daten/gaeste';
 import { itemNach, paketNach } from '../daten/items';
 import { pflanzeNach } from '../daten/pflanzen';
 import type { Punkt } from '../regeln/geometrie';
-import { FUSSVOLK, aufTaste, bezahlbar, faehigkeit, flaechenDaten, hat, lebt, pulsdaten, sichtbarFuer, verstummt } from '../regeln/kampf';
+import { FUSSVOLK, JUGEND, setztAb, aufTaste, bezahlbar, faehigkeit, flaechenDaten, hat, lebt, pulsdaten, sichtbarFuer, verstummt } from '../regeln/kampf';
 import { Match, type Matchbefehl, type Matchereignis, karteIn, matchBelegung } from '../regeln/match';
 import { Simulation } from '../regeln/simulation';
 import { ATTRAPPE, type Einheit, type Ereignis, NIEMAND as KEINER, type Platzbelegung, type Spielstand, TAKT } from '../regeln/typen';
@@ -18,6 +18,7 @@ import { FigurAnsicht, RUHE } from './figur';
 import { SpielKamera } from './kamera';
 import { Attrappen } from './kampf/attrappen';
 import { Fussvolk } from './kampf/baustelle';
+import { Jugendgruppe } from './kampf/jugend';
 import { Ausrufe } from './kampf/ausrufe';
 import { Darsteller } from './kampf/darsteller';
 import { DAUNEN, Kampfeffekte } from './kampf/effekte';
@@ -90,6 +91,7 @@ export class Spiel {
   private readonly darsteller = new Map<number, Darsteller>();
   private readonly attrappen = new Attrappen();
   private readonly fussvolk = new Fussvolk();
+  private readonly jugend = new Jugendgruppe();
   private readonly effekte = new Kampfeffekte();
   private readonly kartenbilder: Kartenbilder;
   private readonly saal: Saalbild;
@@ -145,7 +147,7 @@ export class Spiel {
     this.kamera = new SpielKamera({ x: 17, z: 13 });
     this.kartenbilder = new Kartenbilder(modelle, this.effekte.funken, this.effekte.wellen);
     this.welt.szene.add(
-      this.marken.gruppe, this.staub.netz, this.weglinie.linie, this.effekte.gruppe, this.attrappen.gruppe, this.fussvolk.gruppe, this.kartenbilder.gruppe, this.saal.gruppe, this.zielanzeige.gruppe,
+      this.marken.gruppe, this.staub.netz, this.weglinie.linie, this.effekte.gruppe, this.attrappen.gruppe, this.fussvolk.gruppe, this.jugend.gruppe, this.kartenbilder.gruppe, this.saal.gruppe, this.zielanzeige.gruppe,
     );
     this.oberflaeche = new Oberflaeche(wurzel, einstellungen, portraets, {
       championWaehlen: (id) => this.championWaehlen(id),
@@ -368,6 +370,9 @@ export class Spiel {
     }
     this.attrappen.aufbauen(this.modelle, sim.stand.einheiten, seite);
     this.fussvolk.aufbauen(this.modelle, sim.stand.einheiten);
+    this.jugend.aufbauen(this.modelle, sim.stand.einheiten);
+    this.effekte.geschosse.aufschriften.clear();
+    for (const u of sim.stand.einheiten) this.effekte.geschosse.aufschriften.set(u.id, championNach(u.champion).ansagen ?? []);
     this.ueberkopf.aufbauen(sim.stand.einheiten, seite);
     const saal = sim.stand.kampf.phase === 'frei';
     this.bilanzVorher = { kills: 0, tode: 0, vorlagen: 0, ...(this.match && { ...this.match.spieler(ICH).statistik }) };
@@ -392,6 +397,7 @@ export class Spiel {
     this.darsteller.clear();
     this.attrappen.leeren();
     this.fussvolk.leeren();
+    this.jugend.leeren();
     this.effekte.leeren();
     this.kartenbilder.leeren();
     this.saal.leeren();
@@ -663,6 +669,7 @@ export class Spiel {
     }
     this.attrappen.aktualisieren(dt, stand, umriss);
     this.fussvolk.aktualisieren(dt, stand, anteil, umriss, (id) => this.darsteller.get(id)!.ort, (id) => this.darsteller.get(id)!.sichtbar, this.effekte.funken);
+    this.jugend.aktualisieren(dt, stand, anteil, umriss, (id) => this.darsteller.get(id)!.ort, (id) => this.darsteller.get(id)!.sichtbar, this.effekte.funken, (o, text) => this.ueberkopf.wort(o.x, 1.9, o.z, text, 'wort quatsch'));
     const ichOrt = this.darsteller.get(ich.id)!.ort;
     this.weglinie.zeichnen(ichOrt, this.einstellungen.laufweg && !zuschauen ? ich.weg : []);
     this.kameraFuehren(sim, dt);
@@ -905,6 +912,10 @@ export class Spiel {
               if (spritzer === 'daunen') {
                 this.effekte.papier.platzen(bei, 1.1, DAUNEN, x.verstaerkt ? 9 : 5, 0.7);
                 this.ton.spielen('kissenschlag', { ort: z, laut: 0.9 });
+              } else if (spritzer === 'knoepfe') {
+                // Vom Controller fliegen bunte Knöpfe
+                for (const farbe of [0xff8a3a, 0x35c4b2, 0xf2cc3a, 0xa66ae8]) funken.streuen(bei.x, h, bei.z, x.verstaerkt ? 4 : 2, { ...zu, farbe, leuchten: 0.5, tempo: 4.2, hoch: 2.6 });
+                this.ton.spielen('controllerschlag', { ort: z, laut: 0.8 });
               } else if (spritzer === 'schokolade') funken.streuen(bei.x, h, bei.z, 8, { ...zu, farbe: 0x7a4526, leuchten: 0, tempo: 3.6 });
               else {
                 funken.streuen(bei.x, h, bei.z, 10, { ...zu, farbe: 0xffb52a, leuchten: 0.3, tempo: 4 });
@@ -927,6 +938,33 @@ export class Spiel {
           if (spiel) this.ueberkopf.wort(ziel!.ort.x, 2.3, ziel!.ort.z, p.punkte[x.stand - 1], 'wort punkt');
           if (spiel) this.ausrufe.sagen(d!, e!.champion, 'ass');
           if (spiel || x.einheit === ICH) this.ton.spielen(spiel ? 'spielgewonnen' : 'punkt', { ort: ziel!.ort, hoehe: spiel ? 1 : 0.8 + x.stand * 0.13 });
+          break;
+        }
+        case 'kombo': {
+          if (x.stand < 2 || !ziel!.sichtbar) break;
+          const voll = x.stand >= 5;
+          // Die Zahl springt neben dem Getroffenen hoch, damit sie nicht auf den Schadenszahlen liegt
+          this.ueberkopf.wort(ziel!.ort.x + (x.stand % 2 ? 1 : -1), 2.4, ziel!.ort.z, voll ? 'KOMBO ×5' : `×${x.stand}`, `wort kombo k${x.stand}`);
+          if (voll) wellen.zeigen(ziel!.ort, 1.3, 0xff5ad0, 0.35, { hoehe: 1 });
+          this.ton.spielen(voll ? 'kombovoll' : 'kombozahl', { ort: ziel!.ort, hoehe: voll ? 1 : 0.84 + x.stand * 0.14, laut: x.einheit === ICH ? 1 : 0.5 });
+          if (voll) this.ausrufe.sagen(d!, e!.champion, 'kombo');
+          break;
+        }
+        case 'gruppeLos':
+          if (d!.sichtbar) this.ausrufe.sagen(d!, e!.champion, 'w');
+          this.ton.spielen('getrappel', { ort: d!.ort, laut: 0.9 });
+          break;
+        case 'rauchGerochen': {
+          if (!d!.sichtbar) break;
+          // Eine Rauchfahne zieht zu ihm hin, und R lädt schneller
+          const von = this.darsteller.get(x.von)!;
+          if (von.sichtbar) for (let i = 0; i < 9; i++) {
+            const t = i / 9;
+            funken.streuen(von.ort.x + (d!.ort.x - von.ort.x) * t, 1.7 + Math.sin(t * 5) * 0.2, von.ort.z + (d!.ort.z - von.ort.z) * t, 2, { farbe: 0xa8a2aa, leuchten: 0.02, tempo: 0.2, hoch: 0.4, schwere: -0.2, groesse: 0.6, dauer: 0.7 + t * 0.4, streuung: 0.12, wind: { x: (d!.ort.x - von.ort.x) * 0.25, z: (d!.ort.z - von.ort.z) * 0.25 } });
+          }
+          this.ueberkopf.wort(d!.ort.x, 3, d!.ort.z, 'Rauch! R lädt schneller', 'wort duft');
+          this.ton.spielen('schnueffeln', { ort: e! });
+          this.ausrufe.sagen(d!, e!.champion, 'rauch');
           break;
         }
         case 'gezinkt':
@@ -1097,6 +1135,14 @@ export class Spiel {
             this.kamera.wackeln(x.einheit === ICH || x.ziel === ICH ? 0.18 : 0.06);
             this.ton.spielen('wucht', { ort: x, laut: 0.8 });
           }
+          if (faehigkeit(e!, x.taste, x.verwandelt).bewegung === 'losschicken') {
+            // Er landet mitten in der Unterhaltung
+            wellen.zeigen(x, 1.4, 0xffe0a0, 0.28, { hoehe: 0.8 });
+            funken.streuen(x.x, 1, x.z, 12, { farbe: 0xffe0a0, tempo: 5, hoch: 1.6, groesse: 0.3, dauer: 0.35 });
+            this.kamera.wackeln(x.einheit === ICH || x.ziel === ICH ? 0.14 : 0.04);
+            this.ton.spielen('wucht', { ort: x, laut: 0.7 });
+            break;
+          }
           if (faehigkeit(e!, x.taste, x.verwandelt).bewegung === 'flickflack') {
             // Mitten hindurch, die Füße treffen von oben
             wellen.zeigen(x, 1.4, 0xffffff, 0.28, { hoehe: 0.8 });
@@ -1235,6 +1281,12 @@ export class Spiel {
           break;
         }
         case 'faellig':
+          if (x.zeichen === JUGEND) {
+            // Die drei sind da und reden alle gleichzeitig
+            wellen.zeigen(ziel!.ort, 1.5, 0xffd070, 0.35, { hoehe: 0.8 });
+            this.ton.spielen('gequatsche', { ort: ziel!.ort });
+            break;
+          }
           if (x.zeichen === FUSSVOLK) {
             // Der Mitarbeiter haut zu
             funken.streuen(ziel!.ort.x, 1.1, ziel!.ort.z, 9, { farbe: 0xffe0a0, tempo: 4, hoch: 1.4, groesse: 0.26, dauer: 0.3 });
@@ -1251,7 +1303,8 @@ export class Spiel {
           wellen.zeigen(ziel!.ort, 1.4, 0xfff0c0, 0.3, { hoehe: 0.6 });
           this.staub.aufwirbeln(e!, { x: 0, z: 0 }, 5, 1);
           if (d!.sichtbar) this.ton.spielen('hauruck', { ort: e!, hoehe: 1 });
-          if (ziel!.sichtbar) this.ueberkopf.hinweis(ziel!, 'Auf dem Arm');
+          if (ziel!.sichtbar) this.ueberkopf.hinweis(ziel!, setztAb(e!) ? 'Hochgestemmt' : 'Auf dem Arm');
+          if (setztAb(e!)) this.ausrufe.sagen(d!, e!.champion, 'e');
           break;
         case 'insLeere':
           if (!d!.sichtbar) break;
@@ -1699,6 +1752,28 @@ export class Spiel {
     return false;
   }
 
+  /** Joels Fähigkeiten in dem Moment, in dem sie losgehen. Liefert, ob es eine davon war. */
+  private kuecheZeigen(d: Darsteller, e: Einheit, bewegung: string | undefined): boolean {
+    const { wellen } = this.effekte;
+    const richtung = { x: e.blickX, z: e.blickZ };
+    switch (bewegung) {
+      case 'ansage':
+        wellen.zeigen({ x: e.x + e.blickX * 0.5, z: e.z + e.blickZ * 0.5 }, 1.4, 0xfff0d0, 0.24, { hoehe: 1.5, hiebGrad: 80, richtung });
+        this.ausrufe.sagen(d, e.champion, 'q');
+        return true;
+      case 'losschicken':
+        this.ton.spielen('fingerpfiff', { ort: e });
+        return true;
+      case 'umsetzen':
+        return true;
+      case 'palme':
+        this.staub.aufwirbeln(e, richtung, 8, 1.5);
+        this.ton.spielen('palmeschiesst', { ort: e, hoehe: 1 });
+        return true;
+    }
+    return false;
+  }
+
   /** Kevs Fähigkeiten in dem Moment, in dem sie losgehen. Liefert, ob es eine davon war. */
   private schlafZeigen(d: Darsteller, e: Einheit, bewegung: string | undefined): boolean {
     const { funken, wellen } = this.effekte;
@@ -1754,7 +1829,7 @@ export class Spiel {
       this.ausrufe.sagen(d, e.champion, 'e');
       return;
     }
-    if (this.baustelleZeigen(d, e, bewegung) || this.turnenZeigen(d, e, bewegung) || this.schlafZeigen(d, e, bewegung)) return;
+    if (this.kuecheZeigen(d, e, bewegung) || this.baustelleZeigen(d, e, bewegung) || this.turnenZeigen(d, e, bewegung) || this.schlafZeigen(d, e, bewegung)) return;
     if (bewegung === 'kofferwurf') this.ausrufe.sagen(d, e.champion, 'q');
     if (bewegung === 'zwinkern') {
       // Es blitzt kurz am zugekniffenen Auge
@@ -1820,6 +1895,13 @@ export class Spiel {
     if (d.bild === 'anruf') {
       const a = Math.atan2(x.richtungX, x.richtungZ);
       for (const [quer, weit] of [[-0.42, 0.62], [0.42, 0.5], [0, 0.9]]) this.ueberkopf.wort(x.x + Math.sin(a + quer) * d.form.radius * weit, 1.4, x.z + Math.cos(a + quer) * d.form.radius * weit, 'RIIING!', 'wort rot');
+    }
+    if (d.bild === 'kuechenqualm') {
+      // Wer drinsteht, hustet. Höchstens zwei Worte je Welle, sonst liest sie niemand
+      const team = sim.einheit(x.einheit)!.team;
+      const drin = sim.stand.einheiten.filter((g) => g.team !== team && lebt(g) && this.darsteller.get(g.id)!.sichtbar && Math.hypot(g.x - x.x, g.z - x.z) < d.form.radius + 0.4);
+      if (x.uebrig % 2) for (const g of drin.slice(0, 2)) this.ueberkopf.wort(g.x + (x.uebrig % 4 === 1 ? 0.9 : -0.9), 2, g.z, ['Hust, hust!', 'Öhö!', 'Hust!'][(x.uebrig >> 1) % 3], 'wort husten');
+      if (drin.length) this.ton.spielen('husten', { ort: drin[0], laut: 0.9 });
     }
     if (d.bild === 'schnarchen' || d.bild === 'tiefschlaf') {
       // Beim Schnarchen fliegt das Wort mit der Welle, im Tiefschlaf steigen die Z aus dem Kissen

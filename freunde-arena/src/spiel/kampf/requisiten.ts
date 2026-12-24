@@ -453,6 +453,37 @@ export const REQUISITEN = {
       }).flat(),
     ]);
   },
+  /** Joels klare Ansage: eine Sprechblase, vorn ist +z. Den Text malt `geschosse.ts` darauf. */
+  sprechblase: () => {
+    const form = (rand: number) => {
+      const [b, h, r] = [0.78 + rand, 0.36 + rand, 0.24 + rand];
+      const s = new THREE.Shape();
+      s.moveTo(-b + r, -h);
+      // Der Zipfel zeigt nach unten zum Sprecher
+      s.lineTo(-0.36 - rand, -h);
+      s.lineTo(-0.52 - rand * 0.6, -h - 0.27 - rand * 0.6);
+      s.lineTo(-0.08 + rand * 1.4, -h);
+      s.lineTo(b - r, -h);
+      s.quadraticCurveTo(b, -h, b, -h + r);
+      s.lineTo(b, h - r);
+      s.quadraticCurveTo(b, h, b - r, h);
+      s.lineTo(-b + r, h);
+      s.quadraticCurveTo(-b, h, -b, h - r);
+      s.lineTo(-b, -h + r);
+      s.quadraticCurveTo(-b, -h, -b + r, -h);
+      return s;
+    };
+    return buendeln([
+      gefaerbt(new THREE.ExtrudeGeometry(form(0.055), { depth: 0.06, bevelEnabled: false, curveSegments: 6 }).translate(0, 0, -0.04), 0x2a1c30, 1),
+      gefaerbt(new THREE.ExtrudeGeometry(form(0), { depth: 0.04, bevelEnabled: true, bevelThickness: 0.02, bevelSize: 0.012, bevelSegments: 2, curveSegments: 6 }).translate(0, 0, 0.01), 0xfffaf0, 1),
+    ]);
+  },
+  /** Hantelscheiben links und rechts von dem, den Joel gerade hochreißt. Die Stange liegt entlang x. */
+  hantel: () => buendeln([
+    stange(new THREE.Vector3(-1.5, 0, 0), new THREE.Vector3(1.5, 0, 0), 0.035, 0xc8ccd8),
+    ...[-1, 1].flatMap((s) => [[1.12, 0.44, 0x2c2b38], [1.24, 0.37, 0xd8322e], [1.34, 0.28, 0xf2b52a]].map(([x, r, farbe]) =>
+      gefaerbt(new THREE.CylinderGeometry(r, r, 0.095, 24).rotateZ(Math.PI / 2).translate(s * x, 0, 0), farbe, 0.8))),
+  ]),
   /** Tims Kusshand: ein Kussmund. Vorn ist +z. */
   kussmund: () => {
     const lippen = new THREE.Shape();

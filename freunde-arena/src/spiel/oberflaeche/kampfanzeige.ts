@@ -3,7 +3,7 @@ import { augmentNach } from '../../daten/augments';
 import { championNach } from '../../daten/champions';
 import { type Ausloesetaste, type Faehigkeit, ITEMTASTEN, KLASSEN, TASTEN, ZAUBERTASTEN } from '../../daten/faehigkeiten';
 import { itemNach } from '../../daten/items';
-import { GESPERRT, assBereit, aufTaste, belebbar, bezahlbar, gesellschaft, hat, lebt, machtPause, pulsdaten, punktestand, schild, ueberredet, verstummt, wartezeit, wechselt } from '../../regeln/kampf';
+import { kombostand, setztAb, GESPERRT, assBereit, aufTaste, belebbar, bezahlbar, gesellschaft, hat, lebt, machtPause, pulsdaten, punktestand, schild, ueberredet, verstummt, wartezeit, wechselt } from '../../regeln/kampf';
 import { RUCKSACK } from '../../regeln/match';
 import type { Ablehnung, Einheit, Spielstand } from '../../regeln/typen';
 import type { Einstellungen } from '../einstellungen';
@@ -258,17 +258,19 @@ export class Kampfanzeige {
     const wartet = p.art === 'beiKontrolle' || p.art === 'ruhe' || dabei ? Math.max(0, e.passiv.bis - takt) / 60 : 0;
     // Der höchste Stand gegen einen der Gegner. Bei „40“ ist der nächste Ball das Ass
     const punkte = p.art === 'ballwechsel' ? Math.max(0, ...stand.einheiten.map((g) => punktestand(stand, e, g))) : 0;
+    const kombo = p.art === 'kombo' ? kombostand(stand, e) : 0;
     const seite = p.art === 'extreme' && takt < e.passiv.bis ? e.passiv.zaehler : 0;
     this.passivzahl.textContent = wartet ? String(Math.ceil(wartet))
       : p.art === 'gesellschaft' ? String(gesellschaft(stand, e) || '')
       : p.art === 'ballwechsel' ? (punkte ? p.punkte[punkte - 1] : '')
       : p.art === 'laufen' ? (e.passiv.zaehler >= p.meter ? '' : `${Math.floor(e.passiv.zaehler)} m`)
+      : p.art === 'kombo' ? (kombo ? `${kombo}×` : '')
       : p.art === 'extreme' ? (seite ? p.seiten[seite - 1] : '')
       : p.art === 'stempel' ? String(e.stempel.length || '')
       : p.art === 'gezinkt' ? (assBereit(e) ? 'Ass' : String(e.passiv.zaehler || ''))
       : p.art === 'jederNte' || p.art === 'mitfilmen' || p.art === 'gehilfe' || (p.art === 'stapeln' && takt < e.passiv.bis) ? String(e.passiv.zaehler || '') : '';
     this.passivfeld.classList.toggle('wort', p.art === 'extreme');
-    this.passivfeld.classList.toggle('aktiv', (dabei || seite > 0 || ass || machtPause(stand, e) || gesellschaft(stand, e) >= 3 || (p.art === 'laufen' && e.passiv.zaehler >= p.meter) || (p.art === 'gehilfe' && e.passiv.zaehler > 0) || (p.art === 'ballwechsel' && punkte === p.punkte.length - 1) || (p.art === 'stempel' && e.stempel.length >= p.hoechstens)) && kampf.phase === 'laeuft');
+    this.passivfeld.classList.toggle('aktiv', (dabei || kombo > 1 || seite > 0 || ass || machtPause(stand, e) || gesellschaft(stand, e) >= 3 || (p.art === 'laufen' && e.passiv.zaehler >= p.meter) || (p.art === 'gehilfe' && e.passiv.zaehler > 0) || (p.art === 'ballwechsel' && punkte === p.punkte.length - 1) || (p.art === 'stempel' && e.stempel.length >= p.hoechstens)) && kampf.phase === 'laeuft');
     for (const [t, k] of this.knoepfe) {
       const f = aufTaste(e, t)!;
       if (f !== k.f) {
@@ -281,7 +283,7 @@ export class Kampfanzeige {
         k.tipp.replaceChildren(el('strong', {}, f.name), el('em', {}, werte && `${werte}. `, beschreibung(f, !!puls)), el('span', {}, item ? item.text : f.text));
       }
       // Solange du jemanden trägst, läuft hier die Zeit bis zum Wurf
-      const wurf = e.traegt?.taste === t ? (e.traegt.bis - takt) / 60 : 0;
+      const wurf = e.traegt?.taste === t && !setztAb(e) ? (e.traegt.bis - takt) / 60 : 0;
       const zu = e.bereitAb[t] >= GESPERRT;
       const rest = wurf || (zu ? 1e6 : Math.max(0, (e.bereitAb[t] - takt) / 60));
       const bereit = rest === 0;

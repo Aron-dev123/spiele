@@ -104,6 +104,13 @@ const BEWEGUNGEN: Record<Bewegung, { clip: string; ab: number; kontakt: number }
   schnarchen: { clip: 'Unarmed_Idle', ab: 0, kontakt: 0.3 },
   zudecken: { clip: 'Unarmed_Idle', ab: 0, kontakt: 0.3 },
   tiefschlaf: { clip: 'Unarmed_Idle', ab: 0, kontakt: 0.3 },
+  // Joel führt den Controller und beide Arme selbst
+  controllerhieb: { clip: 'Unarmed_Idle', ab: 0, kontakt: 0.42 },
+  controllerschwung: { clip: 'Unarmed_Idle', ab: 0, kontakt: 0.42 },
+  ansage: { clip: 'Unarmed_Idle', ab: 0, kontakt: 0.3 },
+  losschicken: { clip: 'Unarmed_Idle', ab: 0, kontakt: 0.3 },
+  umsetzen: { clip: 'Unarmed_Idle', ab: 0, kontakt: 0.3 },
+  palme: { clip: 'Unarmed_Idle', ab: 0, kontakt: 0.3 },
 };
 const TRINKEN_ALLE = 3.4;
 

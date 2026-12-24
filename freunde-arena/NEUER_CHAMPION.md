@@ -1,6 +1,6 @@
 # Einen neuen Champion einbauen
 
-Anleitung für alle, die am Programm arbeiten. Vorlagen sind `aron.ts` (Magier), `adi-hue.ts` (Puls und Verwandlung), `robin.ts` (Packen und Werfen), `meggl.ts` (Doppelgänger, jeder vierte Schlag) `j.ts` (Janik: gelaufene Meter, Wette, Schlussrunde), `janko.ts` (Support: hilft dem Partner, spürt Versteckte auf), `bastue.ts` (Support: übernimmt Schaden, sammelt Schaden für eine Abrechnung), `cedi.ts` (Schütze: zählt Treffer je Gegner, Ball mit mehreren Aufprallen), `julian.ts` (Magier: abprallendes Geschoss, jede vierte Fähigkeit stärker), `tim.ts` (Schütze: Stempel je Gegner, platzendes Geschoss, Fläche mit Countdown), `chiggi.ts` (Tank: Helfer, die zuschlagen, Fahne zum Heranziehen, Zaun), `heiko.ts` (Kämpfer: zwei Seiten im Wechsel, verstärkter nächster Schlag, Turnen mit dem ganzen Körper) und `kev.ts` (Tank: wehrt die erste Betäubung ab, schläft drei Sekunden und wacht mit einem Knall auf).
+Anleitung für alle, die am Programm arbeiten. Vorlagen sind `aron.ts` (Magier), `adi-hue.ts` (Puls und Verwandlung), `robin.ts` (Packen und Werfen), `meggl.ts` (Doppelgänger, jeder vierte Schlag) `j.ts` (Janik: gelaufene Meter, Wette, Schlussrunde), `janko.ts` (Support: hilft dem Partner, spürt Versteckte auf), `bastue.ts` (Support: übernimmt Schaden, sammelt Schaden für eine Abrechnung), `cedi.ts` (Schütze: zählt Treffer je Gegner, Ball mit mehreren Aufprallen), `julian.ts` (Magier: abprallendes Geschoss, jede vierte Fähigkeit stärker), `tim.ts` (Schütze: Stempel je Gegner, platzendes Geschoss, Fläche mit Countdown), `chiggi.ts` (Tank: Helfer, die zuschlagen, Fahne zum Heranziehen, Zaun), `heiko.ts` (Kämpfer: zwei Seiten im Wechsel, verstärkter nächster Schlag, Turnen mit dem ganzen Körper) und `kev.ts` (Tank: wehrt die erste Betäubung ab, schläft drei Sekunden und wacht mit einem Knall auf). `joel.ts` (Assassine: Kombo aus verschiedenen Treffern, Helfer mit eigenen Figuren, hebt hoch und setzt hinter sich ab, sitzt unangreifbar oben und springt dann).
 
 Ein neuer Freund braucht eine Datendatei, eine Figur und höchstens einen neuen Baustein. Der Kern der Regeln bleibt, wie er ist.
 
@@ -15,7 +15,7 @@ Nicht ins Spiel gehören Nachnamen, Adressen, Arbeitgeber, Marken und Namen weit
 
 ## 2. Daten: `src/daten/champions/<id>.ts`
 
-Die Datei gibt es schon als Testfigur. `testfigur(...)` durch ein vollständiges `ChampionDaten`-Objekt ersetzen. Die `id` bleibt, Einstellungen und Tests verlassen sich darauf.
+Alle 14 Freunde sind eingebaut. Für einen weiteren eine neue Datei mit einem vollständigen `ChampionDaten`-Objekt anlegen und in `src/daten/champions/index.ts` eintragen. Die `id` danach nicht mehr ändern, Einstellungen und Tests verlassen sich darauf. Was sonst an der Zahl der Freunde hängt, steht in `CLAUDE.md` unter „Fallstricke“.
 
 | Feld | Inhalt |
 |---|---|
@@ -59,7 +59,7 @@ Kein schnelles Flackern: höchstens drei helle Blitze in der Sekunde.
 Liefert ein `Aussehen` mit `bauen` und `animationen` und wird in `aussehen/index.ts` unter `EIGENE` eingetragen. Ohne Eintrag erscheint die umgefärbte Grundfigur.
 
 - Alles hängt am Skelett der KayKit-Figur, damit die Animationen passen. `koerper.ts` baut Rumpf, Arme und Beine, `kopf.ts` Haaransatz und Cap, `form.ts` Haare und Bart, `zeichnen.ts` hilft bei Stoffen und Tattoos.
-- Formen und Texturen nur einmal anlegen, mit `einmal()` oder als Konstante. Figuren werden in jeder Runde neu aufgestellt. Eine Form, die sich in jedem Bild ändert, gehört nur einer Figur und kommt in `formen`, dann wird sie mit ihr weggeräumt.
+- Formen und Texturen nur einmal anlegen, mit `einmal()` oder als Konstante. Das gilt auch für zugeschnittene Teile wie das Gesicht ohne Brauen, dafür gibt es `gesichtOhneBrauen` in `kopf.ts`. Figuren werden in jeder Runde neu aufgestellt. Eine Form, die sich in jedem Bild ändert, gehört nur einer Figur und kommt in `formen`, dann wird sie mit ihr weggeräumt.
 - Wer keine Haare oder Mütze hat, braucht eine eigene Kuppel wie Janik (`kuppel` und `gesichtsform` in `janik.ts`). Am Rand müssen beide Teile dieselbe Lichtrichtung haben, sonst sieht man die Naht.
 - Das Grundgesicht hat eigene Brauen, Augen und eine kleine Nase. Wer andere bekommt, nimmt die alten weg oder glättet sie wie `gesicht` in `janko.ts`, sonst schauen sie hervor.
 - Kurze Hosen und nackte Beine gibt es fertig in `beine.ts`.
