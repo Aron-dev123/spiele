@@ -779,6 +779,30 @@ gruppe('Robin', async ({ seite, pruefe, warte, figur, bildpunkt, starten, stelle
     const x = await seite.evaluate(() => window.arena.simulation.einheit(2).x);
     return x > 2 && (await gegner()) < vorher && `${Math.round(vorher - (await gegner()))} Schaden`;
   });
+  await pruefe('endet eine Bewegung im selben Bild, in dem die nächste beginnt, läuft die nächste trotzdem zu Ende', async () => {
+    await frisch();
+    const haengt = await seite.evaluate(() => {
+      const { arena } = window;
+      const [d, e] = [arena.darsteller.get(0), arena.simulation.einheit(0)];
+      const weiter = (dt) => d.aktualisieren(dt, e, 0, arena.simulation.stand);
+      let falsch = 0;
+      for (const rest of [0.01, 0.03, 0.05, 0.07, 0.09]) {
+        d.ansicht.ausholen('packen', 0.2);
+        const { aktion } = d.ansicht.bewegung;
+        while (aktion.time < aktion.getClip().duration - rest) weiter(0.01);
+        d.ansicht.ausholen('werfen', 0.05);
+        const zweite = d.ansicht.bewegung.aktion;
+        // Zehn Bilder je Sekunde
+        weiter(0.1);
+        // Solange der Wurf läuft, darf ihn nichts verdrängen
+        if (zweite.time < zweite.getClip().duration && d.ansicht.aktiv !== zweite) falsch++;
+        for (let i = 0; i < 40; i++) weiter(0.1);
+        if (d.ansicht.bewegung || !d.ansicht.wurzel.getObjectByName('Bierglas').visible) falsch++;
+      }
+      return falsch;
+    });
+    if (haengt) throw new Error(`${haengt}-mal hängen geblieben`);
+  });
 });
 gruppe('Kusi', async ({ seite, pruefe, warte, bildpunkt, starten, stellen }) => {
   const gespielt = (name) => warte((n) => window.arena.ton.gespielt[n] > 0, name);

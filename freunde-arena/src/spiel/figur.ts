@@ -230,6 +230,8 @@ export class FigurAnsicht {
     this.mischer = new THREE.AnimationMixer(this.bau.modell);
     for (const [name, clip] of modelle.animationen) this.aktionen.set(name, this.mischer.clipAction(clip));
     this.mischer.addEventListener('finished', (e) => {
+      // Bei wenigen Bildern je Sekunde endet eine alte Bewegung manchmal erst, wenn die nächste schon läuft. Die darf sie nicht verdrängen
+      if (e.action !== this.aktiv) return;
       if (e.action === this.bewegung?.aktion) this.bewegung = null;
       if (this.lagGerade) return;
       this.spielen(this.siegtGerade && this.satz.siegt ? this.satz.siegt.dann : this.stand, 0.22);
