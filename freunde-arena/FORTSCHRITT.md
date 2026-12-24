@@ -4,7 +4,7 @@
 
 **Etappe 6 (Feinschliff) ist fertig gebaut und geprüft und wartet auf das Okay des Nutzers.** Etappe 1 bis 5 sind abgenommen, alle 14 Freunde sind freigegeben. Auf der Webseite steht der Stand nach Etappe 6, mit Passwort und BETA. Danach kamen am 24.12.2026 stärkere Fähigkeiten mit längeren Abklingzeiten, zwei weitere Angleichungen und der Nebel dazu. Das liegt bisher nur auf dem Arbeitszweig.
 
-Geprüft mit 827 Regel-, Daten- und Klangtests und 326 Prüfungen im Browser (Chromium), darunter ein ganzes Match von der ersten Runde bis zum Endstand.
+Geprüft mit 830 Regel-, Daten- und Klangtests und 326 Prüfungen im Browser (Chromium), darunter ein ganzes Match von der ersten Runde bis zum Endstand.
 
 - Ablauf: Championauswahl, auf Wunsch mit Partner, dann Runden aus Vorbereitung, Kampf und Rundenergebnis, bis ein Team übrig ist. Es laufen immer zwei Kämpfe gleichzeitig. Wer früher fertig ist, schaut beim anderen zu. Bei drei Teams setzt reihum eines aus.
 - Festzelt vor Runde 2 und 8: Drei Gaststars stehen zur Wahl, alle laufen auf eines der drei Felder, dann wird jemand gezogen. Der Gast auf seinem Feld bleibt bis zum Ende des Matchs. Zwölf Gaststars, alle erfunden. Fünf greifen in den Kampf ein, sieben ändern eine Regel für alle.
@@ -135,6 +135,17 @@ Behoben, jeweils mit eigener Prüfung:
 - Sank die Auflösung auf langsamen Rechnern, wurde das Bild kurz schwarz.
 - Bei etwa zehn Bildern je Sekunde rissen Bewegungen manchmal ab, wenn die nächste im selben Bild begann. Bei Robin fehlte danach das Bierglas, bis er wieder lief.
 - Kein Fehler, aber besser: Spielt der Computer Chiggi, zieht er sich mit der Leiter jetzt gezielt zur eigenen Fahne, wenn sie beim Gegner steht.
+
+## Fehlersuche mit Nebel und nach der dritten Angleichung (24.12.2026)
+
+- 300 ganze Matches mit wahllosen Befehlen und der endgültigen Fassung: 3488 Runden, 5129 Spielminuten, 209.759 Fähigkeiten, 7250-mal mittendrin gespeichert und geladen. Alle 317 Inhalte kamen vor. Kein Fehler im Spiel. Ein Match lief länger als die Grenze des Werkzeugs (34 Minuten), nachgespielt endet es normal. Die Grenze liegt jetzt bei 60 Minuten.
+- Davor 440 Matches mit Nebel. Dabei fiel der Fehler am Bauzaun auf (siehe unten).
+- Wahlloses Klicken und Tippen mit allen 14 Freunden über 216.779 Bilder: kein Fund. Gelaufen vor der Behebung am Bauzaun.
+- Alle 326 Prüfungen im Browser bestanden. Eine davon („Taste G“) schlug im vollen Durchgang einmal fehl, weil sie eine Sprechblase verpasste. Die Prüfung ist verbessert und danach bestanden.
+
+Behoben, mit eigenen Tests: Wer zwischen Chiggis Bauzaun und einer Mauer stand oder dort nach einem Sprung landete, wurde jeden Takt zurückgesetzt und kam bis zu 3 s nicht weg. Der Fehler steckte schon vor dem Nebel im Spiel, also auch auf der Webseite. Auf die Ausgeglichenheit wirkt sich das nicht aus: Von 600 gleichen Matches gingen 8 anders aus.
+
+Kein Fehler: Steht ein menschlicher Partner still und ist kein Gegner zu sehen, bleibt auch der Computer bei ihm stehen.
 
 ## Etappen
 
