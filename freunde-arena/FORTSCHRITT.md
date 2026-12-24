@@ -414,7 +414,7 @@ Alle Werte vorher und jetzt, gerechnet für Stufe 1 ohne Items:
 
 Wunsch des Nutzers: Die Freunde sollen noch näher beieinander liegen. Im selben Zug kam der Nebel dazu, danach wurde noch einmal nachgestellt.
 
-- Jeder Freund bekommt jetzt je Stufe eigenes Leben dazu (`lebenJeStufe`, 86 bis 224, vorher 150 für alle). Damit lässt sich ausgleichen, wer früh oder spät im Match stark ist.
+- Jeder Freund bekommt jetzt je Stufe eigenes Leben dazu (`lebenJeStufe`, 88 bis 222, vorher 150 für alle). Damit lässt sich ausgleichen, wer früh oder spät im Match stark ist.
 - Die Einkaufszettel sind gemessen statt geschätzt. In 60.000 Kämpfen wurde für jeden Freund ausgerechnet, welches Item ihm wie viel bringt, in 20.000 weiteren dasselbe für die Schuhe. Danach richten sich „Für dich“ im Shop und der Einkauf der Computer. Einige alte Empfehlungen haben geschadet: Das Klebeband kostete Cedi und Tim 8 bis 9 Prozentpunkte, der Bollerwagen Kev 7, das Dönermesser Robin 4.
 - Items liegen näher beieinander: Ihre Wirkung reicht von −6,4 bis +5,3 Prozentpunkten (vorher −7,4 bis +8,0).
 
