@@ -223,6 +223,64 @@ describe('Absperrung', () => {
     expect(abstand(s.einheit(1)!, mitte)).toBeGreaterThan(zaun.form.radius);
   });
 
+  /** Stellen, an denen jemand dicht am Zaun steht und auf der anderen Seite gleich eine Mauer kommt. `raus` = weg vom Zaun. */
+  function engeStellen(s: Simulation, innen: boolean): { ort: Punkt; mitte: Punkt; raus: Punkt }[] {
+    const stellen: { ort: Punkt; mitte: Punkt; raus: Punkt }[] = [];
+    const weite = zaun.form.radius + (innen ? -0.1 : 0.1);
+    for (let x = -14; x <= 14; x += 0.7) for (let z = -14; z <= 14; z += 0.7) for (let i = 0; i < 16; i++) {
+      const [rx, rz] = [Math.cos((i * Math.PI) / 8), Math.sin((i * Math.PI) / 8)];
+      const [ort, mitte] = [{ x, z }, { x: x - rx * weite, z: z - rz * weite }];
+      // Der Platz mit genügend Abstand zum Zaun liegt in einer Mauer, seitlich daran vorbei geht es aber weiter
+      const vor = innen ? -1 : 1;
+      if (!s.navigation.istFrei(ort) || s.navigation.istFrei({ x: x + rx * 0.35 * vor, z: z + rz * 0.35 * vor })) continue;
+      const raus = [0.9, -0.9].map((w) => ({ x: x + (rx * Math.cos(w) - rz * Math.sin(w)) * 2 * vor, z: z + (rz * Math.cos(w) + rx * Math.sin(w)) * 2 * vor }))
+        .find((q) => s.navigation.istFrei(q) && s.navigation.freieSicht(ort, q));
+      if (raus) stellen.push({ ort, mitte, raus });
+    }
+    return stellen;
+  }
+  const zaunBei = (s: Simulation, mitte: Punkt) => (s.stand.zaeune = [{ id: 900, von: 0, team: 0, ...mitte, radius: zaun.form.radius, beginn: s.stand.takt, bis: s.stand.takt + 180 }]);
+
+  it.each([['außen', false], ['innen', true]])('lässt %s zwischen Zaun und Mauer wieder weglaufen', (_, innen) => {
+    let geprueft = 0;
+    for (const { id: karte } of KARTEN) {
+      const s = Simulation.neu({ startwert: 3, karte, belegung: [{ platz: 0, champion: 'chiggi', steuerung: 'mensch' }, { platz: 2, champion: GEGNER, steuerung: 'mensch' }] });
+      const e = s.stand.einheiten[1];
+      s.stand.kampf.phase = 'laeuft';
+      for (const { ort, mitte, raus } of engeStellen(s, innen).filter((_, i) => i % 5 === 0)) {
+        Object.assign(e, { ...ort, weg: [], auftrag: 'nichts', ruheBis: 1e9, leben: e.werte.leben, zustaende: [] });
+        zaunBei(s, mitte);
+        weiter(s, 0.6, [{ art: 'bewegen', einheit: e.id, ziel: raus }]);
+        expect(abstand(e, ort), `${karte} ${JSON.stringify([ort, mitte])}`).toBeGreaterThan(0.8);
+        expect(abstand(e, mitte) < zaun.form.radius).toBe(innen);
+        geprueft++;
+      }
+    }
+    expect(geprueft).toBeGreaterThan(20);
+  });
+
+  it('setzt niemanden, der über eine Mauer an den Zaun springt, in die Mauer zurück', () => {
+    let geprueft = 0;
+    for (const { id: karte } of KARTEN) {
+      const s = Simulation.neu({ startwert: 3, karte, belegung: [{ platz: 0, champion: 'chiggi', steuerung: 'mensch' }, { platz: 2, champion: GEGNER, steuerung: 'mensch' }] });
+      const e = s.stand.einheiten[1];
+      s.stand.kampf.phase = 'laeuft';
+      for (const { ort, mitte } of engeStellen(s, false).filter((_, i) => i % 5 === 0)) {
+        const r = { x: (ort.x - mitte.x) / abstand(ort, mitte), z: (ort.z - mitte.z) / abstand(ort, mitte) };
+        const von = { x: ort.x + r.x * 3, z: ort.z + r.z * 3 };
+        Object.assign(e, { ...von, weg: [], auftrag: 'nichts', ruheBis: 1e9, leben: e.werte.leben, zustaende: [], verschiebung: {
+          eigen: true, von, nach: ort, beginn: s.stand.takt, ende: s.stand.takt + 20, taste: null, nr: 0, verwandelt: false, getroffen: [], werfer: null, kraft: 1, hoch: 1, portal: false,
+        } });
+        zaunBei(s, mitte);
+        weiter(s, 0.5);
+        expect(e.verschiebung).toBeNull();
+        expect(abstand(e, ort), `${karte} ${JSON.stringify([ort, mitte])}`).toBeLessThan(0.01);
+        geprueft++;
+      }
+    }
+    expect(geprueft).toBeGreaterThan(20);
+  });
+
   it('klemmt auf keiner Karte jemanden in einer Mauer ein', () => {
     for (const { id: karte } of KARTEN) {
       let zaeune = 0;

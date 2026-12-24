@@ -163,7 +163,7 @@ export class Simulation {
     }
     if (kampf.phase !== 'vorbei') for (const b of [...befehle, ...computerBefehle(this)]) this.ausfuehren(b);
     if (kampf.phase === 'laeuft') {
-      const vorZaun = new Map(stand.zaeune.length ? stand.einheiten.map((e) => [e.id, { x: e.x, z: e.z }]) : []);
+      const vorZaun = new Map(stand.zaeune.length ? stand.einheiten.filter((e) => !e.verschiebung).map((e) => [e.id, { x: e.x, z: e.z }]) : []);
       // Reihenfolge wechselt jeden Takt, damit kein Platz dauerhaft zuerst zuschlägt
       const reihe = stand.takt % 2 ? [...stand.einheiten].reverse() : stand.einheiten;
       for (const e of reihe) {

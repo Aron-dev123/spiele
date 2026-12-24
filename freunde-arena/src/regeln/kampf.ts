@@ -1289,7 +1289,7 @@ const ZAUNABSTAND = 0.45;
 /** Wer in einem Takt weiter kommt als so, ist nicht gelaufen. */
 const GELAUFEN = 0.5;
 
-/** Räumt abgelaufene Zäune weg und hält Gegner auf ihrer Seite. `vorher` sagt, wo jede Figur zu Beginn des Takts stand. */
+/** Räumt abgelaufene Zäune weg und hält Gegner auf ihrer Seite. `vorher` sagt, wo jede Figur zu Beginn des Takts stand. Wer da noch im Sprung war, fehlt darin. */
 export function zaeuneSchritt(l: Lauf, vorher: ReadonlyMap<number, Punkt>): void {
   const { stand } = l;
   for (const z of stand.zaeune.filter((x) => stand.takt >= x.bis)) l.ereignisse.push({ art: 'zaunWeg', einheit: z.von, zaun: z.id, x: z.x, z: z.z });
@@ -1297,16 +1297,17 @@ export function zaeuneSchritt(l: Lauf, vorher: ReadonlyMap<number, Punkt>): void
   for (const z of stand.zaeune) {
     for (const e of stand.einheiten) {
       if (e.team === z.team || !lebt(e) || e.verschiebung || hat(e, 'getragen')) continue;
-      const alt = vorher.get(e.id) ?? e;
-      const gelaufen = abstand(alt, e) < GELAUFEN;
-      const innen = abstand(gelaufen ? alt : e, z) < z.radius;
+      const vor = vorher.get(e.id);
+      const alt = vor && abstand(vor, e) < GELAUFEN ? vor : null;
+      const innen = abstand(alt ?? e, z) < z.radius;
       const d = abstand(e, z);
       const grenze = z.radius + (innen ? -ZAUNABSTAND : ZAUNABSTAND);
       if (innen ? d <= grenze : d >= grenze) continue;
       const r = richtungNach(z, e, { x: 1, z: 0 });
       const p = { x: z.x + r.x * grenze, z: z.z + r.z * grenze };
       if (l.navigation.istFrei(p)) Object.assign(e, p);
-      else if (gelaufen) Object.assign(e, { x: alt.x, z: alt.z });
+      // In der engen Stelle zwischen Zaun und Mauer geht es nicht näher heran, aber immer weg
+      else if (alt && (innen ? d > abstand(alt, z) : d < abstand(alt, z))) Object.assign(e, { x: alt.x, z: alt.z });
     }
   }
 }
