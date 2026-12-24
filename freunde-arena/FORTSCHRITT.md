@@ -221,7 +221,7 @@ Behoben, jeweils mit eigener Prüfung:
 | Eigene Namen | Regeln und Ablauf wie im Vorbild, aber Karten, Gäste, Items, Augments und Texte sind erfunden | Vorgabe im Auftrag |
 | Becken statt nur Mauern | Wasser und Lava sperren den Weg, lassen aber Geschosse durch | so spielt sich jede Karte anders und nicht nur optisch |
 | Zwei Kämpfe gleichzeitig | beide werden wirklich ausgerechnet | wer früher fertig ist, kann zuschauen, und niemand bekommt gewürfelte Ergebnisse |
-| Leben je Stufe | feste 150 Punkte statt eines Anteils | so gewinnt jeder gleich viel dazu, mit einem Anteil wüchsen Tanks schneller als Magier |
+| Leben je Stufe | feste Punktzahl je Freund (`lebenJeStufe`), seit dem 24.12.2026 nicht mehr 150 für alle | so lässt sich ausgleichen, wer früh oder spät im Match stark ist. Im Vorbild wächst auch jeder Champion anders |
 | Gaststar im Kampf | steht auf einer Bierkiste hinter der Mauer und legt nach Ansage los | man sieht, wer eingreift, und die Regel gilt für beide Teams gleich |
 | Verwirrte Gegner | laufen genau von dem Punkt weg, zu dem sie eigentlich wollen, und können nichts tun | man merkt sofort, dass die eigene Steuerung verkehrt herum läuft |
 
@@ -635,7 +635,7 @@ Gemessen in 72 Matches zwischen Computern: 47 % der Kämpfe gewonnen (Runde 1 un
 | Verkauf | die Hälfte des Preises, bei Schuhen 70 %. In derselben Vorbereitung voller Preis über Zurücknehmen |
 | Preise | kleine Items 500, große 2500, Wertepaket 750, Wundertüte 2250, Überraschung 4000 |
 | Schuhe | je 500 Gold und 8 % Lauftempo, dazu: Nike 16 % Angriffstempo, Adidas 12 % Eile, Autry 18 Zaubermacht, New Balance 12 Magieschutz und 16 % Zähigkeit, Timberland 16 Rüstung, Birkenstock 20 % mehr Heilung und Schilde für den Partner, Crocs 170 Leben. Puma hat stattdessen 15 % Lauftempo |
-| Stufe | gleich der Runde. Je Stufe 150 Leben, 3 % Angriff, 4,5 % Zaubermacht und Fähigkeitsschaden, 1,2 Rüstung und Magieschutz |
+| Stufe | gleich der Runde. Je Stufe Leben nach Freund (siehe „Dritte Angleichung“), 3 % Angriff, 4,5 % Zaubermacht und Fähigkeitsschaden, 1,2 Rüstung und Magieschutz |
 | Husch | fehlt nach dem Benutzen eine volle Runde |
 | Ultimate | ab Runde 3, die Wartezeit läuft über die Runden weiter |
 | Ring | kommt nach 35 s, ist nach 78 s eng, nach 110 s ganz zu. Draußen erst 3,5 % Leben pro Sekunde, dann mehr |

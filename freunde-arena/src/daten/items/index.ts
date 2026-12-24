@@ -78,28 +78,31 @@ export function passt(t: { klassen?: Klasse[]; nurFern?: boolean; nurNah?: boole
   return !t.klassen || t.klassen.includes(klasse);
 }
 
-/** Einkaufszettel je Klasse, in dieser Reihenfolge. Für einzelne Champions gibt es eigene. */
+/** Einkaufszettel je Klasse, in dieser Reihenfolge. Gilt für neue Champions, bis ihr eigener gemessen ist. */
 const ZETTEL: Record<Klasse, string[]> = {
-  magier: ['lavalampe', 'mikrofon', 'verstaerker', 'laserpointer', 'klohaeuschen', 'nebelmaschine'],
-  kaempfer: ['bierbankbein', 'doenermesser', 'warnweste', 'grillzange', 'suppentopf', 'motorsense'],
-  schuetze: ['akkuschrauber', 'dartpfeile', 'doenermesser', 'brecheisen', 'grillzange', 'klebeband'],
-  tank: ['warnweste', 'suppentopf', 'campingstuhl', 'abschleppseil', 'regenmantel', 'bollerwagen'],
-  assassine: ['bierbankbein', 'brecheisen', 'doenermesser', 'grillzange', 'motorsense', 'bollerwagen'],
-  unterstuetzer: ['mikrofon', 'verbandskasten', 'megafon', 'walkie-talkie', 'regenschirm', 'taktiktafel'],
+  magier: ['mikrofon', 'lavalampe', 'klohaeuschen', 'taschenrechner', 'wunderkerze', 'laserpointer'],
+  kaempfer: ['bierbankbein', 'warnweste', 'motorsense', 'schubkarre', 'kaktus', 'vorschlaghammer'],
+  schuetze: ['akkuschrauber', 'grillzange', 'vorschlaghammer', 'doenermesser', 'brecheisen', 'nagelpistole'],
+  tank: ['warnweste', 'gusspfanne', 'schubkarre', 'kaktus', 'campingstuhl', 'verbandskasten'],
+  assassine: ['motorsense', 'brecheisen', 'bierbankbein', 'akkuschrauber', 'schienbeinschoner', 'grillzange'],
+  unterstuetzer: ['mikrofon', 'verbandskasten', 'regenschirm', 'walkie-talkie', 'freundschaftsband', 'picknickdecke'],
 };
+/** Gemessen in 60.000 Kämpfen mit zufälligen Items: Das hier hilft jedem Freund am meisten. */
 const EIGENE_ZETTEL: Record<string, string[]> = {
-  // Mehr Eile heißt mehr Vokabeln, das Klohäuschen überbrückt die Zeit bis zur nächsten
-  aron: ['mikrofon', 'lavalampe', 'klohaeuschen', 'laserpointer', 'verstaerker', 'nebelmaschine'],
-  // Der Puls macht jeden Schlag gefährlich, also viele Schläge
-  'adi-hue': ['akkuschrauber', 'doenermesser', 'bierbankbein', 'brecheisen', 'motorsense', 'bollerwagen'],
-  // Er heilt sich durch Schaden, also früh zuschlagen können und lange stehen bleiben
-  robin: ['bierbankbein', 'warnweste', 'doenermesser', 'suppentopf', 'motorsense', 'kuehlbox'],
-  // Er steht mitten im Getümmel, also trifft er mit dem Presslufthammer immer mehrere
-  meggl: ['presslufthammer', 'bierbankbein', 'warnweste', 'doenermesser', 'suppentopf', 'motorsense'],
-  // Er springt mitten hinein und muss dort stehen bleiben, bis alles wieder bereit ist
-  heiko: ['bierbankbein', 'doenermesser', 'warnweste', 'suppentopf', 'motorsense', 'kuehlbox'],
-  // Er lebt von Tempo und kurzen, harten Treffern
-  j: ['doenermesser', 'brecheisen', 'motorsense', 'bierbankbein', 'bolzenschneider', 'hantelbank'],
+  aron: ['mikrofon', 'wunderkerze', 'lavalampe', 'taschenrechner', 'walkie-talkie', 'klohaeuschen'],
+  'adi-hue': ['akkuschrauber', 'motorsense', 'schienbeinschoner', 'bierbankbein', 'blitzableiter', 'brecheisen'],
+  robin: ['warnweste', 'kaktus', 'motorsense', 'schubkarre', 'bierbankbein', 'vorschlaghammer'],
+  meggl: ['presslufthammer', 'warnweste', 'kaktus', 'motorsense', 'schubkarre', 'rostiger-nagel'],
+  heiko: ['vorschlaghammer', 'schubkarre', 'motorsense', 'fleischklopfer', 'warnweste', 'kaesereibe'],
+  j: ['brecheisen', 'motorsense', 'bierbankbein', 'schienbeinschoner', 'schluesselbund', 'blitzableiter'],
+  joel: ['motorsense', 'akkuschrauber', 'bierbankbein', 'kaesereibe', 'grillzange', 'brecheisen'],
+  janko: ['walkie-talkie', 'verbandskasten', 'regenschirm', 'mikrofon', 'bratwurst', 'freundschaftsband'],
+  bastue: ['verbandskasten', 'mikrofon', 'regenschirm', 'freundschaftsband', 'picknickdecke', 'walkie-talkie'],
+  cedi: ['akkuschrauber', 'vorschlaghammer', 'grillzange', 'doenermesser', 'nagelpistole', 'starthilfekabel'],
+  tim: ['akkuschrauber', 'grillzange', 'vorschlaghammer', 'starthilfekabel', 'brecheisen', 'doenermesser'],
+  julian: ['mikrofon', 'klohaeuschen', 'walkie-talkie', 'taschenrechner', 'wunderkerze', 'lavalampe'],
+  chiggi: ['warnweste', 'kaktus', 'schubkarre', 'verbandskasten', 'gusspfanne', 'regenschirm'],
+  kev: ['gusspfanne', 'warnweste', 'schubkarre', 'campingstuhl', 'stinkesocken', 'kaktus'],
 };
 export const empfehlungen = (c: ChampionDaten): string[] => EIGENE_ZETTEL[c.id] ?? ZETTEL[c.kampf.klasse];
 
@@ -107,7 +110,7 @@ export const empfehlungen = (c: ChampionDaten): string[] => EIGENE_ZETTEL[c.id] 
 const SCHUHTIPPS: Record<Klasse, string> = {
   magier: 'autry', kaempfer: 'timberland', schuetze: 'nike', tank: 'new-balance', assassine: 'nike', unterstuetzer: 'birkenstock',
 };
-const EIGENE_SCHUHTIPPS: Record<string, string> = { aron: 'adidas', robin: 'puma' };
+const EIGENE_SCHUHTIPPS: Record<string, string> = { aron: 'adidas', bastue: 'adidas', meggl: 'nike', joel: 'timberland', kev: 'puma', chiggi: 'crocs' };
 export const schuhtipp = (c: ChampionDaten): string => EIGENE_SCHUHTIPPS[c.id] ?? SCHUHTIPPS[c.kampf.klasse];
 
 export function alleItemsPruefen(): string[] {

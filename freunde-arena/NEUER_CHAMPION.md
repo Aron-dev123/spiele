@@ -24,6 +24,7 @@ Alle 14 Freunde sind eingebaut. Für einen weiteren eine neue Datei mit einem vo
 | `sprueche` | mindestens drei |
 | `ausrufe` | Sprüche im Kampf je Anlass, höchstens 48 Zeichen. Die Anlässe stehen in `champions/typen.ts` |
 | `kampf.klasse`, `kampf.werte` | Startwerte aus `src/daten/testklassen/` übernehmen und davon abweichen |
+| `kampf.lebenJeStufe` | Leben je Runde dazu, mit 150 anfangen. Mehr macht spät stark, weniger früh |
 | `kampf.angriffsbewegungen` | Bewegungen beim normalen Schlag. Ab 3 m Reichweite dazu `angriffsbild` |
 | `kampf.passive` | eine der Arten aus `Passive` in `faehigkeiten.ts` |
 | `kampf.faehigkeiten` | Q, W, E, R als Listen aus Bausteinen |

@@ -37,7 +37,7 @@ export const SUPPORT: ItemDaten[] = [
   {
     id: 'klebeband', name: 'Klebeband', symbol: 'klebeband', gruppe: 'support', preis: 2500,
     text: 'Benutzen: Die Rolle klebt den ersten Gegner, den sie trifft, eine gute Sekunde lang am Boden fest.',
-    werte: { eile: 0.25, macht: 30, angriff: 17 }, klassen: ['unterstuetzer', 'magier', 'schuetze'],
+    werte: { eile: 0.25, macht: 42, angriff: 25 }, klassen: ['unterstuetzer', 'magier', 'schuetze'],
     aktiv: {
       text: 'Hält den ersten Gegner in der Flugbahn fest.', bewegung: 'wurf', abklingzeit: 24, reichweite: 9, ausholen: 0.2,
       bausteine: [{

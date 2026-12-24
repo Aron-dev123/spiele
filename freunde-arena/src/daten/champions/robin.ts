@@ -37,9 +37,10 @@ export const robin: ChampionDaten = {
   kampf: {
     klasse: 'kaempfer',
     werte: {
-      leben: 1880, mana: 0, manaProSekunde: 0, angriff: 76, macht: 0, angriffeProSekunde: 0.85, reichweite: 1.8,
+      leben: 1870, mana: 0, manaProSekunde: 0, angriff: 76, macht: 0, angriffeProSekunde: 0.85, reichweite: 1.8,
       ruestung: 34, widerstand: 46, tempo: 4.4,
     },
+    lebenJeStufe: 114,
     angriffsbewegungen: ['krug', 'schlag'],
     passive: {
       art: 'gesellschaft', name: 'In Gesellschaft', symbol: 'gesellschaft',
@@ -54,9 +55,9 @@ export const robin: ChampionDaten = {
         bausteine: [{
           art: 'geschoss', bild: 'pokal', tempo: 16, radius: 0.42, reichweite: 6.5,
           treffer: [
-            { art: 'schaden', typ: 'koerper', grund: 80, angriff: 0.82 },
+            { art: 'schaden', typ: 'koerper', grund: 80, angriff: 0.8 },
             { art: 'zustand', zustand: 'verlangsamt', dauer: 1.5, staerke: 0.35 },
-            { art: 'spaeter', zeichen: 'rechnung', nach: 1.4, wirkungen: [{ art: 'schaden', typ: 'koerper', grund: 115, angriff: 1.55 }] },
+            { art: 'spaeter', zeichen: 'rechnung', nach: 1.4, wirkungen: [{ art: 'schaden', typ: 'koerper', grund: 120, angriff: 1.5 }] },
           ],
         }],
         computer: { zweck: 'treffen', weite: 5.5 },
@@ -64,11 +65,11 @@ export const robin: ChampionDaten = {
       w: {
         symbol: 'tabelle', bewegung: 'vorhalten',
         name: 'Pivot-Tabelle', text: 'Hält dem ersten Gegner in der Richtung eine Tabelle vor die Nase. Er blickt nicht mehr durch, läuft in die falsche Richtung und kann solange weder angreifen noch zaubern.',
-        abklingzeit: 17, kosten: 0, reichweite: 4.5, ausholen: 0.18,
+        abklingzeit: 17.5, kosten: 0, reichweite: 4.5, ausholen: 0.18,
         bausteine: [{
           art: 'geschoss', bild: 'tabelle', tempo: 13, radius: 0.45, reichweite: 4.5,
           treffer: [
-            { art: 'schaden', typ: 'koerper', grund: 95, angriff: 0.7 },
+            { art: 'schaden', typ: 'koerper', grund: 100, angriff: 0.68 },
             { art: 'zustand', zustand: 'verwirrt', dauer: 1.75 },
           ],
         }],
@@ -77,11 +78,11 @@ export const robin: ChampionDaten = {
       e: {
         symbol: 'vollgas',
         name: 'Vollgas', text: 'Springt ins Kart und rast quer durch die Arena bis zum Mauszeiger. Wer im Weg steht, wird zur Seite geschleudert und kommt danach nur langsam wieder in Fahrt.',
-        abklingzeit: 16, kosten: 0, reichweite: 10, ausholen: 0.15,
+        abklingzeit: 16.5, kosten: 0, reichweite: 10, ausholen: 0.15,
         bausteine: [{
           art: 'sprung', weite: 10, tempo: 14, durch: true, bisZiel: true, imKart: true,
           treffer: [
-            { art: 'schaden', typ: 'koerper', grund: 115, angriff: 1.05 },
+            { art: 'schaden', typ: 'koerper', grund: 120, angriff: 1 },
             { art: 'stoss', richtung: 'seite', weite: 1.3, dauer: 0.6, hoch: 1.3 },
             { art: 'zustand', zustand: 'verlangsamt', dauer: 1.75, staerke: 0.4 },
           ],
@@ -96,11 +97,11 @@ export const robin: ChampionDaten = {
           art: 'packen', weite: 2.4, grad: 130, dauer: 2.5, tempo: 0.95, daneben: 5,
           wurf: {
             weite: 7, tempo: 13,
-            treffer: [{ art: 'schaden', typ: 'koerper', grund: 155, angriff: 0.8 }],
+            treffer: [{ art: 'schaden', typ: 'koerper', grund: 160, angriff: 0.76 }],
             landung: {
               bild: 'bauchlandung', form: { art: 'kreis', radius: 2.4 }, verzoegerung: 0,
               treffer: [
-                { art: 'schaden', typ: 'koerper', grund: 180, angriff: 1.05 },
+                { art: 'schaden', typ: 'koerper', grund: 185, angriff: 1 },
                 { art: 'zustand', zustand: 'betaeubt', dauer: 1.5 },
               ],
             },

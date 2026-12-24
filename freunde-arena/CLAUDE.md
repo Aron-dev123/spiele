@@ -74,7 +74,8 @@ Bezeichner und Kommentare sind deutsch. Maße in Metern, x nach rechts, z zur Ka
 
 - Wer Champions angleicht, misst immer auf Schwer und auf Mittel. Tanks sind gegen schwächere Computerspieler viel stärker, weil die sie zuerst angreifen.
 - Champions sind auf das Match mit Items abgestimmt. Nach jeder Änderung an Werten mehrere Runden mit neuen Startwerten messen (`npm run messen -- 150 mittel --ab …`), eine Runde allein schwankt um etwa zwei Punkte. Schaden mit `zielleben` wächst mit dem Leben des Gegners, `grund` zählt vor allem früh, `angriff` und `macht` spät.
-- Einkaufszettel der Computer stehen in `items/index.ts` je Klasse, einzelne Freunde (Heiko) haben dort einen eigenen.
+- Einkaufszettel stehen in `items/index.ts`, für jeden Freund ein eigener. Sie gelten für die Computer und für „Für dich“ im Shop. Geschätzt wird dabei nichts: Unpassende Items kosteten einzelne Freunde bis zu neun Punkte.
+- `lebenJeStufe` verschiebt, wer früh und wer spät im Match stark ist. Leben auf Stufe 1 und `lebenJeStufe` deshalb immer zusammen anfassen.
 - Playwright kann keine Umlaute drücken. Die Gruppe „Alle Tasten“ schickt sie deshalb selbst an die Seite.
 - Zahlen in Texten von Fähigkeiten stehen als Wort im Text („45 Prozent“). Wer den Wert ändert, ändert den Text mit.
 - Der Übungsmodus stellt bei jeder Änderung alles neu auf. Schalter leben im Spielstand und werden danach mit dem Befehl `ueben` wieder gesetzt.

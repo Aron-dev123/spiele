@@ -35,7 +35,7 @@ export const ANGRIFF: ItemDaten[] = [
   {
     id: 'dartpfeile', name: 'Dartpfeile', symbol: 'dartpfeile', gruppe: 'angriff', preis: 2500,
     text: 'Nach einem Kill schlägst du fünf Sekunden lang viel schneller zu.',
-    werte: { krit: 0.32, angriffstempo: 0.24, reichweite: 0.5 }, klassen: ['schuetze'], nurFern: true,
+    werte: { krit: 0.32, angriffstempo: 0.32, reichweite: 0.5 }, klassen: ['schuetze'], nurFern: true,
     ausloeser: [{ wann: 'kill', aufMich: [{ art: 'zustand', zustand: 'angriffstempo', dauer: 5, staerke: 0.4 }] }],
   },
   {
@@ -47,12 +47,12 @@ export const ANGRIFF: ItemDaten[] = [
   {
     id: 'motorsense', name: 'Motorsense', symbol: 'motorsense', gruppe: 'angriff', preis: 2500,
     text: 'Benutzen: Du drehst dich einmal im Kreis und mähst alle Gegner um dich herum. Für jeden Getroffenen heilst du dich.',
-    werte: { angriff: 31, leben: 280 }, klassen: ['kaempfer', 'assassine'], nurNah: true,
+    werte: { angriff: 28, leben: 240 }, klassen: ['kaempfer', 'assassine'], nurNah: true,
     aktiv: {
       text: 'Trifft alle Gegner im Umkreis und heilt dich für jeden davon.', bewegung: 'wirbel', abklingzeit: 14, reichweite: 0, ausholen: 0,
       bausteine: [{
         art: 'flaeche', ort: 'selbst', bild: 'maehen', form: { art: 'kreis', radius: 2.8 }, verzoegerung: 0,
-        treffer: [{ art: 'schaden', typ: 'koerper', grund: 40, angriff: 0.75 }], jeTreffer: [{ art: 'heilung', menge: 40, anteil: 0.03 }],
+        treffer: [{ art: 'schaden', typ: 'koerper', grund: 40, angriff: 0.75 }], jeTreffer: [{ art: 'heilung', menge: 35, anteil: 0.022 }],
       }],
       computer: { zweck: 'umsich', weite: 2.4 },
     },
@@ -65,7 +65,7 @@ export const ANGRIFF: ItemDaten[] = [
   {
     id: 'kreissaege', name: 'Kreissäge', symbol: 'kreissaege', gruppe: 'angriff', preis: 2500,
     text: 'Kritische Treffer reißen noch tiefere Löcher als sonst.',
-    werte: { angriff: 26, krit: 0.32, kritSchaden: 0.5 }, klassen: ['schuetze', 'assassine'],
+    werte: { angriff: 30, krit: 0.32, kritSchaden: 0.5 }, klassen: ['schuetze', 'assassine'],
   },
   {
     id: 'fleischklopfer', name: 'Fleischklopfer', symbol: 'fleischklopfer', gruppe: 'angriff', preis: 2500,
@@ -108,7 +108,7 @@ export const ANGRIFF: ItemDaten[] = [
   {
     id: 'staubsauger', name: 'Staubsauger', symbol: 'staubsauger', gruppe: 'angriff', preis: 2500,
     text: 'Saugst du mehr Leben ein, als in dich hineinpasst, wird der Rest zum Schild.',
-    werte: { angriff: 30, lebensraub: 0.19 }, klassen: ['kaempfer', 'schuetze'], eigen: { ueberheilung: 0.15 },
+    werte: { angriff: 34, lebensraub: 0.19 }, klassen: ['kaempfer', 'schuetze'], eigen: { ueberheilung: 0.15 },
   },
   {
     id: 'hantelbank', name: 'Hantelbank', symbol: 'hantelbank', gruppe: 'angriff', preis: 2500,
@@ -140,7 +140,7 @@ export const ANGRIFF: ItemDaten[] = [
   {
     id: 'sprungfeder', name: 'Sprungfeder', symbol: 'sprungfeder', gruppe: 'angriff', preis: 2500,
     text: 'Benutzen: Ein kurzer Satz in Richtung Mauszeiger.',
-    werte: { angriff: 21, macht: 35, leben: 170, tempo: 0.05 }, klassen: ['assassine', 'schuetze', 'magier'],
+    werte: { angriff: 28, macht: 48, leben: 240, tempo: 0.05 }, klassen: ['assassine', 'schuetze', 'magier'],
     aktiv: {
       text: 'Ein kurzer Satz in Richtung Mauszeiger.', bewegung: 'rolle', abklingzeit: 20, reichweite: 3.6, ausholen: 0,
       bausteine: [{ art: 'sprung', weite: 3.6, tempo: 15 }],

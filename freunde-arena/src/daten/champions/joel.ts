@@ -37,9 +37,10 @@ export const joel: ChampionDaten = {
   kampf: {
     klasse: 'assassine',
     werte: {
-      leben: 1840, mana: 0, manaProSekunde: 0, angriff: 71, macht: 0, angriffeProSekunde: 0.92, reichweite: 1.85,
+      leben: 1830, mana: 0, manaProSekunde: 0, angriff: 71, macht: 0, angriffeProSekunde: 0.92, reichweite: 1.85,
       ruestung: 34, widerstand: 46, tempo: 4.5,
     },
+    lebenJeStufe: 186,
     angriffsbewegungen: ['controllerhieb', 'controllerschwung'],
     passive: {
       art: 'kombo', name: 'Kombo', symbol: 'kombo',
@@ -53,7 +54,7 @@ export const joel: ChampionDaten = {
         abklingzeit: 6.75, kosten: 0, reichweite: 7.5, ausholen: 0.2,
         bausteine: [{
           art: 'geschoss', bild: 'sprechblase', tempo: 14, radius: 0.55, reichweite: 7.5, durchschlag: true,
-          treffer: [{ art: 'schaden', typ: 'koerper', grund: 125, angriff: 1.5 }],
+          treffer: [{ art: 'schaden', typ: 'koerper', grund: 125, angriff: 1.45 }],
         }],
         computer: { zweck: 'treffen', weite: 6.5 },
       },
@@ -64,7 +65,7 @@ export const joel: ChampionDaten = {
         bausteine: [{
           art: 'gruppe', weite: 8, tempo: 13, dauer: 2, daneben: 1.5,
           treffer: [{ art: 'zustand', zustand: 'verlangsamt', dauer: 2, staerke: 0.5 }],
-          sprung: { tempo: 17, hoch: 1.3, treffer: [{ art: 'schaden', typ: 'koerper', grund: 105, angriff: 1 }] },
+          sprung: { tempo: 17, hoch: 1.3, treffer: [{ art: 'schaden', typ: 'koerper', grund: 105, angriff: 0.98 }] },
         }],
         computer: { zweck: 'heran', weite: 7.5 },
       },
@@ -80,7 +81,7 @@ export const joel: ChampionDaten = {
             landung: {
               bild: 'hantel', form: { art: 'kreis', radius: 1.5 }, verzoegerung: 0,
               treffer: [
-                { art: 'schaden', typ: 'koerper', grund: 165, angriff: 1.3 },
+                { art: 'schaden', typ: 'koerper', grund: 165, angriff: 1.25 },
                 { art: 'zustand', zustand: 'betaeubt', dauer: 1.25 },
               ],
             },
@@ -105,7 +106,7 @@ export const joel: ChampionDaten = {
             art: 'sprung', weite: 5, tempo: 12, ueberMauern: true, oben: 1.1, hoch: 3.4,
             landung: {
               bild: 'palmsprung', form: { art: 'kreis', radius: 2.2 }, verzoegerung: 0,
-              treffer: [{ art: 'schaden', typ: 'koerper', grund: 160, angriff: 1.25 }],
+              treffer: [{ art: 'schaden', typ: 'koerper', grund: 165, angriff: 1.2 }],
             },
           },
           {

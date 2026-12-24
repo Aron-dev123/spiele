@@ -6,6 +6,7 @@ export const schuetze: KampfDaten = {
     leben: 1440, mana: 360, manaProSekunde: 11, angriff: 78, macht: 0, angriffeProSekunde: 0.95, reichweite: 6.2,
     ruestung: 24, widerstand: 28, tempo: 4.2,
   },
+  lebenJeStufe: 150,
   angriffsbild: 'bolzen',
   angriffsbewegungen: ['armbrust'],
   passive: {

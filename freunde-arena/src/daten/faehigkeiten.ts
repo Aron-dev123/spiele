@@ -400,7 +400,10 @@ export interface Werte {
 /** Alles, was ein Champion im Kampf kann. */
 export interface KampfDaten {
   klasse: Klasse;
+  /** Werte auf Stufe 1. */
   werte: Werte;
+  /** So viel Leben kommt je Stufe dazu. Entscheidet mit, ob jemand früh oder spät im Match stark ist. */
+  lebenJeStufe: number;
   /** Bewegungen beim normalen Angriff, im Wechsel. */
   angriffsbewegungen: Bewegung[];
   /** Effekt des Angriffsgeschosses. Entfällt bei Nahkämpfern. */
@@ -425,6 +428,7 @@ export function kampfPruefen(k: KampfDaten): string[] {
   };
   if (!(k.klasse in KLASSEN)) fehler.push(`Klasse ${k.klasse} gibt es nicht.`);
   zwischen('Leben', k.werte.leben, 400, 4000);
+  zwischen('Leben je Stufe', k.lebenJeStufe, 50, 300);
   zwischen('Mana', k.werte.mana, 0, 1000);
   zwischen('Angriffskraft', k.werte.angriff, 20, 200);
   zwischen('Angriffe pro Sekunde', k.werte.angriffeProSekunde, 0.4, 2);

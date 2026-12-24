@@ -36,9 +36,10 @@ export const j: ChampionDaten = {
   kampf: {
     klasse: 'assassine',
     werte: {
-      leben: 1500, mana: 0, manaProSekunde: 0, angriff: 78, macht: 0, angriffeProSekunde: 0.95, reichweite: 1.75,
+      leben: 1480, mana: 0, manaProSekunde: 0, angriff: 78, macht: 0, angriffeProSekunde: 0.95, reichweite: 1.75,
       ruestung: 40, widerstand: 48, tempo: 4.6,
     },
+    lebenJeStufe: 170,
     angriffsbewegungen: ['tritt', 'faustRechts', 'faustLinks'],
     passive: {
       art: 'laufen', name: 'Warmgelaufen', symbol: 'warmgelaufen',
@@ -50,7 +51,7 @@ export const j: ChampionDaten = {
       q: {
         symbol: 'zwischensprint', bewegung: 'sprint',
         name: 'Zwischensprint', text: 'Sprintet ein Stück nach vorn, mitten durch alle Gegner hindurch, und verletzt sie dabei. Die Meter zählen fürs Warmlaufen.',
-        abklingzeit: 8, kosten: 0, reichweite: 4.8, ausholen: 0,
+        abklingzeit: 8.5, kosten: 0, reichweite: 4.8, ausholen: 0,
         bausteine: [{
           art: 'sprung', weite: 4.8, tempo: 15, durch: true, hoch: 0,
           treffer: [{ art: 'schaden', typ: 'koerper', grund: 75, angriff: 2.8 }],
@@ -60,7 +61,7 @@ export const j: ChampionDaten = {
       w: {
         symbol: 'spiegelglatze', bewegung: 'verneigen',
         name: 'Spiegelglatze', text: 'Senkt den Kopf und wirft das Licht mit der Glatze zurück. Wer im Strahl steht, sieht nichts mehr: Zwei Sekunden lang gehen seine Angriffe daneben.',
-        abklingzeit: 12.5, kosten: 0, reichweite: 0, ausholen: 0.22,
+        abklingzeit: 13, kosten: 0, reichweite: 0, ausholen: 0.22,
         bausteine: [{
           art: 'flaeche', ort: 'selbst', bild: 'spiegelglatze', form: { art: 'kegel', radius: 5.5, grad: 55 }, verzoegerung: 0,
           treffer: [
@@ -73,7 +74,7 @@ export const j: ChampionDaten = {
       e: {
         symbol: 'wette', bewegung: 'karte',
         name: 'Doppelt oder nichts', text: 'Wirft einem Gegner eine Karte hin und wettet, dass er innerhalb von vier Sekunden fällt. Gewinnt Janik, sind Q und E sofort wieder bereit. Verliert er, wird er für anderthalb Sekunden langsamer. Meistens verliert er.',
-        abklingzeit: 12.5, kosten: 0, reichweite: 6.5, ausholen: 0.16,
+        abklingzeit: 13, kosten: 0, reichweite: 6.5, ausholen: 0.16,
         bausteine: [{
           art: 'geschoss', bild: 'wettkarte', tempo: 18, radius: 0.4, reichweite: 6.5,
           treffer: [
@@ -91,7 +92,7 @@ export const j: ChampionDaten = {
       r: {
         symbol: 'schlussrunde', bewegung: 'startschuss',
         name: 'Schlussrunde', text: 'Die letzte Runde läuft! Fünf Sekunden lang wird Janik immer schneller. Jeder Gegner, an dem er dicht vorbeiläuft, wird überrundet und verletzt, auch mehrmals. Am Ende reißt er das Zielband und trifft alle um sich herum.',
-        abklingzeit: 80, kosten: 0, reichweite: 0, ausholen: 0.2,
+        abklingzeit: 85, kosten: 0, reichweite: 0, ausholen: 0.2,
         bausteine: [{
           art: 'runde', dauer: 5, tempo: { von: 0.3, bis: 0.9 }, radius: 1.7, pause: 0.8,
           treffer: [{ art: 'schaden', typ: 'koerper', grund: 65, angriff: 1.1 }],

@@ -6,6 +6,7 @@ export const kaempfer: KampfDaten = {
     leben: 1570, mana: 0, manaProSekunde: 0, angriff: 74, macht: 0, angriffeProSekunde: 0.85, reichweite: 1.8,
     ruestung: 42, widerstand: 36, tempo: 4.3,
   },
+  lebenJeStufe: 150,
   angriffsbewegungen: ['hieb', 'wuchthieb'],
   passive: {
     art: 'stapeln', name: 'In Fahrt', symbol: 'fahrt', zustand: 'angriffstempo',

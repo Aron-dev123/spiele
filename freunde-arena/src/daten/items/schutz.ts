@@ -8,8 +8,8 @@ export const SCHUTZ: ItemDaten[] = [
   {
     id: 'warnweste', name: 'Warnweste', symbol: 'warnweste', gruppe: 'schutz', preis: 2500,
     text: 'Wer dich mit einem Angriff oder einer Fähigkeit trifft, bekommt einen Teil zurück.',
-    werte: { ruestung: 52, leben: 350 }, klassen: ['tank', 'kaempfer'],
-    ausloeser: [{ wann: 'getroffen', pause: 0.4, aufZiel: [{ art: 'schaden', typ: 'magie', grund: 12, leben: 0.008 }] }],
+    werte: { ruestung: 52, leben: 310 }, klassen: ['tank', 'kaempfer'],
+    ausloeser: [{ wann: 'getroffen', pause: 0.4, aufZiel: [{ art: 'schaden', typ: 'magie', grund: 9, leben: 0.006 }] }],
   },
   {
     id: 'regenmantel', name: 'Regenmantel', symbol: 'regenmantel', gruppe: 'schutz', preis: 2500,
@@ -52,7 +52,7 @@ export const SCHUTZ: ItemDaten[] = [
   {
     id: 'gusspfanne', name: 'Glühende Gusspfanne', symbol: 'gusspfanne', gruppe: 'schutz', preis: 2500,
     text: 'Um dich herum wird es ungemütlich heiß: Jede Sekunde nehmen nahe Gegner Schaden.',
-    werte: { ruestung: 35, leben: 380 }, klassen: ['tank'],
+    werte: { ruestung: 35, leben: 340 }, klassen: ['tank'],
     ausloeser: [{ wann: 'uhr', pause: 1, umMich: { radius: 2.8, wirkungen: [{ art: 'schaden', typ: 'magie', grund: 7, leben: 0.007 }] } }],
   },
   {
@@ -70,7 +70,7 @@ export const SCHUTZ: ItemDaten[] = [
   {
     id: 'waermflasche', name: 'Wärmflasche', symbol: 'waermflasche', gruppe: 'schutz', preis: 2500,
     text: 'Jede Heilung tut dir doppelt gut, egal von wem sie kommt: Sie bringt ein Viertel mehr.',
-    werte: { widerstand: 45, leben: 450, heilplus: 0.25 }, klassen: ['tank', 'kaempfer', 'unterstuetzer'],
+    werte: { widerstand: 50, leben: 610, heilplus: 0.25 }, klassen: ['tank', 'kaempfer', 'unterstuetzer'],
   },
   {
     id: 'schienbeinschoner', name: 'Schienbeinschoner', symbol: 'schienbeinschoner', gruppe: 'schutz', preis: 2500,
@@ -81,7 +81,7 @@ export const SCHUTZ: ItemDaten[] = [
   {
     id: 'kaktus', name: 'Kaktus im Topf', symbol: 'kaktus', gruppe: 'schutz', preis: 2500,
     text: 'Wer dich trifft, sticht sich. Vier Sekunden lang heilt alles bei ihm nur noch gut halb so viel.',
-    werte: { ruestung: 58, leben: 310 }, klassen: ['tank', 'kaempfer'],
+    werte: { ruestung: 58, leben: 280 }, klassen: ['tank', 'kaempfer'],
     ausloeser: [{ wann: 'getroffen', pause: 0.5, aufZiel: [{ art: 'schaden', typ: 'magie', grund: 14 }, { art: 'zustand', zustand: 'wund', dauer: 4, staerke: 0.4 }] }],
   },
   {
@@ -93,7 +93,7 @@ export const SCHUTZ: ItemDaten[] = [
   {
     id: 'schubkarre', name: 'Schubkarre', symbol: 'schubkarre', gruppe: 'schutz', preis: 2500,
     text: 'Masse schiebt: Ein Teil deines Lebens kommt als Angriff dazu.',
-    werte: { leben: 530, lebenZuAngriff: 0.012 }, klassen: ['tank', 'kaempfer'],
+    werte: { leben: 490, lebenZuAngriff: 0.012 }, klassen: ['tank', 'kaempfer'],
   },
   {
     id: 'gartenschlauch', name: 'Gartenschlauch', symbol: 'gartenschlauch', gruppe: 'schutz', preis: 2500,

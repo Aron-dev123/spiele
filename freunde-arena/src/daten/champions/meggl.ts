@@ -37,25 +37,26 @@ export const meggl: ChampionDaten = {
     klasse: 'kaempfer',
     ragtHeraus: true,
     werte: {
-      leben: 1870, mana: 0, manaProSekunde: 0, angriff: 87, macht: 0, angriffeProSekunde: 0.92, reichweite: 1.8,
+      leben: 1840, mana: 0, manaProSekunde: 0, angriff: 87, macht: 0, angriffeProSekunde: 0.92, reichweite: 1.8,
       ruestung: 34, widerstand: 46, tempo: 4.4,
     },
+    lebenJeStufe: 144,
     angriffsbewegungen: ['faustRechts', 'faustLinks'],
     passive: {
       art: 'jederNte', name: 'Dickschädel', symbol: 'dickschaedel',
       text: 'Jeder vierte Schlag ist eine Kopfnuss, die kurz betäubt und mehr Schaden macht, umso mehr, je mehr Leben der Gegner insgesamt hat. Der große Kopf hat einen Haken: Er schaut aus jedem Gebüsch heraus, und Gegner sehen Kusi dort.',
       n: 4, bewegung: 'kopfnuss',
-      bonus: [{ art: 'schaden', typ: 'koerper', grund: 23, angriff: 1.25, zielleben: 0.052 }, { art: 'zustand', zustand: 'betaeubt', dauer: 0.9 }],
+      bonus: [{ art: 'schaden', typ: 'koerper', grund: 24, angriff: 1.25, zielleben: 0.052 }, { art: 'zustand', zustand: 'betaeubt', dauer: 0.9 }],
     },
     faehigkeiten: {
       q: {
         symbol: 'muscleup', bewegung: 'klimmzug',
         name: 'Muscle-up', text: 'Zieht sich an einer Stange nach vorn und landet mit beiden Füßen auf dem ersten Gegner im Weg. Der kommt danach nur langsam wieder in Schwung.',
-        abklingzeit: 10, kosten: 0, reichweite: 5.6, ausholen: 0.2,
+        abklingzeit: 11, kosten: 0, reichweite: 5.6, ausholen: 0.2,
         bausteine: [{
           art: 'sprung', weite: 5.6, tempo: 13.5, hoch: 1.5,
           treffer: [
-            { art: 'schaden', typ: 'koerper', grund: 150, angriff: 2.45 },
+            { art: 'schaden', typ: 'koerper', grund: 155, angriff: 2.45 },
             { art: 'zustand', zustand: 'verlangsamt', dauer: 1.75, staerke: 0.4 },
           ],
         }],
@@ -64,11 +65,11 @@ export const meggl: ChampionDaten = {
       w: {
         symbol: 'grossputz', bewegung: 'wischen',
         name: 'Großputz', text: 'Wischt mit dem Mopp einmal rundherum. Gegner bekommen den nassen Lappen ab. Kusi und sein Partner sind danach wie neu: Was sie bremst, festhält oder verbrennt, ist weg, und beide laufen kurz schneller.',
-        abklingzeit: 11, kosten: 0, reichweite: 0, ausholen: 0.15,
+        abklingzeit: 12, kosten: 0, reichweite: 0, ausholen: 0.15,
         bausteine: [
           {
             art: 'flaeche', ort: 'mitgehend', bild: 'putzen', form: { art: 'kreis', radius: 2.7 }, verzoegerung: 0,
-            treffer: [{ art: 'schaden', typ: 'koerper', grund: 115, angriff: 1.6 }],
+            treffer: [{ art: 'schaden', typ: 'koerper', grund: 120, angriff: 1.6 }],
           },
           { art: 'selbst', wirkungen: [{ art: 'reinigen' }, { art: 'zustand', zustand: 'schneller', dauer: 1.6, staerke: 0.22 }] },
           { art: 'partner', radius: 5, wirkungen: [{ art: 'reinigen' }, { art: 'zustand', zustand: 'schneller', dauer: 1.6, staerke: 0.22 }] },
@@ -78,7 +79,7 @@ export const meggl: ChampionDaten = {
       e: {
         symbol: 'homeoffice', bewegung: 'aufklappen',
         name: 'Homeoffice', text: 'Klappt den Laptop auf und ist angeblich im Meeting. Ein Doppelgänger bleibt sitzen und fängt Treffer ab, der echte Kusi ist derweil unsichtbar unterwegs, bis er zuschlägt oder etwas einsetzt.',
-        abklingzeit: 18.5, kosten: 0, reichweite: 0, ausholen: 0.1,
+        abklingzeit: 20.5, kosten: 0, reichweite: 0, ausholen: 0.1,
         bausteine: [
           { art: 'attrappe', dauer: 3.5, treffer: 3 },
           { art: 'selbst', wirkungen: [{ art: 'zustand', zustand: 'getarnt', dauer: 2.2 }, { art: 'zustand', zustand: 'schneller', dauer: 2.2, staerke: 0.2 }] },
@@ -88,11 +89,11 @@ export const meggl: ChampionDaten = {
       r: {
         symbol: 'anruf', bewegung: 'telefonieren',
         name: 'Leonie ruft an: ab nach Hause!', text: 'Das Handy klingelt, Kusi hält es allen vor sich hin. Wen der Anruf erwischt, der läuft zwei Sekunden lang brav nach Hause zu seinem Startplatz und kann solange weder angreifen noch zaubern.',
-        abklingzeit: 95, kosten: 0, reichweite: 0, ausholen: 0.5,
+        abklingzeit: 105, kosten: 0, reichweite: 0, ausholen: 0.5,
         bausteine: [{
           art: 'flaeche', ort: 'selbst', bild: 'anruf', form: { art: 'kegel', radius: 6.2, grad: 80 }, verzoegerung: 0,
           treffer: [
-            { art: 'schaden', typ: 'koerper', grund: 445, angriff: 3.3 },
+            { art: 'schaden', typ: 'koerper', grund: 605, angriff: 4.35 },
             { art: 'zustand', zustand: 'heimwaerts', dauer: 2 },
           ],
         }],

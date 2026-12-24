@@ -18,7 +18,7 @@ export const MACHT: ItemDaten[] = [
   {
     id: 'nebelmaschine', name: 'Nebelmaschine', symbol: 'nebelmaschine', gruppe: 'macht', preis: 2500,
     text: 'Deine Fähigkeiten machen getroffene Gegner eine Sekunde lang langsamer.',
-    werte: { macht: 70, leben: 370 }, klassen: ['magier', 'unterstuetzer'],
+    werte: { macht: 76, leben: 370 }, klassen: ['magier', 'unterstuetzer'],
     ausloeser: [{ wann: 'faehigkeit', aufZiel: [{ art: 'zustand', zustand: 'verlangsamt', dauer: 1, staerke: 0.25 }] }],
   },
   {
@@ -51,7 +51,7 @@ export const MACHT: ItemDaten[] = [
   {
     id: 'lupe', name: 'Riesenlupe', symbol: 'lupe', gruppe: 'macht', preis: 2500,
     text: 'Macht alles größer, was du schon hast.',
-    werte: { macht: 66, machtAnteil: 0.2 }, klassen: ['magier'],
+    werte: { macht: 75, machtAnteil: 0.2 }, klassen: ['magier'],
   },
   {
     id: 'wunderkerze', name: 'Wunderkerze', symbol: 'wunderkerze', gruppe: 'macht', preis: 2500,
@@ -74,7 +74,7 @@ export const MACHT: ItemDaten[] = [
   {
     id: 'powerbank', name: 'Powerbank', symbol: 'powerbank', gruppe: 'macht', preis: 2500,
     text: 'Jede Fähigkeit, die trifft, lädt dich weiter auf: bis zu achtmal 6 Zaubermacht, solange du dranbleibst.',
-    werte: { macht: 54, leben: 320 }, klassen: ['magier'],
+    werte: { macht: 59, leben: 320 }, klassen: ['magier'],
     stapel: { wann: 'faehigkeit', je: { macht: 6 }, hoechstens: 8, dauer: 6 },
   },
   {
@@ -86,7 +86,7 @@ export const MACHT: ItemDaten[] = [
   {
     id: 'bibliotheksausweis', name: 'Bibliotheksausweis', symbol: 'bibliotheksausweis', gruppe: 'macht', preis: 2500,
     text: 'Wissen ist Macht: Je größer dein Vorrat an Mana, desto stärker zauberst du.',
-    werte: { macht: 43, mana: 530, manaProSekunde: 4, manaZuMacht: 0.05 }, klassen: ['magier'], nurMana: true,
+    werte: { macht: 56, leben: 220, mana: 530, manaProSekunde: 4, manaZuMacht: 0.05 }, klassen: ['magier'], nurMana: true,
   },
   {
     id: 'brennglas', name: 'Brennglas', symbol: 'brennglas', gruppe: 'macht', preis: 2500,
@@ -108,7 +108,7 @@ export const MACHT: ItemDaten[] = [
   {
     id: 'luftpumpe', name: 'Luftpumpe', symbol: 'luftpumpe', gruppe: 'macht', preis: 2500,
     text: 'Benutzen: Ein kräftiger Stoß bläst alle Gegner vor dir weg.',
-    werte: { macht: 60, leben: 270, eile: 0.08 }, klassen: ['magier', 'unterstuetzer'],
+    werte: { macht: 70, leben: 310, eile: 0.08 }, klassen: ['magier', 'unterstuetzer'],
     aktiv: {
       text: 'Bläst alle Gegner vor dir weg.', bewegung: 'zauber', abklingzeit: 24, reichweite: 4.5, ausholen: 0.15,
       bausteine: [{
@@ -121,11 +121,11 @@ export const MACHT: ItemDaten[] = [
   {
     id: 'zauberwuerfel', name: 'Zauberwürfel', symbol: 'zauberwuerfel', gruppe: 'macht', preis: 2500,
     text: 'Nach deiner Ultimate machst du sechs Sekunden lang 15 Prozent mehr Schaden.',
-    werte: { macht: 67, ultimateEile: 0.45, leben: 130 }, klassen: ['magier'],
+    werte: { macht: 73, ultimateEile: 0.45, leben: 130 }, klassen: ['magier'],
     ausloeser: [{ wann: 'ultimate', farbe: 0xffc94a, aufMich: [{ art: 'zustand', zustand: 'stark', dauer: 6, staerke: 0.15 }] }],
   },
   {
     id: 'stoppuhr', name: 'Stoppuhr', symbol: 'stoppuhr', gruppe: 'macht', preis: 2500, text: '',
-    werte: { eile: 0.35, ultimateEile: 0.35, leben: 240 }, klassen: ['magier', 'unterstuetzer', 'assassine'],
+    werte: { eile: 0.35, ultimateEile: 0.35, leben: 340 }, klassen: ['magier', 'unterstuetzer', 'assassine'],
   },
 ];
