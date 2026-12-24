@@ -35,7 +35,7 @@ export const kev: ChampionDaten = {
   kampf: {
     klasse: 'tank',
     werte: {
-      leben: 2410, mana: 0, manaProSekunde: 0, angriff: 70, macht: 0, angriffeProSekunde: 0.64, reichweite: 1.9,
+      leben: 2460, mana: 0, manaProSekunde: 0, angriff: 70, macht: 0, angriffeProSekunde: 0.64, reichweite: 1.9,
       ruestung: 32, widerstand: 54, tempo: 4.1,
     },
     angriffsbewegungen: ['kissenhieb', 'kissenwucht'],
@@ -54,7 +54,7 @@ export const kev: ChampionDaten = {
           landung: {
             bild: 'platscher', form: { art: 'kreis', radius: 2.3 }, verzoegerung: 0,
             treffer: [
-              { art: 'schaden', typ: 'koerper', grund: 110, angriff: 0.3, leben: 0.035 },
+              { art: 'schaden', typ: 'koerper', grund: 120, angriff: 0.3, leben: 0.035 },
               { art: 'zustand', zustand: 'verlangsamt', dauer: 1.3, staerke: 0.4 },
             ],
           },

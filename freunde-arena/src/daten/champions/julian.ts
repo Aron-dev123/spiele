@@ -34,7 +34,7 @@ export const julian: ChampionDaten = {
   kampf: {
     klasse: 'magier',
     werte: {
-      leben: 1680, mana: 420, manaProSekunde: 12, angriff: 52, macht: 86, angriffeProSekunde: 0.72, reichweite: 5.3,
+      leben: 1730, mana: 420, manaProSekunde: 12, angriff: 52, macht: 86, angriffeProSekunde: 0.72, reichweite: 5.3,
       ruestung: 20, widerstand: 32, tempo: 4.1,
     },
     angriffsbild: 'squashball',
@@ -52,7 +52,7 @@ export const julian: ChampionDaten = {
         bausteine: [{
           art: 'geschoss', bild: 'bandenball', tempo: 15, radius: 0.32, reichweite: 9,
           prallt: { mal: 3, mehr: 0.35, weite: 7 },
-          treffer: [{ art: 'schaden', typ: 'magie', grund: 140, macht: 0.7 }],
+          treffer: [{ art: 'schaden', typ: 'magie', grund: 150, macht: 0.7 }],
         }],
         computer: { zweck: 'treffen', weite: 8 },
       },

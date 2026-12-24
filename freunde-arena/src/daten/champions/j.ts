@@ -36,7 +36,7 @@ export const j: ChampionDaten = {
   kampf: {
     klasse: 'assassine',
     werte: {
-      leben: 1590, mana: 0, manaProSekunde: 0, angriff: 82, macht: 0, angriffeProSekunde: 0.95, reichweite: 1.75,
+      leben: 1560, mana: 0, manaProSekunde: 0, angriff: 82, macht: 0, angriffeProSekunde: 0.95, reichweite: 1.75,
       ruestung: 40, widerstand: 48, tempo: 4.6,
     },
     angriffsbewegungen: ['tritt', 'faustRechts', 'faustLinks'],

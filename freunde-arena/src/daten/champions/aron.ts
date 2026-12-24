@@ -42,7 +42,7 @@ export const aron: ChampionDaten = {
   kampf: {
     klasse: 'magier',
     werte: {
-      leben: 1580, mana: 420, manaProSekunde: 12, angriff: 52, macht: 85, angriffeProSekunde: 0.72, reichweite: 5.5,
+      leben: 1640, mana: 420, manaProSekunde: 12, angriff: 52, macht: 85, angriffeProSekunde: 0.72, reichweite: 5.5,
       ruestung: 20, widerstand: 32, tempo: 4.0,
     },
     angriffsbild: 'jonglierball',

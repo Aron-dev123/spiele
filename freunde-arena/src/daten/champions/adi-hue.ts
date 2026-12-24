@@ -38,7 +38,7 @@ export const adiHue: ChampionDaten = {
   kampf: {
     klasse: 'assassine',
     werte: {
-      leben: 1780, mana: 100, manaProSekunde: 0, angriff: 82, macht: 0, angriffeProSekunde: 0.95, reichweite: 1.75,
+      leben: 1810, mana: 100, manaProSekunde: 0, angriff: 82, macht: 0, angriffeProSekunde: 0.95, reichweite: 1.75,
       ruestung: 34, widerstand: 46, tempo: 4.5,
     },
     angriffsbewegungen: ['schlag', 'stampfen'],

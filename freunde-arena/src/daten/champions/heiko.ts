@@ -34,7 +34,7 @@ export const heiko: ChampionDaten = {
   kampf: {
     klasse: 'kaempfer',
     werte: {
-      leben: 1640, mana: 0, manaProSekunde: 0, angriff: 84, macht: 0, angriffeProSekunde: 0.92, reichweite: 1.8,
+      leben: 1530, mana: 0, manaProSekunde: 0, angriff: 80, macht: 0, angriffeProSekunde: 0.92, reichweite: 1.8,
       ruestung: 34, widerstand: 46, tempo: 4.4,
     },
     angriffsbewegungen: ['turnfaust', 'turnkick'],
@@ -50,7 +50,7 @@ export const heiko: ChampionDaten = {
         abklingzeit: 6, kosten: 0, reichweite: 5, ausholen: 0.1,
         bausteine: [{
           art: 'sprung', weite: 5, tempo: 11, durch: true, hoch: 0.7,
-          treffer: [{ art: 'schaden', typ: 'koerper', grund: 35, angriff: 1.75 }],
+          treffer: [{ art: 'schaden', typ: 'koerper', grund: 20, angriff: 1.9 }],
         }],
         computer: { zweck: 'treffen', weite: 4.6 },
       },
@@ -63,7 +63,7 @@ export const heiko: ChampionDaten = {
           {
             art: 'schlag', dauer: 5, bewegung: 'prosit',
             bonus: [
-              { art: 'schaden', typ: 'koerper', grund: 25, angriff: 1.3, zielleben: 0.055 },
+              { art: 'schaden', typ: 'koerper', grund: 10, angriff: 1.3, zielleben: 0.07 },
               { art: 'zustand', zustand: 'verlangsamt', dauer: 1.2, staerke: 0.3 },
             ],
           },
@@ -81,7 +81,7 @@ export const heiko: ChampionDaten = {
             landung: {
               bild: 'ringstoss', form: { art: 'kreis', radius: 3.2 }, verzoegerung: 0,
               treffer: [
-                { art: 'schaden', typ: 'koerper', grund: 45, angriff: 2.05 },
+                { art: 'schaden', typ: 'koerper', grund: 30, angriff: 2.2 },
                 { art: 'stoss', richtung: 'weg', weite: 2.6, dauer: 0.35, hoch: 0.8 },
               ],
             },

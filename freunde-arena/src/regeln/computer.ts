@@ -54,7 +54,7 @@ export const STUFEN: Record<Koennen, Stufendaten> = {
     ultimateMitPlan: false, sieht: false, kombiniert: false, zieltKlug: false, zielwert: { zaeh: 3, weg: 1, partner: 0.5 }, rueckzug: 0, abstandhalten: { wie: 0.15, ab: 0.35 }, wartet: false, brezel: 0.55, ringrand: 0.6,
   },
   mittel: {
-    denkpause: { mindestens: 13, dazu: 13 }, reaktion: 26, entschlossen: 0.5, ausweichen: { flaeche: 0.5, geschoss: 0.15 }, zielfehler: 0.6, vorhalten: { von: 0.3, bis: 1 },
+    denkpause: { mindestens: 15, dazu: 14 }, reaktion: 28, entschlossen: 0.5, ausweichen: { flaeche: 0.45, geschoss: 0.12 }, zielfehler: 0.75, vorhalten: { von: 0.2, bis: 1 },
     ultimateMitPlan: true, sieht: true, kombiniert: true, zieltKlug: true, zielwert: { zaeh: 3.5, weg: 1, partner: 0.5 }, rueckzug: 0.2, abstandhalten: { wie: 0.7, ab: 0.5 }, wartet: false, brezel: 0.3, ringrand: 1.2,
   },
   schwer: {

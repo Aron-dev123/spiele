@@ -45,7 +45,7 @@ export const meggl: ChampionDaten = {
       art: 'jederNte', name: 'Dickschädel', symbol: 'dickschaedel',
       text: 'Jeder vierte Schlag ist eine Kopfnuss, die kurz betäubt und mehr Schaden macht, umso mehr, je mehr Leben der Gegner insgesamt hat. Der große Kopf hat einen Haken: Er schaut aus jedem Gebüsch heraus, und Gegner sehen Kusi dort.',
       n: 4, bewegung: 'kopfnuss',
-      bonus: [{ art: 'schaden', typ: 'koerper', grund: 35, angriff: 1, zielleben: 0.02 }, { art: 'zustand', zustand: 'betaeubt', dauer: 0.6 }],
+      bonus: [{ art: 'schaden', typ: 'koerper', grund: 35, angriff: 1, zielleben: 0.028 }, { art: 'zustand', zustand: 'betaeubt', dauer: 0.6 }],
     },
     faehigkeiten: {
       q: {
@@ -55,7 +55,7 @@ export const meggl: ChampionDaten = {
         bausteine: [{
           art: 'sprung', weite: 5.6, tempo: 13.5, hoch: 1.5,
           treffer: [
-            { art: 'schaden', typ: 'koerper', grund: 75, angriff: 1.3 },
+            { art: 'schaden', typ: 'koerper', grund: 75, angriff: 1.4 },
             { art: 'zustand', zustand: 'verlangsamt', dauer: 1.3, staerke: 0.3 },
           ],
         }],
