@@ -2,9 +2,9 @@
 
 ## Stand
 
-**Etappe 5 (alle 14 Freunde) läuft.** Etappe 1 bis 4 sind abgenommen, ebenso Aron, Adi Hü, Robin, Kusi, Janik und Janko (23.12.2026) sowie Bastü, Cedi, Julian, Robins Olympiaday-Pokal, Tim München Master, Chiggi und Heiko (24.12.2026). Alle bis Heiko stehen mit Passwort und BETA auf der Webseite. Kev ist eingebaut, liegt aber bisher nur auf dem Arbeitszweig, sein Okay und das für die Webseite stehen aus. Es fehlt nur noch Joel: Seine Fähigkeiten sind freigegeben, die Bilder stehen noch aus. Bis zum Einbau spielt er mit einer Testfigur.
+**Etappe 5 (alle 14 Freunde) läuft.** Etappe 1 bis 4 sind abgenommen, ebenso Aron, Adi Hü, Robin, Kusi, Janik und Janko (23.12.2026) sowie Bastü, Cedi, Julian, Robins Olympiaday-Pokal, Tim München Master, Chiggi und Heiko (24.12.2026). Alle bis Heiko stehen mit Passwort und BETA auf der Webseite. Kev ist eingebaut und geprüft, liegt aber bisher nur auf dem Arbeitszweig, sein Okay und das für die Webseite stehen aus. Es fehlt nur noch Joel: Seine Fähigkeiten sind freigegeben, die Bilder stehen noch aus. Bis zum Einbau spielt er mit einer Testfigur.
 
-Geprüft mit 734 Regel-, Daten- und Klangtests und 233 Prüfungen im Browser (Chromium, Stand mit Heiko, der volle Lauf mit Kev steht noch aus), darunter ein ganzes Match von der ersten Runde bis zum Endstand.
+Geprüft mit 734 Regel-, Daten- und Klangtests und 243 Prüfungen im Browser (Chromium), darunter ein ganzes Match von der ersten Runde bis zum Endstand.
 
 - Ablauf: Championauswahl, auf Wunsch mit Partner, dann Runden aus Vorbereitung, Kampf und Rundenergebnis, bis ein Team übrig ist. Es laufen immer zwei Kämpfe gleichzeitig. Wer früher fertig ist, schaut beim anderen zu. Bei drei Teams setzt reihum eines aus.
 - Festzelt vor Runde 2 und 8: Drei Gaststars stehen zur Wahl, alle laufen auf eines der drei Felder, dann wird jemand gezogen. Der Gast auf seinem Feld bleibt bis zum Ende des Matchs. Zwölf Gaststars, alle erfunden. Fünf greifen in den Kampf ein, sieben ändern eine Regel für alle.

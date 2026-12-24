@@ -1824,8 +1824,10 @@ export class Spiel {
     if (d.bild === 'schnarchen' || d.bild === 'tiefschlaf') {
       // Beim Schnarchen fliegt das Wort mit der Welle, im Tiefschlaf steigen die Z aus dem Kissen
       const [vorn, nr] = [d.bild === 'schnarchen', (d.wellen ?? 1) - x.uebrig - 1];
-      const a = Math.atan2(x.richtungX, x.richtungZ) + (nr - 1) * 0.35;
-      if (vorn) this.ueberkopf.wort(x.x + Math.sin(a) * 2.3, 1.7, x.z + Math.cos(a) * 2.3, ['Chrrr!', 'CHRRR!', 'Püüüh …'][nr % 3], 'wort schlaf laut');
+      const a = Math.atan2(x.richtungX, x.richtungZ) + [-0.3, 0.3, 0][nr % 3];
+      // Jedes Wort landet weiter draußen als das davor, sonst liegen sie übereinander
+      const weit = 1.6 + (nr % 3) * 1.4;
+      if (vorn) this.ueberkopf.wort(x.x + Math.sin(a) * weit, 1.7, x.z + Math.cos(a) * weit, ['Chrrr!', 'CHRRR!', 'Püüüh …'][nr % 3], 'wort schlaf laut');
       else for (const i of [0, 1, 2]) this.ueberkopf.wort(x.x + 0.3 + i * 0.42, 1.3 + i * 0.62, x.z - 0.6, i === 2 ? 'Z' : 'z', `wort schlaf s${i}`);
     }
     if (d.bild === 'aufwachen') this.ausrufe.sagen(this.darsteller.get(x.einheit)!, sim.einheit(x.einheit)!.champion, 'aufwachen');
