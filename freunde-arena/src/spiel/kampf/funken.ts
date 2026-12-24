@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { lichtfleck } from '../welt/stimmung';
+import { blickfeld } from './blickfeld';
 
 const ANZAHL = 520;
 
@@ -66,6 +67,7 @@ export class Funken {
   }
 
   streuen(x: number, y: number, z: number, anzahl: number, art: Funkenart): void {
+    if (!blickfeld.ort(x, z)) return;
     const { tempo = 3, hoch = 0, streuung = 0, groesse = 0.35, dauer = 0.5 } = art;
     for (let i = 0; i < anzahl; i++) {
       const t = this.teile[this.naechstes++ % ANZAHL];

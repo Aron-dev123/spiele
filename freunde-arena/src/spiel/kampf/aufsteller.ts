@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Punkt } from '../../regeln/geometrie';
 import { type Requisit, VOR_FIGUREN, requisit, requisitenstoff } from './requisiten';
+import { blickfeld } from './blickfeld';
 
 /** Gegenstände, die kurz aus dem Boden springen und wieder verschwinden, etwa Kusis Reckstange. */
 export class Aufsteller {
@@ -8,6 +9,7 @@ export class Aufsteller {
   private readonly teile: { netz: THREE.Mesh; alter: number; dauer: number }[] = [];
 
   zeigen(art: Requisit, ort: Punkt, richtung: Punkt, dauer: number): void {
+    if (!blickfeld.ort(ort.x, ort.z)) return;
     let t = this.teile.find((x) => !x.netz.visible);
     if (!t) {
       const netz = new THREE.Mesh(requisit(art), requisitenstoff);

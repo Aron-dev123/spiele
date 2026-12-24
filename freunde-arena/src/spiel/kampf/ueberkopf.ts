@@ -7,6 +7,7 @@ import { el } from '../oberflaeche/dom';
 import type { Darsteller } from './darsteller';
 import type { Seite } from './farben';
 import { Kontrolluhr } from './kontrolle';
+import { blickfeld } from './blickfeld';
 
 /** Texte über der Figur, wenn sie einen Zustand bekommt. Betäubungen und Ähnliches zeigt der ablaufende Balken. */
 const ZUSTANDSTEXT: Partial<Record<Zustandsart, string>> = {
@@ -144,6 +145,7 @@ export class Ueberkopf {
 
   /** Einzelnes Wort, das irgendwo in der Welt aufsteigt. */
   wort(x: number, y: number, z: number, text: string, art: string): void {
+    if (!blickfeld.ort(x, z)) return;
     const t = this.texte[this.naechster++ % this.texte.length];
     Object.assign(t, { x, y, z, alter: 0, seite: 0 });
     t.e.textContent = text;

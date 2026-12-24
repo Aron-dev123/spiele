@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Punkt } from '../../regeln/geometrie';
 import { type Requisit, VOR_FIGUREN, requisit, requisitenstoff } from './requisiten';
+import { blickfeld } from './blickfeld';
 
 /** Was in Tims Koffer steckt. */
 const SORTEN: readonly Requisit[] = ['hemd', 'socke', 'badehose'];
@@ -38,6 +39,7 @@ export class Kleiderregen {
 
   /** Verteilt den Inhalt so, dass alles innerhalb von `radius` landet. */
   platzen(ort: Punkt, radius: number, anzahl: number): void {
+    if (!blickfeld.ort(ort.x, ort.z)) return;
     for (let i = 0; i < anzahl; i++) {
       const { teile } = this.sorten[i % SORTEN.length];
       if (teile.length >= JE_SORTE) teile.shift();

@@ -4,6 +4,7 @@ import type { Punkt } from '../../regeln/geometrie';
 import { begrenzt, flugbahn } from '../../regeln/kampf';
 import type { Navigation } from '../../regeln/navigation';
 import { TEAMFARBEN } from './farben';
+import { blickfeld } from './blickfeld';
 
 const ebene = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
 const VERTEX = 'varying vec2 vP; void main() { vP = vec2(uv.x * 2. - 1., 1. - uv.y * 2.); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }';
@@ -254,6 +255,7 @@ export class Wellenbilder {
   }
 
   zeigen(ort: Punkt, radius: number, farbe: number, dauer: number, o: { hoehe?: number; hiebGrad?: number; lichtGrad?: number; richtung?: Punkt } = {}): void {
+    if (!blickfeld.ort(ort.x, ort.z)) return;
     const t = this.teile[this.naechstes++ % this.teile.length];
     t.alter = 0;
     t.dauer = dauer;

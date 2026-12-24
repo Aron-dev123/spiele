@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { Punkt } from '../../regeln/geometrie';
 import { VOR_FIGUREN } from './requisiten';
+import { blickfeld } from './blickfeld';
 
 /** Schläge je Sekunde. Zwei Schläge dauern so lange wie der Abstand zweier Wellen der Tanzfläche. */
 const TAKT = 2 / 0.96;
@@ -131,6 +132,7 @@ export class Papierfetzen {
   }
 
   platzen(ort: Punkt, hoehe: number, farben: readonly number[], anzahl: number, wucht = 1): void {
+    if (!blickfeld.ort(ort.x, ort.z)) return;
     for (let i = 0; i < anzahl; i++) {
       if (this.teile.length >= HOECHSTENS) this.teile.shift();
       const w = Math.random() * Math.PI * 2;

@@ -169,6 +169,8 @@ describe('Pflanzen', () => {
   it('lassen sich für einen Gegner in Ruhe stehen lassen', () => {
     const { s, p, e } = amStrauch('test-kaempfer');
     Object.assign(e, { x: p.x + 1, z: p.z });
+    // Weit genug weg, um noch zu laufen, aber in Sichtweite
+    Object.assign(s.einheit(1)!, { x: p.x > 0 ? p.x - 9 : p.x + 10, z: p.z });
     s.schritt([{ art: 'pfluecken', einheit: 0, pflanze: p.id }]);
     weiter(s, 0.1);
     s.schritt([{ art: 'angreifen', einheit: 0, ziel: 1 }]);

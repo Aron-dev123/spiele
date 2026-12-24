@@ -7,7 +7,7 @@ import { gastNach, gastflaeche } from '../daten/gaeste';
 import { istItem, itemNach, paketNach } from '../daten/items';
 import { pflanzeNach } from '../daten/pflanzen';
 import type { Punkt } from '../regeln/geometrie';
-import { FUSSVOLK, JUGEND, setztAb, aufTaste, bezahlbar, faehigkeit, flaechenDaten, hat, lebt, pulsdaten, sichtbarFuer, verstummt } from '../regeln/kampf';
+import { FUSSVOLK, JUGEND, aufgedeckt, ohneNebel, setztAb, aufTaste, bezahlbar, faehigkeit, flaechenDaten, hat, lebt, pulsdaten, verstummt } from '../regeln/kampf';
 import { Match, type Matchbefehl, type Matchereignis, karteIn, matchBelegung } from '../regeln/match';
 import { Simulation } from '../regeln/simulation';
 import { ATTRAPPE, type Einheit, type Ereignis, type Koennen, NIEMAND as KEINER, type Pingart, type Platzbelegung, type Spielstand, TAKT } from '../regeln/typen';
@@ -16,6 +16,7 @@ import { Eingabe } from './eingabe';
 import { type Einstellungen, type Grafikstufe, einstellungenSpeichern } from './einstellungen';
 import { FigurAnsicht, RUHE } from './figur';
 import { SpielKamera } from './kamera';
+import { blickfeld } from './kampf/blickfeld';
 import { Attrappen } from './kampf/attrappen';
 import { Fussvolk } from './kampf/baustelle';
 import { Jugendgruppe } from './kampf/jugend';
@@ -496,6 +497,9 @@ export class Spiel {
     this.eingabe.aktiv = false;
     this.eingabe.loslassen();
     this.simulation = null;
+    blickfeld.setzen(null);
+    this.welt.sichtnebel.neu();
+    this.welt.sichtnebel.aktualisieren(0, this.welt.karte, null, []);
     this.kampfNr = null;
     this.unterMaus = this.kartenziel = null;
     this.pausiert = this.ergebnisOffen = false;
@@ -568,7 +572,7 @@ export class Spiel {
     const p = new THREE.Vector3();
     const { einheiten, attrappen } = this.simulation!.stand;
     // Ein Doppelgänger lässt sich anklicken wie der echte
-    const moeglich = [...einheiten.filter((e) => lebt(e) && this.darsteller.get(e.id)!.sichtbar), ...attrappen];
+    const moeglich = [...einheiten.filter((e) => lebt(e) && this.darsteller.get(e.id)!.sichtbar), ...attrappen.filter((a) => blickfeld.ding(a))];
     for (const e of moeglich) {
       const d = this.zielbild(e.id);
       if (e.team === ich.team || !d) continue;
@@ -750,10 +754,11 @@ export class Spiel {
     const anteil = this.rest / TAKT;
     const umriss = THREE.MathUtils.clamp(this.kamera.entfernung * 0.00185, 0.018, 0.045);
     const buesche = new Set<string | null>();
+    blickfeld.setzen(stand, team, zuschauen);
     for (const e of stand.einheiten) {
       const d = this.darsteller.get(e.id)!;
       const fuhr = d.rast;
-      d.sichtbar = zuschauen || sichtbarFuer(stand, team, e);
+      d.sichtbar = blickfeld.figur(e);
       d.aktualisieren(dt, e, anteil, stand);
       d.ansicht.umriss = umriss;
       if ((zuschauen || e.team === team) && lebt(e)) buesche.add(e.busch);
@@ -816,6 +821,7 @@ export class Spiel {
     this.marken.aktualisieren(dt);
     this.staub.aktualisieren(dt, this.kamera.kamera);
     const zuSehen = [...[...this.darsteller.values()].filter((d) => d.sichtbar).map((d) => d.ort), ...this.attrappen.orte];
+    this.nebelZeigen(stand, dt);
     this.welt.aktualisieren(dt, this.kamera.kamera, this.kamera.mitte, zuSehen, buesche);
 
     if (stand.kampf.phase !== 'vorbei' || this.ergebnisOffen) return;
@@ -834,6 +840,14 @@ export class Spiel {
       this.eingabe.loslassen();
       this.oberflaeche.ergebnisZeigen(stand, ICH);
     }
+  }
+
+  /** Dunkelt alles ab, was das eigene Team gerade nicht sehen kann. */
+  private nebelZeigen(stand: Spielstand, dt: number): void {
+    const { team, zuschauen } = this.blick;
+    const orte = (passt: (e: Einheit) => boolean) => stand.einheiten.filter(passt).map((e) => this.darsteller.get(e.id)!.ort);
+    const augen = zuschauen || ohneNebel(stand, team) ? null : orte((e) => e.team === team && lebt(e));
+    this.welt.sichtnebel.aktualisieren(dt, this.welt.karte, augen, augen ? orte((e) => e.team !== team && aufgedeckt(stand, e)) : []);
   }
 
   /** Schadensmessung und, solange sie läuft, die Einführung. */
@@ -975,7 +989,8 @@ export class Spiel {
 
   private ereignisseZeigen(sim: Simulation, ereignisse: Ereignis[]): void {
     // Wer eben aus dem Gebüsch heraus zugeschlagen hat, ist jetzt zu sehen, nicht erst im nächsten Bild
-    for (const e of sim.stand.einheiten) this.darsteller.get(e.id)!.sichtbar = this.blick.zuschauen || sichtbarFuer(sim.stand, this.blick.team, e);
+    blickfeld.setzen(sim.stand, this.blick.team, this.blick.zuschauen);
+    for (const e of sim.stand.einheiten) this.darsteller.get(e.id)!.sichtbar = blickfeld.figur(e);
     const { funken, geschosse, wellen } = this.effekte;
     const { stand } = sim;
     for (const x of ereignisse) {
@@ -1515,7 +1530,7 @@ export class Spiel {
           break;
         }
         case 'versetzt':
-          this.versetztZeigen(d!, x, sichtbarFuer(stand, this.blick.team, e!) || this.blick.zuschauen);
+          this.versetztZeigen(d!, x, blickfeld.figur(e!));
           break;
         case 'ausgeloest':
           if (!d!.sichtbar) break;

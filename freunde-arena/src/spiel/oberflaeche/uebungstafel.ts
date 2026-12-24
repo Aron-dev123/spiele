@@ -125,6 +125,6 @@ export function matcherklaerung(knoepfe: HTMLElement[]): HTMLElement {
       punkt('Einkaufen', 'Vor jedem Kampf gibt es Zeit für Items. Gold bekommst du in bestimmten Runden und für den ersten Kill deines Teams. In einigen Runden wählst du dazu eine von drei Verstärkungen für den Rest des Matchs.'),
       punkt('Der Ring', 'Nach einer Weile wird es eng. Wer außerhalb des Rings steht, verliert Leben.'),
       punkt('Pflanzen und Portale', 'Schlag dreimal auf einen Brezelstrauch, das heilt und verkürzt Abklingzeiten. Knallerbsen schleudern alle weg, die danebenstehen. Durch ein Portal kommst du auf die andere Seite der Karte.'),
-      punkt('Gebüsch', 'Wer im Gebüsch steht, ist für Gegner draußen nicht zu sehen.')),
+      punkt('Nebel und Gebüsch', 'Du siehst nur, was du oder dein Partner gerade sehen könnt. Mauern und Felsen verdecken die Sicht, der Rest der Karte liegt im Dunkeln. Wer im Gebüsch steht, ist von draußen nicht zu sehen.')),
     el('div', { class: 'knoepfe' }, ...knoepfe));
 }

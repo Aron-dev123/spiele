@@ -4,6 +4,7 @@ import { type Animationssatz, type Koerper, type Lage, type Vorbild, aussehenVon
 import { durchscheinend, sichtSetzen } from './aussehen/stoffe';
 import { vereinfacht } from './aussehen/vereinfachen';
 import type { Modelle } from './modelle';
+import { OHNE_NEBEL } from './welt/nebel';
 
 export { type Lage, RUHE } from './aussehen';
 
@@ -205,6 +206,7 @@ export class FigurAnsicht {
     // Von Mauern verdeckte Teile erscheinen als gerasterte Fläche in der Championfarbe. Reihenfolge:
     // erst die Welt (0), dann die Silhouette (1), dann die Figur (2). So verdeckt sie sich nie selbst.
     this.silhouette = new THREE.MeshBasicMaterial({ color: this.farbe, depthFunc: THREE.GreaterDepth, depthWrite: false });
+    this.silhouette.defines = { ...OHNE_NEBEL };
     this.silhouette.onBeforeCompile = (s) => {
       s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>',
         'if (mod(floor(gl_FragCoord.x) + floor(gl_FragCoord.y), 2.) < .5) discard;\n#include <opaque_fragment>');

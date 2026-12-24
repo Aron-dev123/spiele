@@ -4,7 +4,7 @@ import { KNALL } from '../daten/pflanzen';
 import { type Punkt, abstand } from './geometrie';
 import type { KartenDaten } from './karte';
 import {
-  BELEBUNG, TREFFER_RADIUS, ZUGWEITE, type Lauf, schild, aufTaste, ausserGefecht, belebbar, bezahlbar, faehigkeit, flaechenDaten, harmlos, hat, inForm, inGriffweite, kampfdaten, laufTempo, lebt, pulsdaten, richtungNach, schmutzig, sichtbarFuer, verstummt, wechselt,
+  BELEBUNG, TREFFER_RADIUS, ZUGWEITE, type Lauf, schild, aufTaste, ausserGefecht, belebbar, bezahlbar, faehigkeit, flaechenDaten, harmlos, hat, inForm, inGriffweite, ortSichtbar, kampfdaten, laufTempo, lebt, pulsdaten, richtungNach, schmutzig, sichtbarFuer, verstummt, wechselt,
 } from './kampf';
 import { type Befehl, type Einheit, type Geschoss, type Koennen, inTakten } from './typen';
 import { ganzeZahl, naechsteZahl } from './zufall';
@@ -98,7 +98,7 @@ function denken(l: Lauf & { karte: KartenDaten }, e: Einheit): Befehl | null {
   const gegner = stand.einheiten.filter((u) => u.team !== e.team && lebt(u) && !hat(u, 'entrueckt') && sichtbarFuer(stand, e.team, u));
   // Auf einen Doppelgänger fällt er herein, solange er das Original nicht sieht
   for (const a of stand.attrappen) {
-    if (a.team === e.team || gegner.some((g) => g.id === a.von)) continue;
+    if (a.team === e.team || gegner.some((g) => g.id === a.von) || !ortSichtbar(stand, e.team, a)) continue;
     const original = stand.einheiten.find((u) => u.id === a.von)!;
     gegner.push({ ...original, id: a.id, x: a.x, z: a.z, blickX: a.blickX, blickZ: a.blickZ, leben: a.leben, weg: [], heimweg: [], zustaende: [], handlung: null, verschiebung: null, traegt: null, spur: null, runde: null, faehrte: null, abschluss: null, ladung: null, belege: [] });
   }
@@ -257,7 +257,7 @@ function gefaehrlicherSchuss(l: Lauf, e: Einheit, s: Stufendaten): Punkt | null 
   if (!s.ausweichen.geschoss || hat(e, 'verwurzelt')) return null;
   const tempo = laufTempo(e);
   for (const g of stand.geschosse) {
-    if (g.team === e.team || g.verfolgt !== null || g.pflanze !== null || stand.takt - g.beginn < s.reaktion || g.getroffen.includes(e.id)) continue;
+    if (g.team === e.team || g.verfolgt !== null || g.pflanze !== null || stand.takt - g.beginn < s.reaktion || g.getroffen.includes(e.id) || !ortSichtbar(stand, e.team, g)) continue;
     const p = nebenDieBahn(l, e, g, tempo);
     if (p && weichtAus(l, e, g.id, s.ausweichen.geschoss)) return p;
   }

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { NEBEL_GLSL, nebelWert } from './nebel';
 import type { Hindernis, KartenDaten, Kartenstil } from '../../regeln/karte';
 
 type Becken = Extract<Hindernis, { art: 'becken' }>;
@@ -6,7 +7,8 @@ type Becken = Extract<Hindernis, { art: 'becken' }>;
 const VERTEX = `varying vec2 vP; varying vec2 vW; uniform vec2 uR;
   void main() { vP = position.xz; vec4 w = modelMatrix * vec4(position * vec3(uR.x, 1., uR.y), 1.); vW = w.xz; gl_Position = projectionMatrix * viewMatrix * w; }`;
 /** Oberfläche mit Tiefe: Zur hinteren Kante hin liegt der Schatten des Ufers auf dem Wasser. */
-const FRAGMENT = `varying vec2 vP; varying vec2 vW; uniform float uZeit; uniform vec2 uR; uniform vec3 uTief; uniform vec3 uFlach; uniform vec3 uGlanz; uniform float uLava;
+const FRAGMENT = `${NEBEL_GLSL}
+  varying vec2 vP; varying vec2 vW; uniform float uZeit; uniform vec2 uR; uniform vec3 uTief; uniform vec3 uFlach; uniform vec3 uGlanz; uniform float uLava;
   float hash(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
   float rausch(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
     return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }
@@ -39,6 +41,7 @@ const FRAGMENT = `varying vec2 vP; varying vec2 vW; uniform float uZeit; uniform
     gl_FragColor = vec4(c, 1.);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
+    gl_FragColor.rgb = imNebel(gl_FragColor.rgb, vW);
   }`;
 
 const FARBEN: Partial<Record<Kartenstil, [number, number, number]>> = {
@@ -58,7 +61,7 @@ export class Beckenbild {
     scheibe ??= new THREE.CircleGeometry(1.02, 64).rotateX(-Math.PI / 2);
     for (const b of karte.hindernisse.filter((h): h is Becken => h.art === 'becken')) {
       const netz = new THREE.Mesh(scheibe, new THREE.ShaderMaterial({
-        uniforms: { uZeit: this.uZeit, uR: { value: new THREE.Vector2(b.radiusX, b.radiusZ) }, uTief, uFlach, uGlanz, uLava: { value: karte.stil === 'glut' ? 1 : 0 } },
+        uniforms: { tNebel: nebelWert, uZeit: this.uZeit, uR: { value: new THREE.Vector2(b.radiusX, b.radiusZ) }, uTief, uFlach, uGlanz, uLava: { value: karte.stil === 'glut' ? 1 : 0 } },
         vertexShader: VERTEX, fragmentShader: FRAGMENT,
       }));
       netz.position.set(b.x, 0.03, b.z);

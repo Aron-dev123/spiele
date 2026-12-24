@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { BALLFARBEN, jonglierball, leiterspitze, tennisball } from '../aussehen/bauteile';
 import { buendeln, gefaerbt } from '../aussehen/form';
+import { blickfeld } from './blickfeld';
 
 const kasten = (b: number, h: number, t: number, x: number, y: number, z: number, farbe: number, rund = 0.01): THREE.BufferGeometry =>
   gefaerbt(new RoundedBoxGeometry(b, h, t, 2, rund).translate(x, y, z), farbe, 0.85);
@@ -605,6 +606,7 @@ export class Muenzregen {
 
   /** `nach`: eine Figur oder ein Ort, dort verteilt sich alles im Umkreis `streuung`. */
   werfen(von: { x: number; z: number }, nach: number | { x: number; z: number }, anzahl: number, streuung = 0): void {
+    if (!blickfeld.ort(von.x, von.z)) return;
     for (let i = 0; i < anzahl && this.teile.length < 48; i++) {
       const [w, r] = [Math.random() * 6.28, Math.sqrt(Math.random()) * streuung];
       const ort = typeof nach === 'number' ? nach : { x: nach.x + Math.cos(w) * r, z: nach.z + Math.sin(w) * r };

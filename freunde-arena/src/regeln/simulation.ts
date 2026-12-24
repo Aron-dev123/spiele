@@ -7,7 +7,7 @@ import { computerBefehle } from './computer';
 import { type Punkt, abstand } from './geometrie';
 import {
   AUSHOLANTEIL, BELEBUNG, BETOERT, GESPERRT, angriffAusfuehren, attrappenSchritt, aufTaste, angriffsdauer, ausserGefecht, belebbar, bezahlbar, brandSchritt, enttarnen, faehigkeit, faehigkeitAusfuehren, abschlussSchritt, fleissSchritt, faehrtenSchritt, flaechenSchritt,
-  geschosseSchritt, hat, kampfdaten, laufSchritt, laufTempo, lebt, loslassen, machtPause, pauseBeenden, portalBetreten, pulsGeben, pulsSchritt, pulsdaten, richtungNach, sichtbarFuer, spaeterSchritt,
+  geschosseSchritt, hat, kampfdaten, laufSchritt, laufTempo, lebt, loslassen, machtPause, ortSichtbar, pauseBeenden, portalBetreten, pulsGeben, pulsSchritt, pulsdaten, richtungNach, sichtbarFuer, spaeterSchritt,
   spurSchritt, tragenSchritt, verschiebungSchritt, wartezeit, werfen, kostenJetzt, verstummt, gehilfenSchritt, zaeuneSchritt, rauchMelden, setztAb, stuerzen,
 } from './kampf';
 import { gastSchritt, pflanzenSchritt, portaleZiehen, ringSchritt } from './kartenereignisse';
@@ -104,14 +104,14 @@ export class Simulation {
           q: 0, w: 0, e: 0, r: a.ultimateFrei ? beginn + a.ultimateRest : GESPERRT, d: a.huschBereit ? 0 : GESPERRT, f: 0, 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0,
         },
         vormerkung: null, passiv: { zaehler: 0, bis: 0 }, kombo: null, vorrat: 0, trumpf: 0, spur: null, runde: null, faehrte: null, abschluss: null, ladung: null, stempel: [], belege: [], traegt: null,
-        busch: null, enttarntBis: 0, letzterSchaden: -1000, gefallen: null, belebung: 0, belebt: false,
+        busch: null, enttarntBis: 0, verratenBis: 0, letzterSchaden: -1000, gefallen: null, belebung: 0, belebt: false,
         statistik: { schaden: 0, erlitten: 0, heilung: 0, kills: 0, tode: 0, vorlagen: 0 },
         ping: null, computer: { denktAb: 0, ziel: null, zuletztGesehen: null, gewarnt: [] },
       };
     });
     const ereignisse = { ring: false, pflanzen: false, portale: false, gast: null, ...e.ereignisse };
     return new Simulation({
-      version: 17, takt: 0, karte: e.karte, zufall, naechsteId: 1,
+      version: 18, takt: 0, karte: e.karte, zufall, naechsteId: 1,
       kampf: { phase: e.frei ? 'frei' : beginn ? 'vorbereitung' : 'laeuft', seit: 0, beginn, sieger: null },
       einheiten, geschosse: [], flaechen: [], spaeter: [],
       ring: null, ereignisse, pflanzen: [], attrappen: [], zaeune: [], beete: { brezelstrauch: [], knallerbsen: [] }, portale: ereignisse.portale ? portaleZiehen(karte, zufall) : [], gastAb: 0, uebung: e.uebung ? { ohneWarten: false, wehren: false } : null,
@@ -124,7 +124,7 @@ export class Simulation {
 
   static laden(text: string): Simulation {
     const stand = JSON.parse(text) as Spielstand;
-    if (stand.version !== 17) throw new Error('Dieser Spielstand stammt aus einer anderen Version.');
+    if (stand.version !== 18) throw new Error('Dieser Spielstand stammt aus einer anderen Version.');
     return new Simulation(stand);
   }
 
@@ -456,7 +456,7 @@ export class Simulation {
 
   /** Lässt sich das gerade angreifen? Doppelgänger stehen offen da, solange es sie gibt. */
   private taugt(e: Einheit, u: Einheit | Attrappe | undefined): u is Einheit | Attrappe {
-    return !!u && (!('steuerung' in u) || (lebt(u) && !hat(u, 'entrueckt') && sichtbarFuer(this.stand, e.team, u)));
+    return !!u && ('steuerung' in u ? lebt(u) && !hat(u, 'entrueckt') && sichtbarFuer(this.stand, e.team, u) : ortSichtbar(this.stand, e.team, u));
   }
 
   private angreifen(e: Einheit): void {
@@ -483,8 +483,13 @@ export class Simulation {
       const alt = nach(e.angriffsziel);
       if (!alt || !taugt(alt) || (sucht && abstand(e, alt) > suchweite + 1.5)) {
         e.angriffsziel = null;
-        e.weg = [];
-        if (e.auftrag === 'angreifen') e.auftrag = 'nichts';
+        // Im Nebel oder Gebüsch verschwunden: dorthin gehen, wo der Gegner zuletzt zu sehen war
+        const verloren = alt && 'steuerung' in alt && lebt(alt) && !sichtbarFuer(stand, e.team, alt);
+        if (e.auftrag === 'angreifen' && verloren && e.weg.length) Object.assign(e, { auftrag: 'angriffsbewegung', auftragsziel: e.weg.at(-1)! });
+        else {
+          e.weg = [];
+          if (e.auftrag === 'angreifen') e.auftrag = 'nichts';
+        }
       }
     }
     if (e.angriffsziel === null && sucht) {

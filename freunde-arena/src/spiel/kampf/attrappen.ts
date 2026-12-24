@@ -4,6 +4,7 @@ import { ATTRAPPE, type Einheit, type Spielstand } from '../../regeln/typen';
 import { Standring, fussfleck } from '../effekte';
 import { FigurAnsicht, RUHE } from '../figur';
 import type { Modelle } from '../modelle';
+import { blickfeld } from './blickfeld';
 import { type Seite, TEAMFARBEN } from './farben';
 
 export interface Attrappenbild {
@@ -53,9 +54,9 @@ export class Attrappen {
     for (const [id, b] of this.bilder) {
       const a = stand.attrappen.find((x) => x.id === id);
       const { wurzel } = b.ansicht;
-      if (!a) {
+      if (!a || !blickfeld.ding(a)) {
         wurzel.visible = false;
-        b.alter = 0;
+        if (!a) b.alter = 0;
         continue;
       }
       if (!wurzel.visible) b.ansicht.blickSetzen(a.blickX, a.blickZ);

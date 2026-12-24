@@ -4,6 +4,7 @@ import type { Grafikstufe } from './einstellungen';
 import type { Modelle } from './modelle';
 import { BODEN_BREITE, BODEN_TIEFE, bodenMalen } from './welt/boden';
 import { Gebuesch } from './welt/gebuesch';
+import { Nebel } from './welt/nebel';
 import { kulisseBauen } from './welt/kulisse';
 import { Beckenbild } from './welt/becken';
 import { Fackelschein, Flug } from './welt/stimmung';
@@ -29,7 +30,9 @@ export class Welt {
   readonly szene = new THREE.Scene();
   private readonly sonne = new THREE.DirectionalLight();
   private readonly himmelslicht = new THREE.HemisphereLight();
+  /** Dunst in der Ferne. Der Nebel über allem, was niemand sieht, ist `sichtnebel`. */
   private readonly nebel = new THREE.Fog(0);
+  readonly sichtnebel = new Nebel();
   private readonly hintergrund = new THREE.Color();
   private readonly sonnenrichtung = new THREE.Vector3();
   private readonly bodenMaterial = new THREE.MeshLambertMaterial({ color: 0xffffff, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 8 });
@@ -69,6 +72,7 @@ export class Welt {
 
   karteZeigen(karte: KartenDaten): void {
     const alt = this.land as Landschaft | undefined;
+    this.sichtnebel.neu();
     if (alt?.karte === karte) return;
     const { himmel, nebel, sonne, licht, bodenglut, flamme } = STILE[karte.stil];
     this.hintergrund.set(himmel);

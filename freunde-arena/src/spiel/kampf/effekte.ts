@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { Punkt } from '../../regeln/geometrie';
-import { BELEBUNG, abschlussdaten, belebbar, faehigkeit, flaechenDaten, hat, kampfdaten, pulsdaten, rundendaten, sichtbarFuer } from '../../regeln/kampf';
+import { BELEBUNG, abschlussdaten, belebbar, faehigkeit, flaechenDaten, hat, kampfdaten, pulsdaten, rundendaten } from '../../regeln/kampf';
 import type { Flaeche, Herkunft, Spielstand } from '../../regeln/typen';
 import { Aufsteller } from './aufsteller';
 import { Bauzaeune, Drehleiter, Einsatzfahnen, Geldregen } from './baustelle';
@@ -16,6 +16,7 @@ import { Kleiderregen, ZAEHLFARBEN, Zaehlwerk } from './reise';
 import { NEON, Papierfetzen, Tanzboden } from './tanzflaeche';
 import { Matchball } from './tennis';
 import { Stuhlkreis, ZETTEL } from './workshop';
+import { blickfeld } from './blickfeld';
 
 const sternform = new THREE.OctahedronGeometry(0.24);
 const FALLZEIT = 0.42;
@@ -155,6 +156,7 @@ export class Kampfeffekte {
       const gefahr = feind && d.bild !== 'fahne';
       const farbe = GUTE_FLAECHE[d.bild] ?? (feind ? TEAMFARBEN.feind : TEAMFARBEN.partner);
       const ort = d.mitgehend ? ortVon(f.von) : f;
+      if (!blickfeld.flaeche(f, ort)) continue;
       const dauer = Math.max(1, f.naechsteWelle - f.beginn);
       // Nur die erste Welle füllt den Kreis, danach bleibt er als Warnung stehen
       const erste = f.wellen === (d.wellen ?? 1);
@@ -190,7 +192,7 @@ export class Kampfeffekte {
     for (const e of stand.einheiten) {
       // Beim Turnen rieselt Magnesia von den Händen
       const v = e.verschiebung;
-      if (v?.eigen && v.taste && kampfdaten(e).passive.art === 'extreme' && Math.random() < dt * 34 && sichtbarFuer(stand, meinTeam, e)) {
+      if (v?.eigen && v.taste && kampfdaten(e).passive.art === 'extreme' && Math.random() < dt * 34 && blickfeld.figur(e)) {
         const o = ortVon(e.id);
         const um = Math.min(1, (stand.takt + anteil - v.beginn) / Math.max(1, v.ende - v.beginn));
         // In den Ringen hängt er quer zur Kamera, sonst ist er im Bogen unterwegs
@@ -199,25 +201,25 @@ export class Kampfeffekte {
         this.funken.streuen(o.x + seite, hoch, o.z, 1, { farbe: 0xece8de, leuchten: 0.04, tempo: 0.5, hoch: 0.2, schwere: 1.6, groesse: haengt ? 0.32 : 0.55, dauer: 0.55, streuung: haengt ? 0.1 : 0.4 });
       }
       // So weit reichen die Schläge, solange jemand ausgerastet ist
-      if (hat(e, 'ausgerastet') && sichtbarFuer(stand, meinTeam, e)) {
+      if (hat(e, 'ausgerastet') && blickfeld.figur(e)) {
         const feind = e.team !== meinTeam;
         this.flaechen.zeigen(`w${e.id}`, { form: { art: 'kreis', radius: pulsdaten(e)!.ausraster.radius } }, ortVon(e.id), { x: 0, z: 1 }, 0, feind ? TEAMFARBEN.feind : TEAMFARBEN.partner, feind, this.zeit, 0.6);
       }
       // So dicht muss jemand in der Schlussrunde vorbeilaufen
-      if (e.runde && sichtbarFuer(stand, meinTeam, e)) {
+      if (e.runde && blickfeld.figur(e)) {
         const feind = e.team !== meinTeam;
         this.flaechen.zeigen(`l${e.id}`, { form: { art: 'kreis', radius: rundendaten(e)!.radius } }, ortVon(e.id), { x: 0, z: 1 }, 0, feind ? TEAMFARBEN.feind : TEAMFARBEN.partner, feind, this.zeit, 0.55);
       }
       // Hier fällt gleich die Abrechnung: Das Blatt füllt sich, bis der Strich darunter kommt
       const abschluss = abschlussdaten(e);
-      if (abschluss && sichtbarFuer(stand, meinTeam, e)) {
+      if (abschluss && blickfeld.figur(e)) {
         const feind = e.team !== meinTeam;
         const um = THREE.MathUtils.clamp((stand.takt + anteil - e.abschluss!.beginn) / (e.abschluss!.bis - e.abschluss!.beginn), 0, 1);
         this.kontenblatt.zeigen(e.id, ortVon(e.id), abschluss.ziel.form.radius, um, 0.8);
         this.flaechen.zeigen(`a${e.id}`, abschluss.ziel, ortVon(e.id), { x: 0, z: 1 }, 0, feind ? TEAMFARBEN.feind : TEAMFARBEN.partner, feind, this.zeit, 0.7);
       }
       // Kreis zum Wiederbeleben. Wer schon einmal aufgestanden ist, bekommt keinen mehr
-      if (!belebbar(e) || stand.kampf.phase !== 'laeuft') continue;
+      if (!belebbar(e) || stand.kampf.phase !== 'laeuft' || !blickfeld.figur(e)) continue;
       const mein = e.team === meinTeam;
       this.flaechen.zeigen(`b${e.id}`, { form: { art: 'kreis', radius: BELEBUNG.radius } }, e, { x: 0, z: 1 },
         Math.min(1, e.belebung / (60 * BELEBUNG.dauer)), mein ? 0x8affa0 : 0xc88a9a, false, this.zeit, mein ? 1 : 0.6);
@@ -232,7 +234,7 @@ export class Kampfeffekte {
     this.fahnen.beenden();
     this.drehleiter.aktualisieren(stand, anteil, dt, ortVon);
     this.bauzaeune.aktualisieren(stand, anteil, dt);
-    this.kueche.aktualisieren(stand, anteil, dt, this.funken, (e) => sichtbarFuer(stand, meinTeam, e), ortVon);
+    this.kueche.aktualisieren(stand, anteil, dt, this.funken, (e) => blickfeld.figur(e), ortVon);
     this.geldregen.aktualisieren(dt);
     this.papier.aktualisieren(dt);
     this.muenzen.aktualisieren(dt, ortVon);

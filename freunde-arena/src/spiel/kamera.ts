@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { Punkt } from '../regeln/geometrie';
 
 const NEIGUNG = (56 * Math.PI) / 180;
-export const ZOOM = { nah: 11, fern: 26, start: 19 };
+export const ZOOM = { nah: 11, fern: 22, start: 19 };
 
 /** Schräge Kamera von oben mit fester oder freier Führung. */
 export class SpielKamera {

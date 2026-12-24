@@ -4,6 +4,7 @@ import { type Geschoss, TAKT } from '../../regeln/typen';
 import { lichtfleck } from '../welt/stimmung';
 import type { Funken, Funkenart } from './funken';
 import { type Requisit, VOR_FIGUREN, requisit, requisitenstoff } from './requisiten';
+import { blickfeld } from './blickfeld';
 
 interface Stil {
   /** Bei mehreren Gegenständen wechselt es von Wurf zu Wurf. */
@@ -239,6 +240,8 @@ export class Geschossbilder {
       const x = g.x - g.richtungX * zurueck;
       const z = g.z - g.richtungZ * zurueck;
       b.wurzel.position.set(x, HOEHE, z);
+      b.wurzel.visible = blickfeld.ding(g);
+      if (!b.wurzel.visible) continue;
       b.wurzel.rotation.y = Math.atan2(g.richtungX, g.richtungZ);
       // Gezinktes und Abgeprallte fliegen größer und leuchten heller
       if (g.kraft !== 1) {
@@ -262,7 +265,9 @@ export class Geschossbilder {
     }
     for (const [id, b] of [...this.bilder]) {
       if (da.has(id)) continue;
-      if (b.arm) {
+      if (!b.wurzel.visible) {
+        this.entfernen(id);
+      } else if (b.arm) {
         const { x, z } = b.wurzel.position;
         this.rueckzuege.push({ bild: b, von: this.werfer.get(id)!, x, z, alter: 0 });
         this.bilder.delete(id);

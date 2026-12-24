@@ -52,9 +52,10 @@ describe('Kusi: Dickschädel', () => {
   });
 
   it('schaut aus dem Gebüsch heraus, unsichtbar ist er dort trotzdem', () => {
-    const s = mitKusi([['test-tank', 9, 9]]);
+    const s = mitKusi([['test-tank', 0, 0]]);
     const busch = karteNach('herbsthof').buesche[0];
     Object.assign(s.einheit(0)!, { x: busch.x, z: busch.z });
+    Object.assign(s.einheit(1)!, { x: busch.x + 4, z: busch.z - 1 });
     weiter(s, 0.1);
     expect(s.einheit(0)!.busch).toBe(busch.id);
     expect(sichtbarFuer(s.stand, 1, s.einheit(0)!)).toBe(true);

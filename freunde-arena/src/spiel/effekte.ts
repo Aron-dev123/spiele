@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Punkt } from '../regeln/geometrie';
 import { lichtfleck } from './welt/stimmung';
+import { blickfeld } from './kampf/blickfeld';
 
 // Einmal für alle: Figuren kommen und gehen in jeder Runde, eigene Formen blieben auf der Grafikkarte liegen
 const bodenebene = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
@@ -126,6 +127,7 @@ export class Staub {
 
   /** `richtung` ist die Laufrichtung: Der Staub fliegt nach hinten. */
   aufwirbeln(p: Punkt, richtung: Punkt, anzahl: number, kraft: number): void {
+    if (!blickfeld.ort(p.x, p.z)) return;
     for (let i = 0; i < anzahl; i++) {
       const w = this.wolken[this.naechste++ % this.wolken.length];
       const streu = () => (Math.random() - 0.5) * 1.4 * kraft;

@@ -57,6 +57,7 @@ describe('Übungsmodus', () => {
     const s = neu();
     s.schritt([schalten('wehren')]);
     expect(s.einheit(2)!.steuerung).toBe('computer');
+    s.einheit(0)!.leben = 200;
     let gefallen = 0;
     let zurueck = 0;
     for (let i = 0; i < 90; i++) {

@@ -1,4 +1,5 @@
 import { championNach } from '../daten/champions';
+import { karteNach } from '../daten/karten';
 import type { Ausloesetaste, Baustein, Faehigkeit, FlaechenDaten, Taste, Wirkung, Zustandsart } from '../daten/faehigkeiten';
 import { FERNKAMPF_AB, TASTEN } from '../daten/faehigkeiten';
 import { BISS, KNALL, PFLANZENZEIT, PORTAL } from '../daten/pflanzen';
@@ -8,6 +9,7 @@ import { ZAUBER } from '../daten/zauber';
 import { PARTNERNAEHE, STUFE, ausloesen, eigenheit, eigenheitSumme } from './ausruestung';
 import { type Punkt, abstand, naechsterPunktAufStrecke } from './geometrie';
 import type { Navigation } from './navigation';
+import { VERRATEN, siehtHin } from './sicht';
 import { ATTRAPPE, type Attrappe, type Einheit, type Ereignis, type Flaeche, type Geschoss, type Herkunft, NIEMAND, type Nachwirkung, type Pflanze, type Spielstand, TAKT, inTakten } from './typen';
 import { naechsteZahl } from './zufall';
 
@@ -153,12 +155,38 @@ export function angriffsdauer(e: Einheit): number {
   return 1 / (e.werte.angriffeProSekunde * (1 + staerke(e, 'angriffstempo') + (p.art === 'stempel' ? p.angriffstempo * e.stempel.length : 0)));
 }
 
-/** Sehen die Figuren eines Teams diese Figur? Gebüsch verbirgt, außer man steht mit darin oder direkt daneben. Wer gewittert ist, bleibt immer sichtbar. */
+/** Im Festzelt, nach dem Kampf und ohne lebende Figur gibt es keinen Nebel. Dann ist alles zu sehen. */
+export const ohneNebel = (stand: Spielstand, team: number): boolean =>
+  stand.kampf.phase === 'frei' || stand.kampf.phase === 'vorbei' || !stand.einheiten.some((e) => e.team === team && lebt(e));
+
+/** Kennt das Team gerade den Ort dieser Figur, egal wo sie steht? Weil jemand sie gewittert hat oder weil sie eben getroffen hat. */
+export const aufgedeckt = (stand: Spielstand, e: Einheit): boolean => lebt(e) && (hat(e, 'gewittert') || (stand.takt < e.verratenBis && !hat(e, 'getarnt')));
+
+/** Liegt diese Stelle im Blick des Teams? Alle sehen, was einer sieht. Der Rest der Karte liegt im Nebel. */
+export function ortSichtbar(stand: Spielstand, team: number, p: Punkt): boolean {
+  if (ohneNebel(stand, team)) return true;
+  const karte = karteNach(stand.karte);
+  return stand.einheiten.some((e) => (e.team === team ? lebt(e) && siehtHin(karte, e, p) : aufgedeckt(stand, e) && abstand(e, p) <= VERRATEN.radius));
+}
+
+/**
+ * Sehen die Figuren eines Teams diese Figur? Sie muss in Sichtweite stehen, ohne Mauer dazwischen. Gebüsch verbirgt, außer man
+ * steht mit darin oder direkt daneben. Wer gewittert ist oder eben getroffen hat, ist überall zu sehen.
+ */
 export function sichtbarFuer(stand: Spielstand, team: number, ziel: Einheit): boolean {
-  if (ziel.team === team || !lebt(ziel) || hat(ziel, 'gewittert')) return true;
-  if (hat(ziel, 'getarnt')) return false;
+  if (ziel.team === team || aufgedeckt(stand, ziel)) return true;
+  if (!lebt(ziel)) return ortSichtbar(stand, team, ziel);
+  if (hat(ziel, 'getarnt') || !ortSichtbar(stand, team, ziel)) return false;
   if (!ziel.busch || stand.takt < ziel.enttarntBis || kampfdaten(ziel).ragtHeraus) return true;
   return stand.einheiten.some((e) => e.team === team && lebt(e) && (e.busch === ziel.busch || abstand(e, ziel) < 1.6));
+}
+
+/** Eigene Flächen und die der Gaststars sieht man immer, fremde, sobald ein Stück davon im Blick liegt. */
+export function flaecheSichtbar(stand: Spielstand, team: number, f: Flaeche, ort: Punkt = f): boolean {
+  if (f.team === team || f.gast || ortSichtbar(stand, team, ort)) return true;
+  const { radius } = flaechenDaten(stand, f).form;
+  for (let i = 0; i < 8; i++) if (ortSichtbar(stand, team, { x: ort.x + Math.cos((i * Math.PI) / 4) * radius, z: ort.z + Math.sin((i * Math.PI) / 4) * radius })) return true;
+  return false;
 }
 
 /** So viele Treffer zählt die laufende Kombo. */
@@ -209,6 +237,7 @@ export function schadenZufuegen(l: Lauf, von: Einheit | null, ziel: Einheit, roh
     menge = nachAbwehr(menge * wucht(l.stand, von, ziel), abwehr) * (1 - staerke(ziel, 'abwehr'));
     ziel.verfolger = { von: von.id, bis: l.stand.takt + inTakten(VERFOLGT) };
     ziel.beteiligt[von.id] = ziel.verfolger.bis;
+    von.verratenBis = l.stand.takt + inTakten(VERRATEN.dauer);
     menge = umbuchen(l, von, ziel, menge, typ);
   }
   let rest = menge;
@@ -887,7 +916,7 @@ const ASS_TEMPO = 1.5;
 
 /** Angriff nach dem Ausholen: Nahkämpfer treffen sofort, Fernkämpfer schicken ein Geschoss los. */
 export function angriffAusfuehren(l: Lauf, von: Einheit, ziel: Einheit | Pflanze | Attrappe): void {
-  von.enttarntBis = l.stand.takt + inTakten(1);
+  von.enttarntBis = l.stand.takt + inTakten(VERRATEN.dauer);
   const pflanze = 'beet' in ziel ? ziel : null;
   if (von.werte.reichweite < FERNKAMPF_AB) {
     if (pflanze) pflanzeTreffen(l, von, pflanze);
@@ -1010,7 +1039,7 @@ export function faehigkeitAusfuehren(l: Lauf, e: Einheit, taste: Ausloesetaste, 
   const blick = { x: e.blickX, z: e.blickZ };
   const ziel = f.reichweite > 0 ? begrenzt(e, zielRoh, f.reichweite, blick) : { x: zielRoh.x, z: zielRoh.z };
   const r = richtungNach(e, zielRoh, blick);
-  e.enttarntBis = l.stand.takt + inTakten(1);
+  e.enttarntBis = l.stand.takt + inTakten(VERRATEN.dauer);
   if (f.geraucht) rauchMelden(l, e);
   l.ereignisse.push({ art: 'faehigkeitWirkt', einheit: e.id, taste, verwandelt, ziel });
   const vorrat = f.verbrauchtVorrat ? e.vorrat : 0;

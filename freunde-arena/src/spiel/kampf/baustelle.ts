@@ -11,6 +11,7 @@ import { FigurAnsicht, RUHE } from '../figur';
 import type { Modelle } from '../modelle';
 import type { Funken } from './funken';
 import { VOR_FIGUREN, requisitenstoff } from './requisiten';
+import { blickfeld } from './blickfeld';
 
 // ---------- Drehleiter ----------
 
@@ -75,7 +76,7 @@ export class Drehleiter {
   }
 
   aktualisieren(stand: Spielstand, anteil: number, dt: number, ortVon: (id: number) => Punkt): void {
-    const fliegend = stand.geschosse.filter((g) => g.bild === 'leiter');
+    const fliegend = stand.geschosse.filter((g) => g.bild === 'leiter' && blickfeld.ding(g));
     for (const g of fliegend) {
       const l = this.leitern.find((x) => x.gruppe.visible && x.geschoss === g.id) ?? this.leitern.find((x) => !x.gruppe.visible) ?? this.neu();
       const zurueck = (g.tempo / 60) * (1 - anteil);
@@ -218,6 +219,7 @@ export class Bauzaeune {
     this.zeit += dt;
     let n = 0;
     for (const z of stand.zaeune) {
+      if (!blickfeld.ding(z)) continue;
       const felder = Math.round((2 * Math.PI * z.radius) / FELD);
       const alter = (stand.takt + anteil - z.beginn) / 60;
       const rest = (z.bis - stand.takt - anteil) / 60;
@@ -265,6 +267,7 @@ export class Geldregen {
   private nr = 0;
 
   werfen(ort: Punkt, radius: number, anzahl: number): void {
+    if (!blickfeld.ort(ort.x, ort.z)) return;
     for (let i = 0; i < anzahl; i++) {
       const { teile } = this.sorten[this.nr % this.sorten.length];
       if (teile.length >= JE_FARBE) teile.shift();

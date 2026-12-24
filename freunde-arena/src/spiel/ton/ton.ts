@@ -3,6 +3,7 @@ import type { Einstellungen } from '../einstellungen';
 import { RATE } from './bausteine';
 import { type Klangname, REZEPTE, fassungen, istSchleife, klangRechnen } from './klaenge';
 import { Musik } from './musik';
+import { blickfeld } from '../kampf/blickfeld';
 
 /** Ab dieser Entfernung in Metern ist nichts mehr zu hören. */
 const HOERWEITE = 26;
@@ -118,7 +119,7 @@ export class Ton {
 
   spielen(name: Klangname, o: Abspielen = {}): void {
     const k = this.kontext;
-    if (!k || !this.ausgang || document.hidden) return;
+    if (!k || !this.ausgang || document.hidden || (o.ort && !blickfeld.ort(o.ort.x, o.ort.z))) return;
     const { laut, seite } = this.lage(o.ort);
     const ab = k.currentTime + (o.verzug ?? 0);
     if (laut * (o.laut ?? 1) < 0.015 || Math.abs(ab - (this.zuletzt.get(name) ?? -9)) < MINDESTABSTAND) return;

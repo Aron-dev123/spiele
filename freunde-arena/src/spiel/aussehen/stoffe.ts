@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { OHNE_NEBEL } from '../welt/nebel';
 import { verlauf } from '../modelle';
 
 /** Farbfeld im Bild einer Grundfigur: Spalte 0 bis 7, Zeile 0 bis 3. */
@@ -64,6 +65,7 @@ const RASTER = `
 /** Rüstet einen Stoff so aus, dass `sichtSetzen` ihn verblassen lassen kann. */
 export function durchscheinend(m: THREE.Material, weiter?: (s: Schattierer) => void): void {
   m.userData.sicht = { value: 1 };
+  m.defines = { ...m.defines, ...OHNE_NEBEL };
   m.onBeforeCompile = (s) => {
     s.uniforms.uSicht = m.userData.sicht;
     s.fragmentShader = s.fragmentShader

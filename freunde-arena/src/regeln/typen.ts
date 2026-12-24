@@ -223,8 +223,10 @@ export interface Einheit {
   traegt: (Herkunft & { ziel: number; bis: number }) | null;
   /** Id des Gebüschs, in dem die Figur steht. */
   busch: string | null;
-  /** Nach einem Angriff aus dem Gebüsch kurz für alle sichtbar. */
+  /** Nach einem Angriff aus dem Gebüsch kurz für alle sichtbar, die in seine Richtung sehen können. */
   enttarntBis: number;
+  /** Nach einem Treffer kurz zu sehen, auch aus dem Nebel heraus. */
+  verratenBis: number;
   letzterSchaden: number;
   /** Takt des Sturzes, null solange die Figur steht. */
   gefallen: number | null;
@@ -360,7 +362,7 @@ export interface Zaun {
 
 /** Vollständiger Spielstand: nur einfache Daten, lässt sich als JSON speichern und übertragen. */
 export interface Spielstand {
-  version: 17;
+  version: 18;
   takt: number;
   karte: string;
   zufall: ZufallsZustand;
