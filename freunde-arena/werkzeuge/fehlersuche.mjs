@@ -144,7 +144,7 @@ async function suchen(ab, bis) {
     const pruefe = (gut, was, dazu) => { if (!gut) melden(typeof was === 'function' ? was() : was, dazu?.()); };
     let n = 0;
     try {
-      for (; n < 60 * 60 * 34 && m.stand.phase !== 'ende'; n++) {
+      for (; n < 60 * 60 * 60 && m.stand.phase !== 'ende'; n++) {
         const { phase } = m.stand;
         const befehle = [];
         for (const s of m.stand.spieler) {

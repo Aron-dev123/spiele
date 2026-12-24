@@ -3717,6 +3717,11 @@ gruppe('Schwierigkeit, Zeichen und Musik', async ({ seite, pruefe, warte, bildpu
       const { simulation: s } = window.arena;
       Object.assign(s.einheit(1), { x: -2, z: 5, ruheBis: 0, steuerung: 'computer' });
       window.schlaege = [];
+      // Mitschreiben statt hinsehen: Ruft der Partner gleich darauf seine Ultimate aus, ist die Antwort nach einem Augenblick ersetzt
+      window.gesagt = [];
+      const { ueberkopf } = window.arena;
+      const sagen = ueberkopf.spruch.bind(ueberkopf);
+      ueberkopf.spruch = (d, text, laut) => { window.gesagt.push([d.id, text]); sagen(d, text, laut); };
       const alt = s.schritt.bind(s);
       s.schritt = (b) => { const x = alt(b); window.schlaege.push(...x.filter((y) => y.art === 'schaden' && y.einheit === 1).map((y) => y.ziel)); return x; };
     });
@@ -3726,7 +3731,7 @@ gruppe('Schwierigkeit, Zeichen und Musik', async ({ seite, pruefe, warte, bildpu
     await seite.keyboard.press('g');
     await seite.waitForSelector('.ping.angriff');
     await warte(() => window.arena.simulation.einheit(0).ping?.gegner === 2);
-    await seite.waitForSelector('text=Bin dabei!');
+    await warte(() => window.gesagt.some(([wer, was]) => wer === 1 && was === 'Bin dabei!'));
     await warte(() => window.schlaege.includes(2), null, 40000);
   });
   await pruefe('Taste V ruft ihn zurück', async () => {
