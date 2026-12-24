@@ -13,6 +13,8 @@ const teil = process.argv.indexOf('--teil');
 if (teil > 0) {
   const [ab, bis] = process.argv.slice(teil + 1).map(Number);
   await suchen(ab, bis);
+  // Erst gehen, wenn alles übergeben ist
+  await new Promise((fertig) => process.stdout.write('', fertig));
   process.exit(0);
 }
 

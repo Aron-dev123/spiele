@@ -6,13 +6,14 @@ import { ATTRAPPE, type Einheit, type Spielstand } from '../../regeln/typen';
 import { el } from '../oberflaeche/dom';
 import type { Darsteller } from './darsteller';
 import type { Seite } from './farben';
+import { Kontrolluhr } from './kontrolle';
 
-/** Texte über der Figur, wenn sie einen Zustand bekommt. */
+/** Texte über der Figur, wenn sie einen Zustand bekommt. Betäubungen und Ähnliches zeigt der ablaufende Balken. */
 const ZUSTANDSTEXT: Partial<Record<Zustandsart, string>> = {
-  betaeubt: 'Betäubt', verwurzelt: 'Festgehalten', unaufhaltsam: 'Unaufhaltsam', abwehr: 'Abwehr', geblendet: 'Geblendet', verwirrt: 'Verwirrt', stumm: 'Verstummt', heimwaerts: 'Ab nach Hause!', betoert: 'Betört',
+  unaufhaltsam: 'Unaufhaltsam', abwehr: 'Abwehr',
 };
 /** Schildchen unter dem Lebensbalken, solange ein Zustand anhält. */
-const DAUERZEICHEN: Partial<Record<Zustandsart, string>> = { brennt: 'Brennt', wund: 'Wund', zerlegt: 'Weich', abgeschirmt: 'Schutz', fleissig: 'Überstunden', stumm: 'Im Workshop', umgebucht: 'Umgebucht' };
+const DAUERZEICHEN: Partial<Record<Zustandsart, string>> = { brennt: 'Brennt', wund: 'Wund', zerlegt: 'Weich', abgeschirmt: 'Schutz', fleissig: 'Überstunden', umgebucht: 'Umgebucht' };
 const LEBEN_JE_STRICH = 250;
 /** Von Gelb über Orange nach Rot, je höher der Puls. */
 export const pulsfarbe = (e: Einheit): string => `hsl(${Math.round(46 - 46 * Math.min(1, e.mana / e.werte.mana))} 96% 60%)`;
@@ -29,6 +30,11 @@ interface Balken {
   /** Wie es im Ballwechsel gegen Cedi steht. */
   punkte: HTMLElement;
   zeichenstand: string;
+  /** Läuft ab, solange die Figur betäubt, festgehalten oder sonst nicht Herr ihrer selbst ist. */
+  kontrolle: HTMLElement;
+  kontrolltext: HTMLElement;
+  kontrollrest: HTMLElement;
+  uhr: Kontrolluhr;
 }
 
 /** Lebensbalken über den Figuren und aufsteigende Zahlen. */
@@ -58,12 +64,13 @@ export class Ueberkopf {
   private balkenBauen(id: number, e: Einheit, name: string): Balken {
     const b: Balken = {
       leben: el('i', { class: 'leben' }), nachlauf: el('i', { class: 'nachlauf' }), schild: el('i', { class: 'schild' }),
-      mana: el('i', { class: 'mana' }), zeichen: el('div', { class: 'dauerzeichen' }), zeichenstand: '', summe: el('div', { class: 'summe', hidden: true }), punkte: el('div', { class: 'punkte', hidden: true }), wurzel: el('div', { class: `balkenkopf ${this.seite(e)}` }),
+      mana: el('i', { class: 'mana' }), zeichen: el('div', { class: 'dauerzeichen' }), zeichenstand: '', kontrolle: el('div', { class: 'kontrolle', hidden: true }), kontrolltext: el('b', {}), kontrollrest: el('i', {}), uhr: new Kontrolluhr(), summe: el('div', { class: 'summe', hidden: true }), punkte: el('div', { class: 'punkte', hidden: true }), wurzel: el('div', { class: `balkenkopf ${this.seite(e)}` }),
     };
+    b.kontrolle.append(b.kontrollrest, b.kontrolltext);
     const striche = `--strich: ${(100 * LEBEN_JE_STRICH) / e.werte.leben}%`;
     b.wurzel.append(b.summe, el('span', {}, name),
       el('div', { class: 'lebensleiste', style: striche }, b.nachlauf, b.leben, b.schild, el('s', {})), b.punkte,
-      ...(e.werte.mana ? [el('div', { class: `manaleiste${pulsdaten(e) ? ' puls' : ''}` }, b.mana)] : []), b.zeichen);
+      ...(e.werte.mana ? [el('div', { class: `manaleiste${pulsdaten(e) ? ' puls' : ''}` }, b.mana)] : []), b.kontrolle, b.zeichen);
     this.wurzel.append(b.wurzel);
     this.balken.set(id, b);
     return b;
@@ -156,7 +163,7 @@ export class Ueberkopf {
     if (d.sichtbar && text) this.schreiben(d, text, 'zustand');
   }
 
-  aktualisieren(dt: number, einheiten: readonly Einheit[], darsteller: Map<number, Darsteller>, kamera: THREE.Camera): void {
+  aktualisieren(dt: number, takt: number, einheiten: readonly Einheit[], darsteller: Map<number, Darsteller>, kamera: THREE.Camera): void {
     for (const e of einheiten) {
       const b = this.balken.get(e.id);
       const d = darsteller.get(e.id);
@@ -187,6 +194,16 @@ export class Ueberkopf {
           b.punkte.animate([{ scale: 1.7 }, { scale: 1 }], { duration: 180, easing: 'ease-out' });
         }
         b.punkte.classList.toggle('letzter', p.art === 'ballwechsel' && gezaehlt.staerke === p.punkte.length - 1);
+      }
+      const neu = b.uhr.ablesen(e, takt);
+      b.kontrolle.hidden = !b.uhr.art;
+      if (b.uhr.art) {
+        b.kontrollrest.style.transform = `scaleX(${b.uhr.anteil.toFixed(3)})`;
+        if (neu) {
+          b.kontrolltext.textContent = b.uhr.text;
+          b.kontrolle.className = `kontrolle ${b.uhr.ganz ? 'ganz' : ''} ${b.uhr.art}`;
+          b.kontrolle.animate([{ scale: 1.9 }, { scale: 0.92, offset: 0.7 }, { scale: 1 }], { duration: 240, easing: 'ease-out' });
+        }
       }
       const z = Object.keys(DAUERZEICHEN).filter((a) => hat(e, a as Zustandsart)).join();
       if (z !== b.zeichenstand) {

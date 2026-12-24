@@ -5,7 +5,7 @@ import type { Punkt } from '../src/regeln/geometrie';
 import { hat, punktestand } from '../src/regeln/kampf';
 import { Simulation } from '../src/regeln/simulation';
 import type { Befehl, Ereignis, Steuerung } from '../src/regeln/typen';
-import { weiter } from './hilfen';
+import { weiter, wirkungAus, zustandAus } from './hilfen';
 
 const daten = championNach('cedi').kampf;
 const baustein = <A extends Baustein['art']>(t: Taste, art: A) => daten.faehigkeiten[t].bausteine.find((b) => b.art === art) as Extract<Baustein, { art: A }>;
@@ -98,7 +98,7 @@ describe('Cedi: Flachwitz (W)', () => {
     const ort = { x: vorn.x, z: vorn.z };
     weiter(s, 0.5, [{ art: 'bewegen', einheit: 1, ziel: { x: 6, z: 4 } }]);
     expect(Math.hypot(vorn.x - ort.x, vorn.z - ort.z)).toBeLessThan(0.05);
-    weiter(s, 0.6);
+    weiter(s, zustandAus(daten.faehigkeiten.w, 'verwurzelt').dauer - 0.6);
     expect(hat(vorn, 'verwurzelt')).toBe(false);
     expect(hat(vorn, 'verlangsamt')).toBe(true);
     expect(vorn.x).toBeGreaterThan(ort.x);
@@ -110,10 +110,11 @@ describe('Cedi: Pasta-Pause (E)', () => {
     const mitPasta = mitCedi([['test-tank', 0, 4]]);
     const ohne = mitCedi([['test-tank', 0, 4]]);
     for (const s of [mitPasta, ohne]) s.einheit(1)!.werte.leben = s.einheit(1)!.leben = 9000;
+    const heilung = wirkungAus<{ menge: number; anteil: number }>(daten.faehigkeiten.e, (w) => w.art === 'heilung');
     const ich = mitPasta.einheit(0)!;
     ich.leben = 500;
     wirke(mitPasta, 'e', VORN, 0.7);
-    expect(ich.leben).toBeCloseTo(500 + 90 + 0.05 * ich.werte.leben, 0);
+    expect(ich.leben).toBeCloseTo(500 + heilung.menge + heilung.anteil * ich.werte.leben, 0);
     const schlaege = (s: Simulation) => art(weiter(s, 3, [schlage(1)]), 'angriffTrifft').length;
     expect(schlaege(mitPasta)).toBeGreaterThan(schlaege(ohne));
   });

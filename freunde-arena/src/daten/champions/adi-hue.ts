@@ -38,7 +38,7 @@ export const adiHue: ChampionDaten = {
   kampf: {
     klasse: 'assassine',
     werte: {
-      leben: 1810, mana: 100, manaProSekunde: 0, angriff: 82, macht: 0, angriffeProSekunde: 0.95, reichweite: 1.75,
+      leben: 1950, mana: 100, manaProSekunde: 0, angriff: 82, macht: 0, angriffeProSekunde: 0.95, reichweite: 1.75,
       ruestung: 34, widerstand: 46, tempo: 4.5,
     },
     angriffsbewegungen: ['schlag', 'stampfen'],
@@ -47,7 +47,7 @@ export const adiHue: ChampionDaten = {
       art: 'puls', name: 'Auf hundertachtzig', symbol: 'puls',
       text: 'Statt Mana hat Adi einen Puls. Fähigkeiten und eingesteckte Treffer treiben ihn hoch, und ab der Hälfte schlägt Adi härter zu. Bei 180 rastet er aus: Ein paar Sekunden lang haut er schneller zu und trifft alle um sich herum, kann aber keine Fähigkeiten benutzen.',
       jeLebensprozent: 0.9, ruheNach: 2.5, abProSekunde: 8, ab: 50,
-      bonus: [{ art: 'schaden', typ: 'koerper', grund: 28 }],
+      bonus: [{ art: 'schaden', typ: 'koerper', grund: 34 }],
       ausraster: {
         dauer: 4, radius: 2.4,
         wirkungen: [
@@ -60,13 +60,13 @@ export const adiHue: ChampionDaten = {
       q: {
         symbol: 'herzbube', bewegung: 'karte',
         name: '20 ab', text: 'Wirft eine Spielkarte auf den ersten Gegner in der Richtung. Jede dritte ist der Herzbube und macht viel mehr Schaden. Geht der daneben, rastet Adi sofort aus.',
-        abklingzeit: 3, kosten: 14, reichweite: 7, ausholen: 0.16,
+        abklingzeit: 4.5, kosten: 20, reichweite: 7, ausholen: 0.16,
         bausteine: [{
           art: 'geschoss', bild: 'spielkarte', tempo: 17, radius: 0.35, reichweite: 7,
-          treffer: [{ art: 'schaden', typ: 'koerper', grund: 70, angriff: 0.74 }],
+          treffer: [{ art: 'schaden', typ: 'koerper', grund: 125, angriff: 1.3 }],
           trumpf: {
             n: 3, bild: 'herzbube',
-            treffer: [{ art: 'schaden', typ: 'koerper', grund: 155, angriff: 1.1 }],
+            treffer: [{ art: 'schaden', typ: 'koerper', grund: 270, angriff: 1.9 }],
             daneben: [{ art: 'puls', menge: 100 }],
           },
         }],
@@ -74,13 +74,13 @@ export const adiHue: ChampionDaten = {
       },
       w: {
         symbol: 'riegel', bewegung: 'wurf',
-        name: 'Kostprobe', text: 'Wirft den Schokoriegel aus der Hand. Der erste Gegner, den er trifft, klebt gut eine Sekunde lang am Boden fest.',
-        abklingzeit: 11, kosten: 18, reichweite: 7.5, ausholen: 0.24,
+        name: 'Kostprobe', text: 'Wirft den Schokoriegel aus der Hand. Der erste Gegner, den er trifft, klebt zwei Sekunden lang am Boden fest.',
+        abklingzeit: 14, kosten: 24, reichweite: 7.5, ausholen: 0.24,
         bausteine: [{
           art: 'geschoss', bild: 'riegel', tempo: 14, radius: 0.4, reichweite: 7.5,
           treffer: [
-            { art: 'schaden', typ: 'koerper', grund: 70, angriff: 0.4 },
-            { art: 'zustand', zustand: 'verwurzelt', dauer: 1.3 },
+            { art: 'schaden', typ: 'koerper', grund: 120, angriff: 0.72 },
+            { art: 'zustand', zustand: 'verwurzelt', dauer: 2 },
           ],
         }],
         computer: { zweck: 'treffen', weite: 6.5 },
@@ -88,7 +88,7 @@ export const adiHue: ChampionDaten = {
       e: {
         symbol: 'raucherpause',
         name: 'Raucherpause', text: 'Adi zündet sich eine an und verschwindet im Rauch. Zwei Sekunden lang sehen ihn die Gegner nicht, er läuft schneller, und sein Puls sinkt deutlich. Angriffe und Fähigkeiten verraten ihn.',
-        abklingzeit: 13, kosten: -45, reichweite: 0, ausholen: 0, geraucht: true,
+        abklingzeit: 17, kosten: -45, reichweite: 0, ausholen: 0, geraucht: true,
         bausteine: [{
           art: 'selbst', wirkungen: [
             { art: 'zustand', zustand: 'getarnt', dauer: 2 },
@@ -100,7 +100,7 @@ export const adiHue: ChampionDaten = {
       r: {
         symbol: 'tanzflaeche', bewegung: 'sprung',
         name: 'Freitagabend', text: 'Adi springt los, der Rollkragen fliegt weg, und wo er landet, ist acht Sekunden lang Tanzfläche. Ihr Bass verletzt Gegner. So lange rastet er nicht aus, W wird zum Stroboskop, das Gegner danebenschlagen lässt, und E zum Tanzschritt mitten durch sie hindurch.',
-        abklingzeit: 50, kosten: 0, reichweite: 6, ausholen: 0.2,
+        abklingzeit: 90, kosten: 0, reichweite: 6, ausholen: 0.2,
         bausteine: [
           {
             art: 'selbst', wirkungen: [
@@ -113,7 +113,7 @@ export const adiHue: ChampionDaten = {
             landung: {
               bild: 'tanzflaeche', form: { art: 'kreis', radius: 3.4 }, verzoegerung: 0, wellen: 9, abstand: 0.96, nurLebend: true,
               treffer: [
-                { art: 'schaden', typ: 'magie', grund: 24, angriff: 0.2 },
+                { art: 'schaden', typ: 'magie', grund: 40, angriff: 0.34 },
                 { art: 'zustand', zustand: 'verlangsamt', dauer: 0.5, staerke: 0.25 },
               ],
             },
@@ -126,11 +126,11 @@ export const adiHue: ChampionDaten = {
       w: {
         symbol: 'stroboskop', bewegung: 'arme',
         name: 'Stroboskop', text: 'Ein Lichtkegel blendet alle Gegner darin. Zwei Sekunden lang gehen ihre Angriffe daneben.',
-        abklingzeit: 6, kosten: 10, reichweite: 0, ausholen: 0.15,
+        abklingzeit: 8, kosten: 10, reichweite: 0, ausholen: 0.15,
         bausteine: [{
           art: 'flaeche', ort: 'selbst', bild: 'stroboskop', form: { art: 'kegel', radius: 5.5, grad: 70 }, verzoegerung: 0,
           treffer: [
-            { art: 'schaden', typ: 'magie', grund: 60, angriff: 0.4 },
+            { art: 'schaden', typ: 'magie', grund: 100, angriff: 0.66 },
             { art: 'zustand', zustand: 'geblendet', dauer: 2 },
           ],
         }],
@@ -139,10 +139,10 @@ export const adiHue: ChampionDaten = {
       e: {
         symbol: 'tanzschritt', bewegung: 'wirbel',
         name: 'Tanzschritt', text: 'Adi tanzt ein Stück nach vorn, mitten durch alle Gegner hindurch, und verletzt sie dabei.',
-        abklingzeit: 2.2, kosten: 6, reichweite: 4.2, ausholen: 0,
+        abklingzeit: 3, kosten: 6, reichweite: 4.2, ausholen: 0,
         bausteine: [{
           art: 'sprung', weite: 4.2, tempo: 13, durch: true,
-          treffer: [{ art: 'schaden', typ: 'koerper', grund: 60, angriff: 0.45 }],
+          treffer: [{ art: 'schaden', typ: 'koerper', grund: 100, angriff: 0.72 }],
         }],
         computer: { zweck: 'treffen', weite: 3.6 },
       },

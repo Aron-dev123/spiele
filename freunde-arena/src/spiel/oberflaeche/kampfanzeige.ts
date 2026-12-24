@@ -7,11 +7,13 @@ import { kombostand, setztAb, GESPERRT, assBereit, aufTaste, belebbar, bezahlbar
 import { RUCKSACK } from '../../regeln/match';
 import type { Ablehnung, Einheit, Spielstand } from '../../regeln/typen';
 import type { Einstellungen } from '../einstellungen';
+import { Kontrolluhr } from '../kampf/kontrolle';
 import { pulsfarbe } from '../kampf/ueberkopf';
 import { el } from './dom';
 import { type AugmentDaten, type ItemDaten, wertzeilen } from '../../daten/ausruestung';
 import { Grundwerte } from './grundwerte';
 import { symbol } from './symbole';
+import { wirkungszeile } from './wirkungszeile';
 
 export const zahl = (n: number) => String(Math.round(n * 10) / 10).replace('.', ',');
 
@@ -46,7 +48,7 @@ export interface Ansicht {
   match?: boolean;
 }
 
-interface Knopf { art: string; f: Faehigkeit | null; wurzel: HTMLElement; bild: HTMLElement; tipp: HTMLElement; zeit: HTMLElement; schleier: HTMLElement; taste: HTMLElement; vorrat: HTMLElement; war: boolean }
+interface Knopf { art: string; f: Faehigkeit | null; wurzel: HTMLElement; bild: HTMLElement; tipp: HTMLElement; zahlen: HTMLElement; zeit: HTMLElement; schleier: HTMLElement; taste: HTMLElement; vorrat: HTMLElement; war: boolean }
 
 /** Leiste unten mit Leben, Mana und Fähigkeiten, dazu die Teams oben und die große Meldung in der Mitte. */
 export class Kampfanzeige {
@@ -68,6 +70,12 @@ export class Kampfanzeige {
   private readonly manazahl = el('span');
   /** Heller Schleier, solange du geblendet bist. */
   private readonly blendung = el('div', { class: 'blendung' });
+  /** Große Ansage mit ablaufendem Balken, wenn du selbst betäubt bist oder festgehalten wirst. */
+  private readonly starre = el('div', { class: 'starre', hidden: true });
+  private readonly starretext = el('b');
+  private readonly starrezeit = el('time');
+  private readonly starrerest = el('i');
+  private readonly starreuhr = new Kontrolluhr();
   private readonly uhr = el('time');
   private readonly passivzahl = el('b');
   private readonly passivfeld = el('div', { class: 'faehigkeit passiv', tabIndex: 0 });
@@ -80,7 +88,8 @@ export class Kampfanzeige {
   private ansageText = '';
 
   constructor(private readonly portraets: Map<string, string>) {
-    this.wurzel.append(this.blendung, this.teams, this.ansage, this.meldung, this.gast, this.leiste);
+    this.starre.append(this.starretext, this.starrezeit, el('span', {}, this.starrerest));
+    this.wurzel.append(this.blendung, this.starre, this.teams, this.ansage, this.meldung, this.gast, this.leiste);
   }
 
   /** `ich`: Id der eigenen Figur, beim Zuschauen die Figur, der die Kamera folgt. */
@@ -105,7 +114,7 @@ export class Kampfanzeige {
       el('div', { class: 'tipp' }, el('strong', {}, kampf.passive.name), el('em', {}, 'Wirkt von selbst'), el('span', {}, kampf.passive.text)));
     const knopf = (t: Ausloesetaste, art: string, klasse: string) => {
       const k: Knopf = {
-        art, f: null, bild: el('span', { class: 'symbol' }), tipp: el('div', { class: 'tipp' }),
+        art, f: null, bild: el('span', { class: 'symbol' }), tipp: el('div', { class: 'tipp' }), zahlen: el('i', {}),
         wurzel: el('div', { class: `faehigkeit ${klasse}`, tabIndex: 0 }), zeit: el('b'), schleier: el('u'), taste: el('kbd', {}, einstellungen.tasten[t]), vorrat: el('small', { hidden: true }), war: true,
       };
       k.wurzel.append(k.bild, k.schleier, k.zeit, k.vorrat, k.taste, k.tipp);
@@ -250,6 +259,18 @@ export class Kampfanzeige {
       this.passivfeld.classList.toggle('heiss', wild || e.mana >= puls.ab);
     }
     const blind = e.zustaende.find((z) => z.art === 'geblendet');
+    const neu = this.starreuhr.ablesen(e, takt);
+    const starr = !this.zuschauen && lebt(e) && !!this.starreuhr.art;
+    this.starre.hidden = !starr;
+    if (starr) {
+      this.starrezeit.textContent = zahl(Math.max(0.1, this.starreuhr.sekunden));
+      this.starrerest.style.transform = `scaleX(${this.starreuhr.anteil.toFixed(3)})`;
+      if (neu) {
+        this.starretext.textContent = this.starreuhr.text;
+        this.starre.classList.toggle('ganz', this.starreuhr.ganz);
+        this.starre.animate([{ scale: 1.5, opacity: 0.2 }, { scale: 1, opacity: 1 }], { duration: 200, easing: 'cubic-bezier(.2,.9,.3,1)' });
+      }
+    }
     this.blendung.style.opacity = blind ? String(Math.min(1, (blind.bis - takt) / 60)) : '0';
     const { kampf: daten } = championNach(e.champion);
     const p = daten.passive;
@@ -280,7 +301,12 @@ export class Kampfanzeige {
         k.bild.innerHTML = symbol(f.symbol, k.art);
         const item = (ITEMTASTEN as readonly string[]).includes(t) ? itemNach(e.items[Number(t) - 1]) : null;
         const werte = item ? wertzeilen(item.werte ?? {}).join(', ') : '';
-        k.tipp.replaceChildren(el('strong', {}, f.name), el('em', {}, werte && `${werte}. `, beschreibung(f, !!puls)), el('span', {}, item ? item.text : f.text));
+        k.tipp.replaceChildren(el('strong', {}, f.name), el('em', {}, werte && `${werte}. `, beschreibung(f, !!puls)), k.zahlen, el('span', {}, item ? item.text : f.text));
+      }
+      if ((TASTEN as readonly string[]).includes(t)) {
+        // Rechnet mit den Werten von jetzt, also mit Items, Augments und Stufe
+        const zeile = wirkungszeile(f, { ...e.werte, stufe: e.stufe });
+        if (k.zahlen.textContent !== zeile) k.zahlen.textContent = zeile;
       }
       // Solange du jemanden trägst, läuft hier die Zeit bis zum Wurf
       const wurf = e.traegt?.taste === t && !setztAb(e) ? (e.traegt.bis - takt) / 60 : 0;

@@ -33,7 +33,7 @@ export const chiggi: ChampionDaten = {
   kampf: {
     klasse: 'tank',
     werte: {
-      leben: 1980, mana: 0, manaProSekunde: 0, angriff: 60, macht: 0, angriffeProSekunde: 0.68, reichweite: 2.1,
+      leben: 2140, mana: 0, manaProSekunde: 0, angriff: 60, macht: 0, angriffeProSekunde: 0.68, reichweite: 2.1,
       ruestung: 34, widerstand: 56, tempo: 4.15,
     },
     angriffsbewegungen: ['fahnenhieb', 'scheinklatsche'],
@@ -41,24 +41,24 @@ export const chiggi: ChampionDaten = {
       art: 'gehilfe', name: 'Fußvolk', symbol: 'fussvolk',
       text: 'Nach jeder Fähigkeit kommt ein Mitarbeiter dazu. Sobald ein Gegner in der Nähe ist, rennt er hin und haut einmal zu.',
       radius: 6, dauer: 5, hoechstens: 2, tempo: 9,
-      treffer: [{ art: 'schaden', typ: 'koerper', grund: 35, angriff: 0.6 }],
+      treffer: [{ art: 'schaden', typ: 'koerper', grund: 40, angriff: 0.72 }],
     },
     faehigkeiten: {
       q: {
         symbol: 'drehleiter', bewegung: 'drehleiter',
         name: 'Drehleiter', text: 'Fährt eine lange Leiter aus und trifft damit alle in einer Linie. Erreicht sie seine Einsatzfahne, zieht er sich dorthin und schiebt unterwegs jeden zur Seite.',
-        abklingzeit: 8, kosten: 0, reichweite: 7.5, ausholen: 0.25,
+        abklingzeit: 10, kosten: 0, reichweite: 7.5, ausholen: 0.25,
         bausteine: [{
           art: 'geschoss', bild: 'leiter', tempo: 22, radius: 0.55, reichweite: 7.5, durchschlag: true,
           treffer: [
-            { art: 'schaden', typ: 'koerper', grund: 90, angriff: 0.7 },
-            { art: 'zustand', zustand: 'verlangsamt', dauer: 1, staerke: 0.25 },
+            { art: 'schaden', typ: 'koerper', grund: 150, angriff: 1.2 },
+            { art: 'zustand', zustand: 'verlangsamt', dauer: 1.5, staerke: 0.35 },
           ],
           zug: {
             tempo: 16,
             treffer: [
-              { art: 'schaden', typ: 'koerper', grund: 40, angriff: 0.2 },
-              { art: 'stoss', richtung: 'seite', weite: 1.8, dauer: 0.3, hoch: 0.5 },
+              { art: 'schaden', typ: 'koerper', grund: 65, angriff: 0.34 },
+              { art: 'stoss', richtung: 'seite', weite: 1.8, dauer: 0.5, hoch: 0.9 },
             ],
           },
         }],
@@ -67,29 +67,29 @@ export const chiggi: ChampionDaten = {
       w: {
         symbol: 'geldregen', bewegung: 'geldregen',
         name: 'Geld spielt keine Rolle', text: 'Wirft mit Scheinen um sich. Wer in der Geldwolke steht, sieht nichts mehr, schlägt daneben und wird langsamer.',
-        abklingzeit: 15, kosten: 0, reichweite: 0, ausholen: 0.15,
+        abklingzeit: 19, kosten: 0, reichweite: 0, ausholen: 0.15,
         bausteine: [{
           art: 'flaeche', ort: 'mitgehend', bild: 'geldregen', form: { art: 'kreis', radius: 3.3 }, verzoegerung: 0, wellen: 4, abstand: 0.5,
           treffer: [
             { art: 'zustand', zustand: 'geblendet', dauer: 0.9 },
-            { art: 'zustand', zustand: 'verlangsamt', dauer: 0.6, staerke: 0.2 },
+            { art: 'zustand', zustand: 'verlangsamt', dauer: 0.6, staerke: 0.35 },
           ],
-          einmal: [{ art: 'schaden', typ: 'koerper', grund: 60, angriff: 0.4 }],
+          einmal: [{ art: 'schaden', typ: 'koerper', grund: 100, angriff: 0.66 }],
         }],
         computer: { zweck: 'umsich', weite: 2.9 },
       },
       e: {
         symbol: 'einsatzfahne', bewegung: 'fahnenwurf',
         name: 'Einsatzfahne', text: 'Wirft seine Fahne und trifft damit alle am Einschlag. Sie bleibt acht Sekunden stehen. In ihrer Nähe stecken Chiggi und sein Partner weniger Schaden ein.',
-        abklingzeit: 13, kosten: 0, reichweite: 7, ausholen: 0.2,
+        abklingzeit: 16, kosten: 0, reichweite: 7, ausholen: 0.2,
         bausteine: [
           {
             art: 'flaeche', ort: 'ziel', bild: 'fahnenspitze', form: { art: 'kreis', radius: 1.6 }, verzoegerung: 0.35,
-            treffer: [{ art: 'schaden', typ: 'koerper', grund: 65, angriff: 0.4 }],
+            treffer: [{ art: 'schaden', typ: 'koerper', grund: 110, angriff: 0.66 }],
           },
           {
             art: 'flaeche', ort: 'ziel', bild: 'fahne', form: { art: 'kreis', radius: 3.6 }, verzoegerung: 0.35, wellen: 17, abstand: 0.5,
-            treffer: [], freunde: [{ art: 'zustand', zustand: 'abwehr', dauer: 0.6, staerke: 0.22 }], anker: true, nurLebend: true,
+            treffer: [], freunde: [{ art: 'zustand', zustand: 'abwehr', dauer: 0.6, staerke: 0.28 }], anker: true, nurLebend: true,
           },
         ],
         computer: { zweck: 'treffen', weite: 6.5 },
@@ -97,14 +97,14 @@ export const chiggi: ChampionDaten = {
       r: {
         symbol: 'bauzaun', bewegung: 'absperrung',
         name: 'Absperrung', text: 'Springt auf einen Gegner, auch über Mauern. Ringsum geht ein Bauzaun hoch: Gegner kommen drei Sekunden lang zu Fuß weder hinaus noch hinein. Chiggi und sein Partner dürfen durch.',
-        abklingzeit: 55, kosten: 0, reichweite: 7, ausholen: 0.25,
+        abklingzeit: 95, kosten: 0, reichweite: 7, ausholen: 0.25,
         bausteine: [{
           art: 'sprung', weite: 7, tempo: 11, ueberMauern: true, hoch: 3.2,
           landung: {
             bild: 'bauzaun', form: { art: 'kreis', radius: 3.4 }, verzoegerung: 0, zaun: 3,
             treffer: [
-              { art: 'schaden', typ: 'koerper', grund: 120, angriff: 0.8 },
-              { art: 'zustand', zustand: 'verlangsamt', dauer: 1, staerke: 0.3 },
+              { art: 'schaden', typ: 'koerper', grund: 205, angriff: 1.3 },
+              { art: 'zustand', zustand: 'verlangsamt', dauer: 1.75, staerke: 0.5 },
             ],
           },
         }],

@@ -4,7 +4,7 @@ import { KNALL } from '../daten/pflanzen';
 import { type Punkt, abstand } from './geometrie';
 import type { KartenDaten } from './karte';
 import {
-  BELEBUNG, TREFFER_RADIUS, type Lauf, schild, aufTaste, ausserGefecht, belebbar, bezahlbar, faehigkeit, flaechenDaten, harmlos, hat, inForm, inGriffweite, kampfdaten, laufTempo, lebt, pulsdaten, richtungNach, schmutzig, sichtbarFuer, verstummt, wechselt,
+  BELEBUNG, TREFFER_RADIUS, ZUGWEITE, type Lauf, schild, aufTaste, ausserGefecht, belebbar, bezahlbar, faehigkeit, flaechenDaten, harmlos, hat, inForm, inGriffweite, kampfdaten, laufTempo, lebt, pulsdaten, richtungNach, schmutzig, sichtbarFuer, verstummt, wechselt,
 } from './kampf';
 import { type Befehl, type Einheit, type Geschoss, type Koennen, inTakten } from './typen';
 import { ganzeZahl, naechsteZahl } from './zufall';
@@ -412,8 +412,18 @@ function zielpunkt(
     return g && { x: g.x, z: g.z };
   }
   switch (zweck) {
-    case 'treffen':
-      return d <= weite ? zielen(l, e, f, ziel) : null;
+    case 'treffen': {
+      if (d > weite) return null;
+      // Mit der Leiter zieht er sich zur eigenen Fahne, wenn sie beim Gegner steht. Ist die Fahne gleich bereit, wirft er die zuerst
+      const zug = f.bausteine.some((b) => b.art === 'geschoss' && b.zug);
+      if (zug && s.kombiniert) {
+        const fahne = l.stand.flaechen.find((x) => x.von === e.id && flaechenDaten(l.stand, x).anker);
+        if (fahne && abstand(fahne, ziel) < 3 && abstand(fahne, e) >= ZUGWEITE) return { x: fahne.x, z: fahne.z };
+        const setzt = (x: Ausloesetaste) => aufTaste(e, x)?.bausteine.some((b) => b.art === 'flaeche' && b.anker);
+        if (!fahne && d > ZUGWEITE && TASTEN.some((x) => x !== t && setzt(x) && e.bereitAb[x] - l.stand.takt < 45)) return null;
+      }
+      return zielen(l, e, f, ziel);
+    }
     case 'umsich':
       return d <= weite ? ziel : null;
     case 'wetten':

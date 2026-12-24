@@ -34,7 +34,7 @@ export const tim: ChampionDaten = {
   kampf: {
     klasse: 'schuetze',
     werte: {
-      leben: 1640, mana: 0, manaProSekunde: 0, angriff: 71, macht: 0, angriffeProSekunde: 0.95, reichweite: 5.9,
+      leben: 1770, mana: 0, manaProSekunde: 0, angriff: 71, macht: 0, angriffeProSekunde: 0.95, reichweite: 5.9,
       ruestung: 22, widerstand: 30, tempo: 4.2,
     },
     angriffsbewegungen: ['kusshand', 'kussschwung'],
@@ -48,14 +48,14 @@ export const tim: ChampionDaten = {
       q: {
         symbol: 'uebergepaeck', bewegung: 'kofferwurf',
         name: 'Übergepäck', text: 'Wirft seinen viel zu vollen Koffer. Beim ersten Gegner oder am Ende des Flugs platzt er auf. Alle ringsum bekommen Hemden, Socken und Schaden ab, Gegner mit viel Leben etwas mehr, und werden kurz langsamer.',
-        abklingzeit: 7.5, kosten: 0, reichweite: 8.5, ausholen: 0.3,
+        abklingzeit: 10, kosten: 0, reichweite: 8.5, ausholen: 0.3,
         bausteine: [{
           art: 'geschoss', bild: 'koffer', tempo: 15, radius: 0.45, reichweite: 8.5, treffer: [],
           platzt: {
             bild: 'klamotten', form: { art: 'kreis', radius: 2.3 }, verzoegerung: 0,
             treffer: [
-              { art: 'schaden', typ: 'koerper', grund: 80, angriff: 0.4, zielleben: 0.015 },
-              { art: 'zustand', zustand: 'verlangsamt', dauer: 1.5, staerke: 0.3 },
+              { art: 'schaden', typ: 'koerper', grund: 140, angriff: 0.66, zielleben: 0.025 },
+              { art: 'zustand', zustand: 'verlangsamt', dauer: 1.75, staerke: 0.4 },
             ],
           },
         }],
@@ -63,13 +63,13 @@ export const tim: ChampionDaten = {
       },
       w: {
         symbol: 'augenzwinkern', bewegung: 'zwinkern',
-        name: 'Augenzwinkern', text: 'Zwinkert in eine Richtung. Wen es zuerst trifft, der läuft ihm eine gute Sekunde lang entgegen und kann sonst nichts tun.',
-        abklingzeit: 13, kosten: 0, reichweite: 7.5, ausholen: 0.25,
+        name: 'Augenzwinkern', text: 'Zwinkert in eine Richtung. Wen es zuerst trifft, der läuft ihm gut anderthalb Sekunden lang entgegen und kann sonst nichts tun.',
+        abklingzeit: 16, kosten: 0, reichweite: 7.5, ausholen: 0.25,
         bausteine: [{
           art: 'geschoss', bild: 'zwinkerherz', tempo: 15, radius: 0.4, reichweite: 7.5,
           treffer: [
-            { art: 'schaden', typ: 'koerper', grund: 50, angriff: 0.35 },
-            { art: 'zustand', zustand: 'betoert', dauer: 1.2 },
+            { art: 'schaden', typ: 'koerper', grund: 90, angriff: 0.6 },
+            { art: 'zustand', zustand: 'betoert', dauer: 1.7 },
           ],
         }],
         computer: { zweck: 'treffen', weite: 7 },
@@ -77,27 +77,27 @@ export const tim: ChampionDaten = {
       e: {
         symbol: 'lastminute', bewegung: 'lastminute',
         name: 'Last Minute', text: 'Bucht spontan einen kurzen Flug, auch über Mauern. Nach der Landung greift er einige Sekunden schneller an.',
-        abklingzeit: 14, kosten: 0, reichweite: 5, ausholen: 0,
+        abklingzeit: 18, kosten: 0, reichweite: 5, ausholen: 0,
         bausteine: [
           { art: 'sprung', weite: 5, tempo: 11, ueberMauern: true, bisZiel: true, hoch: 1.7 },
-          { art: 'selbst', wirkungen: [{ art: 'zustand', zustand: 'angriffstempo', dauer: 3, staerke: 0.3 }] },
+          { art: 'selbst', wirkungen: [{ art: 'zustand', zustand: 'angriffstempo', dauer: 4, staerke: 0.4 }] },
         ],
         computer: { zweck: 'weg', weite: 3 },
       },
       r: {
         symbol: 'baum', bewegung: 'zaehlen',
         name: 'Bei drei auf dem Baum!', text: 'Zeigt auf eine Stelle und zählt laut bis drei. Bei eins und zwei wird langsamer, wer im Kreis steht. Wer bei drei noch da ist, wird schwer getroffen und läuft ihm nach. Im Gebüsch ist man davor sicher.',
-        abklingzeit: 55, kosten: 0, reichweite: 7.5, ausholen: 0.3,
+        abklingzeit: 95, kosten: 0, reichweite: 7.5, ausholen: 0.3,
         bausteine: [{
           art: 'flaeche', ort: 'ziel', bild: 'baum', form: { art: 'kreis', radius: 4.2 }, verzoegerung: 0.6, wellen: 3, abstand: 0.6,
           gebueschSchuetzt: true, nurLebend: true,
           treffer: [
-            { art: 'schaden', typ: 'koerper', grund: 40, angriff: 0.2 },
-            { art: 'zustand', zustand: 'verlangsamt', dauer: 0.7, staerke: 0.25 },
+            { art: 'schaden', typ: 'koerper', grund: 65, angriff: 0.34 },
+            { art: 'zustand', zustand: 'verlangsamt', dauer: 0.7, staerke: 0.35 },
           ],
           zuletzt: [
-            { art: 'schaden', typ: 'koerper', grund: 180, angriff: 0.7 },
-            { art: 'zustand', zustand: 'betoert', dauer: 1.6 },
+            { art: 'schaden', typ: 'koerper', grund: 300, angriff: 1.2 },
+            { art: 'zustand', zustand: 'betoert', dauer: 2 },
           ],
         }],
         computer: { zweck: 'treffen', weite: 8 },

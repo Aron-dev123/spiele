@@ -5,7 +5,7 @@ import type { Punkt } from '../src/regeln/geometrie';
 import { hat, schadenZufuegen, ueberredet } from '../src/regeln/kampf';
 import { Simulation } from '../src/regeln/simulation';
 import type { Befehl, Ereignis, Steuerung } from '../src/regeln/typen';
-import { weiter } from './hilfen';
+import { weiter, zustandAus } from './hilfen';
 
 const daten = championNach('bastue').kampf;
 const baustein = <A extends Baustein['art']>(t: Taste, art: A) => daten.faehigkeiten[t].bausteine.find((b) => b.art === art) as Extract<Baustein, { art: A }>;
@@ -103,11 +103,13 @@ describe('Bastü: Überstunden (W)', () => {
     const s = mitBastue(['test-kaempfer', 3, 0], []);
     const [ich, er] = [s.einheit(0)!, s.einheit(1)!];
     er.bereitAb = { ...er.bereitAb, q: 1200, r: 3000 };
-    const m = wirke(s, 'w', VORN, 4.2);
+    const { dauer, staerke } = zustandAus(daten.faehigkeiten.w, 'fleissig');
+    const mehr = dauer * 60 * staerke;
+    const m = wirke(s, 'w', VORN, dauer + 0.2);
     expect(art(m, 'geopfert')[0].menge).toBeCloseTo(ich.werte.leben * 0.06, 5);
     expect(ich.leben).toBeCloseTo(ich.werte.leben * 0.94, 3);
-    expect(er.bereitAb.q).toBeGreaterThanOrEqual(1200 - 121);
-    expect(er.bereitAb.q).toBeLessThanOrEqual(1200 - 118);
+    expect(er.bereitAb.q).toBeGreaterThanOrEqual(1200 - mehr - 1);
+    expect(er.bereitAb.q).toBeLessThanOrEqual(1200 - mehr + 2);
     expect(er.bereitAb.r).toBe(er.bereitAb.q + 1800);
   });
 
@@ -128,6 +130,7 @@ describe('Bastü: Überstunden (W)', () => {
 });
 
 describe('Bastü: Umbuchen (E)', () => {
+  const TEIL = zustandAus(daten.faehigkeiten.e, 'umgebucht').staerke;
   it('nimmt dem Partner einen Teil ab und zahlt selbst weniger, als der spart', () => {
     const s = mitBastue(['test-kaempfer', 3, 0], [['test-tank', 3, 1.6]]);
     const [ich, er, gegner] = [0, 1, 2].map((i) => s.einheit(i)!);
@@ -139,8 +142,8 @@ describe('Bastü: Umbuchen (E)', () => {
     const [, ganz] = hieb();
     wirke(s, 'e', VORN, 0.1);
     const [meiner, seiner] = hieb();
-    expect(seiner).toBeCloseTo(ganz * 0.7, 3);
-    expect(meiner).toBeCloseTo(ganz * 0.3 * 0.6, 3);
+    expect(seiner).toBeCloseTo(ganz * (1 - TEIL), 3);
+    expect(meiner).toBeCloseTo(ganz * TEIL * 0.6, 3);
   });
 
   it('hört auf, bevor es Bastü umbringt', () => {
@@ -162,7 +165,7 @@ describe('Bastü: Umbuchen (E)', () => {
     };
     const ganz = hieb();
     wirke(s, 'e', VORN, 0.1);
-    expect(hieb()).toBeCloseTo(ganz * (1 - 0.3 * 0.4), 3);
+    expect(hieb()).toBeCloseTo(ganz * (1 - TEIL * 0.4), 3);
   });
 });
 

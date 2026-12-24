@@ -20,6 +20,8 @@ const KONTER = {
 if (process.argv[2] === '--teil') {
   const [datei, ab, bis, stufen, rein, ...stellen] = process.argv.slice(3);
   await rechnen(datei, Number(ab), Number(bis), stufen.split(','), rein === 'rein', stellen);
+  // Erst gehen, wenn alles übergeben ist
+  await new Promise((fertig) => process.stdout.write('', fertig));
   process.exit(0);
 }
 

@@ -5,7 +5,7 @@ import type { Punkt } from '../src/regeln/geometrie';
 import { faehigkeit, hat, laufTempo, sichtbarFuer, staerke } from '../src/regeln/kampf';
 import { Simulation } from '../src/regeln/simulation';
 import { inTakten } from '../src/regeln/typen';
-import { weiter } from './hilfen';
+import { weiter, zustandAus } from './hilfen';
 
 const daten = championNach('adi-hue').kampf;
 if (daten.passive.art !== 'puls') throw new Error('Adi braucht einen Puls.');
@@ -116,7 +116,7 @@ describe('Adi Hü: Kostprobe und Raucherpause', () => {
     wirke(s, 'w', VORN, 0.75);
     expect(hat(s.einheit(1)!, 'verwurzelt')).toBe(true);
     expect(hat(s.einheit(2)!, 'verwurzelt')).toBe(false);
-    weiter(s, 1.3);
+    weiter(s, zustandAus(daten.faehigkeiten.w, 'verwurzelt').dauer);
     expect(hat(s.einheit(1)!, 'verwurzelt')).toBe(false);
   });
 

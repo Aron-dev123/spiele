@@ -35,3 +35,20 @@ export function weiter(s: Simulation, sekunden: number, erste: Befehl[] = []): E
   for (let i = 1; i < Math.round(sekunden * 60); i++) alle.push(...s.schritt([]));
   return alle;
 }
+
+/** Sucht in den Bausteinen einer Fähigkeit eine Wirkung, auf die `passt` zutrifft. So hängen Tests nicht an Zahlen, die beim Angleichen wandern. */
+export function wirkungAus<T extends object>(wo: unknown, passt: (w: Record<string, unknown>) => boolean): T {
+  const suchen = (x: unknown): T | null => {
+    if (!x || typeof x !== 'object') return null;
+    if (passt(x as Record<string, unknown>)) return x as T;
+    for (const y of Object.values(x)) {
+      const da = suchen(y);
+      if (da) return da;
+    }
+    return null;
+  };
+  const da = suchen(wo);
+  if (!da) throw new Error('Diese Wirkung gibt es dort nicht.');
+  return da;
+}
+export const zustandAus = (wo: unknown, art: string) => wirkungAus<{ dauer: number; staerke: number; macht?: number; jeVorrat?: number }>(wo, (w) => w.art === 'zustand' && w.zustand === art);

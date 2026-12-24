@@ -35,27 +35,27 @@ export const kev: ChampionDaten = {
   kampf: {
     klasse: 'tank',
     werte: {
-      leben: 2460, mana: 0, manaProSekunde: 0, angriff: 70, macht: 0, angriffeProSekunde: 0.64, reichweite: 1.9,
+      leben: 2660, mana: 0, manaProSekunde: 0, angriff: 70, macht: 0, angriffeProSekunde: 0.64, reichweite: 1.9,
       ruestung: 32, widerstand: 54, tempo: 4.1,
     },
     angriffsbewegungen: ['kissenhieb', 'kissenwucht'],
     passive: {
       art: 'ruhe', name: 'Die Ruhe selbst', symbol: 'ruhe',
-      text: 'Die erste Betäubung oder Bremse prallt an ihm ab. Nach 14 Sekunden ist er wieder so entspannt.',
-      abklingzeit: 14,
+      text: 'Die erste Betäubung oder Bremse prallt an ihm ab. Nach 16 Sekunden ist er wieder so entspannt.',
+      abklingzeit: 16,
     },
     faehigkeiten: {
       q: {
         symbol: 'bauchlandung', bewegung: 'bauchlandung',
         name: 'Bauchlandung', text: 'Lässt sich mit dem ganzen Körper nach vorn fallen. Wer darunter landet, wird langsamer.',
-        abklingzeit: 9, kosten: 0, reichweite: 5.5, ausholen: 0.15,
+        abklingzeit: 12, kosten: 0, reichweite: 5.5, ausholen: 0.15,
         bausteine: [{
           art: 'sprung', weite: 5.5, tempo: 9, bisZiel: true, hoch: 1.5,
           landung: {
             bild: 'platscher', form: { art: 'kreis', radius: 2.3 }, verzoegerung: 0,
             treffer: [
-              { art: 'schaden', typ: 'koerper', grund: 120, angriff: 0.3, leben: 0.035 },
-              { art: 'zustand', zustand: 'verlangsamt', dauer: 1.3, staerke: 0.4 },
+              { art: 'schaden', typ: 'koerper', grund: 205, angriff: 0.5, leben: 0.059 },
+              { art: 'zustand', zustand: 'verlangsamt', dauer: 1.75, staerke: 0.5 },
             ],
           },
         }],
@@ -64,12 +64,12 @@ export const kev: ChampionDaten = {
       w: {
         symbol: 'schnarchen', bewegung: 'schnarchen',
         name: 'Schnarchen', text: 'Nickt im Stehen ein und schnarcht dreimal. Die Schallwellen schieben alle vor ihm weg und bremsen sie.',
-        abklingzeit: 11, kosten: 0, reichweite: 5.5, ausholen: 0.3,
+        abklingzeit: 14, kosten: 0, reichweite: 5.5, ausholen: 0.3,
         bausteine: [{
           art: 'flaeche', ort: 'mitgehend', bild: 'schnarchen', form: { art: 'kegel', radius: 5.5, grad: 64 }, verzoegerung: 0, wellen: 3, abstand: 0.4,
           treffer: [
-            { art: 'schaden', typ: 'koerper', grund: 24, angriff: 0.12, leben: 0.01 },
-            { art: 'zustand', zustand: 'verlangsamt', dauer: 1, staerke: 0.3 },
+            { art: 'schaden', typ: 'koerper', grund: 40, angriff: 0.2, leben: 0.017 },
+            { art: 'zustand', zustand: 'verlangsamt', dauer: 1.25, staerke: 0.4 },
           ],
           einmal: [{ art: 'stoss', richtung: 'weg', weite: 2.2, dauer: 0.35 }],
         }],
@@ -78,14 +78,14 @@ export const kev: ChampionDaten = {
       e: {
         symbol: 'decke', bewegung: 'zudecken',
         name: 'Fünf Minuten noch', text: 'Zieht sich den Umhang über den Kopf. Zweieinhalb Sekunden lang kommt von jedem Schaden weniger als die Hälfte an.',
-        abklingzeit: 14, kosten: 0, reichweite: 0, ausholen: 0,
+        abklingzeit: 18, kosten: 0, reichweite: 0, ausholen: 0,
         bausteine: [{ art: 'selbst', wirkungen: [{ art: 'zustand', zustand: 'abwehr', dauer: 2.5, staerke: 0.55 }] }],
         computer: { zweck: 'schutz', weite: 5 },
       },
       r: {
         symbol: 'tiefschlaf', bewegung: 'tiefschlaf',
         name: 'Tiefschlaf', text: 'Schläft drei Sekunden lang tief und fest und erholt sich dabei. Sein Schnarchen saugt die Gegner an. Dann wacht er schlecht gelaunt auf und betäubt alle ringsum.',
-        abklingzeit: 58, kosten: 0, reichweite: 0, ausholen: 0.15,
+        abklingzeit: 100, kosten: 0, reichweite: 0, ausholen: 0.15,
         bausteine: [
           { art: 'selbst', wirkungen: [{ art: 'zustand', zustand: 'unaufhaltsam', dauer: 3.1 }] },
           {
@@ -93,8 +93,8 @@ export const kev: ChampionDaten = {
             landung: {
               bild: 'aufwachen', form: { art: 'kreis', radius: 4 }, verzoegerung: 0,
               treffer: [
-                { art: 'schaden', typ: 'koerper', grund: 130, angriff: 0.6, leben: 0.05 },
-                { art: 'zustand', zustand: 'betaeubt', dauer: 1.2 },
+                { art: 'schaden', typ: 'koerper', grund: 220, angriff: 1, leben: 0.084 },
+                { art: 'zustand', zustand: 'betaeubt', dauer: 1.75 },
               ],
             },
           },
@@ -104,7 +104,7 @@ export const kev: ChampionDaten = {
               { art: 'stoss', richtung: 'her', weite: 1.6, dauer: 0.35 },
               { art: 'zustand', zustand: 'verlangsamt', dauer: 0.9, staerke: 0.25 },
             ],
-            selbst: [{ art: 'heilung', menge: 45, anteil: 0.045 }],
+            selbst: [{ art: 'heilung', menge: 55, anteil: 0.054 }],
           },
         ],
         computer: { zweck: 'umsich', weite: 3.4 },

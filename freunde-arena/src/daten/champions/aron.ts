@@ -42,7 +42,7 @@ export const aron: ChampionDaten = {
   kampf: {
     klasse: 'magier',
     werte: {
-      leben: 1640, mana: 420, manaProSekunde: 12, angriff: 52, macht: 85, angriffeProSekunde: 0.72, reichweite: 5.5,
+      leben: 1770, mana: 420, manaProSekunde: 12, angriff: 52, macht: 85, angriffeProSekunde: 0.72, reichweite: 5.5,
       ruestung: 20, widerstand: 32, tempo: 4.0,
     },
     angriffsbild: 'jonglierball',
@@ -56,26 +56,26 @@ export const aron: ChampionDaten = {
       q: {
         symbol: 'karteikarte', bewegung: 'karte',
         name: 'Vokabelkarte', text: 'Wirft eine Karteikarte auf den ersten Gegner in der Richtung. Jeder Treffer ist ein gelerntes Wort und verlängert die nächste Ultimate, bis zu fünfmal.',
-        abklingzeit: 3.6, kosten: 40, reichweite: 9.5, ausholen: 0.2,
+        abklingzeit: 5.5, kosten: 55, reichweite: 9.5, ausholen: 0.2,
         bausteine: [{
           art: 'geschoss', bild: 'vokabelkarte', tempo: 15, radius: 0.35, reichweite: 9.5,
-          treffer: [{ art: 'schaden', typ: 'magie', grund: 145, macht: 0.65 }, { art: 'sammeln', hoechstens: 5 }],
+          treffer: [{ art: 'schaden', typ: 'magie', grund: 245, macht: 1.15 }, { art: 'sammeln', hoechstens: 5 }],
         }],
         computer: { zweck: 'treffen', weite: 8.5 },
       },
       w: {
         symbol: 'muenzen', bewegung: 'griff',
         name: 'Schnorren', text: 'Greift dem ersten Gegner in die Tasche und klaut ihm Mana und Tempo. Aron wird schneller und bekommt einen Schild.',
-        abklingzeit: 9, kosten: 40, reichweite: 5.5, ausholen: 0.18,
+        abklingzeit: 12, kosten: 50, reichweite: 5.5, ausholen: 0.18,
         bausteine: [{
           art: 'geschoss', bild: 'hand', tempo: 16, radius: 0.4, reichweite: 5.5,
           treffer: [
-            { art: 'schaden', typ: 'magie', grund: 100, macht: 0.65 },
-            { art: 'manaraub', menge: 60 },
-            { art: 'zustand', zustand: 'verlangsamt', dauer: 2, staerke: 0.3 },
+            { art: 'schaden', typ: 'magie', grund: 170, macht: 1.1 },
+            { art: 'manaraub', menge: 80 },
+            { art: 'zustand', zustand: 'verlangsamt', dauer: 2, staerke: 0.4 },
           ],
           jeTreffer: [
-            { art: 'zustand', zustand: 'schild', dauer: 4, staerke: 220 },
+            { art: 'zustand', zustand: 'schild', dauer: 4, staerke: 360 },
             { art: 'zustand', zustand: 'schneller', dauer: 2, staerke: 0.3 },
           ],
         }],
@@ -84,12 +84,12 @@ export const aron: ChampionDaten = {
       e: {
         symbol: 'kart',
         name: 'Rote Laterne', text: 'Aron steigt für drei Sekunden ins Kart. Er ist damit kein bisschen schneller als zu Fuß, aber hinter ihm entsteht ein Stau, in dem Gegner fast stehen bleiben.',
-        abklingzeit: 14, kosten: 50, reichweite: 0, ausholen: 0,
+        abklingzeit: 18, kosten: 60, reichweite: 0, ausholen: 0,
         bausteine: [{
           art: 'spur', dauer: 3, alleMeter: 1.1,
           flaeche: {
             bild: 'stau', form: { art: 'kreis', radius: 1.35 }, verzoegerung: 0.05, wellen: 9, abstand: 0.3,
-            treffer: [{ art: 'zustand', zustand: 'verlangsamt', dauer: 0.5, staerke: 0.6 }],
+            treffer: [{ art: 'zustand', zustand: 'verlangsamt', dauer: 0.5, staerke: 0.7 }],
           },
         }],
         computer: { zweck: 'weg', weite: 4 },
@@ -97,14 +97,14 @@ export const aron: ChampionDaten = {
       r: {
         symbol: 'spanisch', bewegung: 'rede',
         name: '¡Solo español!', text: 'In einem großen Kreis redet Aron nur noch Spanisch. Gegner verstehen kein Wort und werden langsamer. Am Ende sind sie betäubt, für jedes gelernte Wort etwas länger.',
-        abklingzeit: 45, kosten: 90, reichweite: 7.5, ausholen: 0.4, verbrauchtVorrat: true,
+        abklingzeit: 80, kosten: 90, reichweite: 7.5, ausholen: 0.4, verbrauchtVorrat: true,
         bausteine: [{
           art: 'flaeche', ort: 'ziel', bild: 'spanisch', form: { art: 'kreis', radius: 3.6 }, verzoegerung: 0.6, wellen: 5, abstand: 0.4,
           treffer: [
-            { art: 'schaden', typ: 'magie', grund: 66, macht: 0.3 },
+            { art: 'schaden', typ: 'magie', grund: 110, macht: 0.48 },
             { art: 'zustand', zustand: 'verlangsamt', dauer: 0.6, staerke: 0.5 },
           ],
-          zuletzt: [{ art: 'zustand', zustand: 'betaeubt', dauer: 1, jeVorrat: 0.2 }],
+          zuletzt: [{ art: 'zustand', zustand: 'betaeubt', dauer: 1.25, jeVorrat: 0.25 }],
         }],
         computer: { zweck: 'treffen', weite: 7.5 },
       },

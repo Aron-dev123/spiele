@@ -1390,7 +1390,7 @@ function platzen(l: Lauf, von: Einheit, g: Geschoss, d: FlaechenDaten): false {
 /** So nah muss die Leiter an der Fahne vorbeikommen. */
 const GREIFWEITE = 1.1;
 /** Steht er schon bei der Fahne, lohnt sich das Heranziehen nicht. */
-const ZUGWEITE = 2;
+export const ZUGWEITE = 2;
 
 /** Erreicht die Leiter die eigene Fahne, zieht sich die Figur dorthin. */
 function heranziehen(l: Lauf, von: Einheit, g: Geschoss, start: Punkt, zug: { tempo: number }): void {

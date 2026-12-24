@@ -34,7 +34,7 @@ export const janko: ChampionDaten = {
   kampf: {
     klasse: 'unterstuetzer',
     werte: {
-      leben: 1400, mana: 0, manaProSekunde: 0, angriff: 56, macht: 60, angriffeProSekunde: 0.8, reichweite: 5.5,
+      leben: 1510, mana: 0, manaProSekunde: 0, angriff: 56, macht: 60, angriffeProSekunde: 0.8, reichweite: 5.5,
       ruestung: 54, widerstand: 22, tempo: 4.3,
     },
     angriffsbewegungen: ['tippen'],
@@ -43,18 +43,18 @@ export const janko: ChampionDaten = {
       art: 'mitfilmen', name: 'Story läuft', symbol: 'story',
       text: 'Janko filmt seinen Partner. Jeder Treffer des Partners bringt ein Herz, und bei zehn Herzen werden beide geheilt. Danach zählt er wieder von vorn.',
       n: 10, pause: 0.35,
-      wirkungen: [{ art: 'heilung', menge: 70, macht: 0.5, anteil: 0.04 }],
+      wirkungen: [{ art: 'heilung', menge: 85, macht: 0.6, anteil: 0.048 }],
     },
     faehigkeiten: {
       q: {
         symbol: 'selfie', bewegung: 'selfie',
-        name: 'Selfie mit Blitz', text: 'Hält das Handy hoch und drückt ab. Wer vor ihm steht, bekommt den Blitz ins Gesicht: Anderthalb Sekunden lang gehen seine Angriffe daneben.',
-        abklingzeit: 8, kosten: 0, reichweite: 0, ausholen: 0.25,
+        name: 'Selfie mit Blitz', text: 'Hält das Handy hoch und drückt ab. Wer vor ihm steht, bekommt den Blitz ins Gesicht: Zwei Sekunden lang gehen seine Angriffe daneben.',
+        abklingzeit: 11, kosten: 0, reichweite: 0, ausholen: 0.25,
         bausteine: [{
           art: 'flaeche', ort: 'selbst', bild: 'blitzlicht', form: { art: 'kegel', radius: 5.5, grad: 60 }, verzoegerung: 0,
           treffer: [
-            { art: 'schaden', typ: 'magie', grund: 90, macht: 0.7 },
-            { art: 'zustand', zustand: 'geblendet', dauer: 1.5 },
+            { art: 'schaden', typ: 'magie', grund: 150, macht: 1.2 },
+            { art: 'zustand', zustand: 'geblendet', dauer: 2 },
           ],
         }],
         computer: { zweck: 'umsich', weite: 4.8 },
@@ -62,10 +62,10 @@ export const janko: ChampionDaten = {
       w: {
         symbol: 'filter', bewegung: 'filtern',
         name: 'Filter drauf', text: 'Legt einen Filter über seinen Partner. Der sieht sofort besser aus, bekommt einen Schild und läuft schneller. Ist der Partner nicht in der Nähe, nimmt Janko den Filter selbst.',
-        abklingzeit: 9, kosten: 0, reichweite: 0, ausholen: 0,
+        abklingzeit: 12, kosten: 0, reichweite: 0, ausholen: 0,
         bausteine: [{
           art: 'partner', radius: 9, sonstSelbst: true, wirkungen: [
-            { art: 'zustand', zustand: 'schild', dauer: 3, staerke: 160, macht: 1 },
+            { art: 'zustand', zustand: 'schild', dauer: 3, staerke: 275, macht: 1.7 },
             { art: 'zustand', zustand: 'schneller', dauer: 2.5, staerke: 0.25 },
           ],
         }],
@@ -74,24 +74,24 @@ export const janko: ChampionDaten = {
       e: {
         symbol: 'riecher', bewegung: 'schnuppern',
         name: 'Guter Riecher', text: 'Hält die Nase in den Wind. Gegner in weitem Umkreis sind für sein Team dreieinhalb Sekunden lang sichtbar, auch im Gebüsch und wenn sie sich getarnt haben. Janko und sein Partner laufen so lange schneller auf sie zu.',
-        abklingzeit: 13, kosten: 0, reichweite: 0, ausholen: 0,
+        abklingzeit: 17, kosten: 0, reichweite: 0, ausholen: 0,
         bausteine: [{ art: 'wittern', radius: 14, dauer: 3.5, tempo: 0.35 }],
         computer: { zweck: 'wittern', weite: 12 },
       },
       r: {
         symbol: 'gruppenbild', bewegung: 'gruppenbild',
         name: 'Gleich wieder weg', text: 'Macht ein Gruppenbild, und wie das Bild sind beide gleich wieder weg: Janko und sein Partner heilen sich, werden drei Sekunden lang unsichtbar und laufen schneller. Wer angreift oder etwas einsetzt, taucht wieder auf.',
-        abklingzeit: 55, kosten: 0, reichweite: 0, ausholen: 0.3,
+        abklingzeit: 100, kosten: 0, reichweite: 0, ausholen: 0.3,
         bausteine: [
           {
             art: 'selbst', wirkungen: [
-              { art: 'heilung', menge: 170, macht: 1, anteil: 0.08 },
+              { art: 'heilung', menge: 290, macht: 1.7, anteil: 0.13 },
               { art: 'zustand', zustand: 'getarnt', dauer: 3 }, { art: 'zustand', zustand: 'schneller', dauer: 3, staerke: 0.2 },
             ],
           },
           {
             art: 'partner', radius: 9, wirkungen: [
-              { art: 'heilung', menge: 170, macht: 1, anteil: 0.08 },
+              { art: 'heilung', menge: 290, macht: 1.7, anteil: 0.13 },
               { art: 'zustand', zustand: 'getarnt', dauer: 3 }, { art: 'zustand', zustand: 'schneller', dauer: 3, staerke: 0.2 },
             ],
           },

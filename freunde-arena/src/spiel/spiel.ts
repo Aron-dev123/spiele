@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { CHAMPIONS, championNach } from '../daten/champions';
 import { KARTEN, karteNach } from '../daten/karten';
 import { festzelt } from '../daten/karten/festzelt';
-import type { Ausloesetaste } from '../daten/faehigkeiten';
+import type { Ausloesetaste, Zustandsart } from '../daten/faehigkeiten';
 import { gastNach, gastflaeche } from '../daten/gaeste';
 import { itemNach, paketNach } from '../daten/items';
 import { pflanzeNach } from '../daten/pflanzen';
@@ -137,6 +137,8 @@ export class Spiel {
   private stufe: Grafikstufe | null = null;
   /** Anteil der vollen Auflösung. Sinkt von selbst, wenn die Bildrate nicht reicht. */
   private aufloesung = 1;
+  /** Die Auflösung soll sich ändern. Das leert die Zeichenfläche und geschieht deshalb erst kurz vor dem nächsten Zeichnen, sonst blitzt es schwarz. */
+  private aufloesungFaellig = false;
   private langsam = 0;
   private readonly bilder = { anzahl: 0, seit: 0, arbeit: 0 };
 
@@ -628,6 +630,11 @@ export class Spiel {
     if (this.match) this.oberflaeche.match.aktualisieren(this.match, this.kampfNr, this.blick.zuschauen);
     this.ton.aufraeumen();
     this.musikWaehlen();
+    if (this.aufloesungFaellig) {
+      this.aufloesungFaellig = false;
+      this.welt.aufloesungSetzen(this.einstellungen.grafik, this.aufloesung);
+      this.groesseAnpassen();
+    }
     this.renderer.render(this.welt.szene, this.kamera.kamera);
     this.programme.pruefen();
     this.messen(beginn);
@@ -794,7 +801,7 @@ export class Spiel {
       this.zielanzeige.zeigen(f, ichOrt, maus, stand.takt >= ich.bereitAb[zielt] && bezahlbar(ich, f) && !hat(ich, 'ausgerastet') && !verstummt(ich, zielt), !!ich.traegt, sim.navigation);
     } else this.zielanzeige.verbergen();
     this.effekte.aktualisieren(stand, team, anteil, dt, (id) => this.darsteller.get(id)!.ort);
-    this.ueberkopf.aktualisieren(dt, stand.einheiten, this.darsteller, this.kamera.kamera);
+    this.ueberkopf.aktualisieren(dt, stand.takt, stand.einheiten, this.darsteller, this.kamera.kamera);
     this.pings.aktualisieren(dt, this.kamera.kamera);
     if (stand.uebung) this.uebungsbild(sim, dt);
     this.ueberkopf.attrappenZeigen(stand, (id) => this.attrappen.bild(id), this.kamera.kamera);
@@ -1224,6 +1231,7 @@ export class Spiel {
           // Im Stuhlkreis verstummt man jede halbe Sekunde neu, das steht nur einmal da
           // An der Einsatzfahne beginnt der Schutz jede halbe Sekunde neu
           else if (x.zustand !== 'stumm' && (x.zustand !== 'abwehr' || this.schutzBeginnt(ziel!))) this.ueberkopf.zustand(ziel!, x.zustand);
+          this.betaeubungSpueren(sim, x.ziel, x.zustand);
           if (x.zustand === 'verwandelt' && ziel!.sichtbar) {
             this.effekte.papier.platzen(ziel!.ort, 1.1, FETZEN, 46, 1.2);
             this.ton.spielen('verwandeln', { ort: ziel!.ort, hoehe: 1 });
@@ -1665,6 +1673,18 @@ export class Spiel {
       }
     }
     this.ausrufe.sagen(d, e.champion, x.versteckt.length ? 'gefunden' : 'e');
+  }
+
+  /** Sitzt eine Betäubung oder Fessel, hört und spürt man das: am stärksten, wenn du sie setzt oder abbekommst. */
+  private betaeubungSpueren(sim: Simulation, id: number, art: Zustandsart): void {
+    const ziel = this.darsteller.get(id)!;
+    const e = sim.einheit(id)!;
+    if (!ziel.sichtbar || hat(e, 'unverwundbar') || !(art === 'betaeubt' || art === 'verwurzelt' || art === 'verwirrt' || art === 'heimwaerts' || art === 'betoert')) return;
+    const vonMir = e.zustaende.some((z) => z.art === art && z.von === ICH);
+    const beteiligt = id === ICH || vonMir;
+    this.kamera.wackeln(id === ICH ? 0.3 : vonMir ? 0.2 : 0.05);
+    this.effekte.wellen.zeigen(ziel.ort, art === 'verwurzelt' ? 1.3 : 1.7, id === ICH ? 0xff5a40 : 0xffe25a, 0.32, { hoehe: 1.1 });
+    if (art === 'betaeubt' || art === 'verwurzelt') this.ton.spielen('betaeubt', { ort: ziel.ort, laut: beteiligt ? 1 : 0.45, hoehe: art === 'verwurzelt' ? 0.75 : 1 });
   }
 
   /** Welches Zeichen kreist über dem, der gerade betäubt ist? */
@@ -2127,8 +2147,7 @@ export class Spiel {
     if (this.langsam < 4 || this.aufloesung <= 0.6) return;
     this.langsam = 0;
     this.aufloesung = Math.max(0.6, this.aufloesung * 0.87);
-    this.welt.aufloesungSetzen(this.einstellungen.grafik, this.aufloesung);
-    this.groesseAnpassen();
+    this.aufloesungFaellig = true;
   }
 
   private messen(beginn: number): void {

@@ -7,6 +7,7 @@ import {
   tasteBelegen, tastenname,
 } from '../einstellungen';
 import { el } from './dom';
+import { wirkungszeile } from './wirkungszeile';
 import { Kampfanzeige, beschreibung, ergebnis, symbolbild } from './kampfanzeige';
 import { Bilanztafel } from './grundwerte';
 import { type MatchZiele, Matchanzeige } from './matchanzeige';
@@ -184,15 +185,15 @@ export class Oberflaeche {
       el('button', { type: 'button', role: 'tab', onclick: () => blaettern('person') }, `Über ${c.name}`));
     blaettern(this.seite);
     const eintraege = [
-      { taste: 'Passiv', name: kampf.passive.name, zeile: 'Wirkt von selbst', text: kampf.passive.text, symbol: kampf.passive.symbol },
+      { taste: 'Passiv', name: kampf.passive.name, zeile: 'Wirkt von selbst', zahlen: '', text: kampf.passive.text, symbol: kampf.passive.symbol },
       ...TASTEN.map((t) => {
         const f = (verwandelt && kampf.verwandelt?.[t]) || kampf.faehigkeiten[t];
-        return { taste: this.einstellungen.tasten[t], name: f.name, zeile: beschreibung(f, kampf.passive.art === 'puls'), text: f.text, symbol: f.symbol };
+        return { taste: this.einstellungen.tasten[t], name: f.name, zeile: beschreibung(f, kampf.passive.art === 'puls'), zahlen: wirkungszeile(f, { ...kampf.werte, stufe: 1 }), text: f.text, symbol: f.symbol };
       }),
     ];
     const zeigen = (i: number) => {
       const f = eintraege[i];
-      this.erklaerung.replaceChildren(el('strong', {}, f.name), el('em', {}, f.zeile), el('span', {}, f.text));
+      this.erklaerung.replaceChildren(el('strong', {}, f.name), el('em', {}, f.zeile), el('i', {}, f.zahlen), el('span', {}, f.text));
       [...this.faehigkeiten.children].forEach((k, n) => k.classList.toggle('aktiv', n === i));
       this.einpassen();
     };

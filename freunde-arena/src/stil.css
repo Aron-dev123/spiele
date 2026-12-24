@@ -691,3 +691,18 @@ fieldset.zeile legend { float: left; padding: 0; }
 @media (prefers-reduced-motion: reduce) {
   * { transition-duration: 0.01ms !important; }
 }
+
+/* Betäubt, festgehalten, verstummt: Der Balken läuft ab, bis die Figur wieder darf */
+.kontrolle { position: relative; overflow: hidden; width: max-content; min-width: 100%; margin: 3px auto 0; left: 50%; translate: -50% 0; border: 2px solid #17101c; border-radius: 4px; background: #17101c; }
+.kontrolle i { position: absolute; inset: 0; transform-origin: left; background: #7d5a2c; }
+.kontrolle.ganz i { background: #b0341f; }
+.kontrolle b { position: relative; display: block; padding: 0 7px 1px; text-align: center; font-size: 14px; line-height: 1.25; color: #fff6dc; text-shadow: 0 1px 2px var(--tinte), 0 0 3px var(--tinte); white-space: nowrap; }
+.starre { position: absolute; left: 50%; bottom: 188px; translate: -50% 0; width: 300px; display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; align-items: baseline; padding: 7px 16px 11px; border-radius: 9px; background: var(--platte); }
+.starre b { font: 650 27px/1.1 var(--titel); color: #ffe0b0; }
+.starre time { font-weight: 800; font-size: 22px; font-variant-numeric: tabular-nums; }
+.starre span { grid-column: 1 / -1; height: 9px; border-radius: 4px; overflow: hidden; background: #17101c; }
+.starre i { display: block; height: 100%; transform-origin: left; background: #d69a45; }
+.starre.ganz b { color: #ffb29c; }
+.starre.ganz i { background: #f0563a; }
+.erklaerung i, .tipp i { font-style: normal; font-size: 15px; font-weight: 700; line-height: 1.3; color: #ffce7a; }
+.erklaerung i:empty, .tipp i:empty { display: none; }

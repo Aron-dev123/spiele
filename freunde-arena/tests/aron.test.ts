@@ -3,7 +3,7 @@ import { championNach } from '../src/daten/champions';
 import type { Punkt } from '../src/regeln/geometrie';
 import { hat, laufTempo, machtPause, schild, staerke } from '../src/regeln/kampf';
 import { Simulation } from '../src/regeln/simulation';
-import { weiter } from './hilfen';
+import { weiter, wirkungAus, zustandAus } from './hilfen';
 
 const daten = championNach('aron').kampf;
 
@@ -37,7 +37,7 @@ describe('Aron: Erst mal Pause', () => {
     weiter(s, 1);
     expect(e.mana - vorher).toBeCloseTo(12 + 45, 0);
     // Laufen stört die Pause nicht, eine Fähigkeit schon
-    weiter(s, 0.5, [{ art: 'bewegen', einheit: 0, ziel: { x: 0, z: 3 } }]);
+    weiter(s, daten.faehigkeiten.q.abklingzeit - 4, [{ art: 'bewegen', einheit: 0, ziel: { x: 0, z: 3 } }]);
     expect(machtPause(s.stand, e)).toBe(true);
     wirke(s, 'q', { x: 0, z: 9 }, 0.1);
     expect(machtPause(s.stand, e)).toBe(false);
@@ -78,8 +78,9 @@ describe('Aron: Vokabelkarte und ¡Solo español!', () => {
       expect(s.einheit(2)!.leben).toBe(s.einheit(2)!.werte.leben);
       return takte / 60;
     };
-    expect(betaeubung(0)).toBeCloseTo(1, 1);
-    expect(betaeubung(5)).toBeCloseTo(2, 1);
+    const { dauer, jeVorrat } = zustandAus(daten.faehigkeiten.r, 'betaeubt');
+    expect(betaeubung(0)).toBeCloseTo(dauer, 1);
+    expect(betaeubung(5)).toBeCloseTo(dauer + 5 * jeVorrat!, 1);
   });
 });
 
@@ -87,13 +88,14 @@ describe('Aron: Schnorren', () => {
   it('klaut Mana und Tempo und gibt einen Schild', () => {
     const s = mitAron([['test-tank', 3, 0]]);
     const [aron, tim] = [s.einheit(0)!, s.einheit(1)!];
+    const raub = wirkungAus<{ menge: number }>(daten.faehigkeiten.w, (w) => w.art === 'manaraub').menge;
     aron.mana = 100;
     tim.mana = 200;
     const m = wirke(s, 'w', { x: 3, z: 0 }, 0.6);
-    expect(m).toContainEqual({ art: 'manaraub', einheit: 0, ziel: 1, menge: 60 });
-    expect(tim.mana).toBeLessThan(200 - 60 + 8);
-    expect(aron.mana).toBeGreaterThan(100 - 40 + 60);
-    expect(schild(aron)).toBe(220);
+    expect(m).toContainEqual({ art: 'manaraub', einheit: 0, ziel: 1, menge: raub });
+    expect(tim.mana).toBeLessThan(200 - raub + 8);
+    expect(aron.mana).toBeGreaterThan(100 - daten.faehigkeiten.w.kosten + raub);
+    expect(schild(aron)).toBe(zustandAus(daten.faehigkeiten.w, 'schild').staerke);
     expect(laufTempo(aron)).toBeGreaterThan(aron.werte.tempo);
     expect(laufTempo(tim)).toBeLessThan(tim.werte.tempo);
   });
@@ -102,7 +104,7 @@ describe('Aron: Schnorren', () => {
     const s = mitAron([['test-kaempfer', 3, 0]]);
     const m = wirke(s, 'w', { x: 3, z: 0 }, 0.6);
     expect(m).toContainEqual({ art: 'manaraub', einheit: 0, ziel: 1, menge: 0 });
-    expect(schild(s.einheit(0)!)).toBe(220);
+    expect(schild(s.einheit(0)!)).toBe(zustandAus(daten.faehigkeiten.w, 'schild').staerke);
     const daneben = mitAron([['test-kaempfer', 3, 0]]);
     wirke(daneben, 'w', { x: -3, z: 0 }, 0.6);
     expect(schild(daneben.einheit(0)!)).toBe(0);

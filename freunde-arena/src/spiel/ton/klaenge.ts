@@ -418,6 +418,11 @@ export const REZEPTE = {
   } },
   schwung: { dauer: 0.24, spitze: 0.3, fassungen: 3, bauen: (k, z) => wischen(k, 420 + z() * 120, 1500 + z() * 500, 0.22) },
   treffer: { dauer: 0.3, spitze: 0.6, fassungen: 3, bauen: (k, z) => aufschlag(k, 95 + z() * 28).rauschen({ lang: 0.05, f: 2900 + z() * 800, laut: 0.45, halb: 0.008 }).saettigen(2) },
+  betaeubt: { dauer: 0.75, spitze: 0.46, fassungen: 2, bauen: (k, z) => {
+    // Dumpfer Schlag, danach klingelt der Kopf
+    aufschlag(k, 58 + z() * 6, 1.1).ton({ lang: 0.7, f: [[0, 1870 + z() * 60], [0.7, 1840]], laut: 0.3, an: 0.004, halb: 0.24, teile: [1, 0, 0.12], zittern: 0.004 });
+    return k.metall({ lang: 0.4, f: 520 + z() * 40, laut: 0.4, halb: 0.09, verhaeltnis: [1, 1.52, 2.31] }).hall(0.2);
+  } },
   wucht: { dauer: 0.55, spitze: 0.72, fassungen: 2, bauen: (k, z) => aufschlag(k, 62 + z() * 10, 1.3).ton({ lang: 0.5, f: [[0, 130], [0.09, 52], [0.5, 38]], laut: 1, halb: 0.13 }).rauschen({ lang: 0.35, f: [[0, 2400], [0.3, 300]], art: 'tief', laut: 0.6, halb: 0.05 }).saettigen(2.4) },
   sehne: { dauer: 0.4, spitze: 0.36, fassungen: 3, bauen: (k, z) => k.saite({ lang: 0.36, f: 128 + z() * 22, laut: 0.9, dumpf: 0.6 }).rauschen({ ab: 0.01, lang: 0.16, f: [[0, 3200], [0.16, 1100]], laut: 0.5, halb: 0.03 }) },
   zauber: { dauer: 0.42, spitze: 0.34, fassungen: 3, bauen: (k, z) => k.ton({ lang: 0.36, f: [[0, 340 + z() * 60], [0.12, 780 + z() * 80], [0.36, 540]], laut: 0.6, an: 0.012, halb: 0.09, teile: [1, 0.35, 0.18] }).rauschen({ lang: 0.36, f: [[0, 900], [0.1, 3400], [0.36, 1300]], laut: 0.5, an: 0.02, halb: 0.07, guete: 2 }).hall(0.3) },

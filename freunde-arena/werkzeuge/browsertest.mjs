@@ -3367,6 +3367,95 @@ gruppe('Einführung', async ({ seite, pruefe, warte, bildpunkt }) => {
   });
 });
 
+gruppe('Betäubungen', async ({ seite, pruefe, warte, starten, stellen }) => {
+  await starten();
+  await stellen(0, -1.5, 0);
+  await stellen(2, 1.5, 0);
+  await stellen(3, 2.5, 2);
+  const setzen = (id, art, dauer, von) => seite.evaluate(([i, a, d, v]) => {
+    const { stand } = window.arena.simulation;
+    stand.einheiten[i].zustaende.push({ art: a, bis: stand.takt + d * 60, staerke: 1, von: v });
+  }, [id, art, dauer, von]);
+  /** Text und Breite der Balken über den Köpfen. */
+  const balken = () => seite.evaluate(() => [...document.querySelectorAll('.balkenkopf:not([hidden]) .kontrolle:not([hidden])')].map((k) => ({
+    text: k.textContent, voll: new DOMMatrix(getComputedStyle(k.querySelector('i')).transform).a, ganz: k.classList.contains('ganz'),
+  })));
+  await pruefe('über Betäubten läuft ein Balken ab und verschwindet mit der Betäubung', async () => {
+    await setzen(2, 'betaeubt', 4, 0);
+    await warte(() => document.querySelector('.kontrolle:not([hidden])'));
+    const [a] = await balken();
+    await warte((v) => new DOMMatrix(getComputedStyle(document.querySelector('.kontrolle:not([hidden]) i')).transform).a < v - 0.2, a.voll);
+    await warte(() => !document.querySelector('.kontrolle:not([hidden])'));
+    return a.text === 'Betäubt' && a.ganz && a.voll > 0.3;
+  });
+  await pruefe('jeder Zustand hat seinen Namen, bei mehreren zählt der schlimmste', async () => {
+    const namen = [];
+    for (const art of ['verwurzelt', 'verwirrt', 'heimwaerts', 'betoert', 'geblendet', 'stumm']) {
+      await setzen(3, art, 60, 0);
+      await seite.waitForFunction(() => document.querySelector('.kontrolle:not([hidden])')?.textContent);
+      await seite.waitForTimeout(250);
+      namen.push((await balken())[0].text);
+      await seite.evaluate(() => { window.arena.simulation.einheit(3).zustaende = []; });
+      await warte(() => !document.querySelector('.kontrolle:not([hidden])'));
+    }
+    await setzen(3, 'geblendet', 60, 0);
+    await setzen(3, 'betaeubt', 60, 0);
+    await warte(() => document.querySelector('.kontrolle:not([hidden])')?.textContent === 'Betäubt');
+    await seite.evaluate(() => { window.arena.simulation.einheit(3).zustaende = []; });
+    return namen.join() === 'Festgehalten,Verwirrt,Muss nach Hause,Betört,Geblendet,Im Workshop' && namen.join(', ');
+  });
+  await pruefe('bist du selbst betäubt, steht es groß da, die Fähigkeiten sind gesperrt und kein Tastendruck kommt durch', async () => {
+    await setzen(0, 'betaeubt', 5, 2);
+    await warte(() => !document.querySelector('.starre').hidden);
+    const vorher = await seite.evaluate(() => {
+      const s = document.querySelector('.starre');
+      return { text: s.querySelector('b').textContent, zeit: Number(s.querySelector('time').textContent.replace(',', '.')), zu: document.querySelectorAll('.leiste .gesperrt').length };
+    });
+    for (const k of ['q', 'w', 'e']) await seite.keyboard.press(k);
+    await warte((z) => document.querySelector('.starre').hidden || Number(document.querySelector('.starre time').textContent.replace(',', '.')) < z - 1, vorher.zeit);
+    const bereit = await seite.evaluate(() => ['q', 'w', 'e'].every((x) => window.arena.simulation.einheit(0).bereitAb[x] === 0));
+    await warte(() => document.querySelector('.starre').hidden);
+    await warte(() => !document.querySelector('.leiste .gesperrt'));
+    return bereit && vorher.text === 'Betäubt' && vorher.zeit > 1 && vorher.zu >= 4;
+  });
+  await pruefe('die Ansage verdeckt weder die Leiste noch die eigene Figur', async () => {
+    await setzen(0, 'verwurzelt', 6, 2);
+    await warte(() => !document.querySelector('.starre').hidden);
+    await seite.waitForTimeout(400);
+    return seite.evaluate(() => {
+      const kasten = (x) => document.querySelector(x).getBoundingClientRect();
+      const [s, l] = [kasten('.starre'), kasten('.leiste')];
+      const kopf = [...document.querySelectorAll('.balkenkopf.ich')][0].getBoundingClientRect();
+      return s.bottom <= l.top + 1 && s.top > kopf.bottom + 40 && s.left >= 0;
+    });
+  });
+  await pruefe('der Tooltip nennt den Schaden mit den jetzigen Werten', async () => {
+    const lesen = async () => Number((await seite.textContent('.leiste .faehigkeit:not(.passiv) .tipp i')).match(/Schaden (\d+)/)[1]);
+    const vorher = await lesen();
+    await seite.evaluate(() => { const e = window.arena.simulation.einheit(0); e.werte.angriff += 200; e.werte.macht += 200; });
+    await warte((v) => Number(document.querySelector('.leiste .faehigkeit:not(.passiv) .tipp i').textContent.match(/Schaden (\d+)/)[1]) > v, vorher);
+    return `${vorher} → ${await lesen()}`;
+  });
+  await pruefe('sinkt die Auflösung, wird im selben Bild noch gezeichnet, nichts blitzt schwarz', async () => {
+    const r = await seite.evaluate(async () => {
+      const { arena } = window;
+      const { renderer } = arena;
+      const folge = [];
+      const [groesse, zeichnen, bild] = [renderer.setSize, renderer.render, arena.bild];
+      renderer.setSize = function (...a) { folge.push('leer'); return groesse.apply(this, a); };
+      renderer.render = function (...a) { folge.push('bild'); return zeichnen.apply(this, a); };
+      arena.bild = function (...a) { bild.apply(this, a); folge.push('ende'); };
+      Object.assign(arena, { aufloesung: 0.87, aufloesungFaellig: true });
+      await new Promise((f) => setTimeout(f, 1500));
+      Object.assign(renderer, { setSize: groesse, render: zeichnen });
+      delete arena.bild;
+      return folge.slice(0, 8);
+    });
+    // Nach dem Leeren der Zeichenfläche muss noch gezeichnet werden, bevor das Bild auf den Schirm geht
+    return r.includes('leer') && !r.join().includes('leer,ende');
+  });
+});
+
 gruppe('Alle Tasten', async ({ seite, pruefe, warte, bildpunkt, starten, stellen, adresse }) => {
   // Neue Belegung für jede Aktion, auch Umlaute und Tasten ohne Buchstaben
   const NEU = ['j', 'k', 'l', 'ö', 'h', 'u', '7', '8', '9', '0', 'F6', 'F7', 'i', 'o', 'p', 'b', 'n', 't', 'c', 'x'];

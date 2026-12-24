@@ -37,7 +37,7 @@ export const meggl: ChampionDaten = {
     klasse: 'kaempfer',
     ragtHeraus: true,
     werte: {
-      leben: 1940, mana: 0, manaProSekunde: 0, angriff: 82, macht: 0, angriffeProSekunde: 0.92, reichweite: 1.8,
+      leben: 2100, mana: 0, manaProSekunde: 0, angriff: 82, macht: 0, angriffeProSekunde: 0.92, reichweite: 1.8,
       ruestung: 34, widerstand: 46, tempo: 4.4,
     },
     angriffsbewegungen: ['faustRechts', 'faustLinks'],
@@ -45,18 +45,18 @@ export const meggl: ChampionDaten = {
       art: 'jederNte', name: 'Dickschädel', symbol: 'dickschaedel',
       text: 'Jeder vierte Schlag ist eine Kopfnuss, die kurz betäubt und mehr Schaden macht, umso mehr, je mehr Leben der Gegner insgesamt hat. Der große Kopf hat einen Haken: Er schaut aus jedem Gebüsch heraus, und Gegner sehen Kusi dort.',
       n: 4, bewegung: 'kopfnuss',
-      bonus: [{ art: 'schaden', typ: 'koerper', grund: 35, angriff: 1, zielleben: 0.028 }, { art: 'zustand', zustand: 'betaeubt', dauer: 0.6 }],
+      bonus: [{ art: 'schaden', typ: 'koerper', grund: 40, angriff: 1.2, zielleben: 0.034 }, { art: 'zustand', zustand: 'betaeubt', dauer: 0.9 }],
     },
     faehigkeiten: {
       q: {
         symbol: 'muscleup', bewegung: 'klimmzug',
         name: 'Muscle-up', text: 'Zieht sich an einer Stange nach vorn und landet mit beiden Füßen auf dem ersten Gegner im Weg. Der kommt danach nur langsam wieder in Schwung.',
-        abklingzeit: 7, kosten: 0, reichweite: 5.6, ausholen: 0.2,
+        abklingzeit: 10, kosten: 0, reichweite: 5.6, ausholen: 0.2,
         bausteine: [{
           art: 'sprung', weite: 5.6, tempo: 13.5, hoch: 1.5,
           treffer: [
-            { art: 'schaden', typ: 'koerper', grund: 75, angriff: 1.4 },
-            { art: 'zustand', zustand: 'verlangsamt', dauer: 1.3, staerke: 0.3 },
+            { art: 'schaden', typ: 'koerper', grund: 125, angriff: 2.35 },
+            { art: 'zustand', zustand: 'verlangsamt', dauer: 1.75, staerke: 0.4 },
           ],
         }],
         computer: { zweck: 'heran', weite: 5.4 },
@@ -64,11 +64,11 @@ export const meggl: ChampionDaten = {
       w: {
         symbol: 'grossputz', bewegung: 'wischen',
         name: 'Großputz', text: 'Wischt mit dem Mopp einmal rundherum. Gegner bekommen den nassen Lappen ab. Kusi und sein Partner sind danach wie neu: Was sie bremst, festhält oder verbrennt, ist weg, und beide laufen kurz schneller.',
-        abklingzeit: 8, kosten: 0, reichweite: 0, ausholen: 0.15,
+        abklingzeit: 11, kosten: 0, reichweite: 0, ausholen: 0.15,
         bausteine: [
           {
             art: 'flaeche', ort: 'mitgehend', bild: 'putzen', form: { art: 'kreis', radius: 2.7 }, verzoegerung: 0,
-            treffer: [{ art: 'schaden', typ: 'koerper', grund: 60, angriff: 0.95 }],
+            treffer: [{ art: 'schaden', typ: 'koerper', grund: 100, angriff: 1.55 }],
           },
           { art: 'selbst', wirkungen: [{ art: 'reinigen' }, { art: 'zustand', zustand: 'schneller', dauer: 1.6, staerke: 0.22 }] },
           { art: 'partner', radius: 5, wirkungen: [{ art: 'reinigen' }, { art: 'zustand', zustand: 'schneller', dauer: 1.6, staerke: 0.22 }] },
@@ -78,7 +78,7 @@ export const meggl: ChampionDaten = {
       e: {
         symbol: 'homeoffice', bewegung: 'aufklappen',
         name: 'Homeoffice', text: 'Klappt den Laptop auf und ist angeblich im Meeting. Ein Doppelgänger bleibt sitzen und fängt Treffer ab, der echte Kusi ist derweil unsichtbar unterwegs, bis er zuschlägt oder etwas einsetzt.',
-        abklingzeit: 15, kosten: 0, reichweite: 0, ausholen: 0.1,
+        abklingzeit: 18, kosten: 0, reichweite: 0, ausholen: 0.1,
         bausteine: [
           { art: 'attrappe', dauer: 3.5, treffer: 3 },
           { art: 'selbst', wirkungen: [{ art: 'zustand', zustand: 'getarnt', dauer: 2.2 }, { art: 'zustand', zustand: 'schneller', dauer: 2.2, staerke: 0.2 }] },
@@ -88,11 +88,11 @@ export const meggl: ChampionDaten = {
       r: {
         symbol: 'anruf', bewegung: 'telefonieren',
         name: 'Leonie ruft an: ab nach Hause!', text: 'Das Handy klingelt, Kusi hält es allen vor sich hin. Wen der Anruf erwischt, der läuft zwei Sekunden lang brav nach Hause zu seinem Startplatz und kann solange weder angreifen noch zaubern.',
-        abklingzeit: 45, kosten: 0, reichweite: 0, ausholen: 0.5,
+        abklingzeit: 90, kosten: 0, reichweite: 0, ausholen: 0.5,
         bausteine: [{
           art: 'flaeche', ort: 'selbst', bild: 'anruf', form: { art: 'kegel', radius: 6.2, grad: 80 }, verzoegerung: 0,
           treffer: [
-            { art: 'schaden', typ: 'koerper', grund: 150, angriff: 1.25 },
+            { art: 'schaden', typ: 'koerper', grund: 250, angriff: 2.1 },
             { art: 'zustand', zustand: 'heimwaerts', dauer: 2 },
           ],
         }],
