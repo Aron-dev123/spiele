@@ -69,6 +69,7 @@ Seit Etappe 6 dazu:
 - [ ] Konter zwischen Klassen: Der Vorteil von 55 bis 65 % aus dem Auftrag ist nicht erreicht, siehe „Angleichung in Etappe 6“
 - [x] Betäubungen und Fähigkeiten wirken stärker, Abklingzeiten sind länger (Wunsch vom 24.12.2026)
 - [x] Freunde noch enger angeglichen, mit 1000 ganzen Matches bestätigt (Wunsch vom 24.12.2026)
+- [x] Nebel: Man sieht nur, was das eigene Team gerade sehen kann (Wunsch vom 24.12.2026)
 - [ ] Okay des Nutzers für den neuen Stand auf `main` (Webseite)
 - [ ] „Nur ein Kampf“ läuft ohne Items. Dort sind die Unterschiede etwas größer als im Match, siehe „Stärkere Fähigkeiten und zweite Angleichung“
 - [ ] Musik und Klänge anhören (kann nur der Nutzer)
@@ -224,6 +225,11 @@ Behoben, jeweils mit eigener Prüfung:
 | Leben je Stufe | feste Punktzahl je Freund (`lebenJeStufe`), seit dem 24.12.2026 nicht mehr 150 für alle | so lässt sich ausgleichen, wer früh oder spät im Match stark ist. Im Vorbild wächst auch jeder Champion anders |
 | Gaststar im Kampf | steht auf einer Bierkiste hinter der Mauer und legt nach Ansage los | man sieht, wer eingreift, und die Regel gilt für beide Teams gleich |
 | Verwirrte Gegner | laufen genau von dem Punkt weg, zu dem sie eigentlich wollen, und können nichts tun | man merkt sofort, dass die eigene Steuerung verkehrt herum läuft |
+| Nebel | man sieht, was man selbst oder der Partner sieht. Mauern, Säulen und Felsen verdecken die Sicht, Wasser, Eislöcher und Lava nicht. Computer halten sich an dieselbe Regel | Wunsch des Nutzers, so ist es auch im Vorbild |
+| Wann es keinen Nebel gibt | im Festzelt, beim Zuschauen, nach dem Kampf und wenn das ganze eigene Team gefallen ist | dort gibt es nichts mehr zu verraten, und man will zusehen können |
+| Eigene Geschosse und Flächen im Nebel | bleiben sichtbar, fremde erst, wenn sie ins Helle kommen | man soll wissen, wohin man geschossen hat |
+| Verlorene Ziele | verschwindet das Ziel eines Angriffs im Nebel, läuft die Figur dorthin, wo es zuletzt war | sonst bliebe sie einfach stehen |
+| Größter Kameraabstand | 22 statt 26 m | auch ganz herausgezoomt soll nie die ganze Karte im Bild sein |
 
 ## Änderungen auf Wunsch des Nutzers (23.12.2026)
 
@@ -240,6 +246,7 @@ Behoben, jeweils mit eigener Prüfung:
 | Shop nach Klassen, Schuhe als eigene Kategorie | sechs Klassenregale, acht Paar Schuhe mit Markennamen nur unter „Schuhe“, ein Paar je Champion |
 | Robins Q als Wurf mit dem Olympiaday-Pokal | Pokal in der linken Hand, solange Q bereit ist. Trifft den Ersten in der Richtung, Text „Über Robin“ beginnt jetzt mit dem Pokal |
 | Geldrunden, Geld für Kills, Startgold und Itempreise wie im Original (24.12.2026) | 500 Gold zum Start, 2500 in den Geldrunden, 250 für den ersten Kill des Teams je Runde, große Items einheitlich 2500. Alle Werte stehen unten bei „Match“ |
+| nicht die ganze Karte sehen (24.12.2026) | Nebel über allem, was das eigene Team nicht sieht, größter Kameraabstand kleiner |
 | Support mit passenden Items | 26 Items, davon neu: Walkie-Talkie, Picknickdecke, Freundschaftsband, Kofferradio, Taktiktafel |
 
 ## Startwerte
@@ -684,4 +691,6 @@ In Etappe 4 geändert:
 - Fähigkeiten dürfen bis 0,4 s vor Ablauf der Abklingzeit gedrückt werden
 - Figurenradius: 0,55 m
 - Karte: 37 × 29 m, einmal quer laufen dauert knapp 9 Sekunden
-- Kamera: Neigung 56°, Abstand 11 bis 26 m, Start bei 19 m
+- Kamera: Neigung 56°, Abstand 11 bis 22 m (bis zum 24.12.2026 bis 26 m), Start bei 19 m
+- Sichtweite: 11 m um jede Figur, gemessen von Mitte zu Mitte. Schützen treffen auf rund 6 m
+- Wer aus dem Nebel oder dem Gebüsch heraus trifft oder zaubert, ist 2 s lang zu sehen (aus dem Gebüsch vorher 1 s), nach einem Treffer samt 2,5 m Umkreis

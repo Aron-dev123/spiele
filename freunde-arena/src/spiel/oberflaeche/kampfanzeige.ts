@@ -3,7 +3,7 @@ import { augmentNach } from '../../daten/augments';
 import { championNach } from '../../daten/champions';
 import { type Ausloesetaste, type Faehigkeit, ITEMTASTEN, KLASSEN, TASTEN, ZAUBERTASTEN } from '../../daten/faehigkeiten';
 import { itemNach } from '../../daten/items';
-import { kombostand, setztAb, GESPERRT, assBereit, aufTaste, belebbar, bezahlbar, gesellschaft, hat, lebt, machtPause, pulsdaten, punktestand, schild, ueberredet, verstummt, wartezeit, wechselt } from '../../regeln/kampf';
+import { kombostand, setztAb, GESPERRT, assBereit, aufTaste, belebbar, bezahlbar, gesellschaft, hat, lebt, machtPause, pulsdaten, punktestand, schild, sichtbarFuer, ueberredet, verstummt, wartezeit, wechselt } from '../../regeln/kampf';
 import { RUCKSACK } from '../../regeln/match';
 import type { Ablehnung, Einheit, Spielstand } from '../../regeln/typen';
 import type { Einstellungen } from '../einstellungen';
@@ -212,7 +212,10 @@ export class Kampfanzeige {
     if (!this.zuschauen) this.leisteAuffrischen(stand, e, zielt);
     for (const u of stand.einheiten) {
       const k = this.karten.get(u.id)!;
-      k.leben.style.transform = `scaleX(${u.leben / u.werte.leben})`;
+      // Im Nebel bleibt der Balken eines Gegners beim zuletzt gesehenen Stand. Fallen und Aufstehen erfährt man immer
+      if (this.zuschauen || !lebt(u) || k.wurzel.classList.contains('liegt') || sichtbarFuer(stand, e.team, u)) {
+        k.leben.style.transform = `scaleX(${u.leben / u.werte.leben})`;
+      }
       k.wurzel.classList.toggle('liegt', !lebt(u));
     }
     const sek = Math.max(0, Math.floor((takt - kampf.beginn) / 60));

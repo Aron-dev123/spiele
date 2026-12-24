@@ -460,6 +460,17 @@ gruppe('Nebel', async ({ seite, pruefe, warte, starten, stellen }) => {
     await stellen(1, -3, 1);
     return seite.evaluate(() => window.arena.darsteller.get(2).sichtbar);
   });
+  await pruefe('oben im Bild bleibt das Leben eines Gegners im Nebel beim zuletzt gesehenen Stand', async () => {
+    const balken = () => seite.evaluate(() => Number(/[\d.]+/.exec(document.querySelector('.karte.feind i').style.transform)[0]));
+    await stellen(0, -5, 0);
+    await stellen(2, 1, 0, { verratenBis: 0 });
+    const voll = await balken();
+    await stellen(2, 14, 0, { verratenBis: 0, leben: 300 });
+    const verborgen = await balken();
+    await stellen(2, 1, 0);
+    const gesehen = await balken();
+    if (!(voll > 0.95 && verborgen === voll && gesehen < 0.4)) throw new Error([voll, verborgen, gesehen].join(', '));
+  });
   await pruefe('was niemand sieht, liegt im Dunkeln und wird hell, wenn man hingeht', async () => {
     await stellen(1, -14, 2);
     await stellen(0, -8, 5);
