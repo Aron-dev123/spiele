@@ -4,7 +4,7 @@
 
 **Etappe 6 (Feinschliff) ist fertig gebaut und geprüft und wartet auf das Okay des Nutzers.** Etappe 1 bis 5 sind abgenommen, alle 14 Freunde sind freigegeben. Auf der Webseite steht der Stand nach Etappe 6, mit Passwort und BETA. Danach kamen stärkere Fähigkeiten mit längeren Abklingzeiten und eine zweite Angleichung dazu (24.12.2026). Das liegt bisher nur auf dem Arbeitszweig.
 
-Geprüft mit 805 Regel-, Daten- und Klangtests und 307 Prüfungen im Browser (Chromium), darunter ein ganzes Match von der ersten Runde bis zum Endstand.
+Geprüft mit 814 Regel-, Daten- und Klangtests und 317 Prüfungen im Browser (Chromium), darunter ein ganzes Match von der ersten Runde bis zum Endstand.
 
 - Ablauf: Championauswahl, auf Wunsch mit Partner, dann Runden aus Vorbereitung, Kampf und Rundenergebnis, bis ein Team übrig ist. Es laufen immer zwei Kämpfe gleichzeitig. Wer früher fertig ist, schaut beim anderen zu. Bei drei Teams setzt reihum eines aus.
 - Festzelt vor Runde 2 und 8: Drei Gaststars stehen zur Wahl, alle laufen auf eines der drei Felder, dann wird jemand gezogen. Der Gast auf seinem Feld bleibt bis zum Ende des Matchs. Zwölf Gaststars, alle erfunden. Fünf greifen in den Kampf ein, sieben ändern eine Regel für alle.
@@ -121,15 +121,16 @@ Beim Umbau des Geldes aufgefallen und behoben: Sind von einer Seltenheit fast al
 
 ## Fehlersuche nach der zweiten Angleichung (24.12.2026)
 
-- 300 ganze Matches mit wahllosen Befehlen: 3466 Runden, 5113 Spielminuten, 214.226 Fähigkeiten, 7235-mal mittendrin gespeichert und geladen. Alle 317 Fähigkeiten, Items, Augments, Zauber, Gaststars und Karten kamen vor. Keine Auffälligkeit. @@NACH@@
-- Wahlloses Klicken und Tippen in der gebauten Datei über 1.116.967 Bilder in zwei Durchgängen, jeder Freund zweimal. Im ersten Durchgang ein Absturz (siehe unten), nach der Behebung keiner mehr.
-- @@BROWSER@@
+- 300 ganze Matches mit wahllosen Befehlen: 3466 Runden, 5113 Spielminuten, 214.226 Fähigkeiten, 7235-mal mittendrin gespeichert und geladen. Alle 317 Fähigkeiten, Items, Augments, Zauber, Gaststars und Karten kamen vor. Keine Auffälligkeit. Nach der letzten Änderung an den Regeln noch einmal 75 Matches, ebenfalls ohne Fund.
+- Wahlloses Klicken und Tippen in der gebauten Datei über 1.478.612 Bilder in drei Durchgängen, jeder Freund dreimal. Im ersten Durchgang ein Absturz (siehe unten), nach der Behebung keiner mehr. Der dritte Durchgang lief mit der endgültigen Fassung.
+- Alle 317 Prüfungen im Browser bestanden, gelaufen mit der endgültigen Fassung.
 
 Behoben, jeweils mit eigener Prüfung:
 
 - Absturz in der Vorbereitung: Wer ein Wertepaket nahm und so schnell „Zurücknehmen“ drückte, dass beides in dasselbe Bild fiel, brachte das Spiel zum Stehen. Am ehesten auf langsamen Rechnern.
-- Rief man den Computerpartner mit V zurück, floh er oft in die falsche Richtung. In 600 nachgestellten Fällen kam er in 65 % rechtzeitig, jetzt in 93 %. Der Rest steckt gerade in einer Ultimate und bringt sie zu Ende.
+- Rief man den Computerpartner mit V zurück, floh er oft in die falsche Richtung. In 600 nachgestellten Fällen kam er in 65 % rechtzeitig, jetzt in 93 %. Von den übrigen 44 steckten 33 in einer Ultimate (Robin, Janik), 11 waren etwas zu langsam, meistens Kev.
 - Sank die Auflösung auf langsamen Rechnern, wurde das Bild kurz schwarz.
+- Bei etwa zehn Bildern je Sekunde rissen Bewegungen manchmal ab, wenn die nächste im selben Bild begann. Bei Robin fehlte danach das Bierglas, bis er wieder lief.
 - Kein Fehler, aber besser: Spielt der Computer Chiggi, zieht er sich mit der Leiter jetzt gezielt zur eigenen Fahne, wenn sie beim Gegner steht.
 
 ## Etappen

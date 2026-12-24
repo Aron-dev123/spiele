@@ -118,7 +118,7 @@ describe('Zeichen an den Partner', () => {
     expect(weit(mit)).toBeLessThan(weit(ohne) - 2);
   });
 
-  it('„Rückzug“ klappt mit jedem Freund, auch mitten im Kampf. Nur eine laufende Ultimate bringt er zu Ende', () => {
+  it('„Rückzug“ klappt mit jedem Freund, auch mitten im Kampf. Eine laufende Ultimate bringt er zu Ende', () => {
     let gekommen = 0;
     const orte = [[-1, 2], [3, 1], [0, -2], [2, 3]] as const;
     for (const c of CHAMPIONS) for (const [x, z] of orte) {
