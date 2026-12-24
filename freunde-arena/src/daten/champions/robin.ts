@@ -37,7 +37,7 @@ export const robin: ChampionDaten = {
   kampf: {
     klasse: 'kaempfer',
     werte: {
-      leben: 1800, mana: 0, manaProSekunde: 0, angriff: 76, macht: 0, angriffeProSekunde: 0.85, reichweite: 1.8,
+      leben: 1820, mana: 0, manaProSekunde: 0, angriff: 76, macht: 0, angriffeProSekunde: 0.85, reichweite: 1.8,
       ruestung: 34, widerstand: 46, tempo: 4.4,
     },
     angriffsbewegungen: ['krug', 'schlag'],
@@ -50,13 +50,13 @@ export const robin: ChampionDaten = {
       q: {
         symbol: 'pokal', bewegung: 'pokalwurf',
         name: 'Olympiaday-Pokal', text: 'Wirft den Olympiaday-Pokal. Wen er trifft, der wird kurz langsamer und muss ihn füllen lassen: Einen Moment später kommt die Rechnung, und die tut richtig weh.',
-        abklingzeit: 8, kosten: 0, reichweite: 6.5, ausholen: 0.24,
+        abklingzeit: 8.5, kosten: 0, reichweite: 6.5, ausholen: 0.24,
         bausteine: [{
           art: 'geschoss', bild: 'pokal', tempo: 16, radius: 0.42, reichweite: 6.5,
           treffer: [
-            { art: 'schaden', typ: 'koerper', grund: 80, angriff: 0.84 },
+            { art: 'schaden', typ: 'koerper', grund: 80, angriff: 0.82 },
             { art: 'zustand', zustand: 'verlangsamt', dauer: 1.5, staerke: 0.35 },
-            { art: 'spaeter', zeichen: 'rechnung', nach: 1.4, wirkungen: [{ art: 'schaden', typ: 'koerper', grund: 115, angriff: 1.6 }] },
+            { art: 'spaeter', zeichen: 'rechnung', nach: 1.4, wirkungen: [{ art: 'schaden', typ: 'koerper', grund: 115, angriff: 1.55 }] },
           ],
         }],
         computer: { zweck: 'treffen', weite: 5.5 },
@@ -64,11 +64,11 @@ export const robin: ChampionDaten = {
       w: {
         symbol: 'tabelle', bewegung: 'vorhalten',
         name: 'Pivot-Tabelle', text: 'Hält dem ersten Gegner in der Richtung eine Tabelle vor die Nase. Er blickt nicht mehr durch, läuft in die falsche Richtung und kann solange weder angreifen noch zaubern.',
-        abklingzeit: 16, kosten: 0, reichweite: 4.5, ausholen: 0.18,
+        abklingzeit: 16.5, kosten: 0, reichweite: 4.5, ausholen: 0.18,
         bausteine: [{
           art: 'geschoss', bild: 'tabelle', tempo: 13, radius: 0.45, reichweite: 4.5,
           treffer: [
-            { art: 'schaden', typ: 'koerper', grund: 95, angriff: 0.72 },
+            { art: 'schaden', typ: 'koerper', grund: 95, angriff: 0.7 },
             { art: 'zustand', zustand: 'verwirrt', dauer: 1.75 },
           ],
         }],
@@ -77,11 +77,11 @@ export const robin: ChampionDaten = {
       e: {
         symbol: 'vollgas',
         name: 'Vollgas', text: 'Springt ins Kart und rast quer durch die Arena bis zum Mauszeiger. Wer im Weg steht, wird zur Seite geschleudert und kommt danach nur langsam wieder in Fahrt.',
-        abklingzeit: 15, kosten: 0, reichweite: 10, ausholen: 0.15,
+        abklingzeit: 15.5, kosten: 0, reichweite: 10, ausholen: 0.15,
         bausteine: [{
           art: 'sprung', weite: 10, tempo: 14, durch: true, bisZiel: true, imKart: true,
           treffer: [
-            { art: 'schaden', typ: 'koerper', grund: 115, angriff: 1.1 },
+            { art: 'schaden', typ: 'koerper', grund: 115, angriff: 1.05 },
             { art: 'stoss', richtung: 'seite', weite: 1.3, dauer: 0.6, hoch: 1.3 },
             { art: 'zustand', zustand: 'verlangsamt', dauer: 1.75, staerke: 0.4 },
           ],
@@ -91,16 +91,16 @@ export const robin: ChampionDaten = {
       r: {
         symbol: 'aufdenarm', bewegung: 'packen',
         name: 'Auf den Arm genommen', text: 'Hebt einen Gegner direkt vor sich hoch und trägt ihn bis zu zweieinhalb Sekunden durch die Gegend. Noch einmal drücken wirft ihn zum Mauszeiger. Wo er landet, sind alle betäubt.',
-        abklingzeit: 85, kosten: 0, reichweite: 2.4, ausholen: 0.2,
+        abklingzeit: 90, kosten: 0, reichweite: 2.4, ausholen: 0.2,
         bausteine: [{
           art: 'packen', weite: 2.4, grad: 130, dauer: 2.5, tempo: 0.95, daneben: 5,
           wurf: {
             weite: 7, tempo: 13,
-            treffer: [{ art: 'schaden', typ: 'koerper', grund: 155, angriff: 0.84 }],
+            treffer: [{ art: 'schaden', typ: 'koerper', grund: 155, angriff: 0.82 }],
             landung: {
               bild: 'bauchlandung', form: { art: 'kreis', radius: 2.4 }, verzoegerung: 0,
               treffer: [
-                { art: 'schaden', typ: 'koerper', grund: 180, angriff: 1.1 },
+                { art: 'schaden', typ: 'koerper', grund: 180, angriff: 1.05 },
                 { art: 'zustand', zustand: 'betaeubt', dauer: 1.5 },
               ],
             },

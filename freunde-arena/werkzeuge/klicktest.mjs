@@ -125,6 +125,16 @@ const SPIELEN = async ({ bilder }) => {
         else if (y < -1.5 || y > 14) melden(`${e.champion}: Figur ist ${y.toFixed(1)} m hoch`);
         else if (Math.hypot(x - e.x, z - e.z) > 4.5 && e.leben > 0) melden(`${e.champion}: gezeichnet ${Math.hypot(x - e.x, z - e.z).toFixed(0)} m neben dem Ort in den Regeln`);
       }
+      // Die Ansage bei Betäubung steht genau dann da, wenn die Regeln es sagen
+      if (!arena.pausiert) {
+        const hart = (e) => e.leben > 0 && ['betaeubt', 'getragen', 'heimwaerts', 'betoert', 'verwirrt', 'verwurzelt', 'stumm', 'geblendet'].some((art) => e.zustaende.some((z) => z.art === art && z.bis > s.stand.takt));
+        const ansage = document.querySelector('.starre');
+        const ich = arena.blick.zuschauen ? null : s.stand.einheiten.find((e) => e.platz === 0);
+        if (ansage && ansage.hidden === !!(ich && hart(ich))) melden(`Ansage bei Betäubung ${ansage.hidden ? 'fehlt' : `bleibt stehen: ${ansage.textContent}`}`);
+        const balken = [...document.querySelectorAll('.kontrolle')].filter((k) => k.checkVisibility()).length;
+        const betroffen = s.stand.einheiten.filter(hart).length;
+        if (balken > betroffen) melden(`${balken} Balken für Betäubungen, aber nur ${betroffen} betroffen`);
+      }
       const teile = document.querySelectorAll('#oberflaeche *').length;
       affe.meisteTeile = Math.max(affe.meisteTeile, teile);
       if (teile > 4000) melden('Über 4000 Teile in der Oberfläche');

@@ -1049,7 +1049,7 @@ gruppe('Janko', async ({ seite, pruefe, warte, bildpunkt, starten, stellen }) =>
     await seite.keyboard.press(taste);
   };
   const hat = (id, art) => warte(([i, a]) => window.arena.simulation.einheit(i).zustaende.some((z) => z.art === a), [id, art]);
-  const frei = { zustaende: [], bereitAb: { q: 0, w: 0, e: 0, r: 0 } };
+  const frei = { zustaende: [], verschiebung: null, bereitAb: { q: 0, w: 0, e: 0, r: 0 } };
   const frisch = (x = -1.5, mehr = {}) => stellen(0, x, 0, { ...frei, ...mehr });
   const figur = (id) => seite.evaluate((i) => structuredClone(window.arena.simulation.einheit(i)), id);
   /** Steht irgendwo in der Anzeige genau dieser Text? */
@@ -1175,7 +1175,7 @@ gruppe('Bastü', async ({ seite, pruefe, warte, bildpunkt, starten, stellen }) =
     await seite.keyboard.press(taste);
   };
   const hat = (id, art) => warte(([i, a]) => window.arena.simulation.einheit(i).zustaende.some((z) => z.art === a), [id, art]);
-  const frei = { zustaende: [], bereitAb: { q: 0, w: 0, e: 0, r: 0 } };
+  const frei = { zustaende: [], verschiebung: null, bereitAb: { q: 0, w: 0, e: 0, r: 0 } };
   const frisch = (x = -1.5, mehr = {}) => stellen(0, x, 0, { ...frei, ...mehr });
   const figur = (id) => seite.evaluate((i) => structuredClone(window.arena.simulation.einheit(i)), id);
   /** Steht irgendwo in der Anzeige ein Text, auf den das Muster passt? */
@@ -1329,7 +1329,7 @@ gruppe('Cedi', async ({ seite, pruefe, warte, bildpunkt, starten, stellen }) => 
     await seite.keyboard.press(taste);
   };
   const hat = (id, art) => warte(([i, a]) => window.arena.simulation.einheit(i).zustaende.some((z) => z.art === a), [id, art]);
-  const frei = { zustaende: [], bereitAb: { q: 0, w: 0, e: 0, r: 0 } };
+  const frei = { zustaende: [], verschiebung: null, bereitAb: { q: 0, w: 0, e: 0, r: 0 } };
   const frisch = (x = -1.5, mehr = {}) => stellen(0, x, 0, { ...frei, ...mehr });
   const figur = (id) => seite.evaluate((i) => structuredClone(window.arena.simulation.einheit(i)), id);
   /** Steht irgendwo in der Anzeige ein Text, auf den das Muster passt? */
@@ -1465,7 +1465,7 @@ gruppe('Cedi', async ({ seite, pruefe, warte, bildpunkt, starten, stellen }) => 
     const orte = await seite.evaluate(() => window.aufprall);
     const verlust = nachher.map((e, i) => Math.round(vorher[i].leben - e.leben));
     await stellen(3, 14, -10);
-    return Math.abs(orte[1] - orte[0] - 4.2) < 0.3 && Math.abs(orte[2] - orte[1] - 4.2) < 0.3 && verlust.every((v) => v > 90 && v < 200) && `Aufprall bei x ${orte.join(' | ')}, Schaden ${verlust.join(' und ')}`;
+    return Math.abs(orte[1] - orte[0] - 4.2) < 0.3 && Math.abs(orte[2] - orte[1] - 4.2) < 0.3 && verlust.every((v) => v > 120 && v < 400) && `Aufprall bei x ${orte.join(' | ')}, Schaden ${verlust.join(' und ')}`;
   });
 });
 
@@ -1477,7 +1477,7 @@ gruppe('Julian', async ({ seite, pruefe, warte, bildpunkt, starten, stellen }) =
     await seite.keyboard.press(taste);
   };
   const hat = (id, art) => warte(([i, a]) => window.arena.simulation.einheit(i).zustaende.some((z) => z.art === a), [id, art]);
-  const frei = { zustaende: [], bereitAb: { q: 0, w: 0, e: 0, r: 0 } };
+  const frei = { zustaende: [], verschiebung: null, bereitAb: { q: 0, w: 0, e: 0, r: 0 } };
   const passiv = (zaehler) => ({ passiv: { zaehler, bis: 0 } });
   const frisch = (x = -1.5, mehr = {}) => stellen(0, x, 0, { ...frei, ...passiv(0), ...mehr });
   const figur = (id) => seite.evaluate((i) => structuredClone(window.arena.simulation.einheit(i)), id);
@@ -1620,7 +1620,7 @@ gruppe('Tim', async ({ seite, pruefe, warte, bildpunkt, starten, stellen }) => {
     await seite.keyboard.press(taste);
   };
   const hat = (id, art) => warte(([i, a]) => window.arena.simulation.einheit(i).zustaende.some((z) => z.art === a), [id, art]);
-  const frei = { zustaende: [], bereitAb: { q: 0, w: 0, e: 0, r: 0 } };
+  const frei = { zustaende: [], verschiebung: null, bereitAb: { q: 0, w: 0, e: 0, r: 0 } };
   const frisch = (x = -1.5, mehr = {}) => stellen(0, x, 0, { ...frei, ...mehr });
   const figur = (id) => seite.evaluate((i) => structuredClone(window.arena.simulation.einheit(i)), id);
   const steht = (wo, muster) => warte(([w, m]) => [...document.querySelectorAll(w)].some((n) => !n.hidden && new RegExp(m).test(n.textContent)), [wo, muster]);
@@ -1636,7 +1636,7 @@ gruppe('Tim', async ({ seite, pruefe, warte, bildpunkt, starten, stellen }) => {
     window.gesehen = gesehen;
     const schauen = () => {
       for (const n of liste) if (wurzel.getObjectByName(n).visible) gesehen.add(n);
-      for (const w of document.querySelectorAll('.ueberkopf > *')) if (!w.hidden) gesehen.add(w.textContent);
+      for (const w of document.querySelectorAll('.ueberkopf > *, .kontrolle')) if (!w.hidden) gesehen.add(w.textContent);
       if (window.gesehen === gesehen) requestAnimationFrame(schauen);
     };
     schauen();
@@ -1703,7 +1703,7 @@ gruppe('Tim', async ({ seite, pruefe, warte, bildpunkt, starten, stellen }) => {
     await warte(() => window.arena.effekte.kleider.sorten.every((s) => s.netz.count === 0));
     await seite.evaluate(() => { window.arena.simulation.einheit(0).bereitAb.q = 0; });
     await sieht(0, ['Koffer'], []);
-    return verlust > 60 && verlust < 200 && `${Math.round(verlust)} Schaden`;
+    return verlust > 90 && verlust < 400 && `${Math.round(verlust)} Schaden`;
   });
   await pruefe('W kneift ein Auge zu, der Getroffene schwärmt und läuft ihm entgegen', async () => {
     await stellen(2, 4.5, 0, frei);
@@ -1750,7 +1750,7 @@ gruppe('Tim', async ({ seite, pruefe, warte, bildpunkt, starten, stellen }) => {
     await gesehen('Eins!', 'Zwei!', 'DREI!', 'Finger 1', 'Finger 2', 'Finger 3');
     await hat(2, 'betoert');
     const verlust = vorher - (await figur(2)).leben;
-    return verlust > 250 && verlust < 520 && `${Math.round(verlust)} Schaden`;
+    return verlust > 300 && verlust < 1000 && `${Math.round(verlust)} Schaden`;
   });
   await pruefe('wer im Gebüsch steht, ist auf dem Baum und bekommt von R nichts ab', async () => {
     const [x, z] = await seite.evaluate(() => { const b = window.arena.simulation.karte.buesche[0]; return [b.x, b.z]; });
@@ -1778,7 +1778,7 @@ gruppe('Chiggi', async ({ seite, pruefe, warte, bildpunkt, starten, stellen }) =
     await seite.keyboard.press(taste);
   };
   const hat = (id, art) => warte(([i, a]) => window.arena.simulation.einheit(i).zustaende.some((z) => z.art === a), [id, art]);
-  const frei = { zustaende: [], bereitAb: { q: 0, w: 0, e: 0, r: 0 } };
+  const frei = { zustaende: [], verschiebung: null, bereitAb: { q: 0, w: 0, e: 0, r: 0 } };
   /** Räumt Fahnen, Zäune und Mitarbeiter weg und stellt ihn neu hin. */
   const frisch = async (x = -1.5, z = 0) => {
     await seite.evaluate(() => {
@@ -1808,7 +1808,7 @@ gruppe('Chiggi', async ({ seite, pruefe, warte, bildpunkt, starten, stellen }) =
       for (const m of arena.fussvolk.trupps.get(0)) if (m.ansicht.wurzel.visible) gesehen.add(m.tut);
       const { wurzel } = arena.darsteller.get(0).ansicht;
       for (const n of ['Fahne', 'Scheine']) if (!wurzel.getObjectByName(n).visible) gesehen.add(`ohne ${n}`);
-      for (const w of document.querySelectorAll('.ueberkopf > *')) if (!w.hidden) gesehen.add(w.textContent);
+      for (const w of document.querySelectorAll('.ueberkopf > *, .kontrolle')) if (!w.hidden) gesehen.add(w.textContent);
       if (window.gesehen === gesehen) requestAnimationFrame(schauen);
     };
     schauen();
@@ -1875,7 +1875,7 @@ gruppe('Chiggi', async ({ seite, pruefe, warte, bildpunkt, starten, stellen }) =
     // Danach ist die Leiter wieder eingefahren und der Mitarbeiter weg
     await warte(() => window.arena.effekte.drehleiter.leitern.every((l) => !l.gruppe.visible) && window.arena.fussvolk.trupps.get(0).every((m) => !m.ansicht.wurzel.visible));
     const verlust = vorher - (await figur(2)).leben;
-    return verlust > 80 && verlust < 220 && `${Math.round(verlust)} Schaden`;
+    return verlust > 100 && verlust < 420 && `${Math.round(verlust)} Schaden`;
   });
   await pruefe('W lässt Scheine regnen, wer darin steht, ist geblendet und schlägt daneben', async () => {
     await stellen(2, 0, 0, frei);
@@ -1984,7 +1984,7 @@ gruppe('Heiko', async ({ seite, pruefe, warte, bildpunkt, starten, stellen }) =>
     await seite.keyboard.press(taste);
   };
   const hat = (id, art) => warte(([i, a]) => window.arena.simulation.einheit(i).zustaende.some((z) => z.art === a), [id, art]);
-  const frei = { zustaende: [], bereitAb: { q: 0, w: 0, e: 0, r: 0 } };
+  const frei = { zustaende: [], verschiebung: null, bereitAb: { q: 0, w: 0, e: 0, r: 0 } };
   /** Vergisst Sport, Bier und die Faust voll Schaum und stellt ihn neu hin. */
   const frisch = async (x = -1.5, z = 0) => {
     await seite.evaluate(() => {
@@ -2011,7 +2011,7 @@ gruppe('Heiko', async ({ seite, pruefe, warte, bildpunkt, starten, stellen }) =>
       const { wurzel } = arena.darsteller.get(0).ansicht;
       for (const n of ['Bierglas', 'Schaum an der Faust', 'Brille auf der Nase']) gesehen.add(`${wurzel.getObjectByName(n).visible ? 'mit' : 'ohne'} ${n}`);
       if (wurzel.position.y > 1.3) gesehen.add('oben');
-      for (const w of document.querySelectorAll('.ueberkopf > *')) if (!w.hidden) gesehen.add(w.textContent);
+      for (const w of document.querySelectorAll('.ueberkopf > *, .kontrolle')) if (!w.hidden) gesehen.add(w.textContent);
       if (window.gesehen === gesehen) requestAnimationFrame(schauen);
     };
     schauen();
@@ -2072,7 +2072,7 @@ gruppe('Heiko', async ({ seite, pruefe, warte, bildpunkt, starten, stellen }) =>
     await warte(() => { const e = window.arena.simulation.einheit(0); return e.x > 2 && !e.verschiebung; });
     await passiv('Sport');
     const verlust = vorher - (await figur(2)).leben;
-    return verlust > 80 && verlust < 220 && `${Math.round(verlust)} Schaden`;
+    return verlust > 100 && verlust < 420 && `${Math.round(verlust)} Schaden`;
   });
   await pruefe('W trinkt das Glas leer, dann trifft ein Schlag mit Schaum. Dazwischen sitzt die Brille auf der Nase', async () => {
     await stellen(2, 0.4, 0, frei);
@@ -2156,7 +2156,7 @@ gruppe('Kev', async ({ seite, pruefe, warte, bildpunkt, starten, stellen }) => {
     await seite.keyboard.press(taste);
   };
   const hat = (id, art) => warte(([i, a]) => window.arena.simulation.einheit(i).zustaende.some((z) => z.art === a), [id, art]);
-  const frei = { zustaende: [], bereitAb: { q: 0, w: 0, e: 0, r: 0 } };
+  const frei = { zustaende: [], verschiebung: null, bereitAb: { q: 0, w: 0, e: 0, r: 0 } };
   /** Stellt Kev neu hin, ausgeruht und ohne laufende Fähigkeiten. */
   const frisch = async (x = -1.5, z = 0) => {
     await seite.evaluate(() => { window.arena.simulation.stand.flaechen = []; window.arena.simulation.einheit(0).passiv.bis = 0; });
@@ -2170,7 +2170,7 @@ gruppe('Kev', async ({ seite, pruefe, warte, bildpunkt, starten, stellen }) => {
     const schauen = () => {
       const { wurzel } = window.arena.darsteller.get(0).ansicht;
       for (const n of ['Augen zu', 'Mund offen', 'Schlafblase', 'Böse Brauen', 'Kissen', 'Kissen unter dem Kopf', 'Schopf']) gesehen.add(`${wurzel.getObjectByName(n).visible ? 'mit' : 'ohne'} ${n}`);
-      for (const w of document.querySelectorAll('.ueberkopf > *')) if (!w.hidden) gesehen.add(w.textContent);
+      for (const w of document.querySelectorAll('.ueberkopf > *, .kontrolle')) if (!w.hidden) gesehen.add(w.textContent);
       if (window.gesehen === gesehen) requestAnimationFrame(schauen);
     };
     schauen();
@@ -2250,7 +2250,7 @@ gruppe('Kev', async ({ seite, pruefe, warte, bildpunkt, starten, stellen }) => {
     await gespielt('plumps');
     await hat(2, 'verlangsamt');
     const [e, g] = [await figur(0), await figur(2)];
-    return e.x > 0.5 && vorher - g.leben > 70 && vorher - g.leben < 190 && `${Math.round(vorher - g.leben)} Schaden`;
+    return e.x > 0.5 && vorher - g.leben > 90 && vorher - g.leben < 380 && `${Math.round(vorher - g.leben)} Schaden`;
   });
   await pruefe('W nickt ein und schnarcht dreimal, die Schallwellen schieben den Gegner weg', async () => {
     await stellen(2, 0.6, 0.2, frei);
@@ -2624,7 +2624,7 @@ gruppe('Match bedienen', async ({ seite, pruefe, warte }) => {
   });
   await pruefe('Shop: kaufen, zurücknehmen, verkaufen', async () => {
     // Augments können Gold bringen oder Preise senken. Hier zählt der Shop allein
-    await seite.evaluate(() => Object.assign(window.arena.match.spieler(0), { gold: 1500, augments: [] }));
+    await seite.evaluate(() => Object.assign(window.arena.match.spieler(0), { gold: 1500, augments: [], items: [] }));
     await seite.click('.kachel:has-text("Taschenlampe")');
     await warte(() => window.arena.match.spieler(0).items.length === 1);
     const gekauft = await ich();

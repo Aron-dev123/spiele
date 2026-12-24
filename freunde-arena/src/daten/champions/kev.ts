@@ -35,7 +35,7 @@ export const kev: ChampionDaten = {
   kampf: {
     klasse: 'tank',
     werte: {
-      leben: 2660, mana: 0, manaProSekunde: 0, angriff: 70, macht: 0, angriffeProSekunde: 0.64, reichweite: 1.9,
+      leben: 2810, mana: 0, manaProSekunde: 0, angriff: 71, macht: 0, angriffeProSekunde: 0.64, reichweite: 1.9,
       ruestung: 32, widerstand: 54, tempo: 4.1,
     },
     angriffsbewegungen: ['kissenhieb', 'kissenwucht'],
@@ -48,13 +48,13 @@ export const kev: ChampionDaten = {
       q: {
         symbol: 'bauchlandung', bewegung: 'bauchlandung',
         name: 'Bauchlandung', text: 'Lässt sich mit dem ganzen Körper nach vorn fallen. Wer darunter landet, wird langsamer.',
-        abklingzeit: 12, kosten: 0, reichweite: 5.5, ausholen: 0.15,
+        abklingzeit: 12.5, kosten: 0, reichweite: 5.5, ausholen: 0.15,
         bausteine: [{
           art: 'sprung', weite: 5.5, tempo: 9, bisZiel: true, hoch: 1.5,
           landung: {
             bild: 'platscher', form: { art: 'kreis', radius: 2.3 }, verzoegerung: 0,
             treffer: [
-              { art: 'schaden', typ: 'koerper', grund: 205, angriff: 0.5, leben: 0.059 },
+              { art: 'schaden', typ: 'koerper', grund: 205, angriff: 0.49, leben: 0.058 },
               { art: 'zustand', zustand: 'verlangsamt', dauer: 1.75, staerke: 0.5 },
             ],
           },
@@ -64,7 +64,7 @@ export const kev: ChampionDaten = {
       w: {
         symbol: 'schnarchen', bewegung: 'schnarchen',
         name: 'Schnarchen', text: 'Nickt im Stehen ein und schnarcht dreimal. Die Schallwellen schieben alle vor ihm weg und bremsen sie.',
-        abklingzeit: 14, kosten: 0, reichweite: 5.5, ausholen: 0.3,
+        abklingzeit: 14.5, kosten: 0, reichweite: 5.5, ausholen: 0.3,
         bausteine: [{
           art: 'flaeche', ort: 'mitgehend', bild: 'schnarchen', form: { art: 'kegel', radius: 5.5, grad: 64 }, verzoegerung: 0, wellen: 3, abstand: 0.4,
           treffer: [
@@ -78,14 +78,14 @@ export const kev: ChampionDaten = {
       e: {
         symbol: 'decke', bewegung: 'zudecken',
         name: 'Fünf Minuten noch', text: 'Zieht sich den Umhang über den Kopf. Zweieinhalb Sekunden lang kommt von jedem Schaden weniger als die Hälfte an.',
-        abklingzeit: 18, kosten: 0, reichweite: 0, ausholen: 0,
+        abklingzeit: 18.5, kosten: 0, reichweite: 0, ausholen: 0,
         bausteine: [{ art: 'selbst', wirkungen: [{ art: 'zustand', zustand: 'abwehr', dauer: 2.5, staerke: 0.55 }] }],
         computer: { zweck: 'schutz', weite: 5 },
       },
       r: {
         symbol: 'tiefschlaf', bewegung: 'tiefschlaf',
         name: 'Tiefschlaf', text: 'Schläft drei Sekunden lang tief und fest und erholt sich dabei. Sein Schnarchen saugt die Gegner an. Dann wacht er schlecht gelaunt auf und betäubt alle ringsum.',
-        abklingzeit: 100, kosten: 0, reichweite: 0, ausholen: 0.15,
+        abklingzeit: 105, kosten: 0, reichweite: 0, ausholen: 0.15,
         bausteine: [
           { art: 'selbst', wirkungen: [{ art: 'zustand', zustand: 'unaufhaltsam', dauer: 3.1 }] },
           {
@@ -93,7 +93,7 @@ export const kev: ChampionDaten = {
             landung: {
               bild: 'aufwachen', form: { art: 'kreis', radius: 4 }, verzoegerung: 0,
               treffer: [
-                { art: 'schaden', typ: 'koerper', grund: 220, angriff: 1, leben: 0.084 },
+                { art: 'schaden', typ: 'koerper', grund: 220, angriff: 0.98, leben: 0.083 },
                 { art: 'zustand', zustand: 'betaeubt', dauer: 1.75 },
               ],
             },
@@ -104,7 +104,7 @@ export const kev: ChampionDaten = {
               { art: 'stoss', richtung: 'her', weite: 1.6, dauer: 0.35 },
               { art: 'zustand', zustand: 'verlangsamt', dauer: 0.9, staerke: 0.25 },
             ],
-            selbst: [{ art: 'heilung', menge: 55, anteil: 0.054 }],
+            selbst: [{ art: 'heilung', menge: 55, anteil: 0.053 }],
           },
         ],
         computer: { zweck: 'umsich', weite: 3.4 },

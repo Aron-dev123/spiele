@@ -34,7 +34,7 @@ export const julian: ChampionDaten = {
   kampf: {
     klasse: 'magier',
     werte: {
-      leben: 1870, mana: 420, manaProSekunde: 12, angriff: 52, macht: 86, angriffeProSekunde: 0.72, reichweite: 5.3,
+      leben: 1990, mana: 420, manaProSekunde: 12, angriff: 53, macht: 86, angriffeProSekunde: 0.72, reichweite: 5.3,
       ruestung: 20, widerstand: 32, tempo: 4.1,
     },
     angriffsbild: 'squashball',
@@ -48,22 +48,22 @@ export const julian: ChampionDaten = {
       q: {
         symbol: 'squashball', bewegung: 'schmettern',
         name: 'Squashball', text: 'Schlägt den Ball geradeaus auf den ersten Gegner. Von Mauern springt er bis zu dreimal ab, fliegt weiter und macht jedes Mal mehr Schaden.',
-        abklingzeit: 6, kosten: 60, reichweite: 9, ausholen: 0.22,
+        abklingzeit: 6.25, kosten: 60, reichweite: 9, ausholen: 0.22,
         bausteine: [{
           art: 'geschoss', bild: 'bandenball', tempo: 15, radius: 0.32, reichweite: 9,
           prallt: { mal: 3, mehr: 0.35, weite: 7 },
-          treffer: [{ art: 'schaden', typ: 'magie', grund: 260, macht: 1.2 }],
+          treffer: [{ art: 'schaden', typ: 'magie', grund: 280, macht: 1.15 }],
         }],
         computer: { zweck: 'treffen', weite: 8 },
       },
       w: {
         symbol: 'drei-karten', bewegung: 'austeilen',
         name: 'Falsch gegeben', text: 'Teilt drei Karten im Fächer aus. Jede bremst, wen sie trifft. Bekommt ein Gegner alle drei ab, ist er betäubt.',
-        abklingzeit: 13, kosten: 70, reichweite: 6.5, ausholen: 0.2,
+        abklingzeit: 13.5, kosten: 70, reichweite: 6.5, ausholen: 0.2,
         bausteine: [{
           art: 'geschoss', bild: 'spielkarte-20ab', tempo: 15, radius: 0.32, reichweite: 6.5, anzahl: 3, faecher: 26,
           treffer: [
-            { art: 'schaden', typ: 'magie', grund: 120, macht: 0.56 },
+            { art: 'schaden', typ: 'magie', grund: 130, macht: 0.54 },
             { art: 'zustand', zustand: 'verlangsamt', dauer: 1.75, staerke: 0.4 },
           ],
           alleAufEinen: [{ art: 'zustand', zustand: 'betaeubt', dauer: 1.6 }],
@@ -73,7 +73,7 @@ export const julian: ChampionDaten = {
       e: {
         symbol: 'steuerbescheid',
         name: 'Steuererstattung', text: 'Reicht alle Belege ein: Julian bekommt einen Teil des Lebens zurück, das er in den letzten vier Sekunden verloren hat, und setzt sich ein Stück ab.',
-        abklingzeit: 17, kosten: 60, reichweite: 4, ausholen: 0,
+        abklingzeit: 18, kosten: 60, reichweite: 4, ausholen: 0,
         bausteine: [
           { art: 'erstattung', dauer: 4, anteil: 0.45 },
           { art: 'sprung', weite: 4, tempo: 13, bisZiel: true },
@@ -83,11 +83,11 @@ export const julian: ChampionDaten = {
       r: {
         symbol: 'stuhlkreis', bewegung: 'vortragen',
         name: 'Pflichtworkshop', text: 'Stellt einen Stuhlkreis auf und fängt an zu moderieren. Gegner darin kommen nur langsam voran und können Q, W, E und R nicht benutzen, solange sie drinsitzen.',
-        abklingzeit: 90, kosten: 90, reichweite: 8, ausholen: 0.4,
+        abklingzeit: 95, kosten: 90, reichweite: 8, ausholen: 0.4,
         bausteine: [{
           art: 'flaeche', ort: 'ziel', bild: 'stuhlkreis', form: { art: 'kreis', radius: 3.3 }, verzoegerung: 0.65, wellen: 7, abstand: 0.5,
           treffer: [
-            { art: 'schaden', typ: 'magie', grund: 90, macht: 0.43 },
+            { art: 'schaden', typ: 'magie', grund: 95, macht: 0.41 },
             { art: 'zustand', zustand: 'stumm', dauer: 0.7 },
             { art: 'zustand', zustand: 'verlangsamt', dauer: 0.7, staerke: 0.4 },
           ],
