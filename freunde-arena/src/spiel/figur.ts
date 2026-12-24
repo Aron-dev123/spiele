@@ -83,6 +83,13 @@ const BEWEGUNGEN: Record<Bewegung, { clip: string; ab: number; kontakt: number }
   zwinkern: { clip: 'Unarmed_Idle', ab: 0, kontakt: 0.35 },
   lastminute: { clip: 'Jump_Full_Short', ab: 0.1, kontakt: 0.4 },
   zaehlen: { clip: 'Unarmed_Idle', ab: 0, kontakt: 0.35 },
+  // Chiggi führt Fahne und Scheine selbst
+  fahnenhieb: { clip: 'Unarmed_Idle', ab: 0, kontakt: 0.42 },
+  scheinklatsche: { clip: 'Unarmed_Idle', ab: 0, kontakt: 0.42 },
+  drehleiter: { clip: 'Unarmed_Idle', ab: 0, kontakt: 0.35 },
+  geldregen: { clip: 'Unarmed_Idle', ab: 0, kontakt: 0.35 },
+  fahnenwurf: { clip: 'Unarmed_Idle', ab: 0, kontakt: 0.42 },
+  absperrung: { clip: 'Jump_Full_Short', ab: 0.1, kontakt: 0.4 },
 };
 const TRINKEN_ALLE = 3.4;
 

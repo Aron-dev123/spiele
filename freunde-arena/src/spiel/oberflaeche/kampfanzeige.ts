@@ -264,8 +264,8 @@ export class Kampfanzeige {
       : p.art === 'laufen' ? (e.passiv.zaehler >= p.meter ? '' : `${Math.floor(e.passiv.zaehler)} m`)
       : p.art === 'stempel' ? String(e.stempel.length || '')
       : p.art === 'gezinkt' ? (assBereit(e) ? 'Ass' : String(e.passiv.zaehler || ''))
-      : p.art === 'jederNte' || p.art === 'mitfilmen' || (p.art === 'stapeln' && takt < e.passiv.bis) ? String(e.passiv.zaehler || '') : '';
-    this.passivfeld.classList.toggle('aktiv', (dabei || ass || machtPause(stand, e) || gesellschaft(stand, e) >= 3 || (p.art === 'laufen' && e.passiv.zaehler >= p.meter) || (p.art === 'ballwechsel' && punkte === p.punkte.length - 1) || (p.art === 'stempel' && e.stempel.length >= p.hoechstens)) && kampf.phase === 'laeuft');
+      : p.art === 'jederNte' || p.art === 'mitfilmen' || p.art === 'gehilfe' || (p.art === 'stapeln' && takt < e.passiv.bis) ? String(e.passiv.zaehler || '') : '';
+    this.passivfeld.classList.toggle('aktiv', (dabei || ass || machtPause(stand, e) || gesellschaft(stand, e) >= 3 || (p.art === 'laufen' && e.passiv.zaehler >= p.meter) || (p.art === 'gehilfe' && e.passiv.zaehler > 0) || (p.art === 'ballwechsel' && punkte === p.punkte.length - 1) || (p.art === 'stempel' && e.stempel.length >= p.hoechstens)) && kampf.phase === 'laeuft');
     for (const [t, k] of this.knoepfe) {
       const f = aufTaste(e, t)!;
       if (f !== k.f) {

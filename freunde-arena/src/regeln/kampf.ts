@@ -324,7 +324,7 @@ function stuerzen(l: Lauf, e: Einheit, von: Einheit | null): void {
     leben: 0, gefallen: l.stand.takt, belebung: 0, weg: [], auftrag: 'nichts', auftragsziel: null, angriffsziel: null,
     handlung: null, vormerkung: null, verschiebung: null, zustaende: [], spur: null, traegt: null, runde: null, faehrte: null, abschluss: null, belege: [],
   });
-  if (['laufen', 'mitmachen'].includes(kampfdaten(e).passive.art)) e.passiv.zaehler = 0;
+  if (['laufen', 'mitmachen', 'gehilfe'].includes(kampfdaten(e).passive.art)) e.passiv.zaehler = 0;
   if (pulsdaten(e)) e.mana = 0;
   const attrappe = l.stand.attrappen.find((a) => a.von === e.id);
   if (attrappe) attrappeEntfernen(l, attrappe, NIEMAND);
@@ -674,6 +674,41 @@ function anstecken(l: Lauf, von: Einheit): void {
   }
 }
 
+/** Nach jeder eigenen Fähigkeit steht ein Mitarbeiter mehr bereit. */
+function gehilfeRufen(l: Lauf, e: Einheit): void {
+  const p = kampfdaten(e).passive;
+  if (p.art !== 'gehilfe') return;
+  e.passiv.zaehler = Math.min(p.hoechstens, e.passiv.zaehler + 1);
+  e.passiv.bis = l.stand.takt + inTakten(p.dauer);
+  l.ereignisse.push({ art: 'gehilfeKommt', einheit: e.id, da: e.passiv.zaehler });
+}
+
+/** Unter diesem Zeichen stehen rennende Mitarbeiter in `stand.spaeter`. */
+export const FUSSVOLK = 'fussvolk';
+/** So lange dauert es, bis ein Mitarbeiter überhaupt losrennt. Zwei zugleich laufen mit diesem Abstand hintereinander her. */
+const ANLAUF = 0.25;
+
+/** Schickt wartende Mitarbeiter los, sobald ein Gegner nah genug ist, oder nach Hause, wenn lange keiner kommt. */
+export function gehilfenSchritt(l: Lauf, e: Einheit): void {
+  const p = kampfdaten(e).passive;
+  if (p.art !== 'gehilfe' || !e.passiv.zaehler) return;
+  const { stand } = l;
+  if (stand.takt >= e.passiv.bis) {
+    e.passiv.zaehler = 0;
+    l.ereignisse.push({ art: 'gehilfeGeht', einheit: e.id });
+    return;
+  }
+  if (stand.spaeter.some((s) => s.von === e.id && s.zeichen === FUSSVOLK && stand.takt - s.beginn < inTakten(ANLAUF))) return;
+  const ziel = stand.einheiten
+    .filter((g) => g.team !== e.team && lebt(g) && !unantastbar(g) && abstand(g, e) <= p.radius && sichtbarFuer(stand, e.team, g))
+    .sort((a, b) => abstand(a, e) - abstand(b, e))[0];
+  if (!ziel) return;
+  const dauer = ANLAUF + abstand(e, ziel) / p.tempo;
+  e.passiv.zaehler--;
+  stand.spaeter.push({ id: stand.naechsteId++, von: e.id, ziel: ziel.id, zeichen: FUSSVOLK, beginn: stand.takt, faellig: stand.takt + inTakten(dauer), wirkungen: p.treffer, gewinn: null });
+  l.ereignisse.push({ art: 'gehilfeLos', einheit: e.id, ziel: ziel.id, dauer, da: e.passiv.zaehler });
+}
+
 /** Ist die Figur gerade überredet? Dann wirkt ihre nächste Fähigkeit stärker. */
 export const ueberredet = (stand: Spielstand, e: Einheit): boolean => kampfdaten(e).passive.art === 'mitmachen' && e.passiv.zaehler > 0 && stand.takt < e.passiv.bis;
 
@@ -874,6 +909,7 @@ export function faehigkeitAusfuehren(l: Lauf, e: Einheit, taste: Ausloesetaste, 
   f.bausteine.forEach((b, nr) => bausteinAusfuehren(l, e, { taste, nr, verwandelt }, b, ziel, r, vorrat, kraft));
   if (!istTaste(taste)) return;
   anstecken(l, e);
+  gehilfeRufen(l, e);
   e.nachZauber = true;
   ausloesen(l, e, 'zauber');
   if (taste === 'r') ausloesen(l, e, 'ultimate');
@@ -1089,6 +1125,36 @@ export function inForm(d: FlaechenDaten, f: Pick<Flaeche, 'x' | 'z' | 'richtungX
   return Math.acos(Math.min(1, Math.max(-1, cos))) <= ((d.form.grad / 2) * Math.PI) / 180 + Math.atan2(rand, weite);
 }
 
+/** Tut diese Fläche Gegnern gar nichts? */
+export const harmlos = (d: FlaechenDaten): boolean => !d.treffer.length && !d.einmal?.length && !d.zuletzt?.length;
+
+/** So weit bleibt die Mitte einer Figur vom Zaun weg. */
+const ZAUNABSTAND = 0.45;
+/** Wer in einem Takt weiter kommt als so, ist nicht gelaufen. */
+const GELAUFEN = 0.5;
+
+/** Räumt abgelaufene Zäune weg und hält Gegner auf ihrer Seite. `vorher` sagt, wo jede Figur zu Beginn des Takts stand. */
+export function zaeuneSchritt(l: Lauf, vorher: ReadonlyMap<number, Punkt>): void {
+  const { stand } = l;
+  for (const z of stand.zaeune.filter((x) => stand.takt >= x.bis)) l.ereignisse.push({ art: 'zaunWeg', einheit: z.von, zaun: z.id, x: z.x, z: z.z });
+  stand.zaeune = stand.zaeune.filter((x) => stand.takt < x.bis);
+  for (const z of stand.zaeune) {
+    for (const e of stand.einheiten) {
+      if (e.team === z.team || !lebt(e) || e.verschiebung || hat(e, 'getragen')) continue;
+      const alt = vorher.get(e.id) ?? e;
+      const gelaufen = abstand(alt, e) < GELAUFEN;
+      const innen = abstand(gelaufen ? alt : e, z) < z.radius;
+      const d = abstand(e, z);
+      const grenze = z.radius + (innen ? -ZAUNABSTAND : ZAUNABSTAND);
+      if (innen ? d <= grenze : d >= grenze) continue;
+      const r = richtungNach(z, e, { x: 1, z: 0 });
+      const p = { x: z.x + r.x * grenze, z: z.z + r.z * grenze };
+      if (l.navigation.istFrei(p)) Object.assign(e, p);
+      else if (gelaufen) Object.assign(e, { x: alt.x, z: alt.z });
+    }
+  }
+}
+
 export function flaechenSchritt(l: Lauf): void {
   const { stand } = l;
   stand.flaechen = stand.flaechen.filter((f) => {
@@ -1105,6 +1171,13 @@ export function flaechenSchritt(l: Lauf): void {
     l.ereignisse.push({
       art: 'welle', einheit: f.von, taste: f.taste, nr: f.nr, verwandelt: f.verwandelt, x: f.x, z: f.z, richtungX: f.richtungX, richtungZ: f.richtungZ, uebrig: f.wellen, gast: f.gast,
     });
+    if (d.zaun && von) {
+      const zaun = { id: stand.naechsteId++, von: von.id, team: von.team, x: f.x, z: f.z, radius: d.form.radius, beginn: stand.takt, bis: stand.takt + inTakten(d.zaun) };
+      stand.zaeune.push(zaun);
+      l.ereignisse.push({ art: 'zaunSteht', einheit: von.id, zaun: zaun.id, x: f.x, z: f.z, radius: zaun.radius, dauer: d.zaun });
+    }
+    if (d.freunde && von) for (const u of stand.einheiten) if (u.team === f.team && lebt(u) && inForm(d, f, u)) wirken(l, von, u, d.freunde, f, f.vorrat, 'faehigkeit', f.kraft);
+    if (harmlos(d)) return f.wellen > 0;
     for (const e of stand.einheiten) {
       if (e.team === f.team || !lebt(e) || !inForm(d, f, e, TREFFER_RADIUS * 0.6 * e.groesse)) continue;
       if (d.gebueschSchuetzt && e.busch) {
@@ -1142,7 +1215,7 @@ export function spaeterSchritt(l: Lauf): void {
       wirken(l, von, von, gewonnen ? s.gewinn : s.wirkungen, von);
       continue;
     }
-    if (!lebt(ziel)) continue;
+    if (!lebt(ziel) || (s.zeichen === FUSSVOLK && unantastbar(ziel))) continue;
     l.ereignisse.push({ art: 'faellig', einheit: von.id, ziel: ziel.id, zeichen: s.zeichen });
     wirken(l, von, ziel, s.wirkungen, von);
   }
@@ -1183,6 +1256,27 @@ function platzen(l: Lauf, von: Einheit, g: Geschoss, d: FlaechenDaten): false {
   l.ereignisse.push({ art: 'geplatzt', einheit: g.von, bild: g.bild, x: g.x, z: g.z });
   flaecheLegen(l, von, { taste: g.taste!, nr: g.nr, verwandelt: g.verwandelt }, d, g, { x: g.richtungX, z: g.richtungZ }, 0, g.kraft);
   return false;
+}
+
+/** So nah muss die Leiter an der Fahne vorbeikommen. */
+const GREIFWEITE = 1.1;
+/** Steht er schon bei der Fahne, lohnt sich das Heranziehen nicht. */
+const ZUGWEITE = 2;
+
+/** Erreicht die Leiter die eigene Fahne, zieht sich die Figur dorthin. */
+function heranziehen(l: Lauf, von: Einheit, g: Geschoss, start: Punkt, zug: { tempo: number }): void {
+  if (!lebt(von) || von.verschiebung || von.traegt || ausserGefecht(von) || hat(von, 'verwurzelt')) return;
+  const fahne = l.stand.flaechen.find((f) => f.von === von.id && flaechenDaten(l.stand, f).anker && abstand(f, von) >= ZUGWEITE && abstand(naechsterPunktAufStrecke(start, g, f), f) <= g.radius + GREIFWEITE);
+  if (!fahne) return;
+  const r = richtungNach(von, fahne, { x: von.blickX, z: von.blickZ });
+  const weite = Math.max(0, abstand(von, fahne) - 0.8);
+  const nach = l.navigation.naechsterFreierPunkt({ x: von.x + r.x * weite, z: von.z + r.z * weite });
+  Object.assign(von, { blickX: r.x, blickZ: r.z, handlung: null });
+  von.verschiebung = {
+    eigen: true, von: { x: von.x, z: von.z }, nach, beginn: l.stand.takt, ende: l.stand.takt + inTakten(Math.max(0.12, abstand(von, nach) / zug.tempo)),
+    taste: g.taste, nr: g.nr, verwandelt: g.verwandelt, getroffen: [], werfer: null, hoch: 0.5, portal: false,
+  };
+  l.ereignisse.push({ art: 'herangezogen', einheit: von.id, x: nach.x, z: nach.z });
 }
 
 export function geschosseSchritt(l: Lauf): void {
@@ -1236,6 +1330,7 @@ export function geschosseSchritt(l: Lauf): void {
     }
     g.rest -= wand ? abstand(start, wand) : weite;
     if (!b) return g.rest > 0;
+    if (b.zug) heranziehen(l, von, g, start, b.zug);
 
     const treffer = stand.einheiten
       .filter((e) => e.team !== g.team && lebt(e) && !g.getroffen.includes(e.id)
@@ -1278,6 +1373,12 @@ export function geschosseSchritt(l: Lauf): void {
   });
 }
 
+/** Was unterwegs und bei der Landung passiert. Wer sich an der Leiter zieht, trifft jeden auf dem Weg. */
+function sprungdaten(e: Einheit, her: Herkunft): Pick<Extract<Baustein, { art: 'sprung' }>, 'treffer' | 'durch' | 'landung'> {
+  const b = faehigkeit(e, her.taste, her.verwandelt).bausteine[her.nr];
+  return b.art === 'geschoss' ? { treffer: b.zug!.treffer, durch: true } : (b as Extract<Baustein, { art: 'sprung' }>);
+}
+
 /** Rückt Sprünge und Stöße weiter. Liefert true, solange die Figur unterwegs ist. */
 export function verschiebungSchritt(l: Lauf, e: Einheit): boolean {
   const v = e.verschiebung;
@@ -1288,7 +1389,7 @@ export function verschiebungSchritt(l: Lauf, e: Einheit): boolean {
   const s = v.eigen ? t : 1 - (1 - t) * (1 - t);
   e.x = v.von.x + (v.nach.x - v.von.x) * s;
   e.z = v.von.z + (v.nach.z - v.von.z) * s;
-  const b = v.eigen && v.taste ? bausteinVon<'sprung'>(e, v) : null;
+  const b = v.eigen && v.taste ? sprungdaten(e, { taste: v.taste, nr: v.nr, verwandelt: v.verwandelt }) : null;
   if (b?.treffer && b.durch) {
     for (const g of stand.einheiten) {
       if (g.team === e.team || !lebt(g) || v.getroffen.includes(g.id) || abstand(g, e) >= 1.35) continue;

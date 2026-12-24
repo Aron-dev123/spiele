@@ -4,7 +4,7 @@ import { KNALL } from '../daten/pflanzen';
 import { type Punkt, abstand } from './geometrie';
 import type { KartenDaten } from './karte';
 import {
-  BELEBUNG, type Lauf, aufTaste, ausserGefecht, belebbar, bezahlbar, faehigkeit, flaechenDaten, hat, inForm, inGriffweite, kampfdaten, laufTempo, lebt, pulsdaten, richtungNach, schmutzig, sichtbarFuer, verstummt,
+  BELEBUNG, type Lauf, aufTaste, ausserGefecht, belebbar, bezahlbar, faehigkeit, flaechenDaten, harmlos, hat, inForm, inGriffweite, kampfdaten, laufTempo, lebt, pulsdaten, richtungNach, schmutzig, sichtbarFuer, verstummt,
 } from './kampf';
 import { type Befehl, type Einheit, inTakten } from './typen';
 import { ganzeZahl, naechsteZahl } from './zufall';
@@ -71,7 +71,7 @@ function denken(l: Lauf & { karte: KartenDaten }, e: Einheit): Befehl | null {
     // Im Gebüsch kann ihm diese Fläche nichts anhaben. Also dort bleiben, bis sie vorbei ist
     if (d.gebueschSchuetzt && e.busch && f.team !== e.team && inForm(d, f, e)) return e.weg.length ? { art: 'stopp', einheit: e.id } : null;
     // Wird laut gezählt, bleibt er auch knapp außerhalb, statt gleich wieder hineinzulaufen
-    if (f.team === e.team || d.mitgehend || !inForm(d, f, e, d.gebueschSchuetzt ? 1.4 : undefined)) continue;
+    if (f.team === e.team || d.mitgehend || harmlos(d) || !inForm(d, f, e, d.gebueschSchuetzt ? 1.4 : undefined)) continue;
     // Wer vor dem Zählen schon wegläuft, bleibt dabei und überlegt es sich nicht jedes Mal neu
     const unterwegs = d.gebueschSchuetzt && e.auftrag === 'bewegen' && e.weg.length;
     if (!unterwegs && zufall() > (d.gebueschSchuetzt ? AUSWEICHEN_GEZAEHLT : AUSWEICHEN)) continue;

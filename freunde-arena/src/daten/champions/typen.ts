@@ -21,6 +21,7 @@ export const ANLAESSE = {
   ueberredet: 'Partner hat gezaubert', abschluss: 'Endabrechnung',
   gewonnen: 'Wette gewonnen', verloren: 'Wette verloren', ziel: 'Schlussrunde geschafft',
   stempel: 'neuer Stempel im Reisepass',
+  fussvolk: 'Mitarbeiter rennt los',
 } as const;
 export type Anlass = keyof typeof ANLAESSE;
 

@@ -67,3 +67,24 @@ export const kartachse = (r: number, breit: number, felge = 0xe8c050) => {
   });
   return buendeln([...teile, rohr(0.035, V(-breit, 0, 0), V(breit, 0, 0), 0x6a6874)]);
 };
+
+/** Grün, Lila und Orange, damit man auch von oben sieht, dass es Geld ist. */
+export const SCHEINFARBEN = [0x74c46a, 0xb48ae0, 0xf0a04a];
+/** Erfundener Geldschein mit heller Kante, rundem Bild und zwei Streifen. Liegt flach, quer entlang x. */
+export const geldschein = (farbe: number, breit = 0.46, tief = 0.23, welle = 0.02): THREE.BufferGeometry => {
+  const [grund, hell, dunkel] = [new THREE.Color(farbe), new THREE.Color(0xfff8e6), new THREE.Color(farbe).multiplyScalar(0.5)];
+  return gitter(22, 11, (u, v) => {
+    const [x, y] = [(u - 0.5) * 2, (v - 0.5) * 2];
+    const r = Math.hypot(x * 2, y);
+    const saum = Math.abs(x) > 0.93 || Math.abs(y) > 0.88;
+    const streifen = Math.abs(Math.abs(x) - 0.72) < 0.06 && Math.abs(y) < 0.62;
+    return { ort: V((x * breit) / 2, Math.sin(x * 2.6) * welle, (y * tief) / 2), farbe: saum ? hell : r < 0.34 ? dunkel : r < 0.64 ? hell : streifen ? dunkel : grund };
+  });
+};
+
+/** Leiterspitze: Querbalken mit rot-weißen Streifen, zwei Haken und ein gelbes Licht. */
+export const leiterspitze = (): THREE.BufferGeometry => buendeln([
+  ...[0, 1, 2, 3, 4].map((i) => quader(0.18, 0.17, 0.13, (i - 2) * 0.18, 0, 0, i % 2 ? 0xfdfaf2 : 0xd8322e, 0.015)),
+  ...[-1, 1].flatMap((s) => [rohr(0.035, V(s * 0.3, 0, 0.04), V(s * 0.3, -0.04, 0.26), 0x8a909c), rohr(0.035, V(s * 0.3, -0.04, 0.26), V(s * 0.3, -0.2, 0.24), 0x8a909c)]),
+  gefaerbt(new THREE.SphereGeometry(0.085, 10, 8).translate(0, 0.14, 0), 0xffd02a, 1),
+]);

@@ -53,7 +53,33 @@ function wuerfelform(g: number): THREE.BufferGeometry[] {
 const hantel = (halb: number, farbe: number): THREE.BufferGeometry[] => [rohr(0.035, V(0, 0, -halb), V(0, 0, halb), 0xc8ccd8), ...[-1, 1].flatMap((s) => [0, 1].map((i) =>
   gefaerbt(new THREE.CylinderGeometry(0.17 - i * 0.04, 0.17 - i * 0.04, 0.08, 18).rotateX(Math.PI / 2).translate(0, 0, s * (halb + i * 0.08)), i ? 0xd8322e : farbe, 0.85)))];
 
+/** Gelber Bauhelm mit Rippe und kurzem Schirm. */
+const bauhelm = (modelle: Modelle, farbe = 0xf8c81e): THREE.BufferGeometry[] => {
+  const { teile } = cap(kopfformen(modelle).schaedel, (seite) => 27 + 5 * Math.cos(seite * RAD), farbe, 2.32, 0.2);
+  return [...teile, gefaerbt(new THREE.TorusGeometry(0.5, 0.06, 6, 24, Math.PI * 0.62).rotateZ(Math.PI * 0.19).rotateY(Math.PI / 2).scale(1, 0.98, 1.08).translate(0, 1.83, 0), 0xffdc5a, 0.9)];
+};
+/** Leuchtstreifen quer über der Brust. */
+const reflektoren = () => [1.12, 0.94].map((y) => gefaerbt(new THREE.TorusGeometry(0.37, 0.022, 6, 28).scale(1.06, 0.94, 1.6).rotateX(Math.PI / 2).translate(0, y, 0.02), 0xf4f6d8, 1));
+
 const PLAENE: Record<string, Bauplan> = {
+  // Chiggis Mitarbeiter: Blaumann, Bauhelm und Werkzeug
+  'fussvolk-1': {
+    grund: 'barbar',
+    farben: { '1,0': '#5a3a26', '0,1': '#3a6cb8', '1,1': '#3a6cb8', '6,0': '#2c5494', '2,1': '#2c5494', '3,0': '#f0a030', '7,1': '#3a6cb8', '3,2': '#3a3034', '7,0': '#8a8a8a' },
+    teile: (modelle) => ({ head: bauhelm(modelle), chest: reflektoren() }),
+    // Großer Schraubenschlüssel
+    rechts: () => [
+      rohr(0.045, V(0, -0.2, 0), V(0, 0.56, 0), 0xb8c0cc), gefaerbt(new THREE.TorusGeometry(0.12, 0.05, 8, 18, Math.PI * 1.5).rotateZ(-Math.PI * 0.25 + Math.PI / 2).translate(0, 0.7, 0), 0xc8d0dc, 0.85),
+      gefaerbt(new THREE.TorusGeometry(0.075, 0.035, 8, 16).translate(0, -0.26, 0), 0xb8c0cc, 0.85),
+    ],
+  },
+  'fussvolk-2': {
+    grund: 'schurke',
+    farben: { '1,0': '#8a4a22', '0,1': '#3a6cb8', '1,1': '#3a6cb8', '5,0': '#f0a030', '6,0': '#2c5494', '7,1': '#3a6cb8', '3,2': '#3a3034', '5,2': '#3a3034', '3,0': '#f0a030' },
+    teile: (modelle) => ({ head: bauhelm(modelle), chest: reflektoren() }),
+    // Vorschlaghammer
+    rechts: () => [rohr(0.036, V(0, -0.26, 0), V(0, 0.62, 0), 0xa87440), quader(0.17, 0.17, 0.36, 0, 0.66, 0, 0x5a6270, 0.03), quader(0.18, 0.18, 0.05, 0, 0.66, 0.16, 0xe8492e, 0.015), quader(0.18, 0.18, 0.05, 0, 0.66, -0.16, 0xe8492e, 0.015)],
+  },
   'oma-hilde': {
     grund: 'magier',
     farben: { '1,0': '#d9d6de', '0,1': '#c9587c', '1,1': '#c9587c', '4,0': '#fff4ea', '5,0': '#c9587c', '3,0': '#fff4ea', '7,1': '#8a6a72', '3,2': '#7a4a3a', '6,1': '#c9587c' },

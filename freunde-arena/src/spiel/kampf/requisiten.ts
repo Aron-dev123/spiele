@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { BALLFARBEN, jonglierball, tennisball } from '../aussehen/bauteile';
+import { BALLFARBEN, jonglierball, leiterspitze, tennisball } from '../aussehen/bauteile';
 import { buendeln, gefaerbt } from '../aussehen/form';
 
 const kasten = (b: number, h: number, t: number, x: number, y: number, z: number, farbe: number, rund = 0.01): THREE.BufferGeometry =>
@@ -505,6 +505,7 @@ export const REQUISITEN = {
     ...[[0.8, 0.36], [0.5, 0.2]].map(([breit, y]) => kasten(breit, 0.07, 0.03, -0.55 + breit / 2, y + 0.02, 0.045, 0xa7a0b4, 0.01)),
     // Lehnt sich nach hinten, damit man ihn von schräg oben als Bild erkennt
   ].map((g) => g.rotateX(-0.42))),
+  leiterspitze: () => leiterspitze(),
 } as const;
 export type Requisit = keyof typeof REQUISITEN;
 /** Wo die drei Brezeln am Strauch hängen: Ort, Kippung nach hinten, Drehung zur Seite. */

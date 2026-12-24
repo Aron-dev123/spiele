@@ -8,7 +8,7 @@ import { type Punkt, abstand } from './geometrie';
 import {
   AUSHOLANTEIL, BELEBUNG, BETOERT, GESPERRT, angriffAusfuehren, attrappenSchritt, aufTaste, angriffsdauer, ausserGefecht, belebbar, bezahlbar, brandSchritt, enttarnen, faehigkeit, faehigkeitAusfuehren, abschlussSchritt, fleissSchritt, faehrtenSchritt, flaechenSchritt,
   geschosseSchritt, hat, kampfdaten, laufSchritt, laufTempo, lebt, loslassen, machtPause, pauseBeenden, portalBetreten, pulsGeben, pulsSchritt, pulsdaten, richtungNach, sichtbarFuer, spaeterSchritt,
-  spurSchritt, tragenSchritt, verschiebungSchritt, wartezeit, werfen, kostenJetzt, verstummt,
+  spurSchritt, tragenSchritt, verschiebungSchritt, wartezeit, werfen, kostenJetzt, verstummt, gehilfenSchritt, zaeuneSchritt,
 } from './kampf';
 import { gastSchritt, pflanzenSchritt, portaleZiehen, ringSchritt } from './kartenereignisse';
 import { type KartenDaten, inBusch } from './karte';
@@ -105,10 +105,10 @@ export class Simulation {
     });
     const ereignisse = { ring: false, pflanzen: false, portale: false, gast: null, ...e.ereignisse };
     return new Simulation({
-      version: 13, takt: 0, karte: e.karte, zufall, naechsteId: 1,
+      version: 14, takt: 0, karte: e.karte, zufall, naechsteId: 1,
       kampf: { phase: e.frei ? 'frei' : beginn ? 'vorbereitung' : 'laeuft', seit: 0, beginn, sieger: null },
       einheiten, geschosse: [], flaechen: [], spaeter: [],
-      ring: null, ereignisse, pflanzen: [], attrappen: [], beete: { brezelstrauch: [], knallerbsen: [] }, portale: ereignisse.portale ? portaleZiehen(karte, zufall) : [], gastAb: 0,
+      ring: null, ereignisse, pflanzen: [], attrappen: [], zaeune: [], beete: { brezelstrauch: [], knallerbsen: [] }, portale: ereignisse.portale ? portaleZiehen(karte, zufall) : [], gastAb: 0,
     });
   }
 
@@ -118,7 +118,7 @@ export class Simulation {
 
   static laden(text: string): Simulation {
     const stand = JSON.parse(text) as Spielstand;
-    if (stand.version !== 13) throw new Error('Dieser Spielstand stammt aus einer anderen Version.');
+    if (stand.version !== 14) throw new Error('Dieser Spielstand stammt aus einer anderen Version.');
     return new Simulation(stand);
   }
 
@@ -157,6 +157,7 @@ export class Simulation {
     }
     if (kampf.phase !== 'vorbei') for (const b of [...befehle, ...computerBefehle(this)]) this.ausfuehren(b);
     if (kampf.phase === 'laeuft') {
+      const vorZaun = new Map(stand.zaeune.length ? stand.einheiten.map((e) => [e.id, { x: e.x, z: e.z }]) : []);
       // Reihenfolge wechselt jeden Takt, damit kein Platz dauerhaft zuerst zuschlägt
       const reihe = stand.takt % 2 ? [...stand.einheiten].reverse() : stand.einheiten;
       for (const e of reihe) {
@@ -173,6 +174,7 @@ export class Simulation {
       pflanzenSchritt(this);
       gastSchritt(this);
       this.auseinanderSchieben();
+      zaeuneSchritt(this, vorZaun);
       for (const e of stand.einheiten) this.buschPruefen(e);
       this.endePruefen();
     }
@@ -316,6 +318,7 @@ export class Simulation {
     ausloesen(this, e, 'uhr');
     if (verschiebungSchritt(this, e)) return;
     tragenSchritt(this, e);
+    gehilfenSchritt(this, e);
     if (ausserGefecht(e)) {
       if (e.handlung?.art === 'faehigkeit') {
         e.handlung = null;
@@ -526,6 +529,7 @@ export class Simulation {
     this.stand.flaechen = [];
     this.stand.spaeter = [];
     this.stand.attrappen = [];
+    this.stand.zaeune = [];
     for (const e of einheiten) loslassen(this, e);
     for (const e of einheiten) {
       // Wer gerade fliegt, bliebe sonst bis zum Rundenende in der Mauer stehen, über die er wollte

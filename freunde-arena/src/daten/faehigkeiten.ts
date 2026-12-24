@@ -120,6 +120,12 @@ export interface FlaechenDaten {
   nurLebend?: boolean;
   /** Wer im Gebüsch steht, bekommt nichts ab. */
   gebueschSchuetzt?: boolean;
+  /** Wirkt mit jeder Welle auf die eigene Figur und ihren Partner, wenn sie darin stehen. */
+  freunde?: Wirkung[];
+  /** Trifft hier ein eigenes Geschoss mit `zug`, zieht sich die Figur hierher. */
+  anker?: boolean;
+  /** Mit der ersten Welle geht am Rand für so viele Sekunden ein Zaun hoch. Gegner kommen zu Fuß nicht hinüber, das eigene Team schon. */
+  zaun?: number;
 }
 
 export type Baustein =
@@ -143,6 +149,8 @@ export type Baustein =
     trumpf?: { n: number; bild: string; treffer: Wirkung[]; daneben: Wirkung[] };
     /** Platzt beim ersten Gegner oder am Ende des Flugs. Dann wirkt nur diese Fläche, `treffer` bleibt leer. */
     platzt?: FlaechenDaten;
+    /** Trifft das Geschoss eine eigene Fläche mit `anker`, zieht sich die Figur dorthin und trifft jeden, an dem sie vorbeikommt. */
+    zug?: { tempo: number; treffer: Wirkung[] };
   }
   | ({ art: 'flaeche'; ort: 'ziel' | 'selbst' | 'mitgehend' } & FlaechenDaten)
   | {
@@ -222,7 +230,8 @@ export type Bewegung =
   | 'buerowurf' | 'abwischen' | 'ueberstunden' | 'umbuchen' | 'abschluss'
   | 'vorhand' | 'rueckhand' | 'aufschlag' | 'flachwitz' | 'pasta' | 'matchball'
   | 'squash' | 'schmettern' | 'austeilen' | 'vortragen'
-  | 'kusshand' | 'kussschwung' | 'kofferwurf' | 'zwinkern' | 'lastminute' | 'zaehlen';
+  | 'kusshand' | 'kussschwung' | 'kofferwurf' | 'zwinkern' | 'lastminute' | 'zaehlen'
+  | 'fahnenhieb' | 'scheinklatsche' | 'drehleiter' | 'geldregen' | 'fahnenwurf' | 'absperrung';
 
 /**
  * hilfe: heilt dich oder den Partner. notfall: rettet das eigene Leben. sprung: heran, wenn es für einen Kill reicht, sonst zur Flucht.
@@ -285,6 +294,11 @@ export type Passive = { name: string; symbol: string; text: string } & (
    * Jeder Stempel macht bis zum Ende des Kampfes um `tempo` schneller und erhöht das Angriffstempo um `angriffstempo`.
    */
   | { art: 'stempel'; tempo: number; angriffstempo: number; hoechstens: number }
+  /**
+   * Nach jeder eigenen Fähigkeit kommt ein Mitarbeiter dazu und wartet bis zu `dauer` Sekunden, höchstens `hoechstens` zugleich.
+   * Sobald ein sichtbarer Gegner im Umkreis `radius` steht, rennt einer mit `tempo` Metern je Sekunde hin und trifft einmal.
+   */
+  | { art: 'gehilfe'; radius: number; dauer: number; hoechstens: number; tempo: number; treffer: Wirkung[] }
   /** Wer einen Gegner betäubt, festhält oder zieht, bekommt eine Wirkung. */
   | { art: 'beiKontrolle'; abklingzeit: number; wirkungen: Wirkung[] }
   /** Jeder Treffer heilt um einen Anteil des Schadens, für jede sichtbare Figur im Umkreis um `jePerson` mehr. */
@@ -428,6 +442,13 @@ export function kampfPruefen(k: KampfDaten): string[] {
     zwischen(`${k.passive.name}: Angriffstempo je Stempel`, k.passive.angriffstempo, 0, 0.3);
     zwischen(`${k.passive.name}: Stempel`, k.passive.hoechstens, 1, 12);
   }
+  if (k.passive.art === 'gehilfe') {
+    wirkungen(k.passive.name, k.passive.treffer);
+    zwischen(`${k.passive.name}: Umkreis`, k.passive.radius, 2, 12);
+    zwischen(`${k.passive.name}: Wartezeit`, k.passive.dauer, 1, 20);
+    zwischen(`${k.passive.name}: Mitarbeiter`, k.passive.hoechstens, 1, 4);
+    zwischen(`${k.passive.name}: Tempo`, k.passive.tempo, 3, 20);
+  }
   for (const [t, f] of alle) {
     const ort = `${t.toUpperCase()} „${f.name}“`;
     if (!f.name || !f.text) fehler.push(`${ort}: Name oder Text fehlt.`);
@@ -442,6 +463,11 @@ export function kampfPruefen(k: KampfDaten): string[] {
         if (b.platzt) {
           wirkungen(ort, b.platzt.treffer);
           if (b.treffer.length || b.durchschlag || b.prallt || b.trumpf || b.alleAufEinen) fehler.push(`${ort}: „platzt“ verträgt sich nicht mit eigenen Treffern, Durchschlag, Abprallern oder Trümpfen.`);
+        }
+        if (b.zug) {
+          wirkungen(ort, b.zug.treffer);
+          zwischen(`${ort}: Tempo beim Heranziehen`, b.zug.tempo, 5, 40);
+          if (!alle.some(([, g]) => g.bausteine.some((x) => x.art === 'flaeche' && x.anker))) fehler.push(`${ort}: Für „zug“ fehlt eine Fläche mit „anker“.`);
         }
         if (b.alleAufEinen && (b.anzahl ?? 1) < 2) fehler.push(`${ort}: „alleAufEinen“ braucht mehrere Geschosse.`);
         if (b.prallt) {
@@ -461,6 +487,9 @@ export function kampfPruefen(k: KampfDaten): string[] {
       }
       if (b.art === 'selbst' || b.art === 'partner') wirkungen(ort, b.wirkungen);
       if (b.art === 'sprung') wirkungen(ort, [...(b.treffer ?? []), ...(b.landung?.treffer ?? [])]);
+      if (b.art === 'flaeche') wirkungen(ort, b.freunde ?? []);
+      const zaun = b.art === 'flaeche' ? b.zaun : b.art === 'sprung' ? b.landung?.zaun : undefined;
+      if (zaun !== undefined) zwischen(`${ort}: Dauer des Zauns`, zaun, 0.5, 8);
       if (b.art === 'runde') {
         wirkungen(ort, [...b.treffer, ...b.ziel.treffer]);
         zwischen(`${ort}: Dauer der Runde`, b.dauer, 1, 8);

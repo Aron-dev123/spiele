@@ -2,9 +2,9 @@
 
 ## Stand
 
-**Etappe 5 (alle 14 Freunde) läuft.** Etappe 1 bis 4 sind abgenommen, ebenso Aron, Adi Hü, Robin, Kusi, Janik und Janko (23.12.2026) sowie Bastü, Cedi, Julian und Robins Olympiaday-Pokal (24.12.2026). Tim München Master ist eingebaut und geprüft, sein Okay steht noch aus. Er steht auf Wunsch des Nutzers zusammen mit Julian und dem Pokal mit Passwort und BETA auf der Webseite. Die Fähigkeiten aller übrigen Freunde sind freigegeben. Als Nächstes kommen Chiggi, Heiko, Kev und Joel, dafür fehlen noch die Bilder. Bis zum Einbau spielen die anderen mit Testfiguren.
+**Etappe 5 (alle 14 Freunde) läuft.** Etappe 1 bis 4 sind abgenommen, ebenso Aron, Adi Hü, Robin, Kusi, Janik und Janko (23.12.2026) sowie Bastü, Cedi, Julian und Robins Olympiaday-Pokal (24.12.2026). Tim München Master ist eingebaut und geprüft, sein Okay steht noch aus. Er steht auf Wunsch des Nutzers zusammen mit Julian und dem Pokal mit Passwort und BETA auf der Webseite. Chiggi ist eingebaut und geprüft, liegt aber bisher nur auf dem Arbeitszweig, sein Okay und das für die Webseite stehen aus. Die Fähigkeiten aller übrigen Freunde sind freigegeben. Als Nächstes kommen Heiko, Kev und Joel, dafür fehlen noch die Bilder. Bis zum Einbau spielen die anderen mit Testfiguren.
 
-Geprüft mit 634 Regel-, Daten- und Klangtests und 212 Prüfungen im Browser (Chromium), darunter ein ganzes Match von der ersten Runde bis zum Endstand.
+Geprüft mit 676 Regel-, Daten- und Klangtests und 223 Prüfungen im Browser (Chromium), darunter ein ganzes Match von der ersten Runde bis zum Endstand.
 
 - Ablauf: Championauswahl, auf Wunsch mit Partner, dann Runden aus Vorbereitung, Kampf und Rundenergebnis, bis ein Team übrig ist. Es laufen immer zwei Kämpfe gleichzeitig. Wer früher fertig ist, schaut beim anderen zu. Bei drei Teams setzt reihum eines aus.
 - Festzelt vor Runde 2 und 8: Drei Gaststars stehen zur Wahl, alle laufen auf eines der drei Felder, dann wird jemand gezogen. Der Gast auf seinem Feld bleibt bis zum Ende des Matchs. Zwölf Gaststars, alle erfunden. Fünf greifen in den Kampf ein, sieben ändern eine Regel für alle.
@@ -16,7 +16,7 @@ Geprüft mit 634 Regel-, Daten- und Klangtests und 212 Prüfungen im Browser (Ch
 - Husch schlägt mit goldenem Blitz am Start und am Ziel ein.
 - Zwölf Grundwerte stehen im Kampf links in der Leiste und im Shop unter der Figur, Kills, Tode und Vorlagen oben rechts.
 - „Nur ein Kampf“ im Menü startet weiterhin den einzelnen Testkampf ohne Shop. Die Karte lässt sich daneben aussuchen.
-- 158 Klänge. Geprüft sind nur Messwerte, gehört hat sie noch niemand.
+- 169 Klänge. Geprüft sind nur Messwerte, gehört hat sie noch niemand.
 
 Noch nicht dabei: Musik, Schwierigkeitsstufen, Übungsmodus, Einführung, Pings (alles Etappe 6).
 
@@ -29,7 +29,7 @@ Noch nicht dabei: Musik, Schwierigkeitsstufen, Übungsmodus, Einführung, Pings 
 - [x] `NEUER_CHAMPION.md` geschrieben, Tests und Messungen hängen nicht mehr an den Testfiguren der Freunde
 - [x] Vorschläge für zehn weitere Freunde sind freigegeben (23.12.2026)
 - [x] Freigabe des Vorschlags für Joel, seine E heißt „Umsetzen“
-- [ ] Bilder je Person vom Nutzer, danach Einbau in Dreiergruppen. Bilder von Kusi, Janik, Janko, Bastü, Cedi, Julian und Tim sind da. Es fehlen Chiggi, Heiko, Kev und Joel
+- [ ] Bilder je Person vom Nutzer, danach Einbau in Dreiergruppen. Bilder von Kusi, Janik, Janko, Bastü, Cedi, Julian, Tim und Chiggi sind da. Es fehlen Heiko, Kev und Joel
 - [x] Okay für Kusi (23.12.2026)
 - [x] Okay für Arons neues Outfit (Wunsch vom 23.12.2026): Karate-Anzug mit Stirnband, keine Cap, Jonglierbälle statt Bierkrug
 - [x] Aron wirft beim normalen Angriff Jonglierbälle statt Kippen zu schnippen (Wunsch vom 23.12.2026)
@@ -46,11 +46,14 @@ Noch nicht dabei: Musik, Schwierigkeitsstufen, Übungsmodus, Einführung, Pings 
 - [x] Okay für den Olympiaday-Pokal samt Text (24.12.2026). Er bleibt so erfunden gezeichnet, wie er ist
 - [x] Okay für `main` mit Julian, Robins Pokal und Tim, sobald Tim fertig ist (Nutzer, 24.12.2026)
 - [ ] Okay für Tim München Master: Aussehen und Spielgefühl
+- [ ] Okay für Chiggi: Aussehen und Spielgefühl
+- [ ] Okay für `main` mit Chiggi
+- [ ] Chiggi ist bei „Nur ein Kampf“ gegen die Testklassen zu stark: 67 % gewonnene Kämpfe, im Match 55 %. Gehört in den Feinabgleich von Etappe 6
 - [ ] Adi Hü ist im Match zu schwach, wenn der Computer ihn spielt: etwa 34 % gewonnene Kämpfe. Gehört in den Feinabgleich von Etappe 6
 - [x] Okay für `main`: Das Spiel steht seit dem 23.12.2026 auf Wunsch des Nutzers auf der Webseite, mit Passwort und als BETA gekennzeichnet
 - [ ] Janik ist bei „Nur ein Kampf“ zu stark: 93 % gewonnene Kämpfe, im Match 47 %. Gehört in den Feinabgleich von Etappe 6
 - [ ] Feinabgleich gehört in Etappe 6. Siegquoten der Computer stehen unten
-- [ ] Figuren in Etappe 6 mit acht Champions messen. Gezeichnete Dreiecke samt Umriss: Aron 26.000, Adi 50.000 (Ultimate 38.000), Robin 57.000, Janko 86.000, Bastü 111.000, Cedi 122.000, Julian 119.000, Tim 136.000, Testfigur 16.000. Tim, Cedi, Julian, Bastü und Janko sind damit die schwersten, bei Tim, Bastü und Cedi machen die einzelnen Haarsträhnen viel aus
+- [ ] Figuren in Etappe 6 mit acht Champions messen. Gezeichnete Dreiecke samt Umriss: Aron 26.000, Adi 50.000 (Ultimate 38.000), Robin 57.000, Janko 86.000, Bastü 111.000, Cedi 122.000, Julian 119.000, Tim 136.000, Chiggi 106.000, Testfigur 16.000. Tim, Cedi, Julian, Bastü und Janko sind damit die schwersten, bei Tim, Bastü und Cedi machen die einzelnen Haarsträhnen viel aus
 - [x] Start beschleunigt (23.12.2026): Die Porträts brauchten zu lange, weil die Grafikprogramme für jede Figur neu übersetzt wurden. In der Testumgebung dauert der Start jetzt 6 statt 17 Sekunden
 - [x] Beim Rundenwechsel passierte dasselbe: Je Runde wurden rund 20 Grafikprogramme neu übersetzt, das stockte. Seit der Testrunde vom 23.12.2026 bleiben sie im Speicher
 - [ ] Edge und Firefox sind nicht getestet, nur Chromium (Grundlage von Chrome und Edge)
@@ -129,6 +132,11 @@ Die drei behobenen Fehler haben jetzt eigene Prüfungen.
 | Hinweis „Auf dem Baum!“ | erscheint nur über Figuren, die man ohnehin sieht | sonst verrät er, wer sich im Gebüsch versteckt |
 | Tims Zuneigung | wer betört ist, läuft auf ihn zu und kann sonst nichts tun, Schaden weckt ihn nicht auf | sonst dürfte sein Partner ihn nicht angreifen |
 | Computer gegen Tims Ultimate | laufen beim Zählen öfter aus dem Kreis als aus anderen Flächen, und wenn ein Gebüsch nah ist, dorthin | wer laut bis drei zählt, warnt alle |
+| Chiggis Mitarbeiter | bauen sich hinter ihm auf und rennen von selbst los, höchstens zwei warten. Sie sind nicht treffbar | sonst müsste man sie steuern und hätte mehr Figuren als Plätze |
+| Chiggis Fahne | die geworfene bleibt stehen, in der Hand hat er sofort die nächste | ohne Fahne in der Hand erkennt man ihn nicht |
+| Chiggis Bauzaun | hält nur Gegner auf, und nur zu Fuß. Sprünge, Stöße und Husch gehen hinüber | sonst wäre man drei Sekunden lang wehrlos |
+| Geldscheine | erfunden, in Grün, Lila und Orange, ohne Zahl und Schrift | für Abbildungen echter Scheine gelten strenge Regeln, und bunt erkennt man sie von oben besser |
+| Zweimal Einsatzfahne | der Schutz an der Fahne wird jede halbe Sekunde erneuert, das Wort „Abwehr“ steht nur beim Betreten da | sonst stünde es ständig über dem Kopf |
 | Janiks Startnummer | 42 und sein Name, kein Veranstalter | keine Marken im Spiel. 42 steht für den Marathon |
 | Robins Tabelle | heißt im Spiel nur „Pivot-Tabelle“ | kein Programmname, die Formelfehler versteht trotzdem jeder |
 | Shop | ein Regal je Klasse, dazu „Für dich“, „Schuhe“ und „Alle“ (ohne Schuhe) | Wunsch des Nutzers. Blass ist nur, was einem Champion gar nichts bringt, etwa Mana ohne Mana |
@@ -331,6 +339,20 @@ Leben 1440, Laufen 4,2 m/s, Angriff 74, 0,95 Angriffe pro Sekunde, Rüstung 26, 
 | Bei drei auf dem Baum! (R) | Kreis mit 4,2 m Radius bis 7,5 m weit. Bei jeder Zahl 55 Schaden und 25 % langsamer, bei drei dazu 309 Schaden und 1,6 s lang läuft man ihm nach. Im Gebüsch ist man sicher | 55 s |
 
 Gemessen in 72 Matches zwischen Computern: 55 % der Kämpfe gewonnen (Runde 1 und 2: 52 %, 3 bis 5: 50 %, 6 bis 9: 59 %, ab 10: 57 %). Zum Vergleich in denselben Matches: Bastü 56 %, Robin 56 %, Janik 54 %, Julian 52 %, Kusi 52 %, Aron 48 %, Cedi 44 %, Janko 43 %, Adi Hü 38 %. Im Einzelkampf mit den Testklassen 40 % (300 Kämpfe je Paarung).
+
+### Chiggi
+
+Leben 1740, Laufen 4,15 m/s, Angriff 60, 0,68 Angriffe pro Sekunde, Rüstung 56, Magieschutz 44, Reichweite 2,1 m. Kein Mana.
+
+| Fähigkeit | Wirkung | Abklingzeit |
+|---|---|---|
+| Fußvolk | nach jeder Fähigkeit steht ein Mitarbeiter mehr bereit, höchstens zwei. Kommt ein Gegner auf 6 m heran, rennt einer los und macht 49 Schaden. Nach 5 s ohne Gegner gehen sie wieder | keine |
+| Drehleiter (Q) | 7,5 m lang, trifft alle in der Linie: 111 Schaden, 1 s um 25 % langsamer. Erreicht sie die eigene Fahne (mindestens 2 m entfernt), zieht er sich hin und stößt jeden auf dem Weg zur Seite: 52 Schaden | 8 s |
+| Geld spielt keine Rolle (W) | 2 s lang Scheine im Umkreis von 3,3 m, bewegt sich mit ihm: geblendet, 20 % langsamer, einmal 84 Schaden | 15 s |
+| Einsatzfahne (E) | bis 7 m weit, 89 Schaden am Einschlag. Steht 8 s, im Umkreis von 3,6 m bekommen er und sein Partner 17 % weniger Schaden | 13 s |
+| Absperrung (R) | Sprung bis 7 m, auch über Mauern: 168 Schaden, 1 s um 30 % langsamer. Der Bauzaun mit 3,4 m Radius steht 3 s | 55 s |
+
+Gemessen in 72 Matches zwischen Computern: 55 % der Kämpfe gewonnen (Runde 1 und 2: 56 %, 3 bis 5: 58 %, 6 bis 9: 56 %, ab 10: 50 %). Die erste Fassung lag bei 59 % und in den ersten beiden Runden bei 70 %, deshalb weniger Leben (1840 auf 1740), schwächere Mitarbeiter (Grundschaden 35 auf 25), längere Abklingzeit beim Geld (13 auf 15 s), weniger Schutz an der Fahne (22 auf 17 %) und weniger Schaden bei der Absperrung (Grundschaden 150 auf 120). Zum Vergleich in denselben Matches: Tim 60 %, Robin 57 %, Janik 52 %, Bastü 50 %, Julian 49 %, Cedi 48 %, Janko 48 %, Kusi 46 %, Aron 44 %, Adi Hü 33 %. Im Einzelkampf mit den Testklassen gewinnt das Team mit Chiggi 67 % der Kämpfe.
 
 ### Match
 

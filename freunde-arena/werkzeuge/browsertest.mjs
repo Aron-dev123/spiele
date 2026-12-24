@@ -21,7 +21,8 @@ if (!fs.existsSync(datei)) throw new Error('Erst „npm run build“ ausführen.
 const bilder = path.resolve(import.meta.dirname, '../testbilder');
 fs.mkdirSync(bilder, { recursive: true });
 
-const browser = await playwright.chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+/** Jede Reihe bekommt ihren eigenen Browser. In einem gemeinsamen teilen sich alle Fenster einen Grafikprozess und bremsen sich aus. */
+const browserStarten = () => playwright.chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const zaehler = { fehler: 0 };
 
 /** Läuft im Browser: Wo eine Sperrfläche ist, muss etwas stehen, und knapp daneben darf nichts sein. */
@@ -60,13 +61,15 @@ const HINDERNISSE_VERGLEICHEN = () => {
 };
 
 const gruppen = [];
+/** Welche Gruppen laufen sollen, mehrere mit Komma getrennt. Ohne Angabe alle. */
+const auswahl = process.argv[2]?.toLowerCase().split(',');
 /** Meldet eine Prüfgruppe an. Laufen tun sie erst ganz unten, immer drei gleichzeitig. */
 const gruppe = (titel, pruefungen, grob = true) => {
-  if (!process.argv[2] || titel.toLowerCase().includes(process.argv[2].toLowerCase())) gruppen.push([titel, pruefungen, grob]);
+  if (!auswahl || auswahl.some((a) => titel.toLowerCase().includes(a))) gruppen.push([titel, pruefungen, grob]);
 };
 
 /** Öffnet das Spiel in einem eigenen Fenster und führt eine Prüfgruppe aus. */
-async function gruppeLaufen(titel, pruefungen, grob) {
+async function gruppeLaufen(browser, titel, pruefungen, grob) {
   const zeilen = [titel];
   const kontext = await browser.newContext({ viewport: { width: 1000, height: 600 } });
   const seite = await kontext.newPage();
@@ -148,7 +151,13 @@ async function gruppeLaufen(titel, pruefungen, grob) {
 
   // Reine Bedienprüfungen zeichnen in grober Auflösung, das spart auf Rechnern ohne Grafikkarte viel Zeit
   if (grob) await seite.evaluate(() => window.arena?.renderer.setPixelRatio(0.3));
-  await pruefungen({ seite, pruefe, warte, figur, versetzen, bildpunkt, klick, angekommen, starten, stellen, adresse });
+  try {
+    await pruefungen({ seite, pruefe, warte, figur, versetzen, bildpunkt, klick, angekommen, starten, stellen, adresse });
+  } catch (e) {
+    // Bricht eine Gruppe zwischen zwei Prüfungen ab, laufen die anderen trotzdem weiter
+    zaehler.fehler++;
+    zeilen.push(`  FEHLER  Gruppe abgebrochen: ${e.message.split('\n')[0]}`);
+  }
   await pruefe('keine Fehler oder Warnungen in der Konsole', async () => {
     if (meldungen.length) throw new Error(meldungen.join(' | ').slice(0, 400));
   });
@@ -1714,6 +1723,212 @@ gruppe('Tim', async ({ seite, pruefe, warte, bildpunkt, starten, stellen }) => {
   await seite.evaluate(() => { window.gesehen = null; });
 });
 
+gruppe('Chiggi', async ({ seite, pruefe, warte, bildpunkt, starten, stellen }) => {
+  const gespielt = (name) => warte((n) => window.arena.ton.gespielt[n] > 0, name);
+  const stumm = (...namen) => seite.evaluate((l) => { for (const n of l) window.arena.ton.gespielt[n] = 0; }, namen);
+  const auf = async (taste, x, z) => {
+    const p = await bildpunkt(x, z);
+    await seite.mouse.move(p.x, p.y);
+    await seite.keyboard.press(taste);
+  };
+  const hat = (id, art) => warte(([i, a]) => window.arena.simulation.einheit(i).zustaende.some((z) => z.art === a), [id, art]);
+  const frei = { zustaende: [], bereitAb: { q: 0, w: 0, e: 0, r: 0 } };
+  /** Räumt Fahnen, Zäune und Mitarbeiter weg und stellt ihn neu hin. */
+  const frisch = async (x = -1.5, z = 0) => {
+    await seite.evaluate(() => {
+      const { stand } = window.arena.simulation;
+      Object.assign(stand, { flaechen: [], zaeune: [], geschosse: [], spaeter: [] });
+      stand.einheiten[0].passiv.zaehler = 0;
+    });
+    await stellen(0, x, z, { ...frei, verschiebung: null, handlung: null });
+  };
+  const figur = (id) => seite.evaluate((i) => structuredClone(window.arena.simulation.einheit(i)), id);
+  const sieht = (id, zeigen, nicht) => warte(([i, a, b]) => {
+    const da = (name) => window.arena.darsteller.get(i).ansicht.wurzel.getObjectByName(name).visible;
+    return a.every(da) && !b.some(da);
+  }, [id, zeigen, nicht]);
+  /** Merkt sich in jedem Bild, was zu sehen war. Kurze Momente verpasst man sonst auf langsamen Rechnern. */
+  const merken = () => seite.evaluate(() => {
+    const { arena } = window;
+    const { effekte } = arena;
+    const gesehen = new Set();
+    window.gesehen = gesehen;
+    const schauen = () => {
+      const teile = {
+        leiter: effekte.drehleiter.leitern.some((l) => l.gruppe.visible), scheine: effekte.geldregen.sorten.every((s) => s.netz.count > 4),
+        fahne: effekte.fahnen.fahnen.some((f) => f.gruppe.visible), zaun: effekte.bauzaeune.gitter.count > 10,
+      };
+      for (const [name, da] of Object.entries(teile)) if (da) gesehen.add(name);
+      for (const m of arena.fussvolk.trupps.get(0)) if (m.ansicht.wurzel.visible) gesehen.add(m.tut);
+      const { wurzel } = arena.darsteller.get(0).ansicht;
+      for (const n of ['Fahne', 'Scheine']) if (!wurzel.getObjectByName(n).visible) gesehen.add(`ohne ${n}`);
+      for (const w of document.querySelectorAll('.ueberkopf > *')) if (!w.hidden) gesehen.add(w.textContent);
+      if (window.gesehen === gesehen) requestAnimationFrame(schauen);
+    };
+    schauen();
+  });
+  const gesehen = (...was) => warte((l) => l.every((n) => window.gesehen.has(n)), was);
+  const wartende = () => seite.evaluate(() => window.arena.fussvolk.trupps.get(0).filter((m) => m.tut === 'wartet' && m.ansicht.wurzel.visible).length);
+
+  await pruefe('Aussehen lässt sich oft wechseln, ohne dass Grafikspeicher liegen bleibt', async () => {
+    const [vorher, nachher] = await seite.evaluate(async () => {
+      const { arena } = window;
+      const messen = () => ({ ...arena.renderer.info.memory });
+      let anfang = null;
+      for (const id of ['joel', 'chiggi', 'joel', 'chiggi', 'joel', 'chiggi']) {
+        arena.championWaehlen(id);
+        for (let i = 0; i < 3; i++) await new Promise((f) => requestAnimationFrame(f));
+        if (id === 'chiggi') anfang ??= messen();
+      }
+      return [anfang, messen()];
+    });
+    if (nachher.geometries > vorher.geometries + 2 || nachher.textures > vorher.textures + 2) throw new Error(`Formen ${vorher.geometries} → ${nachher.geometries}, Texturen ${vorher.textures} → ${nachher.textures}`);
+  });
+  await seite.click('.riege button:has-text("Joel")');
+  await seite.click('.riege button:has-text("Chiggi")');
+  await pruefe('Championseite zeigt Titel und alle fünf Fähigkeiten', async () => {
+    const namen = [];
+    for (const k of await seite.$$('.faehigkeiten button')) {
+      await k.hover();
+      namen.push(await seite.textContent('.erklaerung strong'));
+    }
+    return (await seite.textContent('.vorstellung .titel')) === 'Der König der Werkstatt'
+      && namen.join() === 'Fußvolk,Drehleiter,Geld spielt keine Rolle,Einsatzfahne,Absperrung';
+  });
+  await starten('herbsthof');
+  await warte(() => window.arena.ton.bereit);
+  await stellen(2, 3, 0, { leben: 6000, werte: { ...(await figur(2)).werte, leben: 6000 } });
+  await pruefe('trägt Fahne und Scheine und haut damit abwechselnd zu', async () => {
+    await stellen(2, 0.4, 0);
+    await frisch();
+    await sieht(0, ['Fahne', 'Scheine'], []);
+    await seite.evaluate(() => {
+      const { ansicht } = window.arena.darsteller.get(0);
+      const alt = ansicht.ausholen.bind(ansicht);
+      window.schlaege = new Set();
+      ansicht.ausholen = (art, dauer) => { window.schlaege.add(art); alt(art, dauer); };
+    });
+    const vorher = (await figur(2)).leben;
+    const p = await bildpunkt(0.4, 0);
+    await seite.mouse.click(p.x, p.y, { button: 'right' });
+    await warte(() => window.schlaege.has('fahnenhieb') && window.schlaege.has('scheinklatsche'));
+    return (await figur(2)).leben < vorher;
+  });
+  await pruefe('Q fährt die Leiter aus, danach rennt ein Mitarbeiter hin und haut zu', async () => {
+    await stellen(2, 3, 0, frei);
+    await frisch(-1.5);
+    await merken();
+    const vorher = (await figur(2)).leben;
+    await auf('q', 4, 0);
+    await gespielt('leiter');
+    await gespielt('leitertreffer');
+    await hat(2, 'verlangsamt');
+    await gesehen('leiter', 'rennt', 'fertig');
+    await gespielt('getrappel');
+    await gespielt('werkzeug');
+    // Danach ist die Leiter wieder eingefahren und der Mitarbeiter weg
+    await warte(() => window.arena.effekte.drehleiter.leitern.every((l) => !l.gruppe.visible) && window.arena.fussvolk.trupps.get(0).every((m) => !m.ansicht.wurzel.visible));
+    const verlust = vorher - (await figur(2)).leben;
+    return verlust > 80 && verlust < 220 && `${Math.round(verlust)} Schaden`;
+  });
+  await pruefe('W lässt Scheine regnen, wer darin steht, ist geblendet und schlägt daneben', async () => {
+    await stellen(2, 0, 0, frei);
+    await frisch(-1.5);
+    await merken();
+    await auf('w', 0, 0);
+    await gespielt('geldregen');
+    await hat(2, 'geblendet');
+    await gesehen('scheine', 'ohne Scheine', 'Geblendet');
+    await seite.evaluate(() => window.arena.simulation.schritt([{ art: 'angreifen', einheit: 2, ziel: 0 }]));
+    await gesehen('Daneben');
+    await stellen(2, 0, 0);
+    await warte(() => window.arena.effekte.geldregen.sorten.every((s) => s.netz.count === 0));
+    await sieht(0, ['Scheine'], []);
+  });
+  await pruefe('E steckt die Fahne in den Boden und schützt ihn und den Partner, das Wort steht nur einmal da', async () => {
+    await stellen(2, 8, -8, frei);
+    await stellen(1, -1, 2, frei);
+    await frisch(-2);
+    await merken();
+    await stumm('fahnenstich');
+    await seite.evaluate(() => {
+      window.abwehrworte = 0;
+      const u = window.arena.ueberkopf;
+      const alt = Object.getPrototypeOf(u).zustand;
+      u.zustand = function (d, art) { if (art === 'abwehr' && d.id === 0) window.abwehrworte++; return alt.call(this, d, art); };
+    });
+    await auf('e', -0.5, 0.5);
+    await gespielt('fahnenwurf');
+    await gesehen('ohne Fahne', 'fahne');
+    await gespielt('fahnenstich');
+    await hat(0, 'abwehr');
+    await hat(1, 'abwehr');
+    await warte(() => window.arena.simulation.stand.flaechen.some((f) => f.wellen < 10));
+    if (await seite.evaluate(() => window.abwehrworte) !== 1) throw new Error(`Das Wort stand ${await seite.evaluate(() => window.abwehrworte)}-mal da`);
+    // Er hat schon wieder eine in der Hand, die andere steht noch
+    await sieht(0, ['Fahne'], []);
+    return seite.evaluate(() => window.arena.effekte.fahnen.fahnen.some((f) => f.gruppe.visible));
+  });
+  await pruefe('trifft die Leiter seine Fahne, zieht er sich hin und nimmt Gegner auf dem Weg mit', async () => {
+    await stellen(1, -8, 8, frei);
+    await stellen(2, 0.5, 0.2, frei);
+    await frisch(-2.5);
+    await stumm('leiterzug', 'fahnenstich');
+    await auf('e', 3.2, 0);
+    await gespielt('fahnenstich');
+    await stellen(2, 0.5, 0.2, frei);
+    const vorher = (await figur(2)).leben;
+    await auf('q', 3.2, 0);
+    await gespielt('leiterzug');
+    await warte(() => { const e = window.arena.simulation.einheit(0); return e.x > 1.7 && !e.verschiebung; });
+    const e = await figur(2);
+    if (vorher - e.leben < 100) throw new Error(`nur ${Math.round(vorher - e.leben)} Schaden`);
+    return Math.abs(e.z - 0.2) > 0.7 && `${Math.round(vorher - e.leben)} Schaden`;
+  });
+  await pruefe('wer wartet, steht hinter ihm. Kommt niemand, gehen die Mitarbeiter nach fünf Sekunden wieder', async () => {
+    await stellen(2, 8, -8, frei);
+    await frisch(-3, 1);
+    await auf('w', -3, 1);
+    await gespielt('antreten');
+    await warte(() => window.arena.fussvolk.trupps.get(0).some((m) => m.tut === 'wartet' && m.ansicht.wurzel.visible));
+    await warte(() => document.querySelector('.leiste .passiv').textContent.includes('1') && document.querySelector('.leiste .passiv').classList.contains('aktiv'));
+    await seite.evaluate(() => { window.arena.simulation.einheit(0).bereitAb.q = 0; });
+    await auf('q', -7, 1);
+    await warte(() => window.arena.fussvolk.trupps.get(0).filter((m) => m.tut === 'wartet' && m.ansicht.wurzel.visible).length === 2);
+    const nah = await seite.evaluate(() => { const e = window.arena.darsteller.get(0).ort; return window.arena.fussvolk.trupps.get(0).filter((m) => m.tut === 'wartet').every((m) => Math.hypot(m.ort.x - e.x, m.ort.z - e.z) < 2); });
+    // Sieht man Chiggi nicht, verraten ihn auch seine Leute nicht
+    const verborgen = await seite.evaluate(() => {
+      const a = window.arena;
+      a.fussvolk.aktualisieren(0.001, a.simulation.stand, 1, 0.02, (id) => a.darsteller.get(id).ort, () => false, a.effekte.funken);
+      return a.fussvolk.trupps.get(0).every((m) => m.tut !== 'wartet');
+    });
+    await warte(() => window.arena.simulation.einheit(0).passiv.zaehler === 0);
+    await warte(() => window.arena.fussvolk.trupps.get(0).every((m) => !m.ansicht.wurzel.visible));
+    return nah && verborgen && (await wartende()) === 0;
+  });
+  await pruefe('R springt hin und sperrt ab: Der Gegner kommt nicht hinaus, Chiggi schon', async () => {
+    await stellen(2, 2, 0, frei);
+    await frisch(-2.5);
+    await merken();
+    await auf('r', 2, 0);
+    await gespielt('bauzaun');
+    await gesehen('zaun');
+    const zaun = await seite.evaluate(() => { const [z] = window.arena.simulation.stand.zaeune; return z && { x: z.x, z: z.z, radius: z.radius }; });
+    await seite.evaluate((z) => {
+      const s = window.arena.simulation;
+      for (const id of [0, 2]) Object.assign(s.einheit(id), { x: z.x - 0.6, z: z.z + (id ? 0.6 : -0.6), zustaende: [], verschiebung: null, handlung: null });
+      s.stand.zaeune[0].bis = s.stand.takt + 200;
+      s.schritt([{ art: 'bewegen', einheit: 0, ziel: { x: z.x - 6, z: z.z - 0.6 } }, { art: 'bewegen', einheit: 2, ziel: { x: z.x - 6, z: z.z + 0.6 } }]);
+    }, zaun);
+    await warte((z) => Math.hypot(window.arena.simulation.einheit(0).x - z.x, window.arena.simulation.einheit(0).z - z.z) > z.radius + 0.6, zaun);
+    const innen = await seite.evaluate((z) => { const g = window.arena.simulation.einheit(2); return Math.hypot(g.x - z.x, g.z - z.z) < z.radius; }, zaun);
+    await gespielt('zaunweg');
+    await warte(() => window.arena.effekte.bauzaeune.gitter.count === 0);
+    return innen;
+  });
+  await seite.evaluate(() => { window.gesehen = null; });
+});
+
 gruppe('Ganze Kämpfe', async ({ seite, pruefe }) => {
   await pruefe('vierzehn Kämpfe laufen mit jeder Klasse ohne Fehler bis zum Ergebnis', () => seite.evaluate(async () => {
     const { arena } = window;
@@ -1759,6 +1974,8 @@ gruppe('Match bedienen', async ({ seite, pruefe, warte }) => {
   await pruefe('Augmentwahl bleibt auch mit langen Texten in kleinen Fenstern bedienbar', async () => {
     const echt = (await ich()).angebot;
     const kartennamen = () => seite.$$eval('.augmentkarte strong', (n) => n.map((k) => k.textContent).join());
+    // Ohne die Karten auf dem Bildschirm gäbe es noch keine Namen zu merken
+    await warte(() => document.querySelectorAll('.augmentkarte strong').length === 3);
     const echteNamen = await kartennamen();
     const anbieten = (angebot) => seite.evaluate((x) => (window.arena.match.spieler(0).angebot = x), angebot);
     const falsch = [];
@@ -1934,7 +2151,9 @@ gruppe('Match bedienen', async ({ seite, pruefe, warte }) => {
     await seite.keyboard.press('Escape');
     await seite.click('text=Zur Auswahl');
     await warte(() => !window.arena.match && !window.arena.simulation);
-    return (await seite.$$('.riege button')).length === 14 && (await seite.isVisible('text=Match starten'));
+    // Das Menü blendet sich ein, das dauert einen Moment
+    await seite.waitForSelector('text=Match starten', { state: 'visible', timeout: 12000 });
+    return (await seite.$$('.riege button')).length === 14;
   });
 });
 gruppe('Ganzes Match', async ({ seite, pruefe }) => {
@@ -2041,6 +2260,8 @@ gruppe('Festzelt', async ({ seite, pruefe, warte, klick }) => {
     m.steuerungSetzen(0, 'computer');
     while (m.stand.runde < 2) m.schritt([]);
     m.steuerungSetzen(0, 'mensch');
+    // Mehr Zeit zum Wählen, damit ein langsamer Rechner nicht zu spät kommt. Die letzte Prüfung kürzt sie wieder
+    m.stand.bis += 3600;
     arena.wahlZeigen();
   });
   const feld = () => seite.evaluate(() => window.arena.match.stimme(0));
@@ -2055,17 +2276,20 @@ gruppe('Festzelt', async ({ seite, pruefe, warte, klick }) => {
     await warte(() => document.querySelectorAll('.gastkarten article')[2].classList.contains('gewaehlt'));
   });
   await pruefe('Umziehen geht, Fähigkeiten und Husch sind gesperrt', async () => {
-    // Die Zeit etwas strecken, damit ein langsamer Rechner nicht zu spät kommt
-    await seite.evaluate(() => (window.arena.match.stand.bis += 600));
+    // Auf einem voll belegten Rechner läuft das Spiel in Zeitlupe, deshalb zählt die Spielzeit
+    const takt = () => seite.evaluate(() => window.arena.match.saal.stand.takt);
+    const von = await takt();
     await klick(-7.2, -2);
-    await warte(() => window.arena.match.stimme(0) === 0);
+    await warte(() => window.arena.match.stimme(0) === 0, null, 60000);
+    const sekunden = (await takt() - von) / 60;
+    if (sekunden > 6) throw new Error(`Der Weg dauert ${sekunden.toFixed(1)} s`);
     await seite.keyboard.press('d');
     await seite.keyboard.press('q');
     await seite.waitForTimeout(400);
-    return seite.evaluate(() => {
+    return (await seite.evaluate(() => {
       const e = window.arena.match.saal.einheit(0);
       return !e.handlung && window.arena.match.stimme(0) === 0;
-    });
+    })) && `${sekunden.toFixed(1)} s Weg`;
   });
   await pruefe('Karten, Uhr und Kopfzeile passen auch in kleine Fenster', async () => {
     const falsch = [];
@@ -2325,9 +2549,10 @@ gruppe('Grafikstufen', async ({ seite, pruefe, starten }) => {
 }, false);
 
 const helfer = async () => {
-  for (let g = gruppen.shift(); g; g = gruppen.shift()) await gruppeLaufen(...g);
+  const browser = await browserStarten();
+  for (let g = gruppen.shift(); g; g = gruppen.shift()) await gruppeLaufen(browser, ...g);
+  await browser.close();
 };
-await Promise.all([helfer(), helfer(), helfer()]);
-await browser.close();
+await Promise.all(Array.from({ length: Math.min(3, gruppen.length) }, helfer));
 console.log(zaehler.fehler ? `\n${zaehler.fehler} Prüfung(en) fehlgeschlagen` : '\nAlle Prüfungen bestanden');
 process.exit(zaehler.fehler ? 1 : 0);

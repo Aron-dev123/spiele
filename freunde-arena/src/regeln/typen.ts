@@ -320,9 +320,21 @@ export interface Attrappe {
 }
 export const ATTRAPPE = 100;
 
+/** Ein kreisrunder Bauzaun. Wer nicht zu `team` gehört, kommt zu Fuß nicht hinüber, Sprünge und Stöße schon. */
+export interface Zaun {
+  id: number;
+  von: number;
+  team: number;
+  x: number;
+  z: number;
+  radius: number;
+  beginn: number;
+  bis: number;
+}
+
 /** Vollständiger Spielstand: nur einfache Daten, lässt sich als JSON speichern und übertragen. */
 export interface Spielstand {
-  version: 13;
+  version: 14;
   takt: number;
   karte: string;
   zufall: ZufallsZustand;
@@ -338,6 +350,7 @@ export interface Spielstand {
   ereignisse: { ring: boolean; pflanzen: boolean; portale: boolean; gast: string | null };
   pflanzen: Pflanze[];
   attrappen: Attrappe[];
+  zaeune: Zaun[];
   /** Takte, in denen das Nächste wächst: Brezelsträucher je Seite, Knallerbsen je Ort. */
   beete: { brezelstrauch: number[]; knallerbsen: number[] };
   /** Die zwei Portale dieses Kampfes, ohne Portale leer. */
@@ -459,6 +472,16 @@ export type Ereignis =
   | { art: 'attrappeSteht'; einheit: number; x: number; z: number }
   | { art: 'attrappeTrifft'; einheit: number; attrappe: number; x: number; z: number }
   | { art: 'attrappeWeg'; einheit: number; durch: number; x: number; z: number }
+  /** Ein Mitarbeiter ist dazugekommen, `da` warten jetzt. */
+  | { art: 'gehilfeKommt'; einheit: number; da: number }
+  /** Ein Mitarbeiter rennt zu `ziel` und trifft nach `dauer` Sekunden. */
+  | { art: 'gehilfeLos'; einheit: number; ziel: number; dauer: number; da: number }
+  /** Niemand zum Zuschlagen da: Die Wartenden gehen wieder. */
+  | { art: 'gehilfeGeht'; einheit: number }
+  /** Die Leiter hat die Fahne erreicht, `einheit` zieht sich zu diesem Punkt. */
+  | { art: 'herangezogen'; einheit: number; x: number; z: number }
+  | { art: 'zaunSteht'; einheit: number; zaun: number; x: number; z: number; radius: number; dauer: number }
+  | { art: 'zaunWeg'; einheit: number; zaun: number; x: number; z: number }
   /** Bremsen und Feuer sind weggewischt. */
   | { art: 'gereinigt'; einheit: number; ziel: number }
   /** Wer nach Hause geschickt wurde, ist dort angekommen. */

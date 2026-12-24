@@ -7,7 +7,7 @@ import { gastNach, gastflaeche } from '../daten/gaeste';
 import { itemNach, paketNach } from '../daten/items';
 import { pflanzeNach } from '../daten/pflanzen';
 import type { Punkt } from '../regeln/geometrie';
-import { aufTaste, bezahlbar, faehigkeit, flaechenDaten, hat, lebt, pulsdaten, sichtbarFuer, verstummt } from '../regeln/kampf';
+import { FUSSVOLK, aufTaste, bezahlbar, faehigkeit, flaechenDaten, hat, lebt, pulsdaten, sichtbarFuer, verstummt } from '../regeln/kampf';
 import { Match, type Matchbefehl, type Matchereignis, karteIn, matchBelegung } from '../regeln/match';
 import { Simulation } from '../regeln/simulation';
 import { ATTRAPPE, type Einheit, type Ereignis, NIEMAND as KEINER, type Platzbelegung, type Spielstand, TAKT } from '../regeln/typen';
@@ -17,6 +17,7 @@ import { type Einstellungen, type Grafikstufe, einstellungenSpeichern } from './
 import { FigurAnsicht, RUHE } from './figur';
 import { SpielKamera } from './kamera';
 import { Attrappen } from './kampf/attrappen';
+import { Fussvolk } from './kampf/baustelle';
 import { Ausrufe } from './kampf/ausrufe';
 import { Darsteller } from './kampf/darsteller';
 import { Kampfeffekte } from './kampf/effekte';
@@ -88,6 +89,7 @@ export class Spiel {
   private readonly merk = new THREE.Vector3();
   private readonly darsteller = new Map<number, Darsteller>();
   private readonly attrappen = new Attrappen();
+  private readonly fussvolk = new Fussvolk();
   private readonly effekte = new Kampfeffekte();
   private readonly kartenbilder: Kartenbilder;
   private readonly saal: Saalbild;
@@ -143,7 +145,7 @@ export class Spiel {
     this.kamera = new SpielKamera({ x: 17, z: 13 });
     this.kartenbilder = new Kartenbilder(modelle, this.effekte.funken, this.effekte.wellen);
     this.welt.szene.add(
-      this.marken.gruppe, this.staub.netz, this.weglinie.linie, this.effekte.gruppe, this.attrappen.gruppe, this.kartenbilder.gruppe, this.saal.gruppe, this.zielanzeige.gruppe,
+      this.marken.gruppe, this.staub.netz, this.weglinie.linie, this.effekte.gruppe, this.attrappen.gruppe, this.fussvolk.gruppe, this.kartenbilder.gruppe, this.saal.gruppe, this.zielanzeige.gruppe,
     );
     this.oberflaeche = new Oberflaeche(wurzel, einstellungen, portraets, {
       championWaehlen: (id) => this.championWaehlen(id),
@@ -365,6 +367,7 @@ export class Spiel {
       this.welt.szene.add(d.ansicht.wurzel);
     }
     this.attrappen.aufbauen(this.modelle, sim.stand.einheiten, seite);
+    this.fussvolk.aufbauen(this.modelle, sim.stand.einheiten);
     this.ueberkopf.aufbauen(sim.stand.einheiten, seite);
     const saal = sim.stand.kampf.phase === 'frei';
     this.bilanzVorher = { kills: 0, tode: 0, vorlagen: 0, ...(this.match && { ...this.match.spieler(ICH).statistik }) };
@@ -388,6 +391,7 @@ export class Spiel {
     for (const d of this.darsteller.values()) d.entsorgen();
     this.darsteller.clear();
     this.attrappen.leeren();
+    this.fussvolk.leeren();
     this.effekte.leeren();
     this.kartenbilder.leeren();
     this.saal.leeren();
@@ -658,6 +662,7 @@ export class Spiel {
       if (e.verschiebung?.portal && dt > 0) this.portalflugZeigen(d, e, stand.takt);
     }
     this.attrappen.aktualisieren(dt, stand, umriss);
+    this.fussvolk.aktualisieren(dt, stand, anteil, umriss, (id) => this.darsteller.get(id)!.ort, (id) => this.darsteller.get(id)!.sichtbar, this.effekte.funken);
     const ichOrt = this.darsteller.get(ich.id)!.ort;
     this.weglinie.zeichnen(ichOrt, this.einstellungen.laufweg && !zuschauen ? ich.weg : []);
     this.kameraFuehren(sim, dt);
@@ -966,6 +971,25 @@ export class Spiel {
           if (!d!.sichtbar) break;
           this.erstattungZeigen(d!, e!, x.menge);
           break;
+        case 'gehilfeKommt':
+          if (d!.sichtbar) this.ton.spielen('antreten', { ort: e!, laut: x.einheit === ICH ? 0.9 : 0.5 });
+          break;
+        case 'gehilfeLos':
+          if (d!.sichtbar) this.ausrufe.sagen(d!, e!.champion, 'fussvolk');
+          this.ton.spielen('getrappel', { ort: d!.ort, laut: 0.7 });
+          break;
+        case 'gehilfeGeht':
+          break;
+        case 'herangezogen':
+          this.staub.aufwirbeln(e!, { x: -e!.blickX, z: -e!.blickZ }, 7, 1.5);
+          this.ton.spielen('leiterzug', { ort: e! });
+          break;
+        case 'zaunSteht':
+          this.ton.spielen('bauzaun', { ort: x });
+          break;
+        case 'zaunWeg':
+          this.ton.spielen('zaunweg', { ort: x, laut: 0.7 });
+          break;
         case 'huepfer':
           this.effekte.matchball.starten(x, x.ab, x.orte);
           break;
@@ -1032,7 +1056,8 @@ export class Spiel {
           // „Ausgerutscht!“ steht schon da
           else if (x.zustand === 'betaeubt' && this.betaeubungVon(sim, x.ziel) === 'tropfen') break;
           // Im Stuhlkreis verstummt man jede halbe Sekunde neu, das steht nur einmal da
-          else if (x.zustand !== 'stumm') this.ueberkopf.zustand(ziel!, x.zustand);
+          // An der Einsatzfahne beginnt der Schutz jede halbe Sekunde neu
+          else if (x.zustand !== 'stumm' && (x.zustand !== 'abwehr' || this.schutzBeginnt(ziel!))) this.ueberkopf.zustand(ziel!, x.zustand);
           if (x.zustand === 'verwandelt' && ziel!.sichtbar) {
             this.effekte.papier.platzen(ziel!.ort, 1.1, FETZEN, 46, 1.2);
             this.ton.spielen('verwandeln', { ort: ziel!.ort, hoehe: 1 });
@@ -1066,6 +1091,13 @@ export class Spiel {
             this.staub.aufwirbeln(x, { x: -e!.blickX, z: -e!.blickZ }, 6, 1.4);
             this.kamera.wackeln(x.einheit === ICH || x.ziel === ICH ? 0.18 : 0.06);
             this.ton.spielen('wucht', { ort: x, laut: 0.8 });
+          }
+          if (faehigkeit(e!, x.taste, x.verwandelt).bewegung === 'drehleiter') {
+            // Wer auf dem Weg zur Fahne steht, wird weggerempelt
+            wellen.zeigen(x, 1.4, 0xffd890, 0.28, { hoehe: 0.9 });
+            funken.streuen(x.x, 0.9, x.z, 12, { farbe: 0xffe0a0, tempo: 5, hoch: 1.6, groesse: 0.3, dauer: 0.35 });
+            this.ton.spielen('wucht', { ort: x, laut: 0.7 });
+            break;
           }
           if (!faehigkeit(e!, x.taste, x.verwandelt).bausteine.some((b) => b.art === 'sprung' && b.imKart)) break;
           wellen.zeigen(x, 1.5, 0xffe08a, 0.3, { hoehe: 0.8 });
@@ -1157,6 +1189,12 @@ export class Spiel {
           break;
         }
         case 'faellig':
+          if (x.zeichen === FUSSVOLK) {
+            // Der Mitarbeiter haut zu
+            funken.streuen(ziel!.ort.x, 1.1, ziel!.ort.z, 9, { farbe: 0xffe0a0, tempo: 4, hoch: 1.4, groesse: 0.26, dauer: 0.3 });
+            this.ton.spielen('werkzeug', { ort: ziel!.ort, laut: x.einheit === ICH || x.ziel === ICH ? 0.9 : 0.6 });
+            break;
+          }
           // Das Geld springt vom Gast zum Gastgeber
           this.effekte.muenzen.werfen(ziel!.ort, x.einheit, 6);
           funken.streuen(ziel!.ort.x, 1.3, ziel!.ort.z, 14, { farbe: 0xffd050, tempo: 4.5, hoch: 1.5, groesse: 0.3, dauer: 0.4 });
@@ -1480,6 +1518,14 @@ export class Spiel {
     if (texte) this.reaktionen.push({ d, text: texte[this.wortNr++ % texte.length], rest: 0.5 });
   }
 
+  /** An der Einsatzfahne beginnt der Schutz jede halbe Sekunde neu. Ist er wirklich neu, oder steht jemand schon länger dort? */
+  private schutzBeginnt(d: Darsteller): boolean {
+    const { takt } = this.simulation!.stand;
+    const neu = takt >= d.schutzAb;
+    d.schutzAb = takt + 60;
+    return neu;
+  }
+
   /** Wer in Julians Stuhlkreis gerät, verstummt und meldet sich nach einer Weile doch zu Wort. */
   private workshopErtragen(sim: Simulation, d: Darsteller): void {
     const { takt } = sim.stand;
@@ -1539,6 +1585,32 @@ export class Spiel {
     return false;
   }
 
+  /** Chiggis Fähigkeiten in dem Moment, in dem sie losgehen. Liefert, ob es eine davon war. */
+  private baustelleZeigen(d: Darsteller, e: Einheit, bewegung: string | undefined): boolean {
+    const { funken, wellen } = this.effekte;
+    const richtung = { x: e.blickX, z: e.blickZ };
+    switch (bewegung) {
+      case 'drehleiter':
+        wellen.zeigen({ x: e.x + e.blickX * 0.5, z: e.z + e.blickZ * 0.5 }, 1, 0xffc070, 0.22, { hoehe: 1, hiebGrad: 120, richtung });
+        this.ausrufe.sagen(d, e.champion, 'q');
+        return true;
+      case 'geldregen':
+        this.ausrufe.sagen(d, e.champion, 'w');
+        return true;
+      case 'fahnenwurf':
+        this.staub.aufwirbeln(e, richtung, 3, 0.9);
+        this.ton.spielen('fahnenwurf', { ort: e });
+        this.ausrufe.sagen(d, e.champion, 'e');
+        return true;
+      case 'absperrung':
+        this.staub.aufwirbeln(e, richtung, 8, 1.5);
+        funken.streuen(e.x, 0.2, e.z, 14, { farbe: 0xffd860, tempo: 2.2, hoch: 4, schwere: 5, groesse: 0.32, dauer: 0.5, streuung: 0.5 });
+        this.ton.spielen('sprung', { ort: e });
+        return true;
+    }
+    return false;
+  }
+
   /** Zeichen und Klänge in dem Moment, in dem eine Fähigkeit losgeht. */
   private ausloesenZeigen(d: Darsteller, e: Einheit, taste: Ausloesetaste, verwandelt: boolean, ziel: Punkt): void {
     if (!d.sichtbar) return;
@@ -1559,6 +1631,7 @@ export class Spiel {
       this.ausrufe.sagen(d, e.champion, 'e');
       return;
     }
+    if (this.baustelleZeigen(d, e, bewegung)) return;
     if (bewegung === 'kofferwurf') this.ausrufe.sagen(d, e.champion, 'q');
     if (bewegung === 'zwinkern') {
       // Es blitzt kurz am zugekniffenen Auge

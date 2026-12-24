@@ -77,6 +77,8 @@ export class Darsteller {
   private rollt = false;
   /** Zählt bis zum nächsten Beleg, der bei Schaden herumfliegt. Sonst wäre die Luft voll Papier. */
   belegAb = 0;
+  /** Bis zu diesem Takt gilt der Schutz an der Einsatzfahne als derselbe, danach steht das Wort wieder da. */
+  schutzAb = 0;
   /** Zählt bis zum nächsten Fehlertext, solange die Figur verwirrt ist. */
   fehleruhr = 0;
   /** Zuletzt gezeichneter Abstand vom eigenen Ort, solange die Figur getragen wird. */

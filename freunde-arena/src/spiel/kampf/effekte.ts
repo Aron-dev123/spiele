@@ -3,6 +3,7 @@ import type { Punkt } from '../../regeln/geometrie';
 import { BELEBUNG, abschlussdaten, belebbar, faehigkeit, flaechenDaten, hat, pulsdaten, rundendaten, sichtbarFuer } from '../../regeln/kampf';
 import type { Flaeche, Herkunft, Spielstand } from '../../regeln/typen';
 import { Aufsteller } from './aufsteller';
+import { Bauzaeune, Drehleiter, Einsatzfahnen, Geldregen } from './baustelle';
 import { Kontenblatt, Pfuetzen } from './buero';
 import { TEAMFARBEN } from './farben';
 import { Flaechenbilder, Wellenbilder } from './flaechen';
@@ -18,7 +19,7 @@ import { Stuhlkreis, ZETTEL } from './workshop';
 const sternform = new THREE.OctahedronGeometry(0.24);
 const FALLZEIT = 0.42;
 /** Alle Flächenbilder, die `welle` zeichnen kann. */
-export const FLAECHENBILDER = ['stuhlkreis', 'hieb', 'wirbel', 'glut', 'sterne', 'erde', 'fels', 'stau', 'spanisch', 'tanzflaeche', 'stroboskop', 'bauchlandung', 'maehen', 'rakete', 'rauswurf', 'knoedel', 'laubwind', 'halteverbot', 'drop', 'luftstoss', 'nass', 'putzen', 'anruf', 'spiegelglatze', 'zielband', 'blitzlicht', 'schweisspfuetze', 'bilanz', 'flachwitz', 'matchball', 'klamotten', 'baum'];
+export const FLAECHENBILDER = ['stuhlkreis', 'hieb', 'wirbel', 'glut', 'sterne', 'erde', 'fels', 'stau', 'spanisch', 'tanzflaeche', 'stroboskop', 'bauchlandung', 'maehen', 'rakete', 'rauswurf', 'knoedel', 'laubwind', 'halteverbot', 'drop', 'luftstoss', 'nass', 'putzen', 'anruf', 'spiegelglatze', 'zielband', 'blitzlicht', 'schweisspfuetze', 'bilanz', 'flachwitz', 'matchball', 'klamotten', 'baum', 'geldregen', 'fahnenspitze', 'fahne', 'bauzaun'];
 /** Freundliche Farbe für Flächen, in die man hineinlaufen will. */
 const GUTE_FLAECHE: Record<string, number> = { knoedel: 0x8affa0, drop: 0xff6ae0 };
 /** Rot, Weiß, Blau: Jede Welle hat ihre eigene Farbe. */
@@ -44,6 +45,10 @@ export class Kampfeffekte {
   readonly marken = new Muenzregen('stempelmarke', true);
   readonly kleider = new Kleiderregen();
   readonly zaehlwerk = new Zaehlwerk();
+  readonly geldregen = new Geldregen();
+  private readonly drehleiter = new Drehleiter();
+  private readonly fahnen = new Einsatzfahnen();
+  private readonly bauzaeune = new Bauzaeune();
   private readonly stuhlkreis = new Stuhlkreis();
   private readonly pfuetzen = new Pfuetzen();
   private readonly tanzboden = new Tanzboden();
@@ -56,7 +61,7 @@ export class Kampfeffekte {
   private zeit = 0;
 
   constructor() {
-    this.gruppe.add(this.kleider.gruppe, this.zaehlwerk.gruppe, this.marken.netz, this.stuhlkreis.gruppe, this.asse.netz, this.funken.netz, this.geschosse.gruppe, this.wellen.gruppe, this.flaechen.gruppe, this.muenzen.netz, this.herzen.netz, this.belege.netz, this.daumen.netz, this.tropfen.netz, this.pfuetzen.gruppe, this.kontenblatt.gruppe, this.kegel.netz, this.schrift.gruppe, this.papier.netz, this.tanzboden.gruppe, this.huschlicht.gruppe, this.aufsteller.gruppe, this.matchball.gruppe);
+    this.gruppe.add(this.geldregen.gruppe, this.drehleiter.gruppe, this.fahnen.gruppe, this.bauzaeune.gruppe, this.kleider.gruppe, this.zaehlwerk.gruppe, this.marken.netz, this.stuhlkreis.gruppe, this.asse.netz, this.funken.netz, this.geschosse.gruppe, this.wellen.gruppe, this.flaechen.gruppe, this.muenzen.netz, this.herzen.netz, this.belege.netz, this.daumen.netz, this.tropfen.netz, this.pfuetzen.gruppe, this.kontenblatt.gruppe, this.kegel.netz, this.schrift.gruppe, this.papier.netz, this.tanzboden.gruppe, this.huschlicht.gruppe, this.aufsteller.gruppe, this.matchball.gruppe);
     for (let i = 0; i < 26; i++) {
       const netz = new THREE.Mesh(sternform, this.sternstoff);
       netz.visible = false;
@@ -86,6 +91,10 @@ export class Kampfeffekte {
     this.asse.leeren();
     this.marken.leeren();
     this.kleider.leeren();
+    this.geldregen.leeren();
+    this.drehleiter.leeren();
+    this.fahnen.leeren();
+    this.bauzaeune.leeren();
     this.zaehlwerk.leeren();
     this.stuhlkreis.beginnen();
     this.stuhlkreis.beenden();
@@ -130,10 +139,13 @@ export class Kampfeffekte {
     this.stuhlkreis.beginnen();
     this.kontenblatt.beginnen();
     this.kontenblatt.fertigeZeigen(dt);
+    this.fahnen.beginnen(dt);
     for (const f of stand.flaechen) {
       const d = flaechenDaten(stand, f);
       // Gaststars gehören zu keinem Team, bei ihnen zählt nur, ob die Fläche nützt
       const feind = f.gast ? !GUTE_FLAECHE[d.bild] : f.team !== meinTeam;
+      // Der Schutz um die Fahne tut niemandem weh, also ohne Warnstreifen
+      const gefahr = feind && d.bild !== 'fahne';
       const farbe = GUTE_FLAECHE[d.bild] ?? (feind ? TEAMFARBEN.feind : TEAMFARBEN.partner);
       const ort = d.mitgehend ? ortVon(f.von) : f;
       const dauer = Math.max(1, f.naechsteWelle - f.beginn);
@@ -142,7 +154,7 @@ export class Kampfeffekte {
       // Beim Zählen füllt er sich in einem Zug bis zur Drei
       const bisDrei = d.bild === 'baum' ? dauer + (f.wellen - 1) * (d.abstand ?? 0) * 60 : 0;
       const fuellung = erste || bisDrei ? THREE.MathUtils.clamp((stand.takt + anteil - f.beginn) / (bisDrei || dauer), 0, 1) : 0;
-      this.flaechen.zeigen(`f${f.id}`, d, ort, { x: f.richtungX, z: f.richtungZ }, d.mitgehend || d.bild === 'stau' || d.bild === 'tanzflaeche' ? 0 : fuellung, farbe, feind, this.zeit, d.bild === 'stau' ? 0.5 : d.bild === 'tanzflaeche' || d.bild === 'schweisspfuetze' ? 0.6 : d.mitgehend ? 0.75 : 1);
+      this.flaechen.zeigen(`f${f.id}`, d, ort, { x: f.richtungX, z: f.richtungZ }, d.mitgehend || d.bild === 'fahne' || d.bild === 'stau' || d.bild === 'tanzflaeche' ? 0 : fuellung, farbe, gefahr, this.zeit, d.bild === 'stau' || d.bild === 'fahne' ? 0.5 : d.bild === 'tanzflaeche' || d.bild === 'schweisspfuetze' ? 0.6 : d.mitgehend ? 0.75 : 1);
       if (d.bild === 'sterne') this.sterneFallen(f, d.form.radius, stand.takt);
       const alter = (stand.takt + anteil - f.beginn) / 60;
       const rest = (f.naechsteWelle - stand.takt - anteil) / 60 + (f.wellen - 1) * (d.abstand ?? 1);
@@ -159,6 +171,7 @@ export class Kampfeffekte {
         this.pfuetzen.zeigen(f.id, f, d.form.radius * 1.04, nass, rest);
         if (nass > 0 && Math.random() < dt * 9) this.funken.streuen(f.x, 0.08, f.z, 1, { farbe: 0xc8f0ff, leuchten: 0.3, tempo: 0.4, hoch: 1.7, schwere: 7, groesse: 0.17, dauer: 0.5, streuung: d.form.radius * 0.7 });
       }
+      if (d.bild === 'fahne') this.fahnen.zeigen(f, ortVon(f.von), d.verzoegerung ?? 0.3, alter, rest);
       if (d.bild === 'stuhlkreis') this.stuhlkreis.zeigen(f.id, f, d.form.radius, alter, rest);
       if (d.bild === 'tanzflaeche') this.tanzboden.zeigen(f.id, f, d.form.radius, alter, rest);
       if (d.bild === 'spanisch') {
@@ -199,6 +212,10 @@ export class Kampfeffekte {
     this.pfuetzen.beenden();
     this.stuhlkreis.beenden();
     this.kontenblatt.beenden();
+    this.fahnen.beenden();
+    this.drehleiter.aktualisieren(stand, anteil, dt, ortVon);
+    this.bauzaeune.aktualisieren(stand, anteil, dt);
+    this.geldregen.aktualisieren(dt);
     this.papier.aktualisieren(dt);
     this.muenzen.aktualisieren(dt, ortVon);
     this.herzen.aktualisieren(dt, ortVon);
@@ -428,6 +445,34 @@ export class Kampfeffekte {
         this.wellen.zeigen(w, r, 0xffd8a0, 0.42);
         this.funken.streuen(w.x, 0.5, w.z, 22, { farbe: 0xe8dcc8, leuchten: 0.1, tempo: 4.5, hoch: 2, schwere: 5, groesse: 0.5, dauer: 0.5, streuung: r * 0.3 });
         return 0.1;
+      case 'geldregen': {
+        // Bei jeder Welle fliegen neue Scheine, dazwischen klimpert Kleingeld
+        const erste = uebrig === (d.wellen ?? 1) - 1;
+        this.geldregen.werfen(w, r, erste ? 40 : 24);
+        this.wellen.zeigen(w, r, 0x9ae88a, erste ? 0.5 : 0.4);
+        this.funken.streuen(w.x, 1.4, w.z, erste ? 22 : 10, { farbe: 0xffd860, leuchten: 0.5, tempo: 4.5, hoch: 4.5, schwere: 12, groesse: 0.24, dauer: 0.6, streuung: 0.4 });
+        return erste ? 0.08 : 0;
+      }
+      case 'fahnenspitze':
+        this.wellen.zeigen(w, r, 0x8ab4ff, 0.42);
+        this.wellen.zeigen(w, r * 0.6, 0xffffff, 0.28, { hoehe: 0.5 });
+        this.funken.streuen(w.x, 0.1, w.z, 24, { farbe: 0x8a7a66, leuchten: 0, tempo: 4.4, hoch: 3.2, schwere: 13, groesse: 0.3, dauer: 0.6, streuung: r * 0.25 });
+        this.funken.streuen(w.x, 0.3, w.z, 12, { farbe: 0x6a9cff, tempo: 4, hoch: 2.4, schwere: 5, groesse: 0.34, dauer: 0.45 });
+        return 0.14;
+      case 'fahne':
+        // Die Fahne steht schon, ihr Kreis zeigt den Rest
+        return 0;
+      case 'bauzaun': {
+        this.wellen.zeigen(w, r, 0xffb070, 0.45);
+        this.wellen.zeigen(w, r * 0.6, 0xffe6c0, 0.32, { hoehe: 0.4 });
+        this.funken.streuen(w.x, 0.1, w.z, 34, { farbe: 0xb8a888, leuchten: 0.05, tempo: 6, hoch: 1.8, schwere: 1, groesse: 1, dauer: 0.65, streuung: r * 0.3 });
+        // Staub, wo die Gitter aus dem Boden kommen
+        for (let i = 0; i < 26; i++) {
+          const a = (i / 26) * Math.PI * 2;
+          this.funken.streuen(w.x + Math.sin(a) * r, 0.1, w.z + Math.cos(a) * r, 1, { farbe: 0xc8b898, leuchten: 0.05, tempo: 0.9, hoch: 1.6, schwere: 0.6, groesse: 0.8, dauer: 0.6, streuung: 0.15 });
+        }
+        return 0.36;
+      }
       case 'baum': {
         const zahl = (d.wellen ?? 1) - uebrig;
         const farbe = ZAEHLFARBEN[Math.min(zahl, 3) - 1];

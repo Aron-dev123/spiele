@@ -60,6 +60,8 @@ export const STILE: Record<string, Stil> = {
   tabelle: { form: 'tabelle', farbe: 0x9cc8ff, kern: 0xffffff, groesse: 1.25, schein: 1.1, geneigt: 0.95, spur: { farbe: 0xdfe8ff, leuchten: 0.3, tempo: 0.4, groesse: 0.24, dauer: 0.35, schwere: 0, streuung: 0.35 }, einschlag: { anzahl: 22, farbe: 0xffffff, leuchten: 0.25, tempo: 4.5, hoch: 1.5, groesse: 0.26, dauer: 0.7, schwere: 5 } },
   seil: { form: 'haken', farbe: 0xffa860, kern: 0xffffff, groesse: 1.3, schein: 0.8, einschlag: { anzahl: 12, farbe: 0xffc080, tempo: 5, groesse: 0.28, dauer: 0.3 } },
   klebeband: { form: 'kleberolle', farbe: 0xd8e0f0, kern: 0xffffff, groesse: 1.3, schein: 0.9, taumeln: 1.6, spur: { farbe: 0xdfe4ee, leuchten: 0.2, tempo: 0.2, groesse: 0.24, dauer: 0.4, schwere: 0.5, streuung: 0.06 }, einschlag: { anzahl: 14, farbe: 0xdfe4ee, leuchten: 0.2, tempo: 4, groesse: 0.28, dauer: 0.35 } },
+  // Die Leiter dahinter zeichnet `Drehleiter` in `baustelle.ts`
+  leiter: { form: 'leiterspitze', farbe: 0xffd84a, kern: 0xffffff, groesse: 1, schein: 0, spur: { farbe: 0xffe08a, leuchten: 0.4, tempo: 0.5, groesse: 0.2, dauer: 0.22, schwere: 4, streuung: 0.3 }, einschlag: { anzahl: 14, farbe: 0xffd890, tempo: 5, groesse: 0.3, dauer: 0.3 } },
   kette: { form: 'bolzen', farbe: 0xd8d4e0, kern: 0xffffff, groesse: 0.55, schein: 0.6, einschlag: { anzahl: 12, farbe: 0xffe9b0, tempo: 5, groesse: 0.28, dauer: 0.3 } },
 };
 const HOEHE = 1.05;
