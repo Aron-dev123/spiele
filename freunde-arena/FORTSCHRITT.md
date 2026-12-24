@@ -2,7 +2,7 @@
 
 ## Stand
 
-**Etappe 5 (alle 14 Freunde) läuft.** Etappe 1 bis 4 sind abgenommen, ebenso Aron, Adi Hü, Robin, Kusi, Janik und Janko (23.12.2026) sowie Bastü, Cedi, Julian, Robins Olympiaday-Pokal, Tim München Master, Chiggi und Heiko (24.12.2026). Alle bis Heiko stehen mit Passwort und BETA auf der Webseite. Kev und Joel sind eingebaut und geprüft, liegen aber bisher nur auf dem Arbeitszweig. Ihre Okays und das für die Webseite stehen aus. Damit sind alle 14 Freunde im Spiel, Testfiguren mit Freundesnamen gibt es keine mehr.
+**Etappe 6 (Feinschliff) läuft.** Etappe 1 bis 5 sind abgenommen, alle 14 Freunde sind vom Nutzer freigegeben und stehen seit dem 24.12.2026 mit den neuen Geldregeln auf der Webseite, mit Passwort und BETA.
 
 Geprüft mit 776 Regel-, Daten- und Klangtests und 259 Prüfungen im Browser (Chromium), darunter ein ganzes Match von der ersten Runde bis zum Endstand.
 
@@ -51,9 +51,8 @@ Noch nicht dabei: Musik, Schwierigkeitsstufen, Übungsmodus, Einführung, Pings 
 - [x] Okay für `main` mit Chiggi und Heiko, sobald Heiko fertig ist (Nutzer, 24.12.2026)
 - [x] Okay für Heiko (24.12.2026)
 - [x] Geldrunden, Gold für Kills, Startgold und Itempreise wie im Original (Wunsch vom 24.12.2026)
-- [ ] Okay für Kev: Aussehen und Spielgefühl
-- [ ] Okay für Joel: Aussehen und Spielgefühl
-- [ ] Okay für `main` mit Kev und Joel
+- [x] Okay für Kev und Joel (24.12.2026)
+- [x] Okay für `main` mit Kev, Joel und den neuen Geldregeln (Nutzer, 24.12.2026)
 - [ ] Joel ist bei „Nur ein Kampf“ gegen die Testklassen zu stark: 73 % gewonnene Kämpfe, im Match 47 %. Gehört wie bei Chiggi, Janik und Kev in den Feinabgleich von Etappe 6
 - [ ] Heiko fällt im Match nach hinten ab: 66 % gewonnene Kämpfe in den ersten beiden Runden, 30 % ab Runde 10. Gehört in den Feinabgleich von Etappe 6
 - [ ] Chiggi ist bei „Nur ein Kampf“ gegen die Testklassen zu stark: 67 % gewonnene Kämpfe, im Match 55 %. Gehört in den Feinabgleich von Etappe 6
