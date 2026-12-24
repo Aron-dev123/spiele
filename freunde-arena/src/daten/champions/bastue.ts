@@ -34,10 +34,10 @@ export const bastue: ChampionDaten = {
   kampf: {
     klasse: 'unterstuetzer',
     werte: {
-      leben: 2830, mana: 0, manaProSekunde: 0, angriff: 64, macht: 60, angriffeProSekunde: 0.78, reichweite: 5,
+      leben: 2910, mana: 0, manaProSekunde: 0, angriff: 63, macht: 60, angriffeProSekunde: 0.78, reichweite: 5,
       ruestung: 56, widerstand: 22, tempo: 4.25,
     },
-    lebenJeStufe: 94,
+    lebenJeStufe: 92,
     angriffsbewegungen: ['buerowurf'],
     angriffsbild: 'buero',
     passive: {
@@ -49,15 +49,15 @@ export const bastue: ChampionDaten = {
       q: {
         symbol: 'schweiss', bewegung: 'abwischen',
         name: 'Schweißausbruch', text: 'Wischt sich die Stirn ab und schleudert den Schweiß von sich. Wo er landet, bleibt eine Pfütze. Jeder Gegner rutscht darin einmal aus und sitzt einen Moment am Boden, danach watet er nur noch langsam hindurch.',
-        abklingzeit: 19, kosten: 0, reichweite: 7, ausholen: 0.3,
+        abklingzeit: 19.5, kosten: 0, reichweite: 7, ausholen: 0.3,
         bausteine: [{
           art: 'flaeche', ort: 'ziel', bild: 'schweisspfuetze', form: { art: 'kreis', radius: 2.2 }, verzoegerung: 0.35, wellen: 8, abstand: 0.5,
           treffer: [
-            { art: 'schaden', typ: 'magie', grund: 19, macht: 0.15 },
+            { art: 'schaden', typ: 'magie', grund: 18, macht: 0.16 },
             { art: 'zustand', zustand: 'verlangsamt', dauer: 0.6, staerke: 0.4 },
           ],
           einmal: [
-            { art: 'schaden', typ: 'magie', grund: 95, macht: 0.74 },
+            { art: 'schaden', typ: 'magie', grund: 90, macht: 0.78 },
             { art: 'zustand', zustand: 'betaeubt', dauer: 1.25 },
             { art: 'stoss', richtung: 'weiter', weite: 1.3, dauer: 0.3 },
           ],
@@ -67,7 +67,7 @@ export const bastue: ChampionDaten = {
       w: {
         symbol: 'ueberstunden', bewegung: 'ueberstunden',
         name: 'Überstunden', text: 'Hängt noch eine Schicht dran. Das kostet ihn 6 Prozent seines Lebens, aber die Abklingzeiten seines Partners laufen fünf Sekunden lang 30 Prozent schneller. Ist der Partner nicht in der Nähe, arbeitet Bastü für sich selbst.',
-        abklingzeit: 20, kosten: 0, reichweite: 0, ausholen: 0,
+        abklingzeit: 20.5, kosten: 0, reichweite: 0, ausholen: 0,
         bausteine: [
           { art: 'selbst', wirkungen: [{ art: 'opfern', anteil: 0.06 }] },
           {
@@ -81,7 +81,7 @@ export const bastue: ChampionDaten = {
       e: {
         symbol: 'umbuchen', bewegung: 'umbuchen',
         name: 'Umbuchen', text: 'Fünf Sekunden lang geht ein Viertel des Schadens am Partner auf Bastüs Konto, und der handelt noch zwei Fünftel davon herunter. Mit weniger als einem Fünftel Leben ist sein Konto leer. Ist der Partner nicht in der Nähe, schreibt er einen Teil des eigenen Schadens ab.',
-        abklingzeit: 21, kosten: 0, reichweite: 0, ausholen: 0,
+        abklingzeit: 21.5, kosten: 0, reichweite: 0, ausholen: 0,
         bausteine: [{
           art: 'partner', radius: 10, sonstSelbst: true, wirkungen: [
             { art: 'zustand', zustand: 'umgebucht', dauer: 5, staerke: 0.25 },
@@ -92,14 +92,14 @@ export const bastue: ChampionDaten = {
       r: {
         symbol: 'jahresabschluss', bewegung: 'abschluss',
         name: 'Jahresabschluss', text: 'Fünf Sekunden lang schreibt Bastü mit, was er und sein Partner an Schaden austeilen. Dann zieht er den Strich: Beide heilen sich, und wer um ihn herumsteht, bekommt die Rechnung. Je mehr zusammengekommen ist, desto mehr wird es.',
-        abklingzeit: 125, kosten: 0, reichweite: 0, ausholen: 0.25,
+        abklingzeit: 130, kosten: 0, reichweite: 0, ausholen: 0.25,
         bausteine: [{
           art: 'abschluss', dauer: 5, hoechstens: 1600, radius: 12,
-          heilung: [{ art: 'heilung', menge: 150, macht: 0.8, jeVorrat: 0.07 }],
+          heilung: [{ art: 'heilung', menge: 145, macht: 0.86, jeVorrat: 0.07 }],
           ziel: {
             bild: 'bilanz', form: { art: 'kreis', radius: 5 }, verzoegerung: 0,
             treffer: [
-              { art: 'schaden', typ: 'magie', grund: 150, macht: 0.6, jeVorrat: 0.07 },
+              { art: 'schaden', typ: 'magie', grund: 145, macht: 0.64, jeVorrat: 0.07 },
               { art: 'zustand', zustand: 'verlangsamt', dauer: 2, staerke: 0.5 },
             ],
           },

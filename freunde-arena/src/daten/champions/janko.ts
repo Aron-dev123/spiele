@@ -34,27 +34,27 @@ export const janko: ChampionDaten = {
   kampf: {
     klasse: 'unterstuetzer',
     werte: {
-      leben: 1790, mana: 0, manaProSekunde: 0, angriff: 59, macht: 60, angriffeProSekunde: 0.8, reichweite: 5.5,
+      leben: 1800, mana: 0, manaProSekunde: 0, angriff: 59, macht: 60, angriffeProSekunde: 0.8, reichweite: 5.5,
       ruestung: 54, widerstand: 22, tempo: 4.3,
     },
-    lebenJeStufe: 224,
+    lebenJeStufe: 222,
     angriffsbewegungen: ['tippen'],
     angriffsbild: 'reaktion',
     passive: {
       art: 'mitfilmen', name: 'Story läuft', symbol: 'story',
       text: 'Janko filmt seinen Partner. Jeder Treffer des Partners bringt ein Herz, und bei zehn Herzen werden beide geheilt. Danach zählt er wieder von vorn.',
       n: 10, pause: 0.35,
-      wirkungen: [{ art: 'heilung', menge: 80, macht: 0.5, anteil: 0.041 }],
+      wirkungen: [{ art: 'heilung', menge: 80, macht: 0.5, anteil: 0.039 }],
     },
     faehigkeiten: {
       q: {
         symbol: 'selfie', bewegung: 'selfie',
         name: 'Selfie mit Blitz', text: 'Hält das Handy hoch und drückt ab. Wer vor ihm steht, bekommt den Blitz ins Gesicht: Zwei Sekunden lang gehen seine Angriffe daneben.',
-        abklingzeit: 11, kosten: 0, reichweite: 0, ausholen: 0.25,
+        abklingzeit: 11.5, kosten: 0, reichweite: 0, ausholen: 0.25,
         bausteine: [{
           art: 'flaeche', ort: 'selbst', bild: 'blitzlicht', form: { art: 'kegel', radius: 5.5, grad: 60 }, verzoegerung: 0,
           treffer: [
-            { art: 'schaden', typ: 'magie', grund: 140, macht: 0.98 },
+            { art: 'schaden', typ: 'magie', grund: 145, macht: 0.96 },
             { art: 'zustand', zustand: 'geblendet', dauer: 2 },
           ],
         }],
@@ -66,7 +66,7 @@ export const janko: ChampionDaten = {
         abklingzeit: 12.5, kosten: 0, reichweite: 0, ausholen: 0,
         bausteine: [{
           art: 'partner', radius: 9, sonstSelbst: true, wirkungen: [
-            { art: 'zustand', zustand: 'schild', dauer: 3, staerke: 270, macht: 1.4 },
+            { art: 'zustand', zustand: 'schild', dauer: 3, staerke: 275, macht: 1.4 },
             { art: 'zustand', zustand: 'schneller', dauer: 2.5, staerke: 0.25 },
           ],
         }],
@@ -82,17 +82,17 @@ export const janko: ChampionDaten = {
       r: {
         symbol: 'gruppenbild', bewegung: 'gruppenbild',
         name: 'Gleich wieder weg', text: 'Macht ein Gruppenbild, und wie das Bild sind beide gleich wieder weg: Janko und sein Partner heilen sich, werden drei Sekunden lang unsichtbar und laufen schneller. Wer angreift oder etwas einsetzt, taucht wieder auf.',
-        abklingzeit: 100, kosten: 0, reichweite: 0, ausholen: 0.3,
+        abklingzeit: 105, kosten: 0, reichweite: 0, ausholen: 0.3,
         bausteine: [
           {
             art: 'selbst', wirkungen: [
-              { art: 'heilung', menge: 215, macht: 1.1, anteil: 0.083 },
+              { art: 'heilung', menge: 220, macht: 1.05, anteil: 0.083 },
               { art: 'zustand', zustand: 'getarnt', dauer: 3 }, { art: 'zustand', zustand: 'schneller', dauer: 3, staerke: 0.2 },
             ],
           },
           {
             art: 'partner', radius: 9, wirkungen: [
-              { art: 'heilung', menge: 215, macht: 1.1, anteil: 0.083 },
+              { art: 'heilung', menge: 220, macht: 1.05, anteil: 0.083 },
               { art: 'zustand', zustand: 'getarnt', dauer: 3 }, { art: 'zustand', zustand: 'schneller', dauer: 3, staerke: 0.2 },
             ],
           },

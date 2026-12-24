@@ -41,17 +41,17 @@ export const cedi: ChampionDaten = {
   kampf: {
     klasse: 'schuetze',
     werte: {
-      leben: 1370, mana: 0, manaProSekunde: 0, angriff: 80, macht: 0, angriffeProSekunde: 0.95, reichweite: 6.1,
+      leben: 1350, mana: 0, manaProSekunde: 0, angriff: 80, macht: 0, angriffeProSekunde: 0.95, reichweite: 6.1,
       ruestung: 22, widerstand: 30, tempo: 4.2,
     },
-    lebenJeStufe: 122,
+    lebenJeStufe: 120,
     angriffsbewegungen: ['vorhand', 'rueckhand'],
     angriffsbild: 'tennisball',
     passive: {
       art: 'ballwechsel', name: '15, 30, 40, Spiel!', symbol: 'ballwechsel',
       text: 'Trifft Cedi denselben Gegner mehrmals, zählt er mit: 15, 30, 40. Der vierte Ball ist ein Ass, fliegt schneller und macht viel mehr Schaden, am meisten bei Gegnern mit viel Leben. Danach beginnt das nächste Spiel. Sechs Sekunden ohne Treffer, und der Punktestand verfällt.',
       punkte: ['15', '30', '40', 'Spiel!'], dauer: 6, bild: 'ass',
-      bonus: [{ art: 'schaden', typ: 'koerper', grund: 36, angriff: 1.1, zielleben: 0.04 }],
+      bonus: [{ art: 'schaden', typ: 'koerper', grund: 36, angriff: 1.1, zielleben: 0.041 }],
     },
     faehigkeiten: {
       q: {
@@ -71,7 +71,7 @@ export const cedi: ChampionDaten = {
         bausteine: [{
           art: 'flaeche', ort: 'selbst', bild: 'flachwitz', form: { art: 'kegel', radius: 6, grad: 70 }, verzoegerung: 0.1,
           treffer: [
-            { art: 'schaden', typ: 'koerper', grund: 85, angriff: 0.8 },
+            { art: 'schaden', typ: 'koerper', grund: 90, angriff: 0.82 },
             { art: 'zustand', zustand: 'verwurzelt', dauer: 1.75 },
             { art: 'zustand', zustand: 'verlangsamt', dauer: 2.75, staerke: 0.4 },
           ],
@@ -99,7 +99,7 @@ export const cedi: ChampionDaten = {
           flaeche: {
             bild: 'matchball', form: { art: 'kreis', radius: 2.4 }, verzoegerung: 0.85,
             treffer: [
-              { art: 'schaden', typ: 'koerper', grund: 370, angriff: 2.85 },
+              { art: 'schaden', typ: 'koerper', grund: 375, angriff: 2.9 },
               { art: 'zustand', zustand: 'verlangsamt', dauer: 1, staerke: 0.4 },
               { art: 'stoss', richtung: 'weg', weite: 0.8, dauer: 0.6, hoch: 1.6 },
             ],

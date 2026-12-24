@@ -36,10 +36,10 @@ export const j: ChampionDaten = {
   kampf: {
     klasse: 'assassine',
     werte: {
-      leben: 1470, mana: 0, manaProSekunde: 0, angriff: 80, macht: 0, angriffeProSekunde: 0.95, reichweite: 1.75,
+      leben: 1480, mana: 0, manaProSekunde: 0, angriff: 80, macht: 0, angriffeProSekunde: 0.95, reichweite: 1.75,
       ruestung: 40, widerstand: 48, tempo: 4.6,
     },
-    lebenJeStufe: 172,
+    lebenJeStufe: 164,
     angriffsbewegungen: ['tritt', 'faustRechts', 'faustLinks'],
     passive: {
       art: 'laufen', name: 'Warmgelaufen', symbol: 'warmgelaufen',
@@ -54,7 +54,7 @@ export const j: ChampionDaten = {
         abklingzeit: 9, kosten: 0, reichweite: 4.8, ausholen: 0,
         bausteine: [{
           art: 'sprung', weite: 4.8, tempo: 15, durch: true, hoch: 0,
-          treffer: [{ art: 'schaden', typ: 'koerper', grund: 80, angriff: 2.85 }],
+          treffer: [{ art: 'schaden', typ: 'koerper', grund: 80, angriff: 2.9 }],
         }],
         computer: { zweck: 'treffen', weite: 4.2 },
       },
@@ -65,7 +65,7 @@ export const j: ChampionDaten = {
         bausteine: [{
           art: 'flaeche', ort: 'selbst', bild: 'spiegelglatze', form: { art: 'kegel', radius: 5.5, grad: 55 }, verzoegerung: 0,
           treffer: [
-            { art: 'schaden', typ: 'magie', grund: 115, angriff: 1.1 },
+            { art: 'schaden', typ: 'magie', grund: 120, angriff: 1.1 },
             { art: 'zustand', zustand: 'geblendet', dauer: 2 },
           ],
         }],
@@ -95,11 +95,11 @@ export const j: ChampionDaten = {
         abklingzeit: 90, kosten: 0, reichweite: 0, ausholen: 0.2,
         bausteine: [{
           art: 'runde', dauer: 5, tempo: { von: 0.3, bis: 0.9 }, radius: 1.7, pause: 0.8,
-          treffer: [{ art: 'schaden', typ: 'koerper', grund: 70, angriff: 1.1 }],
+          treffer: [{ art: 'schaden', typ: 'koerper', grund: 65, angriff: 1.1 }],
           ziel: {
             bild: 'zielband', form: { art: 'kreis', radius: 2.8 }, verzoegerung: 0,
             treffer: [
-              { art: 'schaden', typ: 'koerper', grund: 200, angriff: 1.75 },
+              { art: 'schaden', typ: 'koerper', grund: 200, angriff: 1.7 },
               { art: 'zustand', zustand: 'verlangsamt', dauer: 1.75, staerke: 0.5 },
             ],
           },

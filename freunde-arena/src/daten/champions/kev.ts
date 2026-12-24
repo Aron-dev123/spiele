@@ -35,10 +35,10 @@ export const kev: ChampionDaten = {
   kampf: {
     klasse: 'tank',
     werte: {
-      leben: 2850, mana: 0, manaProSekunde: 0, angriff: 76, macht: 0, angriffeProSekunde: 0.64, reichweite: 1.9,
+      leben: 2890, mana: 0, manaProSekunde: 0, angriff: 77, macht: 0, angriffeProSekunde: 0.64, reichweite: 1.9,
       ruestung: 32, widerstand: 54, tempo: 4.1,
     },
-    lebenJeStufe: 194,
+    lebenJeStufe: 202,
     angriffsbewegungen: ['kissenhieb', 'kissenwucht'],
     passive: {
       art: 'ruhe', name: 'Die Ruhe selbst', symbol: 'ruhe',
@@ -55,7 +55,7 @@ export const kev: ChampionDaten = {
           landung: {
             bild: 'platscher', form: { art: 'kreis', radius: 2.3 }, verzoegerung: 0,
             treffer: [
-              { art: 'schaden', typ: 'koerper', grund: 165, angriff: 0.44, leben: 0.051 },
+              { art: 'schaden', typ: 'koerper', grund: 160, angriff: 0.43, leben: 0.05 },
               { art: 'zustand', zustand: 'verlangsamt', dauer: 1.75, staerke: 0.5 },
             ],
           },
@@ -65,11 +65,11 @@ export const kev: ChampionDaten = {
       w: {
         symbol: 'schnarchen', bewegung: 'schnarchen',
         name: 'Schnarchen', text: 'Nickt im Stehen ein und schnarcht dreimal. Die Schallwellen schieben alle vor ihm weg und bremsen sie.',
-        abklingzeit: 14, kosten: 0, reichweite: 5.5, ausholen: 0.3,
+        abklingzeit: 14.5, kosten: 0, reichweite: 5.5, ausholen: 0.3,
         bausteine: [{
           art: 'flaeche', ort: 'mitgehend', bild: 'schnarchen', form: { art: 'kegel', radius: 5.5, grad: 64 }, verzoegerung: 0, wellen: 3, abstand: 0.4,
           treffer: [
-            { art: 'schaden', typ: 'koerper', grund: 32, angriff: 0.17, leben: 0.015 },
+            { art: 'schaden', typ: 'koerper', grund: 31, angriff: 0.17, leben: 0.015 },
             { art: 'zustand', zustand: 'verlangsamt', dauer: 1.25, staerke: 0.4 },
           ],
           einmal: [{ art: 'stoss', richtung: 'weg', weite: 2.2, dauer: 0.35 }],
@@ -79,7 +79,7 @@ export const kev: ChampionDaten = {
       e: {
         symbol: 'decke', bewegung: 'zudecken',
         name: 'Fünf Minuten noch', text: 'Zieht sich den Umhang über den Kopf. Zweieinhalb Sekunden lang kommt von jedem Schaden weniger als die Hälfte an.',
-        abklingzeit: 18, kosten: 0, reichweite: 0, ausholen: 0,
+        abklingzeit: 18.5, kosten: 0, reichweite: 0, ausholen: 0,
         bausteine: [{ art: 'selbst', wirkungen: [{ art: 'zustand', zustand: 'abwehr', dauer: 2.5, staerke: 0.55 }] }],
         computer: { zweck: 'schutz', weite: 5 },
       },
@@ -94,7 +94,7 @@ export const kev: ChampionDaten = {
             landung: {
               bild: 'aufwachen', form: { art: 'kreis', radius: 4 }, verzoegerung: 0,
               treffer: [
-                { art: 'schaden', typ: 'koerper', grund: 145, angriff: 0.7, leben: 0.061 },
+                { art: 'schaden', typ: 'koerper', grund: 145, angriff: 0.7, leben: 0.059 },
                 { art: 'zustand', zustand: 'betaeubt', dauer: 1.75 },
               ],
             },
@@ -105,7 +105,7 @@ export const kev: ChampionDaten = {
               { art: 'stoss', richtung: 'her', weite: 1.6, dauer: 0.35 },
               { art: 'zustand', zustand: 'verlangsamt', dauer: 0.9, staerke: 0.25 },
             ],
-            selbst: [{ art: 'heilung', menge: 38, anteil: 0.039 }],
+            selbst: [{ art: 'heilung', menge: 39, anteil: 0.038 }],
           },
         ],
         computer: { zweck: 'umsich', weite: 3.4 },

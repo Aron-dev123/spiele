@@ -41,7 +41,7 @@ export const adiHue: ChampionDaten = {
       leben: 1680, mana: 100, manaProSekunde: 0, angriff: 81, macht: 0, angriffeProSekunde: 0.95, reichweite: 1.75,
       ruestung: 34, widerstand: 46, tempo: 4.5,
     },
-    lebenJeStufe: 206,
+    lebenJeStufe: 202,
     angriffsbewegungen: ['schlag', 'stampfen'],
     angriffsbewegungenVerwandelt: ['faustRechts', 'faustLinks', 'haken', 'faustLinks', 'tritt'],
     passive: {
@@ -67,7 +67,7 @@ export const adiHue: ChampionDaten = {
           treffer: [{ art: 'schaden', typ: 'koerper', grund: 125, angriff: 1.65 }],
           trumpf: {
             n: 3, bild: 'herzbube',
-            treffer: [{ art: 'schaden', typ: 'koerper', grund: 280, angriff: 2.45 }],
+            treffer: [{ art: 'schaden', typ: 'koerper', grund: 285, angriff: 2.45 }],
             daneben: [{ art: 'puls', menge: 100 }],
           },
         }],
@@ -114,7 +114,7 @@ export const adiHue: ChampionDaten = {
             landung: {
               bild: 'tanzflaeche', form: { art: 'kreis', radius: 3.4 }, verzoegerung: 0, wellen: 9, abstand: 0.96, nurLebend: true,
               treffer: [
-                { art: 'schaden', typ: 'magie', grund: 31, angriff: 0.34 },
+                { art: 'schaden', typ: 'magie', grund: 32, angriff: 0.34 },
                 { art: 'zustand', zustand: 'verlangsamt', dauer: 0.5, staerke: 0.25 },
               ],
             },

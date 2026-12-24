@@ -33,16 +33,16 @@ export const chiggi: ChampionDaten = {
   kampf: {
     klasse: 'tank',
     werte: {
-      leben: 1840, mana: 0, manaProSekunde: 0, angriff: 60, macht: 0, angriffeProSekunde: 0.68, reichweite: 2.1,
+      leben: 1820, mana: 0, manaProSekunde: 0, angriff: 59, macht: 0, angriffeProSekunde: 0.68, reichweite: 2.1,
       ruestung: 34, widerstand: 56, tempo: 4.15,
     },
-    lebenJeStufe: 86,
+    lebenJeStufe: 88,
     angriffsbewegungen: ['fahnenhieb', 'scheinklatsche'],
     passive: {
       art: 'gehilfe', name: 'Fußvolk', symbol: 'fussvolk',
       text: 'Nach jeder Fähigkeit kommt ein Mitarbeiter dazu. Sobald ein Gegner in der Nähe ist, rennt er hin und haut einmal zu.',
       radius: 6, dauer: 5, hoechstens: 2, tempo: 9,
-      treffer: [{ art: 'schaden', typ: 'koerper', grund: 55, angriff: 0.62 }],
+      treffer: [{ art: 'schaden', typ: 'koerper', grund: 60, angriff: 0.62 }],
     },
     faehigkeiten: {
       q: {
@@ -52,7 +52,7 @@ export const chiggi: ChampionDaten = {
         bausteine: [{
           art: 'geschoss', bild: 'leiter', tempo: 22, radius: 0.55, reichweite: 7.5, durchschlag: true,
           treffer: [
-            { art: 'schaden', typ: 'koerper', grund: 200, angriff: 1 },
+            { art: 'schaden', typ: 'koerper', grund: 210, angriff: 1 },
             { art: 'zustand', zustand: 'verlangsamt', dauer: 1.5, staerke: 0.35 },
           ],
           zug: {
@@ -68,25 +68,25 @@ export const chiggi: ChampionDaten = {
       w: {
         symbol: 'geldregen', bewegung: 'geldregen',
         name: 'Geld spielt keine Rolle', text: 'Wirft mit Scheinen um sich. Wer in der Geldwolke steht, sieht nichts mehr, schlägt daneben und wird langsamer.',
-        abklingzeit: 22, kosten: 0, reichweite: 0, ausholen: 0.15,
+        abklingzeit: 22.5, kosten: 0, reichweite: 0, ausholen: 0.15,
         bausteine: [{
           art: 'flaeche', ort: 'mitgehend', bild: 'geldregen', form: { art: 'kreis', radius: 3.3 }, verzoegerung: 0, wellen: 4, abstand: 0.5,
           treffer: [
             { art: 'zustand', zustand: 'geblendet', dauer: 0.9 },
             { art: 'zustand', zustand: 'verlangsamt', dauer: 0.6, staerke: 0.35 },
           ],
-          einmal: [{ art: 'schaden', typ: 'koerper', grund: 140, angriff: 0.56 }],
+          einmal: [{ art: 'schaden', typ: 'koerper', grund: 145, angriff: 0.56 }],
         }],
         computer: { zweck: 'umsich', weite: 2.9 },
       },
       e: {
         symbol: 'einsatzfahne', bewegung: 'fahnenwurf',
         name: 'Einsatzfahne', text: 'Wirft seine Fahne und trifft damit alle am Einschlag. Sie bleibt acht Sekunden stehen. In ihrer Nähe stecken Chiggi und sein Partner weniger Schaden ein.',
-        abklingzeit: 18.5, kosten: 0, reichweite: 7, ausholen: 0.2,
+        abklingzeit: 19, kosten: 0, reichweite: 7, ausholen: 0.2,
         bausteine: [
           {
             art: 'flaeche', ort: 'ziel', bild: 'fahnenspitze', form: { art: 'kreis', radius: 1.6 }, verzoegerung: 0.35,
-            treffer: [{ art: 'schaden', typ: 'koerper', grund: 150, angriff: 0.56 }],
+            treffer: [{ art: 'schaden', typ: 'koerper', grund: 155, angriff: 0.56 }],
           },
           {
             art: 'flaeche', ort: 'ziel', bild: 'fahne', form: { art: 'kreis', radius: 3.6 }, verzoegerung: 0.35, wellen: 17, abstand: 0.5,
@@ -104,7 +104,7 @@ export const chiggi: ChampionDaten = {
           landung: {
             bild: 'bauzaun', form: { art: 'kreis', radius: 3.4 }, verzoegerung: 0, zaun: 3,
             treffer: [
-              { art: 'schaden', typ: 'koerper', grund: 600, angriff: 2.4 },
+              { art: 'schaden', typ: 'koerper', grund: 620, angriff: 2.4 },
               { art: 'zustand', zustand: 'verlangsamt', dauer: 1.75, staerke: 0.5 },
             ],
           },

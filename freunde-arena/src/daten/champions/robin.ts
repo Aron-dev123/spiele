@@ -40,7 +40,7 @@ export const robin: ChampionDaten = {
       leben: 1870, mana: 0, manaProSekunde: 0, angriff: 77, macht: 0, angriffeProSekunde: 0.85, reichweite: 1.8,
       ruestung: 34, widerstand: 46, tempo: 4.4,
     },
-    lebenJeStufe: 106,
+    lebenJeStufe: 108,
     angriffsbewegungen: ['krug', 'schlag'],
     passive: {
       art: 'gesellschaft', name: 'In Gesellschaft', symbol: 'gesellschaft',
@@ -57,7 +57,7 @@ export const robin: ChampionDaten = {
           treffer: [
             { art: 'schaden', typ: 'koerper', grund: 80, angriff: 0.8 },
             { art: 'zustand', zustand: 'verlangsamt', dauer: 1.5, staerke: 0.35 },
-            { art: 'spaeter', zeichen: 'rechnung', nach: 1.4, wirkungen: [{ art: 'schaden', typ: 'koerper', grund: 125, angriff: 1.5 }] },
+            { art: 'spaeter', zeichen: 'rechnung', nach: 1.4, wirkungen: [{ art: 'schaden', typ: 'koerper', grund: 120, angriff: 1.5 }] },
           ],
         }],
         computer: { zweck: 'treffen', weite: 5.5 },
@@ -82,7 +82,7 @@ export const robin: ChampionDaten = {
         bausteine: [{
           art: 'sprung', weite: 10, tempo: 14, durch: true, bisZiel: true, imKart: true,
           treffer: [
-            { art: 'schaden', typ: 'koerper', grund: 125, angriff: 1 },
+            { art: 'schaden', typ: 'koerper', grund: 120, angriff: 1 },
             { art: 'stoss', richtung: 'seite', weite: 1.3, dauer: 0.6, hoch: 1.3 },
             { art: 'zustand', zustand: 'verlangsamt', dauer: 1.75, staerke: 0.4 },
           ],
@@ -97,11 +97,11 @@ export const robin: ChampionDaten = {
           art: 'packen', weite: 2.4, grad: 130, dauer: 2.5, tempo: 0.95, daneben: 5,
           wurf: {
             weite: 7, tempo: 13,
-            treffer: [{ art: 'schaden', typ: 'koerper', grund: 170, angriff: 0.78 }],
+            treffer: [{ art: 'schaden', typ: 'koerper', grund: 175, angriff: 0.82 }],
             landung: {
               bild: 'bauchlandung', form: { art: 'kreis', radius: 2.4 }, verzoegerung: 0,
               treffer: [
-                { art: 'schaden', typ: 'koerper', grund: 195, angriff: 1.05 },
+                { art: 'schaden', typ: 'koerper', grund: 200, angriff: 1.1 },
                 { art: 'zustand', zustand: 'betaeubt', dauer: 1.5 },
               ],
             },

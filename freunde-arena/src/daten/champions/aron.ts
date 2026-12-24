@@ -42,10 +42,10 @@ export const aron: ChampionDaten = {
   kampf: {
     klasse: 'magier',
     werte: {
-      leben: 2150, mana: 420, manaProSekunde: 12, angriff: 54, macht: 85, angriffeProSekunde: 0.72, reichweite: 5.5,
+      leben: 2170, mana: 420, manaProSekunde: 12, angriff: 55, macht: 85, angriffeProSekunde: 0.72, reichweite: 5.5,
       ruestung: 20, widerstand: 32, tempo: 4.0,
     },
-    lebenJeStufe: 154,
+    lebenJeStufe: 152,
     angriffsbild: 'jonglierball',
     angriffsbewegungen: ['ballwurf'],
     passive: {
@@ -71,12 +71,12 @@ export const aron: ChampionDaten = {
         bausteine: [{
           art: 'geschoss', bild: 'hand', tempo: 16, radius: 0.4, reichweite: 5.5,
           treffer: [
-            { art: 'schaden', typ: 'magie', grund: 180, macht: 0.98 },
+            { art: 'schaden', typ: 'magie', grund: 180, macht: 1 },
             { art: 'manaraub', menge: 80 },
             { art: 'zustand', zustand: 'verlangsamt', dauer: 2, staerke: 0.4 },
           ],
           jeTreffer: [
-            { art: 'zustand', zustand: 'schild', dauer: 4, staerke: 390 },
+            { art: 'zustand', zustand: 'schild', dauer: 4, staerke: 385 },
             { art: 'zustand', zustand: 'schneller', dauer: 2, staerke: 0.3 },
           ],
         }],

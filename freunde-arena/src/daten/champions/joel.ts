@@ -40,7 +40,7 @@ export const joel: ChampionDaten = {
       leben: 1850, mana: 0, manaProSekunde: 0, angriff: 72, macht: 0, angriffeProSekunde: 0.92, reichweite: 1.85,
       ruestung: 34, widerstand: 46, tempo: 4.5,
     },
-    lebenJeStufe: 182,
+    lebenJeStufe: 190,
     angriffsbewegungen: ['controllerhieb', 'controllerschwung'],
     passive: {
       art: 'kombo', name: 'Kombo', symbol: 'kombo',
@@ -51,7 +51,7 @@ export const joel: ChampionDaten = {
       q: {
         symbol: 'ansage', bewegung: 'ansage',
         name: 'Klare Ansage', text: 'Sagt, was er denkt. Die Sprechblase fliegt schnurgerade und durch alle hindurch.',
-        abklingzeit: 6.75, kosten: 0, reichweite: 7.5, ausholen: 0.2,
+        abklingzeit: 7, kosten: 0, reichweite: 7.5, ausholen: 0.2,
         bausteine: [{
           art: 'geschoss', bild: 'sprechblase', tempo: 14, radius: 0.55, reichweite: 7.5, durchschlag: true,
           treffer: [{ art: 'schaden', typ: 'koerper', grund: 130, angriff: 1.5 }],
@@ -61,18 +61,18 @@ export const joel: ChampionDaten = {
       w: {
         symbol: 'jugendgruppe', bewegung: 'losschicken',
         name: 'Jugendgruppe', text: 'Drei Jugendliche rennen zum nächsten Gegner am Mauszeiger und quatschen ihn voll. Er wird langsamer, und Joel ist mit einem Satz bei ihm.',
-        abklingzeit: 14.5, kosten: 0, reichweite: 8, ausholen: 0.15,
+        abklingzeit: 15, kosten: 0, reichweite: 8, ausholen: 0.15,
         bausteine: [{
           art: 'gruppe', weite: 8, tempo: 13, dauer: 2, daneben: 1.5,
           treffer: [{ art: 'zustand', zustand: 'verlangsamt', dauer: 2, staerke: 0.5 }],
-          sprung: { tempo: 17, hoch: 1.3, treffer: [{ art: 'schaden', typ: 'koerper', grund: 105, angriff: 1 }] },
+          sprung: { tempo: 17, hoch: 1.3, treffer: [{ art: 'schaden', typ: 'koerper', grund: 110, angriff: 1 }] },
         }],
         computer: { zweck: 'heran', weite: 7.5 },
       },
       e: {
         symbol: 'umsetzen', bewegung: 'umsetzen',
         name: 'Umsetzen', text: 'Greift einen Gegner direkt vor sich wie eine Langhantel, reißt ihn hoch und setzt ihn hinter sich ab. Dort ist er über eine Sekunde lang betäubt.',
-        abklingzeit: 15.5, kosten: 0, reichweite: 2.2, ausholen: 0.15,
+        abklingzeit: 16, kosten: 0, reichweite: 2.2, ausholen: 0.15,
         bausteine: [{
           art: 'packen', weite: 2.2, grad: 130, dauer: 0.55, tempo: 0.4, daneben: 4, hinter: true,
           wurf: {
@@ -106,7 +106,7 @@ export const joel: ChampionDaten = {
             art: 'sprung', weite: 5, tempo: 12, ueberMauern: true, oben: 1.1, hoch: 3.4,
             landung: {
               bild: 'palmsprung', form: { art: 'kreis', radius: 2.2 }, verzoegerung: 0,
-              treffer: [{ art: 'schaden', typ: 'koerper', grund: 155, angriff: 1.1 }],
+              treffer: [{ art: 'schaden', typ: 'koerper', grund: 150, angriff: 1.1 }],
             },
           },
           {
