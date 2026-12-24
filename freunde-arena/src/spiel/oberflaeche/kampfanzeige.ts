@@ -33,7 +33,7 @@ export function symbolbild(name: string, klasse: string): HTMLElement {
 
 const GRUND: Record<Ablehnung, string> = {
   abklingzeit: 'Noch nicht bereit', mana: 'Zu wenig Mana', verwurzelt: 'Du wirst festgehalten', ausgerastet: 'Du bist auf hundertachtzig',
-  verwirrt: 'Du blickst gerade nicht durch', haendeVoll: 'Du hast die Hände voll', heimwaerts: 'Du musst nach Hause', gesperrt: 'In dieser Runde nicht mehr', stumm: 'Im Stuhlkreis redet nur Julian',
+  verwirrt: 'Du blickst gerade nicht durch', haendeVoll: 'Du hast die Hände voll', heimwaerts: 'Du musst nach Hause', betoert: 'Du läufst gerade jemandem hinterher', gesperrt: 'In dieser Runde nicht mehr', stumm: 'Im Stuhlkreis redet nur Julian',
 };
 /** Ultimate und Husch sind manchmal eine ganze Runde lang gesperrt. */
 const GESPERRTTEXT: Partial<Record<Ausloesetaste, string>> = { r: 'Die Ultimate gibt es ab Runde 3', d: 'Husch ist erst in einer späteren Runde wieder da' };
@@ -262,9 +262,10 @@ export class Kampfanzeige {
       : p.art === 'gesellschaft' ? String(gesellschaft(stand, e) || '')
       : p.art === 'ballwechsel' ? (punkte ? p.punkte[punkte - 1] : '')
       : p.art === 'laufen' ? (e.passiv.zaehler >= p.meter ? '' : `${Math.floor(e.passiv.zaehler)} m`)
+      : p.art === 'stempel' ? String(e.stempel.length || '')
       : p.art === 'gezinkt' ? (assBereit(e) ? 'Ass' : String(e.passiv.zaehler || ''))
       : p.art === 'jederNte' || p.art === 'mitfilmen' || (p.art === 'stapeln' && takt < e.passiv.bis) ? String(e.passiv.zaehler || '') : '';
-    this.passivfeld.classList.toggle('aktiv', (dabei || ass || machtPause(stand, e) || gesellschaft(stand, e) >= 3 || (p.art === 'laufen' && e.passiv.zaehler >= p.meter) || (p.art === 'ballwechsel' && punkte === p.punkte.length - 1)) && kampf.phase === 'laeuft');
+    this.passivfeld.classList.toggle('aktiv', (dabei || ass || machtPause(stand, e) || gesellschaft(stand, e) >= 3 || (p.art === 'laufen' && e.passiv.zaehler >= p.meter) || (p.art === 'ballwechsel' && punkte === p.punkte.length - 1) || (p.art === 'stempel' && e.stempel.length >= p.hoechstens)) && kampf.phase === 'laeuft');
     for (const [t, k] of this.knoepfe) {
       const f = aufTaste(e, t)!;
       if (f !== k.f) {
@@ -294,7 +295,7 @@ export class Kampfanzeige {
       k.wurzel.classList.toggle('mana-fehlt', bereit && !bezahlbar(e, f));
       // Diese Fähigkeit bringt den Puls auf hundertachtzig
       k.wurzel.classList.toggle('heiss', !!puls && bereit && !wild && !hat(e, 'verwandelt') && f.kosten > 0 && e.mana + f.kosten >= e.werte.mana);
-      k.wurzel.classList.toggle('gesperrt', !lebt(e) || wild || hat(e, 'betaeubt') || hat(e, 'verwirrt') || hat(e, 'heimwaerts') || hat(e, 'getragen') || (!!e.traegt && !wurf) || verstummt(e, t));
+      k.wurzel.classList.toggle('gesperrt', !lebt(e) || wild || hat(e, 'betaeubt') || hat(e, 'verwirrt') || hat(e, 'heimwaerts') || hat(e, 'betoert') || hat(e, 'getragen') || (!!e.traegt && !wurf) || verstummt(e, t));
       k.wurzel.classList.toggle('zielt', zielt === t);
       // Überredet oder gezinkt: Welche Fähigkeit er jetzt auch nimmt, sie wirkt stärker
       k.wurzel.classList.toggle('bereit', (dabei || ass) && bereit && (TASTEN as readonly string[]).includes(t));

@@ -9,7 +9,7 @@ import { Standring, fussfleck } from '../effekte';
 import { FigurAnsicht } from '../figur';
 import type { Modelle } from '../modelle';
 import { type Seite, TEAMFARBEN } from './farben';
-import { VOR_FIGUREN, requisit, requisitenstoff, tropfenform } from './requisiten';
+import { VOR_FIGUREN, herzform, requisit, requisitenstoff, tropfenform } from './requisiten';
 
 const stern = new THREE.OctahedronGeometry(0.13);
 /** Fragezeichen für alle, die gerade kein Wort verstehen. */
@@ -19,6 +19,8 @@ const fragezeichen = (() => {
 })();
 /** Schweißtropfen statt Sternen, für alle, die ausgerutscht sind. */
 const tropfen = mergeGeometries(tropfenform().slice(0, 2)).scale(1.15, 1.15, 1.15);
+/** Herzen statt Sternen, für alle, die Tim hinterherlaufen. */
+const herz = new THREE.ExtrudeGeometry(herzform(0.36), { depth: 0.05, bevelEnabled: true, bevelThickness: 0.02, bevelSize: 0.02, bevelSegments: 1, curveSegments: 6 }).translate(0, 0, -0.025);
 const blase = new THREE.SphereGeometry(1, 24, 16);
 /** Kranz aus Eiszacken um die Füße, solange eine Figur festgehalten wird. */
 const eiskranz = mergeGeometries(Array.from({ length: 9 }, (_, i) => {
@@ -201,7 +203,8 @@ export class Darsteller {
     const betaeubt = hat(e, 'betaeubt');
     const verwirrt = hat(e, 'verwirrt');
     const heim = hat(e, 'heimwaerts');
-    this.laeuft = kaempft && lebt(e) && (e.weg.length > 0 || verwirrt || heim) && !e.handlung && !v && laufTempo(e) > 0;
+    const betoert = hat(e, 'betoert');
+    this.laeuft = kaempft && lebt(e) && (e.weg.length > 0 || verwirrt || heim || betoert) && !e.handlung && !v && laufTempo(e) > 0;
     const imKart = (taste: Ausloesetaste, verwandelt: boolean) => faehigkeit(e, taste, verwandelt).bausteine.some((b) => b.art === 'sprung' && b.imKart);
     this.rast = !!v?.eigen && !!v.taste && imKart(v.taste, v.verwandelt);
     // Schon beim Ausholen sitzt sie drin
@@ -216,6 +219,7 @@ export class Darsteller {
     const gleich = !!e.abschluss && e.abschluss.bis - takt <= 17;
     if (gleich && !this.stempelt && !e.handlung && lebt(e)) this.ansicht.ausholen('abschluss', 0.28);
     this.stempelt = gleich;
+    const zaehlt = stand.flaechen.find((f) => f.von === e.id && faehigkeit(e, f.taste, f.verwandelt).bewegung === 'zaehlen');
     // Getragen liegt sie quer vor dem anderen
     this.ansicht.aktualisieren(dt, getragen ? e.blickZ : e.blickX, getragen ? -e.blickX : e.blickZ, {
       laeuft: this.laeuft, tempo: laufTempo(e), imBusch: !!e.busch, gefallen: !lebt(e), betaeubt, ausgerutscht: betaeubung === 'tropfen' && !getragen,
@@ -223,7 +227,7 @@ export class Darsteller {
       pause: kaempft && machtPause(stand, e), faehrt: e.spur !== null || this.rast || steigtEin, rast: this.rast,
       traegt: e.traegt !== null, getragen, verwirrt, fliegt: geworfen && lebt(e) ? t : null, siegt: stand.kampf.phase === 'vorbei' && stand.kampf.sieger === e.team,
       verwandelt: hat(e, 'verwandelt'), ausgerastet: hat(e, 'ausgerastet'), getarnt: hat(e, 'getarnt'), puls: pulsdaten(e) ? e.mana / e.werte.mana : 0, arbeitet: false, rechnet: !!e.abschluss, ass: assBereit(e),
-      qBereit: takt >= e.bereitAb.q,
+      qBereit: takt >= e.bereitAb.q, springt: !!v?.eigen, zaehlt: zaehlt ? 4 - zaehlt.wellen : 0,
       moderiert: stand.flaechen.some((f) => f.von === e.id && faehigkeit(e, f.taste, f.verwandelt).bewegung === 'vortragen'),
     });
     const geblendet = hat(e, 'geblendet');
@@ -239,14 +243,14 @@ export class Darsteller {
       this.klo.rotation.y = 0.3 - this.ansicht.wurzel.rotation.y;
       this.klo.rotation.z = Math.sin(this.kloSeit * 21) * 0.05 * Math.exp(-((this.kloSeit % 0.9) * 6));
     }
-    this.sterne.visible = (betaeubt || geblendet) && lebt(e) && !imKlo;
+    this.sterne.visible = (betaeubt || geblendet || betoert) && lebt(e) && !imKlo;
     if (this.sterne.visible) {
-      const form = betaeubung === 'fragezeichen' ? fragezeichen : betaeubung === 'tropfen' ? tropfen : stern;
-      this.gelb.color.set(form === tropfen ? 0x9fe2ff : betaeubt && form === stern ? 0xffe25a : 0xffffff);
+      const form = betaeubung === 'fragezeichen' ? fragezeichen : betaeubung === 'tropfen' ? tropfen : betoert && !betaeubt ? herz : stern;
+      this.gelb.color.set(form === tropfen ? 0x9fe2ff : form === herz ? 0xff4f86 : betaeubt && form === stern ? 0xffe25a : 0xffffff);
       for (const s of this.sterne.children as THREE.Mesh[]) {
         s.geometry = form;
-        // Fragezeichen drehen sich mit, damit sie immer lesbar nach vorn zeigen
-        s.rotation.y = form !== fragezeichen ? 0 : -this.sterne.rotation.y - this.ansicht.wurzel.rotation.y;
+        // Fragezeichen und Herzen drehen sich mit, damit sie immer lesbar nach vorn zeigen
+        s.rotation.y = form !== fragezeichen && form !== herz ? 0 : -this.sterne.rotation.y - this.ansicht.wurzel.rotation.y;
       }
     }
     this.sterne.rotation.y = this.zeit * (betaeubt ? 4 : 5);

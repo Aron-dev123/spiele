@@ -76,6 +76,13 @@ const BEWEGUNGEN: Record<Bewegung, { clip: string; ab: number; kontakt: number }
   schmettern: { clip: 'Unarmed_Idle', ab: 0, kontakt: 0.45 },
   austeilen: { clip: 'Unarmed_Idle', ab: 0, kontakt: 0.4 },
   vortragen: { clip: 'Unarmed_Idle', ab: 0, kontakt: 0.4 },
+  // Tim wirft Kusshände und führt beide Arme selbst
+  kusshand: { clip: 'Unarmed_Idle', ab: 0, kontakt: 0.42 },
+  kussschwung: { clip: 'Unarmed_Idle', ab: 0, kontakt: 0.42 },
+  kofferwurf: { clip: 'Unarmed_Idle', ab: 0, kontakt: 0.45 },
+  zwinkern: { clip: 'Unarmed_Idle', ab: 0, kontakt: 0.35 },
+  lastminute: { clip: 'Jump_Full_Short', ab: 0.1, kontakt: 0.4 },
+  zaehlen: { clip: 'Unarmed_Idle', ab: 0, kontakt: 0.35 },
 };
 const TRINKEN_ALLE = 3.4;
 

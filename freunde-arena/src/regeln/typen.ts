@@ -193,6 +193,8 @@ export interface Einheit {
   faehrte: { tempo: number; bis: number; dran: boolean } | null;
   /** Laufender Jahresabschluss: `summe` ist der bisher gesammelte Schaden, `kraft` der Zuschlag durch die Passive. */
   abschluss: (Herkunft & { beginn: number; bis: number; summe: number; kraft: number }) | null;
+  /** Von wem die Figur in diesem Kampf schon Stempel hat, je Stempel ein Eintrag. */
+  stempel: number[];
   /** Was die Figur zuletzt an Leben verloren hat. Nur bei Champions, die sich davon etwas zurückholen. */
   belege: { takt: number; menge: number }[];
   /** Wen die Figur gerade auf dem Arm hat und bis wann höchstens. */
@@ -320,7 +322,7 @@ export const ATTRAPPE = 100;
 
 /** Vollständiger Spielstand: nur einfache Daten, lässt sich als JSON speichern und übertragen. */
 export interface Spielstand {
-  version: 12;
+  version: 13;
   takt: number;
   karte: string;
   zufall: ZufallsZustand;
@@ -344,7 +346,7 @@ export interface Spielstand {
   gastAb: number;
 }
 
-export type Ablehnung = 'abklingzeit' | 'mana' | 'verwurzelt' | 'ausgerastet' | 'verwirrt' | 'heimwaerts' | 'haendeVoll' | 'gesperrt' | 'stumm';
+export type Ablehnung = 'abklingzeit' | 'mana' | 'verwurzelt' | 'ausgerastet' | 'verwirrt' | 'heimwaerts' | 'haendeVoll' | 'gesperrt' | 'stumm' | 'betoert';
 
 /** Meldungen eines Takts an Grafik und Ton. */
 export type Ereignis =
@@ -413,6 +415,12 @@ export type Ereignis =
   | { art: 'alleErwischt'; einheit: number; ziel: number; bild: string }
   /** `einheit` hat verlorenes Leben zurückbekommen. `menge` ist 0, wenn es nichts zu holen gab. */
   | { art: 'erstattet'; einheit: number; menge: number }
+  /** Ein neuer Stempel von `ziel`. `stand` zählt alle, `sieg` heißt, dass es ihn fürs Besiegen gab. */
+  | { art: 'gestempelt'; einheit: number; ziel: number; stand: number; sieg: boolean }
+  /** Ein Geschoss ist geplatzt. */
+  | { art: 'geplatzt'; einheit: number; bild: string; x: number; z: number }
+  /** `ziel` steht im Gebüsch, die letzte Welle der Fläche von `einheit` geht an ihm vorbei. */
+  | { art: 'imGebuesch'; einheit: number; ziel: number }
   /** `ziel` ist ausgerutscht. */
   | { art: 'ausgerutscht'; einheit: number; ziel: number; x: number; z: number }
   /** Eigenes Leben hergegeben. */

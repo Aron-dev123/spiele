@@ -41,12 +41,13 @@ export type Schadensart = 'koerper' | 'magie';
  * angezaehlt: So viele Bälle hat die Figur von dem kassiert, der den Zustand gegeben hat.
  * umgebucht: Dieser Anteil des Schadens geht an den, der den Zustand gegeben hat.
  * stumm: kann Q, W, E und R nicht benutzen. Laufen, Angreifen, D, F und Items gehen weiter.
+ * betoert: läuft dem hinterher, der den Zustand gegeben hat, und kann weder angreifen noch zaubern. Endet, wenn der fällt.
  */
 export const ZUSTAENDE = [
   'betaeubt', 'verwurzelt', 'verlangsamt', 'schneller', 'schild', 'abwehr', 'unaufhaltsam', 'angriffstempo', 'markiert',
   'geblendet', 'getarnt', 'ausgerastet', 'verwandelt', 'verwirrt', 'getragen', 'stark', 'unverwundbar', 'entrueckt',
   'wund', 'brennt', 'zerlegt', 'abgeschirmt', 'heimwaerts', 'gewittert',
-  'fleissig', 'umgebucht', 'angezaehlt', 'stumm',
+  'fleissig', 'umgebucht', 'angezaehlt', 'stumm', 'betoert',
 ] as const;
 export type Zustandsart = (typeof ZUSTAENDE)[number];
 
@@ -117,6 +118,8 @@ export interface FlaechenDaten {
   jeTreffer?: Wirkung[];
   /** Verschwindet, sobald die eigene Figur fällt. */
   nurLebend?: boolean;
+  /** Wer im Gebüsch steht, bekommt nichts ab. */
+  gebueschSchuetzt?: boolean;
 }
 
 export type Baustein =
@@ -138,6 +141,8 @@ export type Baustein =
     prallt?: { mal: number; mehr: number; weite: number };
     /** Jedes n-te Geschoss dieser Fähigkeit ist ein Trumpf. `daneben` wirkt auf die eigene Figur, wenn er niemanden trifft. */
     trumpf?: { n: number; bild: string; treffer: Wirkung[]; daneben: Wirkung[] };
+    /** Platzt beim ersten Gegner oder am Ende des Flugs. Dann wirkt nur diese Fläche, `treffer` bleibt leer. */
+    platzt?: FlaechenDaten;
   }
   | ({ art: 'flaeche'; ort: 'ziel' | 'selbst' | 'mitgehend' } & FlaechenDaten)
   | {
@@ -216,7 +221,8 @@ export type Bewegung =
   | 'sprint' | 'verneigen' | 'startschuss' | 'tippen' | 'selfie' | 'filtern' | 'schnuppern' | 'gruppenbild'
   | 'buerowurf' | 'abwischen' | 'ueberstunden' | 'umbuchen' | 'abschluss'
   | 'vorhand' | 'rueckhand' | 'aufschlag' | 'flachwitz' | 'pasta' | 'matchball'
-  | 'squash' | 'schmettern' | 'austeilen' | 'vortragen';
+  | 'squash' | 'schmettern' | 'austeilen' | 'vortragen'
+  | 'kusshand' | 'kussschwung' | 'kofferwurf' | 'zwinkern' | 'lastminute' | 'zaehlen';
 
 /**
  * hilfe: heilt dich oder den Partner. notfall: rettet das eigene Leben. sprung: heran, wenn es für einen Kill reicht, sonst zur Flucht.
@@ -274,6 +280,11 @@ export type Passive = { name: string; symbol: string; text: string } & (
   | { art: 'mitmachen'; dauer: number; mehr: number }
   /** Jede n-te Fähigkeit ist gezinkt: Sie kostet kein Mana und wirkt um den Anteil `mehr` stärker, wie bei `mitmachen`. */
   | { art: 'gezinkt'; n: number; mehr: number }
+  /**
+   * Je Gegner gibt es in einem Kampf höchstens zwei Stempel: einen für den ersten Treffer, einen fürs Besiegen.
+   * Jeder Stempel macht bis zum Ende des Kampfes um `tempo` schneller und erhöht das Angriffstempo um `angriffstempo`.
+   */
+  | { art: 'stempel'; tempo: number; angriffstempo: number; hoechstens: number }
   /** Wer einen Gegner betäubt, festhält oder zieht, bekommt eine Wirkung. */
   | { art: 'beiKontrolle'; abklingzeit: number; wirkungen: Wirkung[] }
   /** Jeder Treffer heilt um einen Anteil des Schadens, für jede sichtbare Figur im Umkreis um `jePerson` mehr. */
@@ -412,6 +423,11 @@ export function kampfPruefen(k: KampfDaten): string[] {
     zwischen(`${k.passive.name}: jede wievielte Fähigkeit`, k.passive.n, 2, 8);
     zwischen(`${k.passive.name}: Zuschlag`, k.passive.mehr, 0.05, 1);
   }
+  if (k.passive.art === 'stempel') {
+    zwischen(`${k.passive.name}: Tempo je Stempel`, k.passive.tempo, 0, 0.15);
+    zwischen(`${k.passive.name}: Angriffstempo je Stempel`, k.passive.angriffstempo, 0, 0.3);
+    zwischen(`${k.passive.name}: Stempel`, k.passive.hoechstens, 1, 12);
+  }
   for (const [t, f] of alle) {
     const ort = `${t.toUpperCase()} „${f.name}“`;
     if (!f.name || !f.text) fehler.push(`${ort}: Name oder Text fehlt.`);
@@ -423,6 +439,10 @@ export function kampfPruefen(k: KampfDaten): string[] {
       if (b.art === 'geschoss' || b.art === 'flaeche') wirkungen(ort, [...b.treffer, ...(b.jeTreffer ?? []), ...(b.art === 'geschoss' ? b.trumpf?.treffer ?? [] : b.einmal ?? [])]);
       if (b.art === 'geschoss') {
         wirkungen(ort, b.alleAufEinen ?? []);
+        if (b.platzt) {
+          wirkungen(ort, b.platzt.treffer);
+          if (b.treffer.length || b.durchschlag || b.prallt || b.trumpf || b.alleAufEinen) fehler.push(`${ort}: „platzt“ verträgt sich nicht mit eigenen Treffern, Durchschlag, Abprallern oder Trümpfen.`);
+        }
         if (b.alleAufEinen && (b.anzahl ?? 1) < 2) fehler.push(`${ort}: „alleAufEinen“ braucht mehrere Geschosse.`);
         if (b.prallt) {
           zwischen(`${ort}: Abpraller`, b.prallt.mal, 1, 6);

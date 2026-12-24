@@ -193,7 +193,16 @@ export class Zielanzeige {
     } else if (b.art === 'geschoss' || b.art === 'sprung') {
       const lang = b.art === 'geschoss' ? b.reichweite : b.bisZiel ? Math.min(b.weite, Math.max(1.5, d)) : b.weite;
       const halb = b.art === 'geschoss' ? b.radius + 0.25 : b.imKart ? 0.85 : 0.5;
-      strecke(this.form, von, { x: von.x + r.x * lang, z: von.z + r.z * lang }, halb);
+      const ende = { x: von.x + r.x * lang, z: von.z + r.z * lang };
+      strecke(this.form, von, ende, halb);
+      if (b.art === 'geschoss' && b.platzt) {
+        // Hier geht der Koffer spätestens auf
+        const n = this.weitere[0];
+        n.material.uniforms.uFarbe.value.set(farbe);
+        n.material.uniforms.uAlpha.value = 0.75;
+        n.visible = true;
+        formen(n, b.platzt.form, ende, r, 0.055);
+      }
     } else this.form.visible = false;
   }
 }

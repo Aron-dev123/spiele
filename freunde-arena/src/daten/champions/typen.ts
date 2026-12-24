@@ -20,6 +20,7 @@ export const ANLAESSE = {
   ass: 'vierter Ball trifft', witz: 'erzählt einen Witz', gezinkt: 'gezinkte Fähigkeit',
   ueberredet: 'Partner hat gezaubert', abschluss: 'Endabrechnung',
   gewonnen: 'Wette gewonnen', verloren: 'Wette verloren', ziel: 'Schlussrunde geschafft',
+  stempel: 'neuer Stempel im Reisepass',
 } as const;
 export type Anlass = keyof typeof ANLAESSE;
 
@@ -44,6 +45,8 @@ export interface ChampionDaten {
   verwirrtexte?: string[];
   /** Was Gegner sagen, die dieser Champion nach Hause schickt. */
   heimtexte?: string[];
+  /** Was Gegner sagen, die diesem Champion hinterherlaufen. */
+  betoerttexte?: string[];
   /** Was Gegner sagen, die sich gerade einen Witz anhören mussten. */
   witztexte?: string[];
   /** Was Gegner sagen, die dieser Champion am Zaubern hindert. */

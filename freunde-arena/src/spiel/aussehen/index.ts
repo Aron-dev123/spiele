@@ -12,6 +12,7 @@ import { janko } from './janko';
 import { julian } from './julian';
 import { kusi } from './kusi';
 import { robin } from './robin';
+import { tim } from './tim';
 import { textureUmfaerben, toonStoff } from './stoffe';
 
 /** Was die Figur gerade macht. Daraus ergeben sich Animation und Gegenstände. */
@@ -56,13 +57,17 @@ export interface Lage {
   ass: boolean;
   /** Q ist gerade nicht am Abklingen. */
   qBereit: boolean;
+  /** Fliegt gerade durch einen eigenen Sprung durch die Luft. */
+  springt: boolean;
+  /** Zählt bis drei: welche Zahl als Nächstes kommt. Sonst 0. */
+  zaehlt: number;
   /** Sein Workshop läuft noch. */
   moderiert: boolean;
 }
 export const RUHE: Lage = {
   laeuft: false, tempo: 0, imBusch: false, gefallen: false, wirbelt: false, betaeubt: false, ausgerutscht: false, verlangsamt: false, pause: false, faehrt: false, rast: false, traegt: false,
   getragen: false, verwirrt: false, fliegt: null, siegt: false,
-  verwandelt: false, ausgerastet: false, getarnt: false, puls: 0, arbeitet: false, rechnet: false, ass: false, qBereit: true, moderiert: false,
+  verwandelt: false, ausgerastet: false, getarnt: false, puls: 0, arbeitet: false, rechnet: false, ass: false, qBereit: true, springt: false, zaehlt: 0, moderiert: false,
 };
 
 /** Fertig zusammengesetzte Figur, bevor Umriss und Silhouette dazukommen. */
@@ -107,7 +112,7 @@ export interface Aussehen {
 export type Vorbild = Pick<ChampionDaten, 'id' | 'figur'> & Partial<Pick<ChampionDaten, 'kampf'>>;
 
 /** Champions und Gaststars mit eigenem Aussehen. Alle anderen sind umgefärbte Grundfiguren. */
-const EIGENE: Record<string, Aussehen> = { aron, 'adi-hue': adiHue, robin, meggl: kusi, j: janik, janko, bastue, cedi, julian, ...GASTFIGUREN };
+const EIGENE: Record<string, Aussehen> = { aron, 'adi-hue': adiHue, robin, meggl: kusi, j: janik, janko, bastue, cedi, julian, tim, ...GASTFIGUREN };
 
 function grundfigur(champion: Vorbild): Aussehen {
   const { grundfigur: name, farbton, zubehoer } = champion.figur;

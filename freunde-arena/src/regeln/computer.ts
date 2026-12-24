@@ -18,6 +18,8 @@ const DENKPAUSE = { mindestens: 9, dazu: 9 };
 /** So oft nutzt ein Computerspieler je Entscheidung eine passende Fähigkeit oder weicht aus. */
 const ENTSCHLOSSENHEIT = 0.45;
 const AUSWEICHEN = 0.18;
+/** Zählt jemand laut bis drei, merkt er es eher. */
+const AUSWEICHEN_GEZAEHLT = 0.3;
 const ZIELFEHLER = 0.6;
 /** Ab diesem Anteil des eigenen Lebens belebt ein Computerspieler den Partner auch unter Beschuss. */
 const WAGNIS = 0.4;
@@ -66,7 +68,17 @@ function denken(l: Lauf & { karte: KartenDaten }, e: Einheit): Befehl | null {
       if (lohnt && weite < Math.min(9, laufTempo(e) * ((f.naechsteWelle - stand.takt) / 60) + d.form.radius) && weite > d.form.radius * 0.7) return laufen(f);
       continue;
     }
-    if (f.team === e.team || d.mitgehend || !inForm(d, f, e) || zufall() > AUSWEICHEN) continue;
+    // Im Gebüsch kann ihm diese Fläche nichts anhaben. Also dort bleiben, bis sie vorbei ist
+    if (d.gebueschSchuetzt && e.busch && f.team !== e.team && inForm(d, f, e)) return e.weg.length ? { art: 'stopp', einheit: e.id } : null;
+    // Wird laut gezählt, bleibt er auch knapp außerhalb, statt gleich wieder hineinzulaufen
+    if (f.team === e.team || d.mitgehend || !inForm(d, f, e, d.gebueschSchuetzt ? 1.4 : undefined)) continue;
+    // Wer vor dem Zählen schon wegläuft, bleibt dabei und überlegt es sich nicht jedes Mal neu
+    const unterwegs = d.gebueschSchuetzt && e.auftrag === 'bewegen' && e.weg.length;
+    if (!unterwegs && zufall() > (d.gebueschSchuetzt ? AUSWEICHEN_GEZAEHLT : AUSWEICHEN)) continue;
+    if (d.gebueschSchuetzt) {
+      const busch = l.karte.buesche.reduce<Punkt | null>((a, b) => (!a || weit(b) < weit(a) ? b : a), null);
+      if (busch && weit(busch) < d.form.radius + 1.2 - weit(f)) return laufen(busch);
+    }
     const r = richtungNach(f, e, { x: e.blickX, z: e.blickZ });
     if (f.gast && d.form.art === 'kegel') {
       // Aus einem Streifen geht es nur zur Seite hinaus

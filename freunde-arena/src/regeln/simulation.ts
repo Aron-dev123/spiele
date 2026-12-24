@@ -6,7 +6,7 @@ import { GRUNDAUSSTATTUNG, RIESE, ausloesen, eigenheit, stapelSchritt, werteBere
 import { computerBefehle } from './computer';
 import { type Punkt, abstand } from './geometrie';
 import {
-  AUSHOLANTEIL, BELEBUNG, GESPERRT, angriffAusfuehren, attrappenSchritt, aufTaste, angriffsdauer, ausserGefecht, belebbar, bezahlbar, brandSchritt, enttarnen, faehigkeit, faehigkeitAusfuehren, abschlussSchritt, fleissSchritt, faehrtenSchritt, flaechenSchritt,
+  AUSHOLANTEIL, BELEBUNG, BETOERT, GESPERRT, angriffAusfuehren, attrappenSchritt, aufTaste, angriffsdauer, ausserGefecht, belebbar, bezahlbar, brandSchritt, enttarnen, faehigkeit, faehigkeitAusfuehren, abschlussSchritt, fleissSchritt, faehrtenSchritt, flaechenSchritt,
   geschosseSchritt, hat, kampfdaten, laufSchritt, laufTempo, lebt, loslassen, machtPause, pauseBeenden, portalBetreten, pulsGeben, pulsSchritt, pulsdaten, richtungNach, sichtbarFuer, spaeterSchritt,
   spurSchritt, tragenSchritt, verschiebungSchritt, wartezeit, werfen, kostenJetzt, verstummt,
 } from './kampf';
@@ -97,7 +97,7 @@ export class Simulation {
         bereitAb: {
           q: 0, w: 0, e: 0, r: a.ultimateFrei ? beginn + a.ultimateRest : GESPERRT, d: a.huschBereit ? 0 : GESPERRT, f: 0, 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0,
         },
-        vormerkung: null, passiv: { zaehler: 0, bis: 0 }, vorrat: 0, trumpf: 0, spur: null, runde: null, faehrte: null, abschluss: null, belege: [], traegt: null,
+        vormerkung: null, passiv: { zaehler: 0, bis: 0 }, vorrat: 0, trumpf: 0, spur: null, runde: null, faehrte: null, abschluss: null, stempel: [], belege: [], traegt: null,
         busch: null, enttarntBis: 0, letzterSchaden: -1000, gefallen: null, belebung: 0, belebt: false,
         statistik: { schaden: 0, erlitten: 0, heilung: 0, kills: 0, tode: 0, vorlagen: 0 },
         computer: { denktAb: 0, ziel: null, zuletztGesehen: null },
@@ -105,7 +105,7 @@ export class Simulation {
     });
     const ereignisse = { ring: false, pflanzen: false, portale: false, gast: null, ...e.ereignisse };
     return new Simulation({
-      version: 12, takt: 0, karte: e.karte, zufall, naechsteId: 1,
+      version: 13, takt: 0, karte: e.karte, zufall, naechsteId: 1,
       kampf: { phase: e.frei ? 'frei' : beginn ? 'vorbereitung' : 'laeuft', seit: 0, beginn, sieger: null },
       einheiten, geschosse: [], flaechen: [], spaeter: [],
       ring: null, ereignisse, pflanzen: [], attrappen: [], beete: { brezelstrauch: [], knallerbsen: [] }, portale: ereignisse.portale ? portaleZiehen(karte, zufall) : [], gastAb: 0,
@@ -118,7 +118,7 @@ export class Simulation {
 
   static laden(text: string): Simulation {
     const stand = JSON.parse(text) as Spielstand;
-    if (stand.version !== 12) throw new Error('Dieser Spielstand stammt aus einer anderen Version.');
+    if (stand.version !== 13) throw new Error('Dieser Spielstand stammt aus einer anderen Version.');
     return new Simulation(stand);
   }
 
@@ -256,6 +256,7 @@ export class Simulation {
     if (hat(e, 'ausgerastet')) return ablehnen('ausgerastet');
     if (hat(e, 'verwirrt')) return ablehnen('verwirrt');
     if (hat(e, 'heimwaerts')) return ablehnen('heimwaerts');
+    if (hat(e, 'betoert')) return ablehnen('betoert');
     if (verstummt(e, taste)) return ablehnen('stumm');
     if (e.traegt) return ablehnen('haendeVoll');
     if (!bezahlbar(e, f)) return ablehnen('mana');
@@ -321,6 +322,7 @@ export class Simulation {
         this.ereignisse.push({ art: 'abgebrochen', einheit: e.id });
       } else this.angriffAbbrechen(e);
       if (hat(e, 'heimwaerts')) this.heimlaufen(e);
+      else if (hat(e, 'betoert')) this.hinterherlaufen(e);
       else if (hat(e, 'verwirrt') && laufTempo(e) > 0) this.irren(e);
       return;
     }
@@ -562,13 +564,28 @@ export class Simulation {
 
   /** Auf dem Weg nach Hause: Die Figur läuft zu ihrem Startplatz. Dort ist sie wieder frei. */
   private heimlaufen(e: Einheit): void {
-    let rest = laufTempo(e) * TAKT;
     if (abstand(e, e.heimat) < 0.4) {
       e.zustaende = e.zustaende.filter((z) => z.art !== 'heimwaerts');
       this.ereignisse.push({ art: 'daheim', einheit: e.id });
       return;
     }
-    if (!e.heimweg.length || (this.stand.takt + e.id) % 20 === 0) e.heimweg = this.navigation.findeWeg(e, e.heimat);
+    this.zwangslauf(e, e.heimat, laufTempo(e) * TAKT);
+  }
+
+  /** Betört: Die Figur läuft dem hinterher, der ihr den Kopf verdreht hat, und bleibt dicht vor ihm stehen. */
+  private hinterherlaufen(e: Einheit): void {
+    const wem = this.einheit(e.zustaende.filter((z) => z.art === 'betoert').at(-1)!.von);
+    if (!wem || !lebt(wem) || hat(wem, 'entrueckt')) {
+      e.zustaende = e.zustaende.filter((z) => z.art !== 'betoert');
+      return;
+    }
+    if (laufTempo(e) > 0) this.hinsehen(e, wem);
+    this.zwangslauf(e, wem, Math.min(laufTempo(e) * TAKT, Math.max(0, abstand(e, wem) - BETOERT.nah)));
+  }
+
+  /** Setzt eine Figur ohne eigenen Willen `rest` Meter auf dem Weg zu einem Ort weiter. */
+  private zwangslauf(e: Einheit, ort: Punkt, rest: number): void {
+    if (!e.heimweg.length || (this.stand.takt + e.id) % 20 === 0) e.heimweg = this.navigation.findeWeg(e, ort);
     while (rest > 0 && e.heimweg.length) {
       const ecke = e.heimweg[0];
       const d = abstand(e, ecke);

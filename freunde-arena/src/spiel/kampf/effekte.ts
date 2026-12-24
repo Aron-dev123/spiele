@@ -10,6 +10,7 @@ import { Funken } from './funken';
 import { Geschossbilder } from './geschosse';
 import { Huschlicht } from './husch';
 import { Leitkegel, Muenzregen, Schriftkreis } from './requisiten';
+import { Kleiderregen, ZAEHLFARBEN, Zaehlwerk } from './reise';
 import { NEON, Papierfetzen, Tanzboden } from './tanzflaeche';
 import { Matchball } from './tennis';
 import { Stuhlkreis, ZETTEL } from './workshop';
@@ -17,7 +18,7 @@ import { Stuhlkreis, ZETTEL } from './workshop';
 const sternform = new THREE.OctahedronGeometry(0.24);
 const FALLZEIT = 0.42;
 /** Alle Flächenbilder, die `welle` zeichnen kann. */
-export const FLAECHENBILDER = ['stuhlkreis', 'hieb', 'wirbel', 'glut', 'sterne', 'erde', 'fels', 'stau', 'spanisch', 'tanzflaeche', 'stroboskop', 'bauchlandung', 'maehen', 'rakete', 'rauswurf', 'knoedel', 'laubwind', 'halteverbot', 'drop', 'luftstoss', 'nass', 'putzen', 'anruf', 'spiegelglatze', 'zielband', 'blitzlicht', 'schweisspfuetze', 'bilanz', 'flachwitz', 'matchball'];
+export const FLAECHENBILDER = ['stuhlkreis', 'hieb', 'wirbel', 'glut', 'sterne', 'erde', 'fels', 'stau', 'spanisch', 'tanzflaeche', 'stroboskop', 'bauchlandung', 'maehen', 'rakete', 'rauswurf', 'knoedel', 'laubwind', 'halteverbot', 'drop', 'luftstoss', 'nass', 'putzen', 'anruf', 'spiegelglatze', 'zielband', 'blitzlicht', 'schweisspfuetze', 'bilanz', 'flachwitz', 'matchball', 'klamotten', 'baum'];
 /** Freundliche Farbe für Flächen, in die man hineinlaufen will. */
 const GUTE_FLAECHE: Record<string, number> = { knoedel: 0x8affa0, drop: 0xff6ae0 };
 /** Rot, Weiß, Blau: Jede Welle hat ihre eigene Farbe. */
@@ -40,6 +41,9 @@ export class Kampfeffekte {
   readonly aufsteller = new Aufsteller();
   readonly matchball = new Matchball();
   readonly asse = new Muenzregen('asskarte', true, 0.9);
+  readonly marken = new Muenzregen('stempelmarke', true);
+  readonly kleider = new Kleiderregen();
+  readonly zaehlwerk = new Zaehlwerk();
   private readonly stuhlkreis = new Stuhlkreis();
   private readonly pfuetzen = new Pfuetzen();
   private readonly tanzboden = new Tanzboden();
@@ -52,7 +56,7 @@ export class Kampfeffekte {
   private zeit = 0;
 
   constructor() {
-    this.gruppe.add(this.stuhlkreis.gruppe, this.asse.netz, this.funken.netz, this.geschosse.gruppe, this.wellen.gruppe, this.flaechen.gruppe, this.muenzen.netz, this.herzen.netz, this.belege.netz, this.daumen.netz, this.tropfen.netz, this.pfuetzen.gruppe, this.kontenblatt.gruppe, this.kegel.netz, this.schrift.gruppe, this.papier.netz, this.tanzboden.gruppe, this.huschlicht.gruppe, this.aufsteller.gruppe, this.matchball.gruppe);
+    this.gruppe.add(this.kleider.gruppe, this.zaehlwerk.gruppe, this.marken.netz, this.stuhlkreis.gruppe, this.asse.netz, this.funken.netz, this.geschosse.gruppe, this.wellen.gruppe, this.flaechen.gruppe, this.muenzen.netz, this.herzen.netz, this.belege.netz, this.daumen.netz, this.tropfen.netz, this.pfuetzen.gruppe, this.kontenblatt.gruppe, this.kegel.netz, this.schrift.gruppe, this.papier.netz, this.tanzboden.gruppe, this.huschlicht.gruppe, this.aufsteller.gruppe, this.matchball.gruppe);
     for (let i = 0; i < 26; i++) {
       const netz = new THREE.Mesh(sternform, this.sternstoff);
       netz.visible = false;
@@ -80,6 +84,9 @@ export class Kampfeffekte {
     this.daumen.leeren();
     this.tropfen.leeren();
     this.asse.leeren();
+    this.marken.leeren();
+    this.kleider.leeren();
+    this.zaehlwerk.leeren();
     this.stuhlkreis.beginnen();
     this.stuhlkreis.beenden();
     this.pfuetzen.beginnen();
@@ -132,7 +139,9 @@ export class Kampfeffekte {
       const dauer = Math.max(1, f.naechsteWelle - f.beginn);
       // Nur die erste Welle füllt den Kreis, danach bleibt er als Warnung stehen
       const erste = f.wellen === (d.wellen ?? 1);
-      const fuellung = erste ? THREE.MathUtils.clamp((stand.takt + anteil - f.beginn) / dauer, 0, 1) : 0;
+      // Beim Zählen füllt er sich in einem Zug bis zur Drei
+      const bisDrei = d.bild === 'baum' ? dauer + (f.wellen - 1) * (d.abstand ?? 0) * 60 : 0;
+      const fuellung = erste || bisDrei ? THREE.MathUtils.clamp((stand.takt + anteil - f.beginn) / (bisDrei || dauer), 0, 1) : 0;
       this.flaechen.zeigen(`f${f.id}`, d, ort, { x: f.richtungX, z: f.richtungZ }, d.mitgehend || d.bild === 'stau' || d.bild === 'tanzflaeche' ? 0 : fuellung, farbe, feind, this.zeit, d.bild === 'stau' ? 0.5 : d.bild === 'tanzflaeche' || d.bild === 'schweisspfuetze' ? 0.6 : d.mitgehend ? 0.75 : 1);
       if (d.bild === 'sterne') this.sterneFallen(f, d.form.radius, stand.takt);
       const alter = (stand.takt + anteil - f.beginn) / 60;
@@ -197,6 +206,9 @@ export class Kampfeffekte {
     this.daumen.aktualisieren(dt, ortVon);
     this.tropfen.aktualisieren(dt, ortVon);
     this.asse.aktualisieren(dt, ortVon);
+    this.marken.aktualisieren(dt, ortVon);
+    this.kleider.aktualisieren(dt);
+    this.zaehlwerk.aktualisieren(dt);
     this.huschlicht.aktualisieren(dt);
     this.aufsteller.aktualisieren(dt);
     this.matchball.aktualisieren(stand.takt + anteil, dt, this.funken);
@@ -411,6 +423,26 @@ export class Kampfeffekte {
         this.funken.streuen(w.x, 0.1, w.z, 34, { farbe: 0xb8a888, leuchten: 0.05, tempo: 6, hoch: 1.6, schwere: 1, groesse: 0.95, dauer: 0.65, streuung: r * 0.35 });
         this.funken.streuen(w.x, 0.4, w.z, 26, { farbe: 0xd8f23a, leuchten: 0.5, tempo: 5.5, hoch: 5, schwere: 11, groesse: 0.36, dauer: 0.7, streuung: r * 0.3 });
         return 0.32;
+      case 'klamotten':
+        this.kleider.platzen(w, r, 21);
+        this.wellen.zeigen(w, r, 0xffd8a0, 0.42);
+        this.funken.streuen(w.x, 0.5, w.z, 22, { farbe: 0xe8dcc8, leuchten: 0.1, tempo: 4.5, hoch: 2, schwere: 5, groesse: 0.5, dauer: 0.5, streuung: r * 0.3 });
+        return 0.1;
+      case 'baum': {
+        const zahl = (d.wellen ?? 1) - uebrig;
+        const farbe = ZAEHLFARBEN[Math.min(zahl, 3) - 1];
+        this.zaehlwerk.rufen(w, r, Math.min(zahl, 3), uebrig ? (d.abstand ?? 0.6) : 0.95);
+        this.wellen.zeigen(w, r, farbe, uebrig ? 0.45 : 0.65);
+        if (uebrig) {
+          this.funken.streuen(w.x, 0.15, w.z, 14, { farbe, tempo: 0.7, hoch: 2.8, schwere: 3, groesse: 0.3, dauer: 0.6, streuung: r * 0.85 });
+          return 0.05;
+        }
+        // Drei! Herzen fliegen bis an den Rand
+        this.wellen.zeigen(w, r * 0.7, 0xffffff, 0.4, { hoehe: 0.6 });
+        this.herzen.werfen(w, w, 18, r * 0.95);
+        this.funken.streuen(w.x, 0.3, w.z, 44, { farbe: 0xff5a8a, tempo: 7.5, hoch: 4, schwere: 7, groesse: 0.42, dauer: 0.7, streuung: r * 0.4 });
+        return 0.34;
+      }
       case 'stuhlkreis': {
         // Zu Beginn rücken alle ihre Stühle zurecht, danach fliegen in jeder Runde neue Klebezettel
         const erste = uebrig === (d.wellen ?? 1) - 1;

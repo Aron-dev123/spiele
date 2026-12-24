@@ -35,6 +35,8 @@ export const GESPERRT = 1e9;
 /** Woher ein Schaden kommt. Umwelt ist der Ring oder ein Gaststar, dagegen hilft keine Rüstung. Bei einer Umbuchung ist schon alles abgezogen. */
 type Quelle = 'angriff' | 'faehigkeit' | 'effekt' | 'umwelt' | 'umbuchung';
 
+/** Wer betört ist, läuft etwas langsamer hinterher und bleibt kurz vor dem anderen stehen. */
+export const BETOERT = { tempo: 0.8, nah: 1.2 };
 /** Wer verwirrt ist, torkelt etwas langsamer. */
 const IRRTEMPO = 0.8;
 /** Umgebuchter Schaden kommt um diesen Anteil verringert an. */
@@ -65,8 +67,8 @@ export const wartezeit = (e: Einheit, t: Ausloesetaste, f = faehigkeit(e, t)): n
 const bausteinVon = <A extends Baustein['art']>(e: Einheit, h: { taste: Ausloesetaste | null; nr: number; verwandelt: boolean }) =>
   faehigkeit(e, h.taste!, h.verwandelt).bausteine[h.nr] as Extract<Baustein, { art: A }>;
 
-/** Betäubt, verwirrt, auf dem Heimweg oder auf fremdem Arm: Die Figur kann weder angreifen noch zaubern. */
-export const ausserGefecht = (e: Einheit): boolean => hat(e, 'betaeubt') || hat(e, 'verwirrt') || hat(e, 'heimwaerts') || hat(e, 'getragen');
+/** Betäubt, verwirrt, betört, auf dem Heimweg oder auf fremdem Arm: Die Figur kann weder angreifen noch zaubern. */
+export const ausserGefecht = (e: Einheit): boolean => hat(e, 'betaeubt') || hat(e, 'verwirrt') || hat(e, 'heimwaerts') || hat(e, 'betoert') || hat(e, 'getragen');
 
 /** Statt Mana ein Puls? Dann kosten Fähigkeiten nichts, sie regen auf. */
 export const pulsdaten = (e: Einheit) => {
@@ -137,16 +139,19 @@ export function pauseBeenden(stand: Spielstand, e: Einheit): void {
 }
 
 export const schild = (e: Einheit): number => e.zustaende.reduce((s, z) => s + (z.art === 'schild' ? z.staerke : 0), 0);
-/** Zuschlag aufs Tempo durch gelaufene Meter, die Schlussrunde und eine Fährte. */
+/** Zuschlag aufs Tempo durch gelaufene Meter, Stempel, die Schlussrunde und eine Fährte. */
 export function laufzuschlag(e: Einheit): number {
   const p = kampfdaten(e).passive;
-  return (p.art === 'laufen' ? (p.tempo * e.passiv.zaehler) / p.meter : 0) + (e.runde?.tempo ?? 0) + (e.faehrte?.dran ? e.faehrte.tempo : 0);
+  return (p.art === 'laufen' ? (p.tempo * e.passiv.zaehler) / p.meter : p.art === 'stempel' ? p.tempo * e.stempel.length : 0) + (e.runde?.tempo ?? 0) + (e.faehrte?.dran ? e.faehrte.tempo : 0);
 }
 const tragetempo = (e: Einheit): number => (e.traegt ? bausteinVon<'packen'>(e, e.traegt).tempo : 1);
 export const laufTempo = (e: Einheit): number =>
   hat(e, 'verwurzelt') || hat(e, 'betaeubt') || hat(e, 'getragen') ? 0
-    : e.werte.tempo * (1 + staerke(e, 'schneller') + laufzuschlag(e)) * (1 - staerke(e, 'verlangsamt')) * tragetempo(e) * (hat(e, 'verwirrt') ? IRRTEMPO : hat(e, 'heimwaerts') ? HEIMTEMPO : 1);
-export const angriffsdauer = (e: Einheit): number => 1 / (e.werte.angriffeProSekunde * (1 + staerke(e, 'angriffstempo')));
+    : e.werte.tempo * (1 + staerke(e, 'schneller') + laufzuschlag(e)) * (1 - staerke(e, 'verlangsamt')) * tragetempo(e) * (hat(e, 'verwirrt') ? IRRTEMPO : hat(e, 'heimwaerts') ? HEIMTEMPO : hat(e, 'betoert') ? BETOERT.tempo : 1);
+export function angriffsdauer(e: Einheit): number {
+  const p = kampfdaten(e).passive;
+  return 1 / (e.werte.angriffeProSekunde * (1 + staerke(e, 'angriffstempo') + (p.art === 'stempel' ? p.angriffstempo * e.stempel.length : 0)));
+}
 
 /** Sehen die Figuren eines Teams diese Figur? Gebüsch verbirgt, außer man steht mit darin oder direkt daneben. Wer gewittert ist, bleibt immer sichtbar. */
 export function sichtbarFuer(stand: Spielstand, team: number, ziel: Einheit): boolean {
@@ -159,7 +164,7 @@ export function sichtbarFuer(stand: Spielstand, team: number, ziel: Einheit): bo
 /** Rüstung 0 lässt alles durch, 100 die Hälfte, 200 ein Drittel. */
 export const nachAbwehr = (menge: number, abwehr: number): number => (menge * 100) / (100 + Math.max(0, abwehr));
 
-const GEBREMST: readonly Zustandsart[] = ['betaeubt', 'verwurzelt', 'verlangsamt', 'verwirrt', 'heimwaerts'];
+const GEBREMST: readonly Zustandsart[] = ['betaeubt', 'verwurzelt', 'verlangsamt', 'verwirrt', 'heimwaerts', 'betoert'];
 /** Um diesen Faktor macht jemand gerade mehr Schaden als sonst. */
 function wucht(von: Einheit, ziel: Einheit): number {
   let faktor = 1 + staerke(von, 'stark');
@@ -335,6 +340,7 @@ function stuerzen(l: Lauf, e: Einheit, von: Einheit | null): void {
     if (lebt(u)) ausloesen(l, u, 'beteiligt', e);
   }
   if (!lebt(durch)) return;
+  stempeln(l, durch, e, true);
   ausloesen(l, durch, 'kill', e);
   ausloesen(l, durch, 'beteiligt', e);
 }
@@ -367,7 +373,7 @@ export function heilen(l: Lauf, von: Einheit | null, ziel: Einheit, roh: number,
   l.ereignisse.push({ art: 'heilung', ziel: ziel.id, menge: wirklich });
 }
 
-const KONTROLLE: readonly Zustandsart[] = ['betaeubt', 'verwurzelt', 'verlangsamt', 'verwirrt', 'heimwaerts', 'getragen', 'stumm'];
+const KONTROLLE: readonly Zustandsart[] = ['betaeubt', 'verwurzelt', 'verlangsamt', 'verwirrt', 'heimwaerts', 'betoert', 'getragen', 'stumm'];
 /** Das wischt ein Großputz weg. */
 const SCHMUTZ: readonly Zustandsart[] = ['verlangsamt', 'verwurzelt', 'brennt'];
 export const schmutzig = (e: Einheit): boolean => SCHMUTZ.some((z) => hat(e, z));
@@ -381,7 +387,7 @@ export function zustandGeben(l: Lauf, von: Einheit | null, ziel: Einheit, art: Z
   const gleich = ziel.zustaende.find((z) => z.art === art && z.von === wer && art !== 'schild' && z.staerke === wert);
   if (gleich) gleich.bis = Math.max(gleich.bis, bis);
   else ziel.zustaende.push({ art, bis, staerke: wert, von: wer });
-  if (art === 'heimwaerts') ziel.heimweg = [];
+  if (art === 'heimwaerts' || art === 'betoert') ziel.heimweg = [];
   if (art === 'unaufhaltsam') ziel.zustaende = ziel.zustaende.filter((z) => !KONTROLLE.includes(z.art));
   // In der neuen Form sind die getauschten Fähigkeiten sofort bereit
   if (art === 'verwandelt') for (const t of TASTEN) if (kampfdaten(ziel).verwandelt?.[t]) ziel.bereitAb[t] = l.stand.takt;
@@ -619,17 +625,27 @@ export function faehigkeitTrifft(l: Lauf, von: Einheit, ziel: Einheit, liste: re
     return;
   }
   const immun = hat(ziel, 'unaufhaltsam') || unantastbar(ziel);
+  stempeln(l, von, ziel, false);
   wirken(l, von, ziel, liste, ursprung, vorrat, 'faehigkeit', kraft);
   if (lebt(von)) ausloesen(l, von, 'faehigkeit', ziel);
   if (lebt(ziel)) ausloesen(l, ziel, 'getroffen', von);
   mitfilmen(l, von, ziel);
   const p = kampfdaten(von).passive;
   if (p.art === 'markieren') zustandGeben(l, von, ziel, 'markiert', p.dauer);
-  const kontrolle = liste.some((w) => w.art === 'stoss' || (w.art === 'zustand' && ['betaeubt', 'verwurzelt', 'verwirrt', 'heimwaerts'].includes(w.zustand)));
+  const kontrolle = liste.some((w) => w.art === 'stoss' || (w.art === 'zustand' && ['betaeubt', 'verwurzelt', 'verwirrt', 'heimwaerts', 'betoert'].includes(w.zustand)));
   if (p.art === 'beiKontrolle' && kontrolle && !immun && lebt(von) && l.stand.takt >= von.passiv.bis) {
     von.passiv.bis = l.stand.takt + inTakten(p.abklingzeit);
     wirken(l, von, von, p.wirkungen, von);
   }
+}
+
+/** Stempel in den Reisepass: je Gegner einer für den ersten Treffer und einer fürs Besiegen. */
+function stempeln(l: Lauf, von: Einheit, ziel: Einheit, sieg: boolean): void {
+  const p = kampfdaten(von).passive;
+  if (p.art !== 'stempel' || !lebt(von) || von.stempel.length >= p.hoechstens) return;
+  if (von.stempel.filter((id) => id === ziel.id).length >= (sieg ? 2 : 1)) return;
+  von.stempel.push(ziel.id);
+  l.ereignisse.push({ art: 'gestempelt', einheit: von.id, ziel: ziel.id, stand: von.stempel.length, sieg });
 }
 
 /** Ein Treffer von `von` bringt dem filmenden Partner ein Herz. Sind genug beisammen, haben beide etwas davon. */
@@ -722,6 +738,7 @@ export function angriffTrifft(l: Lauf, von: Einheit, ziel: Einheit): void {
   }
   if (verstaerkt && 'bonus' in p) zusatz.push(...p.bonus);
   l.ereignisse.push({ art: 'angriffTrifft', einheit: von.id, ziel: ziel.id, verstaerkt, kritisch });
+  stempeln(l, von, ziel, false);
   const schlagen = (e: Einheit) => {
     schadenZufuegen(l, von, e, von.werte.angriff * (kritisch ? KRITISCH + von.werte.kritSchaden : 1), 'koerper', 'angriff', kritisch);
     wirken(l, von, e, zusatz, von, 0, 'angriff');
@@ -1057,6 +1074,7 @@ export function flaechenDaten(stand: Spielstand, f: Herkunft & { von: number; ga
   const b = faehigkeit(e, f.taste, f.verwandelt).bausteine[f.nr];
   if (b.art === 'flaeche') return { ...b, mitgehend: b.ort === 'mitgehend' };
   if (b.art === 'spur' || b.art === 'huepfer') return { ...b.flaeche, mitgehend: false };
+  if (b.art === 'geschoss' && b.platzt) return { ...b.platzt, mitgehend: false };
   if (b.art === 'sprung' && b.landung) return { ...b.landung, mitgehend: false };
   if (b.art === 'packen') return { ...b.wurf.landung, mitgehend: false };
   if (b.art === 'runde' || b.art === 'abschluss') return { ...b.ziel, mitgehend: false };
@@ -1089,6 +1107,10 @@ export function flaechenSchritt(l: Lauf): void {
     });
     for (const e of stand.einheiten) {
       if (e.team === f.team || !lebt(e) || !inForm(d, f, e, TREFFER_RADIUS * 0.6 * e.groesse)) continue;
+      if (d.gebueschSchuetzt && e.busch) {
+        if (f.wellen === 0) l.ereignisse.push({ art: 'imGebuesch', einheit: f.von, ziel: e.id });
+        continue;
+      }
       if (!von) {
         wirken(l, null, e, d.treffer, f);
         continue;
@@ -1156,6 +1178,13 @@ export function flugbahn(navigation: Navigation, von: Punkt, richtung: Punkt, b:
   }
 }
 
+/** Lässt ein Geschoss platzen. Liefert immer false, es ist danach weg. */
+function platzen(l: Lauf, von: Einheit, g: Geschoss, d: FlaechenDaten): false {
+  l.ereignisse.push({ art: 'geplatzt', einheit: g.von, bild: g.bild, x: g.x, z: g.z });
+  flaecheLegen(l, von, { taste: g.taste!, nr: g.nr, verwandelt: g.verwandelt }, d, g, { x: g.richtungX, z: g.richtungZ }, 0, g.kraft);
+  return false;
+}
+
 export function geschosseSchritt(l: Lauf): void {
   const { stand } = l;
   const nach = (id: number) => stand.einheiten.find((e) => e.id === id)!;
@@ -1220,9 +1249,11 @@ export function geschosseSchritt(l: Lauf): void {
       if (b.alleAufEinen) g.getroffen.push(a.id);
       else for (const h of stand.geschosse) if (h.gruppe === g.gruppe) h.getroffen.push(a.id);
       l.ereignisse.push({ art: 'geschossTrifft', einheit: g.von, ziel: NIEMAND, bild: g.bild, x: a.x, z: a.z });
+      if (b.platzt) return platzen(l, von, g, b.platzt);
       attrappeTreffen(l, a, g.von);
       if (!b.durchschlag) return false;
     }
+    if (b.platzt && treffer.length) return platzen(l, von, g, b.platzt);
     for (const e of treffer) {
       for (const h of stand.geschosse) {
         if (h.gruppe !== g.gruppe) continue;
@@ -1238,6 +1269,7 @@ export function geschosseSchritt(l: Lauf): void {
     }
     if (wand) return abspringen(l, g, b.prallt!, wand.normale);
     if (g.rest > 1e-6) return true;
+    if (b.platzt) return platzen(l, von, g, b.platzt);
     if (g.trumpf && !g.getroffen.length) {
       l.ereignisse.push({ art: 'trumpfDaneben', einheit: von.id, x: g.x, z: g.z });
       wirken(l, von, von, b.trumpf!.daneben, von);

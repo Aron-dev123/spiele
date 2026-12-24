@@ -632,8 +632,11 @@ export class Spiel {
       d.ansicht.umriss = umriss;
       if ((zuschauen || e.team === team) && lebt(e)) buesche.add(e.busch);
       if (dt > 0) this.vollgasZeigen(d, e, fuhr);
-      if (dt > 0 && d.sichtbar && lebt(e)) for (const art of ['verwirrt', 'heimwaerts'] as const) if (hat(e, art)) this.gestammelZeigen(d, stand, e, art, dt);
-      if (e.verschiebung?.eigen && !d.rast && d.sichtbar && dt > 0) {
+      if (dt > 0 && d.sichtbar && lebt(e)) for (const art of ['verwirrt', 'heimwaerts', 'betoert'] as const) if (hat(e, art)) this.gestammelZeigen(d, stand, e, art, dt);
+      if (e.verschiebung?.eigen && !d.rast && d.sichtbar && dt > 0 && this.fliegtTim(e)) {
+        // Kondensstreifen hinter beiden Flügeln
+        for (const s of [-0.95, 0.95]) this.effekte.funken.streuen(d.ort.x + e.blickZ * s, d.ansicht.wurzel.position.y + 0.75, d.ort.z - e.blickX * s, 2, { farbe: 0xffffff, leuchten: 0.2, tempo: 0.12, schwere: 0, groesse: 0.4, dauer: 0.75, streuung: 0.06 });
+      } else if (e.verschiebung?.eigen && !d.rast && d.sichtbar && dt > 0) {
         this.effekte.funken.streuen(d.ort.x, d.ansicht.wurzel.position.y + 0.8, d.ort.z, 2, {
           farbe: 0xe8c890, leuchten: 0.6, tempo: 0.4, schwere: 0, groesse: 0.45, dauer: 0.28, streuung: 0.35,
         });
@@ -774,14 +777,20 @@ export class Spiel {
     }
   }
 
-  /** Fehlertexte steigen auf, solange jemand auf die Tabelle starrt, und Ausreden, solange jemand nach Hause läuft. */
-  private gestammelZeigen(d: Darsteller, stand: Spielstand, e: Einheit, art: 'verwirrt' | 'heimwaerts', dt: number): void {
+  /** Fehlertexte steigen auf, solange jemand auf die Tabelle starrt, Ausreden, solange jemand nach Hause läuft, und Schwärmerei, solange jemand Tim folgt. */
+  private gestammelZeigen(d: Darsteller, stand: Spielstand, e: Einheit, art: 'verwirrt' | 'heimwaerts' | 'betoert', dt: number): void {
     if ((d.fehleruhr -= dt) > 0) return;
     d.fehleruhr = art === 'verwirrt' ? 0.3 : 0.55;
     const urheber = championNach(stand.einheiten.find((u) => u.id === e.zustaende.find((z) => z.art === art)!.von)!.champion);
-    const texte = (art === 'verwirrt' ? urheber.verwirrtexte : urheber.heimtexte) ?? ['?'];
+    const texte = (art === 'verwirrt' ? urheber.verwirrtexte : art === 'betoert' ? urheber.betoerttexte : urheber.heimtexte) ?? ['?'];
     const w = this.wortNr * 2.4;
     this.ueberkopf.wort(d.ort.x + Math.cos(w) * 0.95, 2.1 + Math.random() * 0.5, d.ort.z + Math.sin(w) * 0.5, texte[this.wortNr++ % texte.length], `wort ${art === 'verwirrt' ? 'fehler' : 'heim'}`);
+  }
+
+  /** Sitzt Tim gerade in seinem Flieger? */
+  private fliegtTim(e: Einheit): boolean {
+    const v = e.verschiebung;
+    return !!v?.eigen && !!v.taste && faehigkeit(e, v.taste, v.verwandelt).bewegung === 'lastminute';
   }
 
   /** Auspuffwolken und Motor, solange eine Figur eine Spur zieht. */
@@ -938,6 +947,20 @@ export class Spiel {
           if (ziel!.sichtbar) this.ueberkopf.wort(ziel!.ort.x, 2.9, ziel!.ort.z, 'Alle drei!', 'wort summe');
           this.ton.spielen('alledrei', { ort: ziel!.ort, hoehe: 1 });
           break;
+        case 'gestempelt':
+          if (!d!.sichtbar) break;
+          if (ziel!.sichtbar) this.effekte.marken.werfen(ziel!.ort, x.einheit, 1);
+          this.ueberkopf.wort(d!.ort.x - 1.5, 1.7, d!.ort.z, `${x.stand}. Stempel`, 'wort stempel');
+          wellen.zeigen(e!, 1.3, 0x7aa8ff, 0.4);
+          this.ton.spielen('stempeln', { ort: e!, laut: x.einheit === ICH ? 1 : 0.5, verzug: 0.4, hoehe: 0.94 + x.stand * 0.06 });
+          this.ausrufe.sagen(d!, e!.champion, 'stempel');
+          break;
+        case 'geplatzt':
+          this.effekte.aufsteller.zeigen('kofferoffen', x, { x: 0.3, z: 1 }, 1.35);
+          break;
+        case 'imGebuesch':
+          this.ueberkopf.hinweis(ziel!, 'Auf dem Baum!');
+          break;
         case 'erstattet':
           if (!d!.sichtbar) break;
           this.erstattungZeigen(d!, e!, x.menge);
@@ -1014,6 +1037,10 @@ export class Spiel {
             this.ton.spielen('verwandeln', { ort: ziel!.ort, hoehe: 1 });
           }
           if (x.zustand === 'verwurzelt') this.witzAnhoeren(sim, ziel!);
+          if (x.zustand === 'betoert' && ziel!.sichtbar) {
+            wellen.zeigen(ziel!.ort, 1.4, 0xff6aa0, 0.45, { hoehe: 1 });
+            this.ton.spielen('betoert', { ort: ziel!.ort });
+          }
           if (x.zustand === 'stumm') this.workshopErtragen(sim, ziel!);
           if (x.zustand === 'geblendet') funken.streuen(ziel!.ort.x, 1.7, ziel!.ort.z, 14, { farbe: 0xffffff, tempo: 2.5, schwere: 0, groesse: 0.4, dauer: 0.4 });
           break;
@@ -1525,6 +1552,18 @@ export class Spiel {
       this.ausrufe.sagen(d, e.champion, 'q');
       return;
     }
+    if (bewegung === 'lastminute') {
+      this.staub.aufwirbeln(e, { x: e.blickX, z: e.blickZ }, 7, 1.4);
+      this.ton.spielen('lastminute', { ort: e, hoehe: 1 });
+      this.ausrufe.sagen(d, e.champion, 'e');
+      return;
+    }
+    if (bewegung === 'kofferwurf') this.ausrufe.sagen(d, e.champion, 'q');
+    if (bewegung === 'zwinkern') {
+      // Es blitzt kurz am zugekniffenen Auge
+      this.effekte.funken.streuen(e.x + e.blickX * 0.5, 1.75, e.z + e.blickZ * 0.5, 5, { farbe: 0xfff0f6, tempo: 1.6, schwere: 0, groesse: 0.42, dauer: 0.3 });
+      this.ausrufe.sagen(d, e.champion, 'w');
+    }
     if (bewegung === 'sprint') {
       this.staub.aufwirbeln(e, { x: e.blickX, z: e.blickZ }, 7, 1.5);
       this.ton.spielen('spurt', { ort: e });
@@ -1584,6 +1623,13 @@ export class Spiel {
     if (d.bild === 'anruf') {
       const a = Math.atan2(x.richtungX, x.richtungZ);
       for (const [quer, weit] of [[-0.42, 0.62], [0.42, 0.5], [0, 0.9]]) this.ueberkopf.wort(x.x + Math.sin(a + quer) * d.form.radius * weit, 1.4, x.z + Math.cos(a + quer) * d.form.radius * weit, 'RIIING!', 'wort rot');
+    }
+    if (d.bild === 'baum') {
+      const nr = Math.min(3, (d.wellen ?? 1) - x.uebrig) - 1;
+      const tim = this.darsteller.get(x.einheit);
+      if (tim?.sichtbar) this.ueberkopf.wort(tim.ort.x + (nr - 1) * 1.7, 3.7, tim.ort.z, ['Eins!', 'Zwei!', 'DREI!'][nr], `wort zahl z${nr + 1}`);
+      this.ton.spielen((['eins', 'zwei', 'drei'] as const)[nr], { ort: x, hoehe: 1 });
+      return;
     }
     const stuehleruecken = d.bild === 'stuhlkreis' && x.uebrig === (d.wellen ?? 1) - 1;
     if (klang) this.ton.spielen(stuehleruecken ? 'workshop' : spanisch && !x.uebrig ? 'ole' : klang, { ort: x, laut: spanisch && x.uebrig ? 0.8 : 1, hoehe: d.bild === 'tanzflaeche' ? 1 : undefined });

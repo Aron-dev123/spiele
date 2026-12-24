@@ -15,7 +15,7 @@ function finger(x: number, z: number, lang: number, dick: number, quer = 0): THR
 }
 
 /** Herz, Spitze unten. Umgedreht mit Stiel wird daraus ein Pik. */
-const herzform = (g: number): THREE.Shape => {
+export const herzform = (g: number): THREE.Shape => {
   const s = new THREE.Shape();
   s.moveTo(0, -0.5 * g);
   s.bezierCurveTo(-0.12 * g, -0.28 * g, -0.52 * g, -0.06 * g, -0.52 * g, 0.2 * g);
@@ -419,6 +419,83 @@ export const REQUISITEN = {
           gefaerbt(stellen(new THREE.SphereGeometry(0.06, 7, 5).scale(0.5, 1.2, 0.3).rotateZ(1.2).translate(0.13, -0.05, -0.01)), 0x6dbb55, 0.8),
         ];
       }).flat(),
+    ]);
+  },
+  /** Tims Kusshand: ein Kussmund. Vorn ist +z. */
+  kussmund: () => {
+    const lippen = new THREE.Shape();
+    lippen.moveTo(-0.34, 0);
+    lippen.bezierCurveTo(-0.24, 0.1, -0.16, 0.22, -0.08, 0.2);
+    lippen.bezierCurveTo(-0.04, 0.19, -0.02, 0.15, 0, 0.14);
+    lippen.bezierCurveTo(0.02, 0.15, 0.04, 0.19, 0.08, 0.2);
+    lippen.bezierCurveTo(0.16, 0.22, 0.24, 0.1, 0.34, 0);
+    lippen.bezierCurveTo(0.24, -0.16, 0.12, -0.23, 0, -0.23);
+    lippen.bezierCurveTo(-0.12, -0.23, -0.24, -0.16, -0.34, 0);
+    const spalt = new THREE.CatmullRomCurve3([[-0.31, 0], [-0.15, 0.035], [0, 0], [0.15, 0.035], [0.31, 0]].map(([x, y]) => new THREE.Vector3(x, y, 0.095)));
+    return buendeln([
+      gefaerbt(new THREE.ExtrudeGeometry(lippen, { depth: 0.05, bevelEnabled: true, bevelThickness: 0.055, bevelSize: 0.05, bevelSegments: 3, curveSegments: 7 }).translate(0, 0, -0.025), 0xf0304e, 0.8),
+      gefaerbt(new THREE.TubeGeometry(spalt, 20, 0.024, 5), 0x8a1230, 1),
+      gefaerbt(new THREE.SphereGeometry(0.045, 10, 8).scale(1.9, 0.7, 0.4).translate(-0.11, -0.12, 0.08), 0xffc0cc, 1),
+    ]);
+  },
+  /** Sein W: ein Herz mit Schnauzer, das ein Auge zukneift. */
+  zwinkerherz: () => {
+    const dunkel = 0x3a1a2a;
+    const schnauzer = new THREE.CatmullRomCurve3([[-0.23, 0.05], [-0.18, -0.04], [-0.09, -0.06], [0, 0], [0.09, -0.06], [0.18, -0.04], [0.23, 0.05]].map(([x, y]) => new THREE.Vector3(x, y, 0.12)));
+    return buendeln([
+      gefaerbt(new THREE.ExtrudeGeometry(herzform(0.86), { depth: 0.09, bevelEnabled: true, bevelThickness: 0.06, bevelSize: 0.05, bevelSegments: 3, curveSegments: 9 }).translate(0, 0, -0.045), 0xff4f8a, 0.8),
+      gefaerbt(new THREE.SphereGeometry(0.06, 12, 9).scale(0.85, 1.25, 0.4).translate(-0.16, 0.17, 0.11), dunkel, 1), gefaerbt(new THREE.SphereGeometry(0.02, 8, 6).translate(-0.145, 0.2, 0.135), 0xffffff, 1),
+      gefaerbt(new THREE.TorusGeometry(0.075, 0.02, 6, 12, Math.PI).rotateZ(Math.PI).translate(0.17, 0.2, 0.115), dunkel, 1),
+      gefaerbt(new THREE.TubeGeometry(schnauzer, 20, 0.036, 6), 0x5a3218, 1),
+      gefaerbt(new THREE.TorusGeometry(0.075, 0.02, 6, 12, Math.PI).rotateZ(Math.PI).translate(0, -0.11, 0.12), dunkel, 1),
+      gefaerbt(new THREE.SphereGeometry(0.05, 10, 8).scale(1.3, 0.8, 0.4).rotateZ(0.7).translate(-0.31, 0.27, 0.1), 0xffd0e0, 1),
+    ]);
+  },
+  /** Alter Lederkoffer mit Aufklebern. Der Griff liegt oben, vorn ist +z. */
+  koffer: () => {
+    const [leder, dunkel, messing] = [0xc4783a, 0x6a3a1e, 0xf0c050];
+    const kleber = [[-0.2, 0.08, 0.17, 0.12, 0x2f86d0, 0.2], [0.17, 0.1, 0.15, 0.15, 0xf2cf3a, -0.24], [0.15, -0.13, 0.2, 0.1, 0xe0483a, 0.12], [-0.17, -0.12, 0.14, 0.13, 0x46a86a, -0.16]];
+    return buendeln([
+      kasten(0.78, 0.54, 0.26, 0, 0, 0, leder, 0.05), kasten(0.8, 0.56, 0.03, 0, 0, 0, dunkel, 0.012),
+      ...[-1, 1].flatMap((x) => [-1, 1].flatMap((y) => [kasten(0.13, 0.13, 0.28, x * 0.335, y * 0.215, 0, dunkel, 0.03)])),
+      gefaerbt(new THREE.TorusGeometry(0.1, 0.026, 7, 14, Math.PI).translate(0, 0.27, 0), dunkel, 0.9), ...[-0.2, 0.2].map((x) => kasten(0.07, 0.08, 0.05, x, 0.24, 0.125, messing, 0.012)),
+      ...[1, -1].flatMap((s) => kleber.map(([x, y, b, h, f, w]) => gefaerbt(new THREE.BoxGeometry(b, h, 0.012), f, 1).rotateZ(w).translate(s * x, y, s * 0.134))),
+      ...[1, -1].map((s) => gefaerbt(new THREE.CylinderGeometry(0.045, 0.045, 0.014, 14).rotateX(Math.PI / 2).translate(s * 0.17, 0.1, s * 0.14), 0xffffff, 1)),
+      // Ein Hemdzipfel und eine Socke gucken heraus, er geht einfach nicht zu
+      kasten(0.17, 0.12, 0.022, 0.24, -0.31, 0.01, 0xffffff, 0.008), kasten(0.022, 0.15, 0.1, -0.42, 0.02, 0, 0xe0483a, 0.008),
+    ]);
+  },
+  /** Derselbe Koffer, aufgesprungen auf dem Boden. Der Deckel steht hinten hoch. */
+  kofferoffen: () => {
+    const [leder, dunkel, futter] = [0xc4783a, 0x6a3a1e, 0xf4dfb8];
+    const schale = (): THREE.BufferGeometry[] => [
+      kasten(0.94, 0.16, 0.64, 0, 0.09, 0, leder, 0.04), kasten(0.82, 0.03, 0.52, 0, 0.17, 0, futter, 0.01),
+      ...[-1, 1].flatMap((x) => [-1, 1].map((z) => kasten(0.15, 0.18, 0.15, x * 0.41, 0.09, z * 0.26, dunkel, 0.03))),
+    ];
+    return buendeln([
+      ...schale(), ...schale().map((g) => g.rotateX(Math.PI).translate(0, 0.17, 0.32).rotateX(-1.15).translate(0, 0.16, -0.32)),
+      kasten(0.34, 0.09, 0.3, -0.2, 0.22, 0.04, 0xffffff, 0.03), kasten(0.3, 0.1, 0.26, 0.18, 0.22, -0.04, 0x3f86e0, 0.03), kasten(0.22, 0.08, 0.16, 0.12, 0.27, 0.13, 0xe8503a, 0.03),
+    ]);
+  },
+  /** Kleidung aus dem Koffer, liegt flach. Die Farbe kommt je Stück dazu, deshalb ist sie hier hell. */
+  hemd: () => buendeln([
+    kasten(0.4, 0.05, 0.48, 0, 0, 0.02, 0xffffff, 0.02), ...[-1, 1].map((s) => kasten(0.26, 0.048, 0.19, 0, 0, 0, 0xf0f0f0, 0.02).rotateY(s * -0.5).translate(s * 0.27, 0, -0.1)),
+    ...[-1, 1].map((s) => kasten(0.14, 0.03, 0.05, 0, 0, 0, 0xc4c0c8, 0.01).rotateY(s * 0.6).translate(s * 0.055, 0.028, -0.19)), ...[0, 1, 2].map((i) => kasten(0.028, 0.02, 0.028, 0, 0.028, -0.06 + i * 0.12, 0x8a8694, 0.006)),
+  ]),
+  socke: () => buendeln([
+    kasten(0.15, 0.06, 0.3, 0, 0, -0.06, 0xffffff, 0.025), kasten(0.29, 0.06, 0.15, 0.07, 0, 0.12, 0xf4f4f4, 0.03), ...[-0.17, -0.1].map((z) => kasten(0.156, 0.064, 0.03, 0, 0, z, 0x8a8694, 0.006)),
+  ]),
+  badehose: () => buendeln([
+    kasten(0.46, 0.055, 0.2, 0, 0, -0.1, 0xffffff, 0.02), ...[-1, 1].map((s) => kasten(0.23, 0.052, 0.27, 0, 0, 0, 0xf2f2f2, 0.02).rotateY(s * 0.12).translate(s * 0.125, 0, 0.09)),
+    kasten(0.47, 0.06, 0.05, 0, 0, -0.185, 0xa8a4b0, 0.01), ...[[-0.13, -0.06], [0.12, -0.03], [-0.1, 0.12], [0.15, 0.13]].map(([x, z]) => gefaerbt(new THREE.CylinderGeometry(0.035, 0.035, 0.014, 8).translate(x, 0.028, z), 0xa8a4b0, 1)),
+  ]),
+  /** Ein Stempel für Tims Reisepass: runder Abdruck mit Flugzeug. Vorn ist +z. */
+  stempelmarke: () => {
+    const flieger = new THREE.Shape([[0, 0.17], [0.03, 0.08], [0.17, -0.02], [0.17, -0.06], [0.03, -0.02], [0.022, -0.11], [0.07, -0.15], [0.07, -0.18], [0, -0.155], [-0.07, -0.18], [-0.07, -0.15], [-0.022, -0.11], [-0.03, -0.02], [-0.17, -0.06], [-0.17, -0.02], [-0.03, 0.08]].map(([x, y]) => new THREE.Vector2(x, y)));
+    return buendeln([
+      gefaerbt(new THREE.CylinderGeometry(0.31, 0.31, 0.04, 26).rotateX(Math.PI / 2), 0xfff6e2, 1),
+      ...[0.28, 0.215].map((r, i) => gefaerbt(new THREE.TorusGeometry(r, i ? 0.009 : 0.022, 6, 28).translate(0, 0, 0.022), 0x2a5ac8, 1)),
+      gefaerbt(new THREE.ExtrudeGeometry(flieger, { depth: 0.02, bevelEnabled: false }).rotateZ(-0.7).translate(0, 0, 0.018), 0xd8323a, 1),
     ]);
   },
   /** Rahmen des Gruppenbilds. Er steht einen Augenblick vor den beiden, dann sind sie weg. */
