@@ -23,6 +23,7 @@ export const ANLAESSE = {
   stempel: 'neuer Stempel im Reisepass',
   fussvolk: 'Mitarbeiter rennt los',
   extrem: 'zwischen zwei Extremen gewechselt', prosit: 'aufgeladener Schlag trifft',
+  aufwachen: 'aus dem Tiefschlaf aufgewacht', ruhig: 'Betäubung prallt ab',
 } as const;
 export type Anlass = keyof typeof ANLAESSE;
 
@@ -60,7 +61,7 @@ export interface ChampionDaten {
   /** Was über dem Kopf schwebt, solange ein Schild dieses Champions hält. */
   schildzeichen?: 'blumenkranz';
   /** Was bei jedem Schlag von der Waffe abfällt. Verwandelt kämpft der Champion ohne sie. */
-  spritzer?: 'schokolade' | 'bier';
+  spritzer?: 'schokolade' | 'bier' | 'daunen';
   staerke: string | null;
   schwaeche: string | null;
   /** Klasse, Werte und Fähigkeiten. Bei Testfiguren von einer der vier Testklassen geliehen. */

@@ -98,6 +98,12 @@ const BEWEGUNGEN: Record<Bewegung, { clip: string; ab: number; kontakt: number }
   aufex: { clip: 'Unarmed_Idle', ab: 0, kontakt: 0.35 },
   kreuzhang: { clip: 'Unarmed_Idle', ab: 0, kontakt: 0.3 },
   riesenfelge: { clip: 'Unarmed_Idle', ab: 0, kontakt: 0.6 },
+  kissenhieb: { clip: 'Unarmed_Idle', ab: 0, kontakt: 0.42 },
+  kissenwucht: { clip: 'Unarmed_Idle', ab: 0, kontakt: 0.45 },
+  bauchlandung: { clip: 'Unarmed_Idle', ab: 0, kontakt: 0.3 },
+  schnarchen: { clip: 'Unarmed_Idle', ab: 0, kontakt: 0.3 },
+  zudecken: { clip: 'Unarmed_Idle', ab: 0, kontakt: 0.3 },
+  tiefschlaf: { clip: 'Unarmed_Idle', ab: 0, kontakt: 0.3 },
 };
 const TRINKEN_ALLE = 3.4;
 
@@ -431,6 +437,7 @@ export class FigurAnsicht {
     // Jedes Skelett hat eine eigene kleine Textur auf der Grafikkarte
     this.wurzel.traverse((o) => o instanceof THREE.SkinnedMesh && o.skeleton.dispose());
     this.bau.texturen.forEach((t) => t.dispose());
+    this.bau.formen?.forEach((f) => f.dispose());
     this.bau.stoffe.forEach((m) => m.dispose());
     this.silhouette.dispose();
     this.umrissMaterial.dispose();

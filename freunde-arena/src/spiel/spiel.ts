@@ -20,7 +20,7 @@ import { Attrappen } from './kampf/attrappen';
 import { Fussvolk } from './kampf/baustelle';
 import { Ausrufe } from './kampf/ausrufe';
 import { Darsteller } from './kampf/darsteller';
-import { Kampfeffekte } from './kampf/effekte';
+import { DAUNEN, Kampfeffekte } from './kampf/effekte';
 import { Kartenbilder, type Kartenziel } from './kampf/kartenbilder';
 import { PORTALFARBE } from './kampf/portale';
 import { Saalbild } from './kampf/saal';
@@ -48,7 +48,7 @@ const ERGEBNIS_NACH = 2.4;
 /** Sekunden, die ein Spruch im Menü stehen bleibt. */
 const SPRUCHZEIT = 7;
 /** Diese Bewegungen bringen ihr eigenes Bild mit und brauchen das allgemeine Zeichen für Verstärkungen nicht. */
-const EIGENES_ZEICHEN: ReadonlySet<string> = new Set(['filtern', 'ueberstunden', 'umbuchen', 'pasta']);
+const EIGENES_ZEICHEN: ReadonlySet<string> = new Set(['filtern', 'ueberstunden', 'umbuchen', 'pasta', 'zudecken']);
 /** Orange, Weiß, Rot und Schokoladenbraun: Adis Verpackung. */
 const PAPIER = [0xf07a1c, 0xfdf6ea, 0xf07a1c, 0xd22a2a, 0x6a3a1e];
 /** Reißt er sich den Pullover vom Leib, fliegen auch schwarze Fetzen. */
@@ -902,7 +902,10 @@ export class Spiel {
             const { spritzer } = championNach(e!.champion);
             if (spritzer && !hat(e!, 'verwandelt')) {
               const [bei, h, zu] = [{ x: z.x - e!.blickX * 0.3, z: z.z - e!.blickZ * 0.3 }, 1.2, { hoch: 2, groesse: 0.24, dauer: 0.55, schwere: 9 }];
-              if (spritzer === 'schokolade') funken.streuen(bei.x, h, bei.z, 8, { ...zu, farbe: 0x7a4526, leuchten: 0, tempo: 3.6 });
+              if (spritzer === 'daunen') {
+                this.effekte.papier.platzen(bei, 1.1, DAUNEN, x.verstaerkt ? 9 : 5, 0.7);
+                this.ton.spielen('kissenschlag', { ort: z, laut: 0.9 });
+              } else if (spritzer === 'schokolade') funken.streuen(bei.x, h, bei.z, 8, { ...zu, farbe: 0x7a4526, leuchten: 0, tempo: 3.6 });
               else {
                 funken.streuen(bei.x, h, bei.z, 10, { ...zu, farbe: 0xffb52a, leuchten: 0.3, tempo: 4 });
                 funken.streuen(bei.x, h, bei.z, 6, { ...zu, farbe: 0xffffff, leuchten: 0.1, tempo: 2.6, groesse: 0.3 });
@@ -1164,6 +1167,15 @@ export class Spiel {
           this.effekte.daumen.werfen(this.darsteller.get(x.von)!.ort, x.einheit, 1);
           if (x.einheit === ICH) this.ton.spielen('ueberredet', { hoehe: 1, verzug: 0.35 });
           this.ausrufe.sagen(d!, e!.champion, 'ueberredet');
+          break;
+        case 'bleibtRuhig':
+          if (!d!.sichtbar) break;
+          // Was ihn treffen sollte, perlt an ihm ab
+          wellen.zeigen(e!, 1.5, 0x9fd8ff, 0.4, { hoehe: 1 });
+          funken.streuen(e!.x, 1.2, e!.z, 14, { farbe: 0xc8ecff, tempo: 4.2, hoch: 1.4, schwere: 5, groesse: 0.3, dauer: 0.4, streuung: 0.3 });
+          this.ueberkopf.hinweis(d!, 'Prallt ab!');
+          this.ton.spielen('gleichgueltig', { ort: e! });
+          this.ausrufe.sagen(d!, e!.champion, 'ruhig');
           break;
         case 'gewechselt': {
           if (!d!.sichtbar) break;
@@ -1687,6 +1699,33 @@ export class Spiel {
     return false;
   }
 
+  /** Kevs Fähigkeiten in dem Moment, in dem sie losgehen. Liefert, ob es eine davon war. */
+  private schlafZeigen(d: Darsteller, e: Einheit, bewegung: string | undefined): boolean {
+    const { funken, wellen } = this.effekte;
+    const richtung = { x: e.blickX, z: e.blickZ };
+    switch (bewegung) {
+      case 'bauchlandung':
+        this.staub.aufwirbeln(e, richtung, 5, 1.2);
+        this.ton.spielen('sprung', { ort: e });
+        this.ausrufe.sagen(d, e.champion, 'q');
+        return true;
+      case 'schnarchen':
+        this.ausrufe.sagen(d, e.champion, 'w');
+        return true;
+      case 'zudecken':
+        wellen.zeigen(e, 1.6, 0x9fb8ff, 0.4);
+        funken.streuen(e.x, 1, e.z, 14, { farbe: 0xdfe8ff, leuchten: 0.15, tempo: 1.8, hoch: 1.4, schwere: 3, groesse: 0.4, dauer: 0.5, streuung: 0.6 });
+        this.ton.spielen('zudecken', { ort: e });
+        this.ausrufe.sagen(d, e.champion, 'e');
+        return true;
+      case 'tiefschlaf':
+        this.staub.aufwirbeln(e, richtung, 6, 1);
+        this.ton.spielen('zudecken', { ort: e });
+        return true;
+    }
+    return false;
+  }
+
   /** Nach dem Abgang vom Reck gibt es eine Note. Je mehr Gegner am Landeplatz stehen, desto besser. */
   private wertung(stand: Spielstand, x: { einheit: number; x: number; z: number }): void {
     const e = stand.einheiten.find((u) => u.id === x.einheit)!;
@@ -1715,7 +1754,7 @@ export class Spiel {
       this.ausrufe.sagen(d, e.champion, 'e');
       return;
     }
-    if (this.baustelleZeigen(d, e, bewegung) || this.turnenZeigen(d, e, bewegung)) return;
+    if (this.baustelleZeigen(d, e, bewegung) || this.turnenZeigen(d, e, bewegung) || this.schlafZeigen(d, e, bewegung)) return;
     if (bewegung === 'kofferwurf') this.ausrufe.sagen(d, e.champion, 'q');
     if (bewegung === 'zwinkern') {
       // Es blitzt kurz am zugekniffenen Auge
@@ -1782,6 +1821,14 @@ export class Spiel {
       const a = Math.atan2(x.richtungX, x.richtungZ);
       for (const [quer, weit] of [[-0.42, 0.62], [0.42, 0.5], [0, 0.9]]) this.ueberkopf.wort(x.x + Math.sin(a + quer) * d.form.radius * weit, 1.4, x.z + Math.cos(a + quer) * d.form.radius * weit, 'RIIING!', 'wort rot');
     }
+    if (d.bild === 'schnarchen' || d.bild === 'tiefschlaf') {
+      // Beim Schnarchen fliegt das Wort mit der Welle, im Tiefschlaf steigen die Z aus dem Kissen
+      const [vorn, nr] = [d.bild === 'schnarchen', (d.wellen ?? 1) - x.uebrig - 1];
+      const a = Math.atan2(x.richtungX, x.richtungZ) + (nr - 1) * 0.35;
+      if (vorn) this.ueberkopf.wort(x.x + Math.sin(a) * 2.3, 1.7, x.z + Math.cos(a) * 2.3, ['Chrrr!', 'CHRRR!', 'Püüüh …'][nr % 3], 'wort schlaf laut');
+      else for (const i of [0, 1, 2]) this.ueberkopf.wort(x.x + 0.3 + i * 0.42, 1.3 + i * 0.62, x.z - 0.6, i === 2 ? 'Z' : 'z', `wort schlaf s${i}`);
+    }
+    if (d.bild === 'aufwachen') this.ausrufe.sagen(this.darsteller.get(x.einheit)!, sim.einheit(x.einheit)!.champion, 'aufwachen');
     if (d.bild === 'baum') {
       const nr = Math.min(3, (d.wellen ?? 1) - x.uebrig) - 1;
       const tim = this.darsteller.get(x.einheit);

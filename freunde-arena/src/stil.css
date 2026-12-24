@@ -146,6 +146,10 @@ button { font: 800 17px/1.1 var(--schrift); color: var(--knochen); border: 0; ba
 .ueberkopf > .wort.zahl { font-size: 40px; color: #ffd24a; }
 .ueberkopf > .wort.z2 { font-size: 46px; color: #ff9a42; }
 .ueberkopf > .wort.z3 { font-size: 62px; color: #ff5a86; }
+.ueberkopf > .wort.schlaf { font-size: 34px; color: #c4d2ff; }
+.ueberkopf > .wort.laut { font-size: 27px; }
+.ueberkopf > .wort.s0 { font-size: 24px; }
+.ueberkopf > .wort.s2 { font-size: 46px; }
 .ueberkopf > .wort.opfer { font: 800 19px/1 var(--schrift); color: #ff8a7a; }
 .ueberkopf > .wort.vokabel { font: 800 20px/1 var(--schrift); color: #ffe9b0; }
 .ueberkopf > .mana { color: #a9b8ff; font-size: 19px; }

@@ -71,6 +71,43 @@ export const REZEPTE = {
     return k.hall(0.2);
   } },
 
+  // Kev
+  kissenschlag: { dauer: 0.4, spitze: 0.5, fassungen: 3, bauen: (k, z) => k.ton({ lang: 0.2, f: [[0, 170 + z() * 20], [0.04, 88], [0.2, 60]], laut: 0.9, halb: 0.035 })
+    .rauschen({ lang: 0.36, f: [[0, 1500 + z() * 300], [0.36, 420]], art: 'tief', laut: 1, an: 0.004, halb: 0.05 }).rauschen({ ab: 0.05, lang: 0.3, f: 4200, laut: 0.14, an: 0.05, halb: 0.08 }) },
+  plumps: { dauer: 1, spitze: 0.82, bauen: (k, z) => {
+    // Erst der Bauch, dann klatschen Hände und Füße hinterher
+    aufschlag(k, 44, 1.5).ton({ lang: 0.6, f: [[0, 130], [0.1, 46], [0.6, 32]], laut: 1.3, halb: 0.16 }).rauschen({ lang: 0.45, f: [[0, 1100], [0.45, 260]], art: 'tief', laut: 1.1, halb: 0.09 });
+    for (const ab of [0.09, 0.13, 0.17]) k.rauschen({ ab, lang: 0.07, f: 1300 + z() * 500, laut: 0.8, halb: 0.014 });
+    return k.stimme({ ab: 0.03, laute: lautfolge('uum'), hoehe: [[0, 150], [0.25, 92]], laut: 0.6 }).saettigen(1.9);
+  } },
+  schnarcher: { dauer: 0.44, spitze: 0.68, fassungen: 3, bauen: (k, z) => {
+    // Das Gaumensegel flattert etwa dreißigmal in der Sekunde
+    const [n, takt] = [12, 0.031 + z() * 0.003];
+    for (let i = 0; i < n; i++) {
+      const [ab, stark] = [i * takt, Math.sin(((i + 1.5) / (n + 1.5)) * Math.PI) ** 0.6];
+      k.ton({ ab, lang: takt * 1.5, f: [[0, 150 + i * 4], [takt, 86]], laut: stark, halb: 0.011, teile: [1, 0.8, 0.6, 0.45, 0.3, 0.2] }).rauschen({ ab, lang: takt * 1.4, f: 620 + z() * 260, laut: stark * 0.9, halb: 0.009, guete: 1.4 });
+    }
+    return k.saettigen(2.2).hall(0.12);
+  } },
+  tiefschnarcher: { dauer: 0.96, spitze: 0.62, fassungen: 3, bauen: (k, z) => {
+    // Rasselnd einatmen, pfeifend ausatmen
+    for (let i = 0; i < 15; i++) {
+      const [ab, stark] = [i * 0.034, ((i + 2) / 17) ** 0.7];
+      k.ton({ ab, lang: 0.05, f: [[0, 104 + i * 3 + z() * 8], [0.04, 64]], laut: stark, halb: 0.014, teile: [1, 0.85, 0.6, 0.5, 0.3, 0.2] }).rauschen({ ab, lang: 0.046, f: 430 + i * 22 + z() * 120, laut: stark, halb: 0.011, guete: 1.6 });
+    }
+    k.saettigen(2.1);
+    return k.rauschen({ ab: 0.54, lang: 0.4, f: [[0, 1700], [0.4, 900]], laut: 0.35, an: 0.06, halb: 0.16 }).ton({ ab: 0.55, lang: 0.38, f: [[0, 980 + z() * 90], [0.12, 1250], [0.38, 640]], laut: 0.3, an: 0.05, halb: 0.14, zittern: 0.012 });
+  } },
+  aufgeschreckt: { dauer: 1.5, spitze: 0.86, bauen: (k, z) => {
+    // Ein letzter Schnarcher bleibt stecken, dann brüllt er los
+    aufschlag(k, 50, 1.4, 0.02).ton({ ab: 0.02, lang: 0.8, f: [[0, 150], [0.12, 48], [0.8, 34]], laut: 1.2, halb: 0.2 }).rauschen({ ab: 0.02, lang: 0.9, f: [[0, 2600], [0.9, 300]], art: 'tief', laut: 1.1, halb: 0.18 });
+    k.stimme({ laute: lautfolge('uaaaaaaa'), hoehe: [[0, 170], [0.1, 290], [0.35, 270], [0.75, 150]], laut: 1.3, tempo: 1.05 }).saettigen(2.3);
+    for (let i = 0; i < 6; i++) k.metall({ ab: 0.05 + z() * 0.4, lang: 0.3, f: 500 + z() * 500, laut: 0.14, halb: 0.05 });
+    return k.hall(0.28);
+  } },
+  zudecken: { dauer: 0.6, spitze: 0.42, fassungen: 2, bauen: (k, z) => wischen(k, 300, 1500 + z() * 300, 0.34, 1.2).rauschen({ ab: 0.24, lang: 0.3, f: [[0, 800], [0.3, 260]], art: 'tief', laut: 1, an: 0.01, halb: 0.06 }).ton({ ab: 0.26, lang: 0.2, f: [[0, 120], [0.2, 70]], laut: 0.6, halb: 0.05 }) },
+  gleichgueltig: { dauer: 0.6, spitze: 0.44, fassungen: 2, bauen: (k, z) => k.ton({ lang: 0.24, f: [[0, 520], [0.05, 260], [0.24, 210]], laut: 0.7, halb: 0.045, teile: [1, 0.2, 0.3] }).stimme({ ab: 0.09, laute: lautfolge('mmmmm'), hoehe: [[0, 128 + z() * 8], [0.12, 138], [0.32, 104]], laut: 1.2 }) },
+
   // Heiko
   flickflack: { dauer: 0.62, spitze: 0.46, fassungen: 2, bauen: (k, z) => {
     // Hände, Füße, Hände, Füße
@@ -557,7 +594,7 @@ export const GESCHOSSTON: Record<string, readonly [Klangname, Klangname]> = {
 };
 /** Klang je Welle einer Fläche. Bei `stau` übernimmt der Motor. */
 export const FLAECHENTON: Record<string, Klangname | null> = {
-  ringstoss: 'ringstoss', abgang: 'abgang',
+  ringstoss: 'ringstoss', abgang: 'abgang', platscher: 'plumps', schnarchen: 'schnarcher', tiefschlaf: 'tiefschnarcher', aufwachen: 'aufgeschreckt',
   hieb: 'wucht', wirbel: 'schwung', glut: 'explosion', sterne: 'stern', erde: 'erde', fels: 'fels', stau: null, spanisch: 'welle', tanzflaeche: 'techno', stroboskop: 'strobo', bauchlandung: 'bauchlandung',
   maehen: 'motorsense', rakete: 'explosion', rauswurf: 'tuer', knoedel: 'knoedel', laubwind: 'sprung', halteverbot: 'strafzettel', drop: 'drop', luftstoss: 'puste', nass: 'platsch', putzen: 'wischen', blitzlicht: 'blitzlicht', anruf: 'klingeln', spiegelglatze: 'glanz', zielband: 'zieleinlauf',
   schweisspfuetze: 'platsch', bilanz: 'bilanz', flachwitz: 'pointe', matchball: 'matchballfall', stuhlkreis: 'filzstift', klamotten: 'kofferplatz', baum: 'eins', geldregen: 'geldregen', fahnenspitze: 'fahnenstich', fahne: null, bauzaun: null,

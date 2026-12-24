@@ -378,10 +378,25 @@ const KONTROLLE: readonly Zustandsart[] = ['betaeubt', 'verwurzelt', 'verlangsam
 const SCHMUTZ: readonly Zustandsart[] = ['verlangsamt', 'verwurzelt', 'brennt'];
 export const schmutzig = (e: Einheit): boolean => SCHMUTZ.some((z) => hat(e, z));
 
+/** Ist Kev gerade durch nichts aus der Ruhe zu bringen? */
+export const inRuhe = (stand: Spielstand, e: Einheit): boolean => kampfdaten(e).passive.art === 'ruhe' && lebt(e) && stand.takt >= e.passiv.bis;
+
+/** Lässt eine Betäubung oder Bremse abprallen. Kommt mit demselben Treffer noch eine zweite, prallt sie mit ab. */
+function ruhigBleiben(l: Lauf, von: Einheit | null, ziel: Einheit): boolean {
+  const p = kampfdaten(ziel).passive;
+  if (p.art !== 'ruhe') return false;
+  const pause = inTakten(p.abklingzeit);
+  if (l.stand.takt === ziel.passiv.bis - pause) return true;
+  if (!inRuhe(l.stand, ziel)) return false;
+  ziel.passiv.bis = l.stand.takt + pause;
+  l.ereignisse.push({ art: 'bleibtRuhig', einheit: ziel.id, von: von?.id ?? NIEMAND });
+  return true;
+}
+
 export function zustandGeben(l: Lauf, von: Einheit | null, ziel: Einheit, art: Zustandsart, dauer: number, wert = 1): void {
   if (!lebt(ziel)) return;
   const fremd = KONTROLLE.includes(art) && von !== ziel;
-  if (fremd && (hat(ziel, 'unaufhaltsam') || unantastbar(ziel))) return;
+  if (fremd && (hat(ziel, 'unaufhaltsam') || unantastbar(ziel) || ruhigBleiben(l, von, ziel))) return;
   const wer = von?.id ?? NIEMAND;
   const bis = l.stand.takt + inTakten(dauer * (fremd ? 1 - ziel.werte.zaehigkeit : 1));
   const gleich = ziel.zustaende.find((z) => z.art === art && z.von === wer && art !== 'schild' && z.staerke === wert);
@@ -1205,6 +1220,7 @@ export function flaechenSchritt(l: Lauf): void {
       l.ereignisse.push({ art: 'zaunSteht', einheit: von.id, zaun: zaun.id, x: f.x, z: f.z, radius: zaun.radius, dauer: d.zaun });
     }
     if (d.freunde && von) for (const u of stand.einheiten) if (u.team === f.team && lebt(u) && inForm(d, f, u)) wirken(l, von, u, d.freunde, f, f.vorrat, 'faehigkeit', f.kraft);
+    if (d.selbst && von && lebt(von)) wirken(l, von, von, d.selbst, f, f.vorrat, 'faehigkeit', f.kraft);
     if (harmlos(d)) return f.wellen > 0;
     for (const e of stand.einheiten) {
       if (e.team === f.team || !lebt(e) || !inForm(d, f, e, TREFFER_RADIUS * 0.6 * e.groesse)) continue;

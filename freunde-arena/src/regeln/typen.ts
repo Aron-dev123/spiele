@@ -466,6 +466,8 @@ export type Ereignis =
   | { art: 'ringNaht' }
   | { art: 'ringBeginnt' }
   | { art: 'gewachsen'; pflanze: number }
+  /** Eine Betäubung oder Bremse von `von` ist an der Ruhe von `einheit` abgeprallt. */
+  | { art: 'bleibtRuhig'; einheit: number; von: number }
   /** Eine gegnerische Fähigkeit ist an einem Schutz abgeprallt. */
   | { art: 'abgeprallt'; einheit: number; ziel: number }
   /** Eine Pflanze wurde getroffen, `rest` sind ihre übrigen Leben. */

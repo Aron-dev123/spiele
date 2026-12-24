@@ -116,6 +116,8 @@ export interface FlaechenDaten {
   zuletzt?: Wirkung[];
   /** Wirkung auf die eigene Figur für jeden getroffenen Gegner. */
   jeTreffer?: Wirkung[];
+  /** Wirkt mit jeder Welle auf die eigene Figur, egal ob jemand getroffen wird. */
+  selbst?: Wirkung[];
   /** Verschwindet, sobald die eigene Figur fällt. */
   nurLebend?: boolean;
   /** Wer im Gebüsch steht, bekommt nichts ab. */
@@ -239,7 +241,8 @@ export type Bewegung =
   | 'squash' | 'schmettern' | 'austeilen' | 'vortragen'
   | 'kusshand' | 'kussschwung' | 'kofferwurf' | 'zwinkern' | 'lastminute' | 'zaehlen'
   | 'fahnenhieb' | 'scheinklatsche' | 'drehleiter' | 'geldregen' | 'fahnenwurf' | 'absperrung'
-  | 'turnfaust' | 'turnkick' | 'prosit' | 'flickflack' | 'aufex' | 'kreuzhang' | 'riesenfelge';
+  | 'turnfaust' | 'turnkick' | 'prosit' | 'flickflack' | 'aufex' | 'kreuzhang' | 'riesenfelge'
+  | 'kissenhieb' | 'kissenwucht' | 'bauchlandung' | 'schnarchen' | 'zudecken' | 'tiefschlaf';
 
 /**
  * hilfe: heilt dich oder den Partner. notfall: rettet das eigene Leben. sprung: heran, wenn es für einen Kill reicht, sonst zur Flucht.
@@ -312,6 +315,8 @@ export type Passive = { name: string; symbol: string; text: string } & (
    * wechselt, dessen Fähigkeit wirkt um den Anteil `mehr` stärker, wie bei `mitmachen`.
    */
   | { art: 'extreme'; seiten: [string, string]; zweite: Taste[]; dauer: number; mehr: number }
+  /** Die nächste Betäubung oder Bremse prallt ab, danach erst wieder nach `abklingzeit` Sekunden. Schaden, Stöße und Griffe kommen trotzdem an. */
+  | { art: 'ruhe'; abklingzeit: number }
   /** Wer einen Gegner betäubt, festhält oder zieht, bekommt eine Wirkung. */
   | { art: 'beiKontrolle'; abklingzeit: number; wirkungen: Wirkung[] }
   /** Jeder Treffer heilt um einen Anteil des Schadens, für jede sichtbare Figur im Umkreis um `jePerson` mehr. */
@@ -455,6 +460,7 @@ export function kampfPruefen(k: KampfDaten): string[] {
     zwischen(`${k.passive.name}: Zuschlag`, k.passive.mehr, 0.05, 1);
     zwischen(`${k.passive.name}: Tasten auf der zweiten Seite`, k.passive.zweite.length, 1, 3);
   }
+  if (k.passive.art === 'ruhe') zwischen(`${k.passive.name}: Abklingzeit`, k.passive.abklingzeit, 3, 60);
   if (k.passive.art === 'stempel') {
     zwischen(`${k.passive.name}: Tempo je Stempel`, k.passive.tempo, 0, 0.15);
     zwischen(`${k.passive.name}: Angriffstempo je Stempel`, k.passive.angriffstempo, 0, 0.3);
@@ -502,7 +508,7 @@ export function kampfPruefen(k: KampfDaten): string[] {
         wirkungen(ort, b.bonus);
         zwischen(`${ort}: Zeit für den Schlag`, b.dauer, 1, 10);
       }
-      if (b.art === 'sprung' && b.dauer !== undefined) zwischen(`${ort}: Dauer des Sprungs`, b.dauer, 0.12, 2);
+      if (b.art === 'sprung' && b.dauer !== undefined) zwischen(`${ort}: Dauer des Sprungs`, b.dauer, 0.12, 4);
       if (b.art === 'spur') {
         wirkungen(ort, b.flaeche.treffer);
         zwischen(`${ort}: Dauer der Spur`, b.dauer, 0.5, 8);
@@ -510,7 +516,7 @@ export function kampfPruefen(k: KampfDaten): string[] {
       }
       if (b.art === 'selbst' || b.art === 'partner') wirkungen(ort, b.wirkungen);
       if (b.art === 'sprung') wirkungen(ort, [...(b.treffer ?? []), ...(b.landung?.treffer ?? [])]);
-      if (b.art === 'flaeche') wirkungen(ort, b.freunde ?? []);
+      if (b.art === 'flaeche') wirkungen(ort, [...(b.freunde ?? []), ...(b.selbst ?? [])]);
       const zaun = b.art === 'flaeche' ? b.zaun : b.art === 'sprung' ? b.landung?.zaun : undefined;
       if (zaun !== undefined) zwischen(`${ort}: Dauer des Zauns`, zaun, 0.5, 8);
       if (b.art === 'runde') {

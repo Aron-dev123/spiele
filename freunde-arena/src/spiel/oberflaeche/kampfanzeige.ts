@@ -255,7 +255,7 @@ export class Kampfanzeige {
     const p = daten.passive;
     const dabei = ueberredet(stand, e);
     const ass = assBereit(e);
-    const wartet = p.art === 'beiKontrolle' || dabei ? Math.max(0, e.passiv.bis - takt) / 60 : 0;
+    const wartet = p.art === 'beiKontrolle' || p.art === 'ruhe' || dabei ? Math.max(0, e.passiv.bis - takt) / 60 : 0;
     // Der höchste Stand gegen einen der Gegner. Bei „40“ ist der nächste Ball das Ass
     const punkte = p.art === 'ballwechsel' ? Math.max(0, ...stand.einheiten.map((g) => punktestand(stand, e, g))) : 0;
     const seite = p.art === 'extreme' && takt < e.passiv.bis ? e.passiv.zaehler : 0;

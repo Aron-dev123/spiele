@@ -13,6 +13,7 @@ import { heiko } from './heiko';
 import { janik } from './janik';
 import { janko } from './janko';
 import { julian } from './julian';
+import { kev } from './kev';
 import { kusi } from './kusi';
 import { robin } from './robin';
 import { tim } from './tim';
@@ -75,11 +76,15 @@ export interface Lage {
   zaehlt: number;
   /** Sein Workshop läuft noch. */
   moderiert: boolean;
+  /** Schnarcht gerade im Stehen. */
+  schnarcht: boolean;
+  /** Hat sich den Umhang über den Kopf gezogen. */
+  zugedeckt: boolean;
 }
 export const RUHE: Lage = {
   laeuft: false, tempo: 0, imBusch: false, gefallen: false, wirbelt: false, betaeubt: false, ausgerutscht: false, verlangsamt: false, pause: false, faehrt: false, rast: false, traegt: false,
   getragen: false, verwirrt: false, fliegt: null, siegt: false,
-  verwandelt: false, ausgerastet: false, getarnt: false, puls: 0, arbeitet: false, rechnet: false, ass: false, qBereit: true, springt: false, sprungtaste: null, sprungzeit: 0, wBereit: true, seite: 0, geladen: false, zaehlt: 0, moderiert: false,
+  verwandelt: false, ausgerastet: false, getarnt: false, puls: 0, arbeitet: false, rechnet: false, ass: false, qBereit: true, springt: false, sprungtaste: null, sprungzeit: 0, wBereit: true, seite: 0, geladen: false, zaehlt: 0, moderiert: false, schnarcht: false, zugedeckt: false,
 };
 
 /** Fertig zusammengesetzte Figur, bevor Umriss und Silhouette dazukommen. */
@@ -89,6 +94,8 @@ export interface Koerper {
   stoffe: THREE.MeshToonMaterial[];
   /** Was beim Entfernen der Figur sonst noch freigegeben werden muss. */
   texturen: THREE.Texture[];
+  /** Formen, die nur dieser einen Figur gehören, weil sie sich in jedem Bild ändern. */
+  formen?: THREE.BufferGeometry[];
   /** Teile, die nur zeitweise zu sehen sind. `getroffen`: Die laufende Bewegung hat ihren Treffer oder Abwurf schon hinter sich. */
   wechselteile?: { teil: THREE.Object3D; zeigen: (l: Lage, handlung: string | null, getroffen: boolean) => boolean }[];
   /** Hier steigt Rauch auf, solange das Teil sichtbar ist. */
@@ -124,7 +131,7 @@ export interface Aussehen {
 export type Vorbild = Pick<ChampionDaten, 'id' | 'figur'> & Partial<Pick<ChampionDaten, 'kampf'>>;
 
 /** Champions und Gaststars mit eigenem Aussehen. Alle anderen sind umgefärbte Grundfiguren. */
-const EIGENE: Record<string, Aussehen> = { aron, 'adi-hue': adiHue, robin, meggl: kusi, j: janik, janko, bastue, cedi, julian, tim, chiggi, heiko, ...GASTFIGUREN };
+const EIGENE: Record<string, Aussehen> = { aron, 'adi-hue': adiHue, robin, meggl: kusi, j: janik, janko, bastue, cedi, julian, tim, chiggi, heiko, kev, ...GASTFIGUREN };
 
 function grundfigur(champion: Vorbild): Aussehen {
   const { grundfigur: name, farbton, zubehoer } = champion.figur;

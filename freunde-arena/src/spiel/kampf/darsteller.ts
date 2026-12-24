@@ -239,6 +239,8 @@ export class Darsteller {
       qBereit: takt >= e.bereitAb.q, wBereit: takt >= e.bereitAb.w, springt: !!v?.eigen, sprungtaste: v?.eigen ? v.taste : null, sprungzeit: t,
       seite: seitenwechsel ? e.passiv.zaehler : 0, geladen: !!ladungsdaten(stand, e), zaehlt: zaehlt ? 4 - zaehlt.wellen : 0,
       moderiert: stand.flaechen.some((f) => f.von === e.id && faehigkeit(e, f.taste, f.verwandelt).bewegung === 'vortragen'),
+      schnarcht: stand.flaechen.some((f) => f.von === e.id && faehigkeit(e, f.taste, f.verwandelt).bewegung === 'schnarchen'),
+      zugedeckt: e.zustaende.some((z) => z.art === 'abwehr' && z.von === e.id),
     });
     const geblendet = hat(e, 'geblendet');
     // Im Klohäuschen kann niemand etwas tun, ihm aber auch niemand etwas

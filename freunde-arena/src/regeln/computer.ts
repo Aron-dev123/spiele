@@ -281,7 +281,8 @@ function zielpunkt(
     }
     case 'schutz': {
       const inNot = (u: Einheit | null) => !!u && lebt(u) && u.leben < u.werte.leben * 0.8 && l.stand.takt - u.letzterSchaden < 60;
-      return nah <= weite && (inNot(e) || inNot(partner)) ? ziel : null;
+      const auchPartner = f.bausteine.some((b) => b.art === 'partner' || (b.art === 'flaeche' && b.freunde));
+      return nah <= weite && (inNot(e) || (auchPartner && inNot(partner))) ? ziel : null;
     }
     case 'hilfe': {
       const braucht = (u: Einheit | null) => !!u && lebt(u) && abstand(u, e) <= weite && u.leben < u.werte.leben * 0.62;

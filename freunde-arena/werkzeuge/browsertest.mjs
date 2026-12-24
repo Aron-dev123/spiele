@@ -400,7 +400,7 @@ gruppe('Aron', async ({ seite, pruefe, warte, figur, bildpunkt, klick, starten, 
     return titel === 'Magier auf Pump' && /Stärke[\s\S]+Schwäche/.test(person) && (await seite.isVisible('.erklaerung')) && !(await seite.isVisible('.person'));
   });
   await pruefe('Testfiguren haben keine Championseite', async () => {
-    await seite.click('.riege button:has-text("Kev")');
+    await seite.click('.riege button:has-text("Joel")');
     const offen = await seite.isVisible('.reiter');
     await seite.click('.riege button:has-text("Aron")');
     return !offen && (await seite.isVisible('.reiter'));
@@ -2097,6 +2097,189 @@ gruppe('Heiko', async ({ seite, pruefe, warte, bildpunkt, starten, stellen }) =>
     await gesehen('matte', '9,5', 'Betäubt');
     const [e, g] = [await figur(0), await figur(2)];
     return Math.hypot(e.x - 3, e.z) < 1.2 && vorher - g.leben > 130 && `${Math.round(vorher - g.leben)} Schaden`;
+  });
+  await seite.evaluate(() => { window.gesehen = null; });
+});
+
+gruppe('Kev', async ({ seite, pruefe, warte, bildpunkt, starten, stellen }) => {
+  const gespielt = (name) => warte((n) => window.arena.ton.gespielt[n] > 0, name);
+  const stumm = (...namen) => seite.evaluate((l) => { for (const n of l) window.arena.ton.gespielt[n] = 0; }, namen);
+  const auf = async (taste, x, z) => {
+    const p = await bildpunkt(x, z);
+    await seite.mouse.move(p.x, p.y);
+    await seite.keyboard.press(taste);
+  };
+  const hat = (id, art) => warte(([i, a]) => window.arena.simulation.einheit(i).zustaende.some((z) => z.art === a), [id, art]);
+  const frei = { zustaende: [], bereitAb: { q: 0, w: 0, e: 0, r: 0 } };
+  /** Stellt Kev neu hin, ausgeruht und ohne laufende Fähigkeiten. */
+  const frisch = async (x = -1.5, z = 0) => {
+    await seite.evaluate(() => { window.arena.simulation.stand.flaechen = []; window.arena.simulation.einheit(0).passiv.bis = 0; });
+    await stellen(0, x, z, { ...frei, verschiebung: null, handlung: null });
+  };
+  const figur = (id) => seite.evaluate((i) => structuredClone(window.arena.simulation.einheit(i)), id);
+  /** Merkt sich in jedem Bild, was zu sehen war. Kurze Momente verpasst man sonst auf langsamen Rechnern. */
+  const merken = () => seite.evaluate(() => {
+    const gesehen = new Set();
+    window.gesehen = gesehen;
+    const schauen = () => {
+      const { wurzel } = window.arena.darsteller.get(0).ansicht;
+      for (const n of ['Augen zu', 'Mund offen', 'Schlafblase', 'Böse Brauen', 'Kissen', 'Kissen unter dem Kopf', 'Schopf']) gesehen.add(`${wurzel.getObjectByName(n).visible ? 'mit' : 'ohne'} ${n}`);
+      for (const w of document.querySelectorAll('.ueberkopf > *')) if (!w.hidden) gesehen.add(w.textContent);
+      if (window.gesehen === gesehen) requestAnimationFrame(schauen);
+    };
+    schauen();
+  });
+  const gesehen = (...was) => warte((l) => l.every((n) => window.gesehen.has(n)), was);
+  /** Höchster Punkt des Umhangs über Kevs Füßen, in Metern. */
+  const umhangOben = (mindestens, hoechstens) => warte(([a, b]) => {
+    const p = window.arena.darsteller.get(0).ansicht.wurzel.getObjectByName('Umhang').geometry.getAttribute('position');
+    let oben = 0;
+    for (let i = 0; i < p.count; i++) oben = Math.max(oben, p.getY(i));
+    return oben > a && oben < b;
+  }, [mindestens, hoechstens]);
+
+  await pruefe('Aussehen lässt sich oft wechseln, ohne dass Grafikspeicher liegen bleibt', async () => {
+    const [vorher, nachher] = await seite.evaluate(async () => {
+      const { arena } = window;
+      const messen = () => ({ ...arena.renderer.info.memory });
+      let anfang = null;
+      for (const id of ['joel', 'kev', 'joel', 'kev', 'joel', 'kev']) {
+        arena.championWaehlen(id);
+        for (let i = 0; i < 3; i++) await new Promise((f) => requestAnimationFrame(f));
+        if (id === 'kev') anfang ??= messen();
+      }
+      return [anfang, messen()];
+    });
+    if (nachher.geometries > vorher.geometries + 2 || nachher.textures > vorher.textures + 2) throw new Error(`Formen ${vorher.geometries} → ${nachher.geometries}, Texturen ${vorher.textures} → ${nachher.textures}`);
+  });
+  await seite.click('.riege button:has-text("Joel")');
+  await seite.click('.riege button:has-text("Kev")');
+  await pruefe('Championseite zeigt Titel und alle fünf Fähigkeiten', async () => {
+    const namen = [];
+    for (const k of await seite.$$('.faehigkeiten button')) {
+      await k.hover();
+      namen.push(await seite.textContent('.erklaerung strong'));
+    }
+    return (await seite.textContent('.vorstellung .titel')) === 'Der Langschläfer'
+      && namen.join() === 'Die Ruhe selbst,Bauchlandung,Schnarchen,Fünf Minuten noch,Tiefschlaf';
+  });
+  await starten('herbsthof');
+  // Als Gegner steht immer Heiko da, er kann betäuben
+  await seite.evaluate(() => {
+    const { arena } = window;
+    const Kampf = arena.simulation.constructor;
+    arena.aufraeumen();
+    arena.kampfZeigen(Kampf.neu({ startwert: 5, karte: 'herbsthof', belegung: ['kev', 'aron', 'heiko', 'janko'].map((champion, platz) => ({ platz, champion, steuerung: 'mensch' })) }));
+  });
+  await warte(() => window.arena.simulation.stand.kampf.phase === 'laeuft');
+  await warte(() => window.arena.ton.bereit);
+  await stellen(1, -9, 7);
+  await stellen(3, 11, -9);
+  await stellen(2, 3, 0, { leben: 6000, werte: { ...(await figur(2)).werte, leben: 6000 } });
+  await pruefe('schlägt mit dem Kissen zu, der Umhang hängt von den Schultern', async () => {
+    await stellen(2, 0.2, 0);
+    await frisch();
+    await merken();
+    await umhangOben(1.1, 1.4);
+    await seite.evaluate(() => {
+      const { ansicht } = window.arena.darsteller.get(0);
+      const alt = ansicht.ausholen.bind(ansicht);
+      window.schlaege = new Set();
+      ansicht.ausholen = (art, dauer) => { window.schlaege.add(art); alt(art, dauer); };
+    });
+    const vorher = (await figur(2)).leben;
+    const p = await bildpunkt(0.2, 0);
+    await seite.mouse.click(p.x, p.y, { button: 'right' });
+    await warte(() => window.schlaege.has('kissenhieb') && window.schlaege.has('kissenwucht'));
+    await gespielt('kissenschlag');
+    await gesehen('mit Kissen', 'ohne Augen zu', 'ohne Kissen unter dem Kopf');
+    return (await figur(2)).leben < vorher;
+  });
+  await pruefe('Q landet mit dem Bauch auf dem Gegner und bremst ihn', async () => {
+    await stellen(2, 2, 0, frei);
+    await frisch(-2);
+    await stumm('plumps');
+    const vorher = (await figur(2)).leben;
+    await auf('q', 2, 0);
+    await gespielt('plumps');
+    await hat(2, 'verlangsamt');
+    const [e, g] = [await figur(0), await figur(2)];
+    return e.x > 0.5 && vorher - g.leben > 70 && vorher - g.leben < 190 && `${Math.round(vorher - g.leben)} Schaden`;
+  });
+  await pruefe('W nickt ein und schnarcht dreimal, die Schallwellen schieben den Gegner weg', async () => {
+    await stellen(2, 0.6, 0.2, frei);
+    await frisch(-1.5);
+    await merken();
+    await stumm('schnarcher');
+    const vorher = (await figur(2)).leben;
+    await auf('w', 2, 0);
+    await warte(() => window.arena.ton.gespielt.schnarcher >= 3);
+    await gesehen('mit Augen zu', 'mit Mund offen', 'mit Schlafblase', 'Chrrr!', 'CHRRR!');
+    await warte(() => window.arena.simulation.einheit(2).x > 2.2);
+    const verlust = vorher - (await figur(2)).leben;
+    return verlust > 60 && `${Math.round(verlust)} Schaden, ${((await figur(2)).x - 0.6).toFixed(1)} m weg`;
+  });
+  await pruefe('E zieht den Umhang über den Kopf und lässt weniger als die Hälfte durch', async () => {
+    const schlag = async () => {
+      const vorher = (await figur(0)).leben;
+      await seite.evaluate(() => window.arena.befehle.push({ art: 'angreifen', einheit: 2, ziel: 0 }));
+      await warte((l) => window.arena.simulation.einheit(0).leben < l - 5, vorher);
+      const nachher = (await figur(0)).leben;
+      await seite.evaluate(() => window.arena.befehle.push({ art: 'stopp', einheit: 2 }));
+      return vorher - nachher;
+    };
+    await stellen(2, 0, 0, frei);
+    await frisch();
+    const ohne = await schlag();
+    await stellen(2, 0, 0, frei);
+    await frisch();
+    await stumm('zudecken');
+    await merken();
+    await auf('e', 0, 0);
+    await gespielt('zudecken');
+    await hat(0, 'abwehr');
+    await umhangOben(2.3, 2.7);
+    await gesehen('ohne Schopf');
+    const mit = await schlag();
+    if (!(await figur(0)).zustaende.some((z) => z.art === 'abwehr')) throw new Error('Der Schlag kam zu spät');
+    await umhangOben(1.1, 1.4);
+    return Math.abs(mit / ohne - 0.45) < 0.12 && `${ohne.toFixed(0)} → ${mit.toFixed(0)} Schaden`;
+  });
+  await pruefe('die erste Betäubung prallt ab, die zweite nicht. Die Wartezeit steht an der Passive', async () => {
+    const abgang = async () => {
+      await stellen(2, 3, 0, { ...frei, verschiebung: null, handlung: null });
+      await seite.evaluate(() => window.arena.befehle.push({ art: 'faehigkeit', einheit: 2, taste: 'r', ziel: { x: -1.5, z: 0 } }));
+    };
+    await frisch();
+    await stumm('gleichgueltig', 'abgang');
+    await merken();
+    await abgang();
+    await gespielt('abgang');
+    await gespielt('gleichgueltig');
+    await gesehen('Prallt ab!');
+    if ((await figur(0)).zustaende.some((z) => z.art === 'betaeubt')) throw new Error('Er ist trotzdem betäubt');
+    await warte(() => Number(document.querySelector('.leiste .passiv > b').textContent) > 5);
+    await abgang();
+    await hat(0, 'betaeubt');
+  });
+  await pruefe('R schläft drei Sekunden, heilt sich, zieht Gegner heran und wacht dann schlecht gelaunt auf', async () => {
+    await stellen(2, 1.8, 0.4, frei);
+    await frisch(-1.5);
+    await seite.evaluate(() => { const e = window.arena.simulation.einheit(0); e.leben = 600; });
+    await stumm('tiefschnarcher', 'aufgeschreckt');
+    await merken();
+    const vorher = (await figur(2)).leben;
+    await auf('r', 0, 0);
+    await warte(() => window.arena.ton.gespielt.tiefschnarcher >= 3);
+    await gesehen('mit Augen zu', 'mit Schlafblase', 'mit Kissen unter dem Kopf', 'ohne Kissen', 'z', 'Z');
+    const [e, g] = [await figur(0), await figur(2)];
+    if (e.leben < 850) throw new Error(`Nur ${Math.round(e.leben)} Leben`);
+    if (Math.hypot(e.x - g.x, e.z - g.z) > 2.6) throw new Error('Der Gegner wurde nicht herangezogen');
+    await gespielt('aufgeschreckt');
+    await gesehen('mit Böse Brauen', 'Betäubt');
+    await warte(() => window.arena.darsteller.get(0).ansicht.wurzel.getObjectByName('Kissen').visible);
+    const verlust = vorher - (await figur(2)).leben;
+    return verlust > 130 && `${Math.round(e.leben - 600)} geheilt, ${Math.round(verlust)} Schaden`;
   });
   await seite.evaluate(() => { window.gesehen = null; });
 });
