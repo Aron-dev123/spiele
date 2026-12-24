@@ -37,15 +37,15 @@ export const meggl: ChampionDaten = {
     klasse: 'kaempfer',
     ragtHeraus: true,
     werte: {
-      leben: 1760, mana: 0, manaProSekunde: 0, angriff: 82, macht: 0, angriffeProSekunde: 0.92, reichweite: 1.8,
-      ruestung: 42, widerstand: 38, tempo: 4.4,
+      leben: 1940, mana: 0, manaProSekunde: 0, angriff: 82, macht: 0, angriffeProSekunde: 0.92, reichweite: 1.8,
+      ruestung: 34, widerstand: 46, tempo: 4.4,
     },
     angriffsbewegungen: ['faustRechts', 'faustLinks'],
     passive: {
       art: 'jederNte', name: 'Dickschädel', symbol: 'dickschaedel',
-      text: 'Jeder vierte Schlag ist eine Kopfnuss, die mehr Schaden macht und kurz betäubt. Der große Kopf hat einen Haken: Er schaut aus jedem Gebüsch heraus, und Gegner sehen Kusi dort.',
+      text: 'Jeder vierte Schlag ist eine Kopfnuss, die kurz betäubt und mehr Schaden macht, umso mehr, je mehr Leben der Gegner insgesamt hat. Der große Kopf hat einen Haken: Er schaut aus jedem Gebüsch heraus, und Gegner sehen Kusi dort.',
       n: 4, bewegung: 'kopfnuss',
-      bonus: [{ art: 'schaden', typ: 'koerper', grund: 50, angriff: 1 }, { art: 'zustand', zustand: 'betaeubt', dauer: 0.6 }],
+      bonus: [{ art: 'schaden', typ: 'koerper', grund: 35, angriff: 1, zielleben: 0.02 }, { art: 'zustand', zustand: 'betaeubt', dauer: 0.6 }],
     },
     faehigkeiten: {
       q: {
@@ -55,7 +55,7 @@ export const meggl: ChampionDaten = {
         bausteine: [{
           art: 'sprung', weite: 5.6, tempo: 13.5, hoch: 1.5,
           treffer: [
-            { art: 'schaden', typ: 'koerper', grund: 75, angriff: 0.95 },
+            { art: 'schaden', typ: 'koerper', grund: 75, angriff: 1.3 },
             { art: 'zustand', zustand: 'verlangsamt', dauer: 1.3, staerke: 0.3 },
           ],
         }],

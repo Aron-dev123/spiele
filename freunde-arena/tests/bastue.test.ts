@@ -99,15 +99,15 @@ describe('Bastü: Schweißausbruch (Q)', () => {
 });
 
 describe('Bastü: Überstunden (W)', () => {
-  it('kostet eigenes Leben und lässt die Wartezeiten des Partners doppelt so schnell laufen', () => {
+  it('kostet eigenes Leben und lässt die Wartezeiten des Partners anderthalbmal so schnell laufen', () => {
     const s = mitBastue(['test-kaempfer', 3, 0], []);
     const [ich, er] = [s.einheit(0)!, s.einheit(1)!];
     er.bereitAb = { ...er.bereitAb, q: 1200, r: 3000 };
     const m = wirke(s, 'w', VORN, 4.2);
     expect(art(m, 'geopfert')[0].menge).toBeCloseTo(ich.werte.leben * 0.06, 5);
     expect(ich.leben).toBeCloseTo(ich.werte.leben * 0.94, 3);
-    expect(er.bereitAb.q).toBeGreaterThanOrEqual(1200 - 241);
-    expect(er.bereitAb.q).toBeLessThanOrEqual(1200 - 238);
+    expect(er.bereitAb.q).toBeGreaterThanOrEqual(1200 - 121);
+    expect(er.bereitAb.q).toBeLessThanOrEqual(1200 - 118);
     expect(er.bereitAb.r).toBe(er.bereitAb.q + 1800);
   });
 
@@ -139,8 +139,8 @@ describe('Bastü: Umbuchen (E)', () => {
     const [, ganz] = hieb();
     wirke(s, 'e', VORN, 0.1);
     const [meiner, seiner] = hieb();
-    expect(seiner).toBeCloseTo(ganz * 0.55, 3);
-    expect(meiner).toBeCloseTo(ganz * 0.45 * 0.6, 3);
+    expect(seiner).toBeCloseTo(ganz * 0.7, 3);
+    expect(meiner).toBeCloseTo(ganz * 0.3 * 0.6, 3);
   });
 
   it('hört auf, bevor es Bastü umbringt', () => {
@@ -162,7 +162,7 @@ describe('Bastü: Umbuchen (E)', () => {
     };
     const ganz = hieb();
     wirke(s, 'e', VORN, 0.1);
-    expect(hieb()).toBeCloseTo(ganz * (1 - 0.45 * 0.4), 3);
+    expect(hieb()).toBeCloseTo(ganz * (1 - 0.3 * 0.4), 3);
   });
 });
 
@@ -178,7 +178,8 @@ describe('Bastü: Jahresabschluss (R)', () => {
     expect(ende).toMatchObject({ einheit: 0, partner: 1 });
     expect(ende.summe).toBeGreaterThan(200);
     expect(ende.summe).toBeLessThanOrEqual(verteilt + 1e-6);
-    const soll = 120 + 0.6 * ich.werte.macht + 0.25 * ende.summe;
+    const [h] = bilanz.heilung as { menge: number; macht: number; jeVorrat: number }[];
+    const soll = h.menge + h.macht * ich.werte.macht + h.jeVorrat * ende.summe;
     expect(ich.leben).toBeCloseTo(500 + soll, 3);
     expect(art(m, 'heilung').some((e) => e.ziel === 1 && Math.abs(e.menge - soll) < 1)).toBe(true);
     const rechnung = art(m.slice(bis), 'schaden').filter((e) => e.einheit === 0);

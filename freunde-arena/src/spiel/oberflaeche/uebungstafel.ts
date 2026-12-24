@@ -93,7 +93,7 @@ export class Uebungstafel {
 
   /** Zeigt den laufenden Schritt der Einführung, ohne Einführung nichts. */
   lehren(e: Einfuehrung | null): void {
-    const jetzt = e ? `${e.nr}:${e.erledigt.join()}` : '';
+    const jetzt = e ? [e.nr, e.erledigt, e.schritt.text, e.schritt.aufgaben].join() : '';
     if (jetzt === this.lehrstand) return;
     this.lehrstand = jetzt;
     this.wurzel.classList.toggle('einfuehrung', !!e);

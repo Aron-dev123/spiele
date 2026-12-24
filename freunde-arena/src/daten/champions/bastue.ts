@@ -34,8 +34,8 @@ export const bastue: ChampionDaten = {
   kampf: {
     klasse: 'unterstuetzer',
     werte: {
-      leben: 1760, mana: 0, manaProSekunde: 0, angriff: 60, macht: 60, angriffeProSekunde: 0.78, reichweite: 5,
-      ruestung: 36, widerstand: 36, tempo: 4.25,
+      leben: 1720, mana: 0, manaProSekunde: 0, angriff: 60, macht: 60, angriffeProSekunde: 0.78, reichweite: 5,
+      ruestung: 56, widerstand: 22, tempo: 4.25,
     },
     angriffsbewegungen: ['buerowurf'],
     angriffsbild: 'buero',
@@ -47,17 +47,17 @@ export const bastue: ChampionDaten = {
     faehigkeiten: {
       q: {
         symbol: 'schweiss', bewegung: 'abwischen',
-        name: 'Schweißausbruch', text: 'Wischt sich die Stirn ab und schleudert den Schweiß von sich. Wo er landet, bleibt eine Pfütze. Jeder Gegner rutscht darin einmal aus und sitzt fast eine Sekunde am Boden, danach watet er nur noch langsam hindurch.',
-        abklingzeit: 10, kosten: 0, reichweite: 7, ausholen: 0.3,
+        name: 'Schweißausbruch', text: 'Wischt sich die Stirn ab und schleudert den Schweiß von sich. Wo er landet, bleibt eine Pfütze. Jeder Gegner rutscht darin einmal aus und sitzt einen Moment am Boden, danach watet er nur noch langsam hindurch.',
+        abklingzeit: 11.5, kosten: 0, reichweite: 7, ausholen: 0.3,
         bausteine: [{
           art: 'flaeche', ort: 'ziel', bild: 'schweisspfuetze', form: { art: 'kreis', radius: 2.2 }, verzoegerung: 0.35, wellen: 8, abstand: 0.5,
           treffer: [
-            { art: 'schaden', typ: 'magie', grund: 12, macht: 0.08 },
+            { art: 'schaden', typ: 'magie', grund: 12, macht: 0.06 },
             { art: 'zustand', zustand: 'verlangsamt', dauer: 0.6, staerke: 0.3 },
           ],
           einmal: [
-            { art: 'schaden', typ: 'magie', grund: 60, macht: 0.45 },
-            { art: 'zustand', zustand: 'betaeubt', dauer: 0.85 },
+            { art: 'schaden', typ: 'magie', grund: 55, macht: 0.3 },
+            { art: 'zustand', zustand: 'betaeubt', dauer: 0.65 },
             { art: 'stoss', richtung: 'weiter', weite: 1.3, dauer: 0.3 },
           ],
         }],
@@ -65,13 +65,13 @@ export const bastue: ChampionDaten = {
       },
       w: {
         symbol: 'ueberstunden', bewegung: 'ueberstunden',
-        name: 'Überstunden', text: 'Hängt noch eine Schicht dran. Das kostet ihn 6 Prozent seines Lebens, aber die Abklingzeiten seines Partners laufen vier Sekunden lang doppelt so schnell. Ist der Partner nicht in der Nähe, arbeitet Bastü für sich selbst.',
+        name: 'Überstunden', text: 'Hängt noch eine Schicht dran. Das kostet ihn 6 Prozent seines Lebens, aber die Abklingzeiten seines Partners laufen vier Sekunden lang anderthalbmal so schnell. Ist der Partner nicht in der Nähe, arbeitet Bastü für sich selbst.',
         abklingzeit: 12, kosten: 0, reichweite: 0, ausholen: 0,
         bausteine: [
           { art: 'selbst', wirkungen: [{ art: 'opfern', anteil: 0.06 }] },
           {
             art: 'partner', radius: 10, sonstSelbst: true, wirkungen: [
-              { art: 'zustand', zustand: 'fleissig', dauer: 4, staerke: 1 },
+              { art: 'zustand', zustand: 'fleissig', dauer: 4, staerke: 0.5 },
             ],
           },
         ],
@@ -79,11 +79,11 @@ export const bastue: ChampionDaten = {
       },
       e: {
         symbol: 'umbuchen', bewegung: 'umbuchen',
-        name: 'Umbuchen', text: 'Fünf Sekunden lang gehen 45 Prozent des Schadens am Partner auf Bastüs Konto, und der handelt noch zwei Fünftel davon herunter. Mit weniger als einem Fünftel Leben ist sein Konto leer. Ist der Partner nicht in der Nähe, schreibt er einen Teil des eigenen Schadens ab.',
+        name: 'Umbuchen', text: 'Fünf Sekunden lang gehen 30 Prozent des Schadens am Partner auf Bastüs Konto, und der handelt noch zwei Fünftel davon herunter. Mit weniger als einem Fünftel Leben ist sein Konto leer. Ist der Partner nicht in der Nähe, schreibt er einen Teil des eigenen Schadens ab.',
         abklingzeit: 13, kosten: 0, reichweite: 0, ausholen: 0,
         bausteine: [{
           art: 'partner', radius: 10, sonstSelbst: true, wirkungen: [
-            { art: 'zustand', zustand: 'umgebucht', dauer: 5, staerke: 0.45 },
+            { art: 'zustand', zustand: 'umgebucht', dauer: 5, staerke: 0.3 },
           ],
         }],
         computer: { zweck: 'schutz', weite: 8 },
@@ -94,11 +94,11 @@ export const bastue: ChampionDaten = {
         abklingzeit: 60, kosten: 0, reichweite: 0, ausholen: 0.25,
         bausteine: [{
           art: 'abschluss', dauer: 5, hoechstens: 1600, radius: 12,
-          heilung: [{ art: 'heilung', menge: 120, macht: 0.6, jeVorrat: 0.25 }],
+          heilung: [{ art: 'heilung', menge: 120, macht: 0.6, jeVorrat: 0.12 }],
           ziel: {
             bild: 'bilanz', form: { art: 'kreis', radius: 5 }, verzoegerung: 0,
             treffer: [
-              { art: 'schaden', typ: 'magie', grund: 120, macht: 0.6, jeVorrat: 0.25 },
+              { art: 'schaden', typ: 'magie', grund: 120, macht: 0.45, jeVorrat: 0.12 },
               { art: 'zustand', zustand: 'verlangsamt', dauer: 1.5, staerke: 0.4 },
             ],
           },

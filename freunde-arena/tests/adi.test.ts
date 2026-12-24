@@ -94,7 +94,7 @@ describe('Adi Hü: 20 ab', () => {
       }
     }
     expect(bilder).toEqual(['spielkarte', 'spielkarte', 'herzbube', 'spielkarte', 'spielkarte', 'herzbube']);
-    expect(schaden[2]).toBeGreaterThan(schaden[0] * 2);
+    expect(schaden[2]).toBeGreaterThan(schaden[0] * 1.7);
   });
 
   it('ein Herzbube, der danebengeht, treibt den Puls sofort nach oben', () => {

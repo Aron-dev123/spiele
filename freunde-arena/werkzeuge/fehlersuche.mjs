@@ -3,6 +3,7 @@
 // Aufruf:  npm run fehlersuche          (45 Matches)
 //          npm run fehlersuche -- 300
 //          npm run fehlersuche -- 300 1000   (ab Startwert 1000, also andere Matches)
+// Nach jedem Match folgen zwei Minuten im Übungsmodus, ebenfalls unter wilden Eingaben.
 // Rechnet in drei Prozessen gleichzeitig.
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -48,6 +49,8 @@ async function suchen(ab, bis) {
   const { createServer } = await import('vite');
   const vite = await createServer({ server: { middlewareMode: true, ws: false, hmr: false }, appType: 'custom', logLevel: 'error' });
   const { Match, matchBelegung } = await vite.ssrLoadModule('/src/regeln/match.ts');
+  const { Simulation } = await vite.ssrLoadModule('/src/regeln/simulation.ts');
+  const { UEBUNGSRUNDEN, uebungAufbauen } = await vite.ssrLoadModule('/src/spiel/uebung.ts');
   const { CHAMPIONS } = await vite.ssrLoadModule('/src/daten/champions/index.ts');
   const { ITEMS } = await vite.ssrLoadModule('/src/daten/items/index.ts');
   const { AUGMENTS } = await vite.ssrLoadModule('/src/daten/augments/index.ts');
@@ -72,6 +75,52 @@ async function suchen(ab, bis) {
     return o && typeof o === 'object' ? Object.entries(o).flatMap(([k, v]) => kaputt(v, `${pfad}.${/^\d+$/.test(k) ? '#' : k}`)) : [];
   };
 
+  /** Zwei Minuten Übungsmodus: Puppen, Schalter, umgeworfene Partner, alles ohne Abklingzeiten. */
+  function ueben(nr, w, aus, fehler) {
+    const wer = [...FREUNDE].sort(() => w() - 0.5);
+    let s = uebungAufbauen(FREUNDE[nr % FREUNDE.length], aus(KARTEN).id, {
+      gegner: wer.filter((c) => c !== FREUNDE[nr % FREUNDE.length]).slice(0, 2), partner: nr % 4 ? wer.filter((c) => c !== FREUNDE[nr % FREUNDE.length])[2] : '', runde: aus(UEBUNGSRUNDEN), items: w() < 0.5,
+    }, aus(['leicht', 'mittel', 'schwer']));
+    const melden = (was, dazu = '') => { fehler[`Übungsmodus: ${was}`] ??= `Match ${nr}, Takt ${s.stand.takt}${dazu}`; };
+    const liegt = new Map();
+    try {
+      for (let n = 0; n < 60 * 120; n++) {
+        const g = aus(s.stand.einheiten);
+        const ziel = w() < 0.75 ? { x: g.x + w() * 2 - 1, z: g.z + w() * 2 - 1 } : { x: w() * 44 - 22, z: w() * 36 - 18 };
+        const befehle = w() > 0.15 ? [] : [aus([
+          ...Array.from({ length: 8 }, () => ({ art: 'faehigkeit', einheit: 0, taste: aus(TASTEN), ziel })), { art: 'angreifen', einheit: 0, ziel: g.id }, { art: 'bewegen', einheit: 0, ziel }, { art: 'angriffsbewegung', einheit: 0, ziel },
+          { art: 'ping', einheit: 0, was: aus(['angriff', 'rueckzug']), ziel }, ...(w() < 0.2 ? [{ art: 'ueben', einheit: 0, was: aus(['ohneWarten', 'wehren', 'partnerUmwerfen']), an: w() < 0.6 }] : []),
+        ])];
+        s.schritt(befehle);
+        if (n % 1500 === 700) {
+          const text = s.speichern();
+          s = Simulation.laden(text);
+          if (s.speichern() !== text) melden('Nach dem Laden steht etwas anderes im Spielstand');
+        }
+        if (n % 30 === 0) for (const p of kaputt(s.stand, 'kampf')) melden(`Keine Zahl oder ohne Wert: ${p}`);
+        if (s.stand.kampf.phase === 'vorbei') melden('Der Kampf ist zu Ende gegangen');
+        for (const e of s.stand.einheiten) {
+          const c = e.champion;
+          if (!(e.leben >= 0 && e.leben <= e.werte.leben + 0.01)) melden(`${c}: Leben ${e.leben}`);
+          if ((e.leben <= 0) !== (e.gefallen !== null)) melden(`${c}: Leben und Sturz passen nicht zusammen`);
+          if (e.gefallen !== null && (e.verschiebung?.eigen || e.traegt || e.handlung)) melden(`${c} liegt am Boden und macht weiter`);
+          if (e.gefallen !== null && s.stand.takt - e.gefallen > 60 * 20) melden(`${c} steht nach 20 Sekunden nicht wieder auf`);
+          if (Math.abs(e.x) > 40 || Math.abs(e.z) > 40) melden(`${c} ist außerhalb der Karte`);
+          if (n % 12 === 0 && e.leben > 0 && !e.verschiebung && !hat(e, 'getragen') && abstand(e, s.navigation.naechsterFreierPunkt(e, 0)) > 0.12) melden(`${c} steckt in einer Mauer (${s.stand.karte})`);
+          for (const z of e.zustaende) if (z.bis <= s.stand.takt - 2) melden(`${c}: abgelaufener Zustand ${z.art} liegt noch da`);
+          if (e.verschiebung && e.verschiebung.ende - s.stand.takt > 300) melden(`${c}: Sprung dauert über 5 Sekunden`);
+          // Außer der eigenen Figur hängt niemand fest
+          const fest = e.verschiebung || e.traegt || hat(e, 'getragen');
+          liegt.set(e.id, fest ? (liegt.get(e.id) ?? 0) + 1 : 0);
+          if (liegt.get(e.id) > 60 * 12) melden(`${c} hängt über zwölf Sekunden in einem Sprung oder Griff fest`);
+        }
+        if (s.stand.geschosse.length > 150 || s.stand.flaechen.length > 150 || s.stand.spaeter.length > 150 || s.stand.zaeune.length > 60) melden(`Zu viel auf einmal: ${s.stand.geschosse.length} Geschosse, ${s.stand.flaechen.length} Flächen, ${s.stand.spaeter.length} Nachwirkungen, ${s.stand.zaeune.length} Zäune`);
+      }
+    } catch (e) {
+      melden(`Absturz: ${e.message} ${(e.stack ?? '').split('\n').slice(1, 4).map((z) => z.trim().replace(/\(.*\/src/, '(src')).join(' < ')}`);
+    }
+  }
+
   for (let nr = ab; nr < bis; nr++) {
     const zufall = zufallAusStartwert(nr * 7919 + 101);
     const w = () => naechsteZahl(zufall);
@@ -81,7 +130,7 @@ async function suchen(ab, bis) {
     // Ein Drittel der Matches spielen nur Computer, der Rest ist gemischt oder ganz wild
     const wild = nr % 3;
     const belegung = matchBelegung(nr * 31 + 7, FREUNDE[nr % FREUNDE.length], FREUNDE[(nr * 5 + 3) % FREUNDE.length] === FREUNDE[nr % FREUNDE.length] ? null : FREUNDE[(nr * 5 + 3) % FREUNDE.length])
-      .map((b) => ({ ...b, steuerung: wild === 0 || (wild === 1 && b.platz % 2) ? 'computer' : 'mensch' }));
+      .map((b) => ({ ...b, steuerung: wild === 0 || (wild === 1 && b.platz % 2) ? 'computer' : 'mensch', koennen: aus(['leicht', 'mittel', 'schwer']) }));
     let m = Match.neu({ startwert: nr * 104729 + 13, belegung });
     /** Zweite Fassung nach dem Laden. Beide müssen bei gleichen Befehlen gleich bleiben. */
     let zwilling = null;
@@ -110,6 +159,7 @@ async function suchen(ab, bis) {
             { art: 'pfluecken', einheit: platz, pflanze: Math.floor(w() * 40) }, { art: 'portal', einheit: platz, portal: Math.floor(w() * 3) },
             { art: 'kaufen', platz, item: aus(ITEMS).id }, { art: 'kaufen', platz, item: aus(ITEMS).id }, { art: 'verkaufen', platz, fach: Math.floor(w() * 7) }, { art: 'zuruecknehmen', platz },
             { art: 'nehmen', platz, wahl: Math.floor(w() * 4) }, { art: 'nehmen', platz, wahl: Math.floor(w() * 3) }, { art: 'neuWuerfeln', platz, karte: Math.floor(w() * 4) },
+            { art: 'ping', einheit: platz, was: aus(['angriff', 'rueckzug']), ziel }, { art: 'ueben', einheit: platz, was: aus(['ohneWarten', 'wehren', 'partnerUmwerfen']), an: true },
             { art: 'tuete', platz }, { art: 'paket', platz }, { art: 'ueberraschung', platz }, ...(w() < 0.2 ? [{ art: 'bereit', platz }] : []),
           ]));
         }
@@ -205,6 +255,7 @@ async function suchen(ab, bis) {
     } catch (e) {
       melden(`Absturz: ${e.message} ${(e.stack ?? '').split('\n').slice(1, 4).map((z) => z.trim().replace(/\(.*\/src/, '(src')).join(' < ')}`);
     }
+    ueben(nr, w, aus, fehler);
     console.log(JSON.stringify({ fehler, runden: m.stand.runde, takte: n, geladen, faehigkeiten, benutzt: [...benutzt], alles: nr === ab ? ALLES : [] }));
   }
   await vite.close();

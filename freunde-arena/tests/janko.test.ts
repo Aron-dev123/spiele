@@ -81,7 +81,7 @@ describe('Janko: Filter drauf (W)', () => {
     const s = mitJanko(['test-kaempfer', 4, 0], []);
     const vorher = laufTempo(s.einheit(1)!);
     wirke(s, 'w', VORN, 0.1);
-    expect(staerke(s.einheit(1)!, 'schild')).toBeCloseTo(170 + 0.9 * s.einheit(0)!.werte.macht, 3);
+    expect(staerke(s.einheit(1)!, 'schild')).toBeCloseTo(160 + s.einheit(0)!.werte.macht, 3);
     expect(laufTempo(s.einheit(1)!)).toBeGreaterThan(vorher * 1.2);
     expect(hat(s.einheit(0)!, 'schild')).toBe(false);
   });

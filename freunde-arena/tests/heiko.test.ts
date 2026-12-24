@@ -104,7 +104,7 @@ describe('Auf ex', () => {
     };
     const voll = treffer();
     wirke(s, 'w', { x: 0, z: 0 }, 1);
-    expect(treffer() / voll).toBeCloseTo(1 - 0.28, 2);
+    expect(treffer() / voll).toBeCloseTo(1 - 0.5, 2);
     weiter(s, 2.6);
     expect(treffer()).toBeCloseTo(voll, 5);
   });

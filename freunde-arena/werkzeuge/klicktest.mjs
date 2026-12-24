@@ -1,6 +1,6 @@
 // Bedient die fertige Datei dist/Freunde-Arena.html völlig wahllos: alle Tasten, Klicks in die Welt und auf jeden sichtbaren Knopf,
 // Fenster auf und zu, andere Fenstergrößen, ruckelnde Bildrate. Prüft dabei ständig, ob Bild und Oberfläche noch stimmen.
-// Aufruf:  npm run klicktest                    (alle Freunde, je ein Match bis Runde 5 und ein Einzelkampf)
+// Aufruf:  npm run klicktest                    (alle Freunde, je ein Match bis Runde 5, ein Einzelkampf, Übungsmodus und Einführung)
 //          npm run klicktest -- joel,kev 7 12   (nur diese, Startwert 7, bis Runde 12)
 // Von jedem Fund entsteht ein Bild in testbilder/. Das Passwort des Spiels muss in der Umgebungsvariable ARENA_PASSWORT stehen. Rechnet mit drei Browsern gleichzeitig.
 import { execSync } from 'node:child_process';
@@ -60,7 +60,7 @@ const SPIELEN = async ({ bilder }) => {
       if (w() < 0.8) flaeche.dispatchEvent(new PointerEvent('pointerup', p));
     }
     if (w() < 0.12) {
-      const t = aus(['q', 'w', 'e', 'r', 'q', 'w', 'e', 'r', 'd', 'f', '1', '2', '3', '4', '5', '6', 'a', 's', 'y', 'm', 'z', 'Space', 'Tab', 'ArrowLeft', 'ArrowUp']);
+      const t = aus(['q', 'w', 'e', 'r', 'q', 'w', 'e', 'r', 'd', 'f', '1', '2', '3', '4', '5', '6', 'a', 's', 'y', 'm', 'z', 'g', 'v', 'Space', 'Tab', 'ArrowLeft', 'ArrowUp']);
       taste(t, 'keydown');
       if (w() < 0.85) taste(t, 'keyup');
     }
@@ -84,7 +84,7 @@ const SPIELEN = async ({ bilder }) => {
       affe.neustarts++;
       if (affe.neustarts > 6) return { fertig: true };
       arena.championWaehlen(affe.ich);
-      if (affe.einzeln || w() < 0.3) arena.starten(); else arena.matchStarten(Math.floor(w() * 1e9));
+      if (affe.ueben) { if (w() < 0.5) arena.ueben(); else arena.einfuehren(); } else if (affe.einzeln || w() < 0.3) arena.starten(); else arena.matchStarten(Math.floor(w() * 1e9));
     }
     const vorherPause = arena.oberflaeche.fensterOffen;
     const vorherTakt = (arena.match ?? arena.simulation)?.stand.takt;
@@ -139,6 +139,7 @@ const SPIELEN = async ({ bilder }) => {
     if (m?.stand.phase === 'ende') { affe.enden++; return { fertig: true }; }
     if (m && m.stand.runde > affe.runden && !affe.einzeln) return { fertig: true };
     if (affe.einzeln && !m && s?.stand.kampf.phase === 'vorbei' && ++affe.nachlauf > 200) return { fertig: true };
+    if (affe.ueben && affe.takte > affe.ueben) return { fertig: true };
     // Bei einem neuen Fund anhalten, damit draußen ein Bild davon entsteht
     if (neu) return { fertig: false, neu };
     if (i % 60 === 0) await new Promise((f) => setTimeout(f));
@@ -170,7 +171,7 @@ async function spielen(browser, ich, nr) {
     arena.renderer.setPixelRatio(0.3);
     arena.renderer.setAnimationLoop(null);
     window.affe = {
-      w, aus: (l) => l[Math.floor(w() * l.length)], ich: champion, runden: bis, t: performance.now(), dt: 33, takte: 0, neustarts: 0, enden: 0, nachlauf: 0, einzeln: false, funde: {}, knoepfe: new Set(), zuletzt: '',
+      w, aus: (l) => l[Math.floor(w() * l.length)], ich: champion, runden: bis, t: performance.now(), dt: 33, takte: 0, neustarts: 0, enden: 0, nachlauf: 0, einzeln: false, ueben: 0, funde: {}, knoepfe: new Set(), zuletzt: '',
       meisteDinge: 0, meisteTeile: 0, zeichnen: arena.renderer.render,
       wo: () => `${champion}, ${arena.match ? `Runde ${arena.match.stand.runde} ${arena.match.stand.phase}` : 'Einzelkampf'}, ${arena.simulation?.stand.karte ?? '-'}, Bild ${window.affe.takte}, ${innerWidth}×${innerHeight}, zuletzt „${window.affe.zuletzt}“`,
     };
@@ -179,8 +180,9 @@ async function spielen(browser, ich, nr) {
   }, [ich, nr * 7919 + startwert * 104729, runden]);
   let groesse = 0;
   const beginn = Date.now();
-  for (const einzeln of [false, true]) {
-    if (einzeln) await seite.evaluate(() => { const { affe, arena } = window; affe.einzeln = true; affe.runden = 99; arena.beenden(); arena.championWaehlen(affe.ich); arena.starten(); });
+  for (const was of ['match', 'einzeln', 'ueben']) {
+    if (was === 'einzeln') await seite.evaluate(() => { const { affe, arena } = window; affe.einzeln = true; affe.runden = 99; arena.beenden(); arena.championWaehlen(affe.ich); arena.starten(); });
+    if (was === 'ueben') await seite.evaluate(() => { const { affe, arena } = window; Object.assign(affe, { einzeln: false, ueben: affe.takte + 3000, neustarts: 0 }); arena.beenden(); arena.championWaehlen(affe.ich); arena.ueben(); });
     for (let i = 0; i < 400; i++) {
       const { fertig, neu } = await seite.evaluate(SPIELEN, { bilder: 600 });
       if (neu) await seite.screenshot({ path: path.join(bilder, `fund-${ich}-${++zahl.fotos}.png`) });

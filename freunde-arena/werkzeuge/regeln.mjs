@@ -36,7 +36,9 @@ export function verstellen(regeln, angaben) {
       ziel[letztes] = wert === '1';
       continue;
     }
-    if (typeof ziel?.[letztes] !== 'number') throw new Error(`${angabe}: Da steht keine Zahl.`);
+    // Anteile an der Stärke eines Treffers dürfen neu dazukommen, alles andere wäre ein Tippfehler
+    const neu = art === '=' && ['angriff', 'macht', 'leben', 'zielleben'].includes(letztes) && typeof ziel?.grund === 'number';
+    if (!neu && typeof ziel?.[letztes] !== 'number') throw new Error(`${angabe}: Da steht keine Zahl.`);
     ziel[letztes] = art === '=' ? Number(wert) : art === '*' ? ziel[letztes] * Number(wert) : ziel[letztes] + Number(wert);
   }
 }

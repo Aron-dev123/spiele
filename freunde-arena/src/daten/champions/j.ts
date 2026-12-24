@@ -36,15 +36,15 @@ export const j: ChampionDaten = {
   kampf: {
     klasse: 'assassine',
     werte: {
-      leben: 1800, mana: 0, manaProSekunde: 0, angriff: 82, macht: 0, angriffeProSekunde: 0.95, reichweite: 1.75,
-      ruestung: 40, widerstand: 38, tempo: 4.6,
+      leben: 1590, mana: 0, manaProSekunde: 0, angriff: 82, macht: 0, angriffeProSekunde: 0.95, reichweite: 1.75,
+      ruestung: 40, widerstand: 48, tempo: 4.6,
     },
     angriffsbewegungen: ['tritt', 'faustRechts', 'faustLinks'],
     passive: {
       art: 'laufen', name: 'Warmgelaufen', symbol: 'warmgelaufen',
       text: 'Jeder gelaufene Meter macht Janik ein bisschen schneller. Nach zehn Metern ist er warm, und sein nächster Schlag macht deutlich mehr Schaden. Danach zählt er wieder von vorn.',
       meter: 10, tempo: 0.15,
-      bonus: [{ art: 'schaden', typ: 'koerper', grund: 70, angriff: 1 }],
+      bonus: [{ art: 'schaden', typ: 'koerper', grund: 40, angriff: 1.3 }],
     },
     faehigkeiten: {
       q: {
@@ -53,7 +53,7 @@ export const j: ChampionDaten = {
         abklingzeit: 6.5, kosten: 0, reichweite: 4.8, ausholen: 0,
         bausteine: [{
           art: 'sprung', weite: 4.8, tempo: 15, durch: true, hoch: 0,
-          treffer: [{ art: 'schaden', typ: 'koerper', grund: 100, angriff: 0.9 }],
+          treffer: [{ art: 'schaden', typ: 'koerper', grund: 45, angriff: 1.35 }],
         }],
         computer: { zweck: 'treffen', weite: 4.2 },
       },
@@ -83,7 +83,7 @@ export const j: ChampionDaten = {
               gewinn: [{ art: 'abkuehlen', anteil: 1, nur: ['q', 'e'] }],
               verlust: [{ art: 'zustand', zustand: 'verlangsamt', dauer: 1.5, staerke: 0.3 }],
             },
-            { art: 'schaden', typ: 'koerper', grund: 90, angriff: 0.8 },
+            { art: 'schaden', typ: 'koerper', grund: 55, angriff: 0.9 },
           ],
         }],
         computer: { zweck: 'wetten', weite: 5.8 },
@@ -94,7 +94,7 @@ export const j: ChampionDaten = {
         abklingzeit: 48, kosten: 0, reichweite: 0, ausholen: 0.2,
         bausteine: [{
           art: 'runde', dauer: 5, tempo: { von: 0.3, bis: 0.9 }, radius: 1.7, pause: 0.8,
-          treffer: [{ art: 'schaden', typ: 'koerper', grund: 70, angriff: 0.6 }],
+          treffer: [{ art: 'schaden', typ: 'koerper', grund: 55, angriff: 0.7 }],
           ziel: {
             bild: 'zielband', form: { art: 'kreis', radius: 2.8 }, verzoegerung: 0,
             treffer: [

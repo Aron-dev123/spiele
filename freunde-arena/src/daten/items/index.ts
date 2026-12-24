@@ -96,6 +96,8 @@ const EIGENE_ZETTEL: Record<string, string[]> = {
   robin: ['bierbankbein', 'warnweste', 'doenermesser', 'suppentopf', 'motorsense', 'kuehlbox'],
   // Er steht mitten im Getümmel, also trifft er mit dem Presslufthammer immer mehrere
   meggl: ['presslufthammer', 'bierbankbein', 'warnweste', 'doenermesser', 'suppentopf', 'motorsense'],
+  // Er springt mitten hinein und muss dort stehen bleiben, bis alles wieder bereit ist
+  heiko: ['bierbankbein', 'doenermesser', 'warnweste', 'suppentopf', 'motorsense', 'kuehlbox'],
   // Er lebt von Tempo und kurzen, harten Treffern
   j: ['doenermesser', 'brecheisen', 'motorsense', 'bierbankbein', 'bolzenschneider', 'hantelbank'],
 };

@@ -34,8 +34,8 @@ export const julian: ChampionDaten = {
   kampf: {
     klasse: 'magier',
     werte: {
-      leben: 1480, mana: 420, manaProSekunde: 12, angriff: 52, macht: 90, angriffeProSekunde: 0.72, reichweite: 5.3,
-      ruestung: 24, widerstand: 32, tempo: 4.1,
+      leben: 1680, mana: 420, manaProSekunde: 12, angriff: 52, macht: 86, angriffeProSekunde: 0.72, reichweite: 5.3,
+      ruestung: 20, widerstand: 32, tempo: 4.1,
     },
     angriffsbild: 'squashball',
     angriffsbewegungen: ['squash'],
@@ -52,7 +52,7 @@ export const julian: ChampionDaten = {
         bausteine: [{
           art: 'geschoss', bild: 'bandenball', tempo: 15, radius: 0.32, reichweite: 9,
           prallt: { mal: 3, mehr: 0.35, weite: 7 },
-          treffer: [{ art: 'schaden', typ: 'magie', grund: 145, macht: 0.8 }],
+          treffer: [{ art: 'schaden', typ: 'magie', grund: 140, macht: 0.7 }],
         }],
         computer: { zweck: 'treffen', weite: 8 },
       },
@@ -63,7 +63,7 @@ export const julian: ChampionDaten = {
         bausteine: [{
           art: 'geschoss', bild: 'spielkarte-20ab', tempo: 15, radius: 0.32, reichweite: 6.5, anzahl: 3, faecher: 26,
           treffer: [
-            { art: 'schaden', typ: 'magie', grund: 70, macht: 0.35 },
+            { art: 'schaden', typ: 'magie', grund: 70, macht: 0.32 },
             { art: 'zustand', zustand: 'verlangsamt', dauer: 1.5, staerke: 0.3 },
           ],
           alleAufEinen: [{ art: 'zustand', zustand: 'betaeubt', dauer: 1.1 }],
@@ -87,7 +87,7 @@ export const julian: ChampionDaten = {
         bausteine: [{
           art: 'flaeche', ort: 'ziel', bild: 'stuhlkreis', form: { art: 'kreis', radius: 3.3 }, verzoegerung: 0.65, wellen: 7, abstand: 0.5,
           treffer: [
-            { art: 'schaden', typ: 'magie', grund: 50, macht: 0.3 },
+            { art: 'schaden', typ: 'magie', grund: 54, macht: 0.26 },
             { art: 'zustand', zustand: 'stumm', dauer: 0.7 },
             { art: 'zustand', zustand: 'verlangsamt', dauer: 0.7, staerke: 0.4 },
           ],

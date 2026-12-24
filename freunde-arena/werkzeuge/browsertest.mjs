@@ -3367,6 +3367,78 @@ gruppe('Einführung', async ({ seite, pruefe, warte, bildpunkt }) => {
   });
 });
 
+gruppe('Alle Tasten', async ({ seite, pruefe, warte, bildpunkt, starten, stellen, adresse }) => {
+  // Neue Belegung für jede Aktion, auch Umlaute und Tasten ohne Buchstaben
+  const NEU = ['j', 'k', 'l', 'ö', 'h', 'u', '7', '8', '9', '0', 'F6', 'F7', 'i', 'o', 'p', 'b', 'n', 't', 'c', 'x'];
+  const knoepfe = seite.locator('button.taste');
+  await pruefe('jede Aktion lässt sich auf eine andere Taste legen', async () => {
+    await seite.click('.menue nav >> text=Einstellungen');
+    const anzahl = await knoepfe.count();
+    for (let i = 0; i < anzahl; i++) {
+      await knoepfe.nth(i).click();
+      await seite.keyboard.press(NEU[i]);
+    }
+    const jetzt = await knoepfe.allTextContents();
+    return anzahl === NEU.length && jetzt.every((t, i) => t.toLowerCase() === NEU[i].toLowerCase()) && `${anzahl} Tasten`;
+  });
+  await seite.click('text=Fertig');
+  await seite.goto(adresse);
+  await warte(() => window.arena, null, 60000);
+  await starten();
+  await stellen(0, 0, 3);
+  await stellen(2, 0, 0);
+  await seite.evaluate(() => {
+    window.gesendet = [];
+    const { befehle, simulation } = window.arena;
+    const alt = befehle.push.bind(befehle);
+    befehle.push = (...b) => { window.gesendet.push(...b.map((x) => x.taste ?? x.was ?? x.art)); return alt(...b); };
+    Object.assign(simulation.einheit(0), { items: ['motorsense', 'megafon', 'regenschirm', 'verbandskasten', 'klebeband', 'klohaeuschen'] });
+  });
+  const maus = await bildpunkt(0, 0);
+  await seite.mouse.move(maus.x, maus.y);
+  for (const [i, was] of ['q', 'w', 'e', 'r', 'd', 'f', '1', '2', '3', '4', '5', '6'].entries()) {
+    await pruefe(`${was.toUpperCase()} liegt jetzt auf ${NEU[i].toUpperCase()}`, async () => {
+      await seite.keyboard.press(NEU[i]);
+      await warte((w) => window.gesendet.includes(w), was, 15000);
+    });
+  }
+  await pruefe('Angriffsbewegung, Stopp, Zeichen, Kamera, Ton und Übersicht hören auf die neuen Tasten', async () => {
+    await seite.keyboard.press(NEU[12]);
+    await seite.mouse.click(maus.x, maus.y);
+    for (const n of [13, 18, 19]) await seite.keyboard.press(NEU[n]);
+    await warte(() => ['angriffsbewegung', 'stopp', 'angriff', 'rueckzug'].every((x) => window.gesendet.includes(x)), null, 15000);
+    const vorher = await seite.evaluate(() => { const { kameraFest, ton } = window.arena.einstellungen; return { kameraFest, ton }; });
+    await seite.keyboard.press(NEU[15]);
+    await seite.keyboard.press(NEU[16]);
+    const nachher = await seite.evaluate(() => { const { kameraFest, ton } = window.arena.einstellungen; return { kameraFest, ton }; });
+    await seite.keyboard.down(NEU[14]);
+    const zentriert = await seite.evaluate(() => window.arena.eingabe.zentrieren);
+    await seite.keyboard.up(NEU[14]);
+    return vorher.kameraFest !== nachher.kameraFest && vorher.ton !== nachher.ton && zentriert;
+  });
+  await pruefe('die alten Tasten tun nichts mehr, und die Leiste zeigt die neuen', async () => {
+    await seite.evaluate(() => { window.gesendet.length = 0; });
+    for (const t of ['q', 'w', 'e', 'r', 'd', 'f', '1', '2', 'a', 's', 'g', 'v']) await seite.keyboard.press(t);
+    await seite.waitForTimeout(300);
+    const leiste = await seite.evaluate(() => document.querySelector('.leiste').innerText);
+    return (await seite.evaluate(() => window.gesendet.length)) === 0 && ['J', 'K', 'L', 'Ö'].every((t) => leiste.includes(t));
+  });
+  await pruefe('auch die Einführung nennt die neuen Tasten, selbst wenn man sie mittendrin ändert', async () => {
+    await seite.evaluate(() => { window.arena.beenden(); window.arena.einfuehren(); for (let i = 0; i < 2; i++) window.arena.einfuehrung.weiter(); });
+    await warte(() => /Benutze J/.test(document.querySelector('.lehrer').textContent));
+    await seite.keyboard.press('Escape');
+    await knoepfe.nth(0).click();
+    await seite.keyboard.press('q');
+    await seite.click('text=Weiterspielen');
+    await warte(() => /Benutze Q/.test(document.querySelector('.lehrer').textContent));
+  });
+  await pruefe('„Alles auf Standard“ stellt die alte Belegung wieder her', async () => {
+    await seite.keyboard.press('Escape');
+    await seite.click('text=Alles auf Standard');
+    return (await knoepfe.allTextContents()).slice(0, 4).join('') === 'QWER';
+  });
+});
+
 gruppe('Schwierigkeit, Zeichen und Musik', async ({ seite, pruefe, warte, bildpunkt, starten, stellen, adresse }) => {
   await pruefe('gewählte Schwierigkeit gilt für alle Computerspieler, auch im Match, und bleibt gespeichert', async () => {
     await seite.selectOption('select[aria-label="Schwierigkeit"]', 'schwer');

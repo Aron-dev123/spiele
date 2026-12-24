@@ -66,31 +66,16 @@ export class Einfuehrung {
   readonly marke: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>;
   nr = 0;
   erledigt: boolean[] = [];
-  private readonly schritte: Schritt[];
+  private schritte: Schritt[] = [];
+  /** Nach diesen Einstellungen sind die Texte geschrieben. Ändert jemand mittendrin eine Taste, stimmen sie sonst nicht mehr. */
+  private stand = '';
   /** Kurz stehen lassen, damit man das Häkchen sieht. */
   private fertigSeit = -1;
   private uhr = 0;
   private gefragt = -9;
 
-  constructor(einstellungen: Einstellungen, private readonly befehl: (b: Befehl) => void) {
-    const t = einstellungen.tasten;
-    const zielen = { loslassen: 'Halte die Taste, ziel mit der Maus und lass los.', schnell: 'Ziel mit der Maus und drück die Taste.', klick: 'Drück die Taste, ziel mit der Maus und klick links.' }[einstellungen.ausloesen];
-    const taste = (liste: readonly string[]) => (x: Ereignis) => (x.art === 'faehigkeitBeginnt' && x.einheit === ICH ? liste.indexOf(x.taste) : -1);
-    this.schritte = [
-      { titel: 'Laufen', text: 'Klick mit der rechten Maustaste auf den Boden. Dein Champion läuft dorthin.', aufgaben: ['Lauf in den leuchtenden Kreis'],
-        erreicht: (sim) => { const e = sim.einheit(ICH)!; return Math.hypot(e.x - KREIS.x, e.z - KREIS.z) < KREIS.radius; } },
-      { titel: 'Angreifen', text: 'Mit einem Rechtsklick auf einen Gegner läufst du hin und schlägst zu, bis du etwas anderes sagst.', aufgaben: ['Triff eine der beiden Puppen'],
-        ereignis: (x) => (x.art === 'schaden' && x.einheit === ICH ? 0 : -1) },
-      { titel: 'Fähigkeiten', text: `${zielen} Was jede Fähigkeit macht, steht da, wenn du unten auf ihr Bild zeigst.`, aufgaben: [`Benutze ${t.q}`, `Benutze ${t.w}`, `Benutze ${t.e}`],
-        ereignis: taste(['q', 'w', 'e']) },
-      { titel: 'Husch und Ultimate', text: `Husch auf ${t.d} ist ein Sprung zum Mauszeiger, gut zum Ausweichen. Er geht nur einmal je Kampf. Die Ultimate auf ${t.r} ist deine stärkste Fähigkeit, im Match gibt es sie ab Runde ${ULTIMATE_AB}.`,
-        aufgaben: [`Benutze ${t.d}`, `Benutze ${t.r}`], ereignis: taste(['d', 'r']) },
-      { titel: 'Partner wiederbeleben', text: 'Dein Partner liegt am Boden. Bleib drei Sekunden in seinem Kreis. Das geht bei jedem einmal je Runde, auch wenn du dabei getroffen wirst.', aufgaben: ['Hol deinen Partner zurück'],
-        beginn: { art: 'ueben', einheit: ICH, was: 'partnerUmwerfen', an: true },
-        ereignis: (x) => (x.art === 'belebt' && x.einheit === PARTNER ? 0 : -1) },
-      { titel: 'Zeichen geben', text: `Zeig mit der Maus auf einen Gegner und drück ${t.pingAngriff}, dann greift dein Partner ihn an. Mit ${t.pingRueckzug} rufst du ihn zurück.`, aufgaben: [`Benutze ${t.pingAngriff}`, `Benutze ${t.pingRueckzug}`],
-        ereignis: (x) => (x.art === 'ping' && x.einheit === ICH ? ['angriff', 'rueckzug'].indexOf(x.was) : -1) },
-    ];
+  constructor(private readonly einstellungen: Einstellungen, private readonly befehl: (b: Befehl) => void) {
+    this.schreiben();
     this.marke = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({
       uniforms: { uT: { value: 0 } },
       vertexShader: 'varying vec2 vP; void main() { vP = uv * 2. - 1.; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
@@ -108,6 +93,30 @@ export class Einfuehrung {
     this.marke.scale.setScalar(KREIS.radius * 2.3);
     this.marke.position.set(KREIS.x, 0.06, KREIS.z);
     this.erledigt = this.schritte[0].aufgaben.map(() => false);
+  }
+
+  private schreiben(): void {
+    const { tasten: t, ausloesen } = this.einstellungen;
+    const stand = JSON.stringify([t, ausloesen]);
+    if (stand === this.stand) return;
+    this.stand = stand;
+    const zielen = { loslassen: 'Halte die Taste, ziel mit der Maus und lass los.', schnell: 'Ziel mit der Maus und drück die Taste.', klick: 'Drück die Taste, ziel mit der Maus und klick links.' }[ausloesen];
+    const taste = (liste: readonly string[]) => (x: Ereignis) => (x.art === 'faehigkeitBeginnt' && x.einheit === ICH ? liste.indexOf(x.taste) : -1);
+    this.schritte = [
+      { titel: 'Laufen', text: 'Klick mit der rechten Maustaste auf den Boden. Dein Champion läuft dorthin.', aufgaben: ['Lauf in den leuchtenden Kreis'],
+        erreicht: (sim) => { const e = sim.einheit(ICH)!; return Math.hypot(e.x - KREIS.x, e.z - KREIS.z) < KREIS.radius; } },
+      { titel: 'Angreifen', text: 'Mit einem Rechtsklick auf einen Gegner läufst du hin und schlägst zu, bis du etwas anderes sagst.', aufgaben: ['Triff eine der beiden Puppen'],
+        ereignis: (x) => (x.art === 'schaden' && x.einheit === ICH ? 0 : -1) },
+      { titel: 'Fähigkeiten', text: `${zielen} Was jede Fähigkeit macht, steht da, wenn du unten auf ihr Bild zeigst.`, aufgaben: [`Benutze ${t.q}`, `Benutze ${t.w}`, `Benutze ${t.e}`],
+        ereignis: taste(['q', 'w', 'e']) },
+      { titel: 'Husch und Ultimate', text: `Husch auf ${t.d} ist ein Sprung zum Mauszeiger, gut zum Ausweichen. Er geht nur einmal je Kampf. Die Ultimate auf ${t.r} ist deine stärkste Fähigkeit, im Match gibt es sie ab Runde ${ULTIMATE_AB}.`,
+        aufgaben: [`Benutze ${t.d}`, `Benutze ${t.r}`], ereignis: taste(['d', 'r']) },
+      { titel: 'Partner wiederbeleben', text: 'Dein Partner liegt am Boden. Bleib drei Sekunden in seinem Kreis. Das geht bei jedem einmal je Runde, auch wenn du dabei getroffen wirst.', aufgaben: ['Hol deinen Partner zurück'],
+        beginn: { art: 'ueben', einheit: ICH, was: 'partnerUmwerfen', an: true },
+        ereignis: (x) => (x.art === 'belebt' && x.einheit === PARTNER ? 0 : -1) },
+      { titel: 'Zeichen geben', text: `Zeig mit der Maus auf einen Gegner und drück ${t.pingAngriff}, dann greift dein Partner ihn an. Mit ${t.pingRueckzug} rufst du ihn zurück.`, aufgaben: [`Benutze ${t.pingAngriff}`, `Benutze ${t.pingRueckzug}`],
+        ereignis: (x) => (x.art === 'ping' && x.einheit === ICH ? ['angriff', 'rueckzug'].indexOf(x.was) : -1) },
+    ];
   }
 
   get anzahl(): number {
@@ -128,6 +137,7 @@ export class Einfuehrung {
   /** Wahr, sobald alle Schritte geschafft sind. `geschafft` wird bei jedem Häkchen gerufen. */
   aktualisieren(dt: number, sim: Simulation, geschafft: () => void): boolean {
     this.uhr += dt;
+    this.schreiben();
     this.marke.visible = this.nr === 0;
     this.marke.material.uniforms.uT.value = this.uhr;
     if (this.schritt.erreicht?.(sim)) this.erledigt[0] = true;

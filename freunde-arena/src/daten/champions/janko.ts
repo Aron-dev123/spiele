@@ -34,8 +34,8 @@ export const janko: ChampionDaten = {
   kampf: {
     klasse: 'unterstuetzer',
     werte: {
-      leben: 1520, mana: 0, manaProSekunde: 0, angriff: 56, macht: 60, angriffeProSekunde: 0.8, reichweite: 5.5,
-      ruestung: 30, widerstand: 34, tempo: 4.3,
+      leben: 1400, mana: 0, manaProSekunde: 0, angriff: 56, macht: 60, angriffeProSekunde: 0.8, reichweite: 5.5,
+      ruestung: 54, widerstand: 22, tempo: 4.3,
     },
     angriffsbewegungen: ['tippen'],
     angriffsbild: 'reaktion',
@@ -65,7 +65,7 @@ export const janko: ChampionDaten = {
         abklingzeit: 9, kosten: 0, reichweite: 0, ausholen: 0,
         bausteine: [{
           art: 'partner', radius: 9, sonstSelbst: true, wirkungen: [
-            { art: 'zustand', zustand: 'schild', dauer: 3, staerke: 170, macht: 0.9 },
+            { art: 'zustand', zustand: 'schild', dauer: 3, staerke: 160, macht: 1 },
             { art: 'zustand', zustand: 'schneller', dauer: 2.5, staerke: 0.25 },
           ],
         }],

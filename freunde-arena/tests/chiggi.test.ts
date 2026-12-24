@@ -225,17 +225,20 @@ describe('Absperrung', () => {
 
   it('klemmt auf keiner Karte jemanden in einer Mauer ein', () => {
     for (const { id: karte } of KARTEN) {
-      const s = Simulation.neu({
-        startwert: 11, karte, belegung: [
-          { platz: 0, champion: 'chiggi', steuerung: 'computer' }, { platz: 1, champion: 'test-magier', steuerung: 'computer' },
-          { platz: 2, champion: 'test-kaempfer', steuerung: 'computer' }, { platz: 3, champion: 'test-schuetze', steuerung: 'computer' },
-        ],
-      });
       let zaeune = 0;
-      for (let i = 0; i < 60 * 45 && s.stand.kampf.phase !== 'vorbei'; i++) {
-        s.einheit(0)!.bereitAb.r = Math.min(s.einheit(0)!.bereitAb.r, s.stand.takt + 120);
-        zaeune += art(s.schritt([]), 'zaunSteht').length;
-        if (s.stand.zaeune.length) for (const e of s.stand.einheiten) if (e.gefallen === null && !e.verschiebung) expect(s.navigation.istFrei(e, -0.02)).toBe(true);
+      // Manchmal fällt er, bevor er dazu kommt. Dann zählt der nächste Kampf
+      for (let startwert = 11; startwert < 16 && !zaeune; startwert++) {
+        const s = Simulation.neu({
+          startwert, karte, belegung: [
+            { platz: 0, champion: 'chiggi', steuerung: 'computer' }, { platz: 1, champion: 'test-magier', steuerung: 'computer' },
+            { platz: 2, champion: 'test-kaempfer', steuerung: 'computer' }, { platz: 3, champion: 'test-schuetze', steuerung: 'computer' },
+          ],
+        });
+        for (let i = 0; i < 60 * 45 && s.stand.kampf.phase !== 'vorbei'; i++) {
+          s.einheit(0)!.bereitAb.r = Math.min(s.einheit(0)!.bereitAb.r, s.stand.takt + 120);
+          zaeune += art(s.schritt([]), 'zaunSteht').length;
+          if (s.stand.zaeune.length) for (const e of s.stand.einheiten) if (e.gefallen === null && !e.verschiebung) expect(s.navigation.istFrei(e, -0.02)).toBe(true);
+        }
       }
       expect(zaeune, karte).toBeGreaterThan(0);
     }

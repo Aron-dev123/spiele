@@ -34,27 +34,27 @@ export const tim: ChampionDaten = {
   kampf: {
     klasse: 'schuetze',
     werte: {
-      leben: 1440, mana: 0, manaProSekunde: 0, angriff: 74, macht: 0, angriffeProSekunde: 0.95, reichweite: 5.9,
-      ruestung: 26, widerstand: 28, tempo: 4.2,
+      leben: 1670, mana: 0, manaProSekunde: 0, angriff: 71, macht: 0, angriffeProSekunde: 0.95, reichweite: 5.9,
+      ruestung: 22, widerstand: 30, tempo: 4.2,
     },
     angriffsbewegungen: ['kusshand', 'kussschwung'],
     angriffsbild: 'kussmund',
     passive: {
       art: 'stempel', name: 'Reisepass', symbol: 'reisepass',
       text: 'Für jeden Gegner, den Tim in einem Kampf zum ersten Mal trifft, bekommt er einen Stempel, fürs Besiegen noch einen. Jeder Stempel macht ihn bis zum Ende des Kampfes schneller, beim Laufen und beim Angreifen. Höchstens vier Stempel.',
-      tempo: 0.03, angriffstempo: 0.1, hoechstens: 4,
+      tempo: 0.03, angriffstempo: 0.035, hoechstens: 4,
     },
     faehigkeiten: {
       q: {
         symbol: 'uebergepaeck', bewegung: 'kofferwurf',
-        name: 'Übergepäck', text: 'Wirft seinen viel zu vollen Koffer. Beim ersten Gegner oder am Ende des Flugs platzt er auf. Alle ringsum bekommen Hemden, Socken und Schaden ab und werden kurz langsamer.',
+        name: 'Übergepäck', text: 'Wirft seinen viel zu vollen Koffer. Beim ersten Gegner oder am Ende des Flugs platzt er auf. Alle ringsum bekommen Hemden, Socken und Schaden ab, Gegner mit viel Leben etwas mehr, und werden kurz langsamer.',
         abklingzeit: 7.5, kosten: 0, reichweite: 8.5, ausholen: 0.3,
         bausteine: [{
           art: 'geschoss', bild: 'koffer', tempo: 15, radius: 0.45, reichweite: 8.5, treffer: [],
           platzt: {
             bild: 'klamotten', form: { art: 'kreis', radius: 2.3 }, verzoegerung: 0,
             treffer: [
-              { art: 'schaden', typ: 'koerper', grund: 75, angriff: 0.8 },
+              { art: 'schaden', typ: 'koerper', grund: 80, angriff: 0.4, zielleben: 0.015 },
               { art: 'zustand', zustand: 'verlangsamt', dauer: 1.5, staerke: 0.3 },
             ],
           },
@@ -96,7 +96,7 @@ export const tim: ChampionDaten = {
             { art: 'zustand', zustand: 'verlangsamt', dauer: 0.7, staerke: 0.25 },
           ],
           zuletzt: [
-            { art: 'schaden', typ: 'koerper', grund: 220, angriff: 1.2 },
+            { art: 'schaden', typ: 'koerper', grund: 180, angriff: 0.7 },
             { art: 'zustand', zustand: 'betoert', dauer: 1.6 },
           ],
         }],

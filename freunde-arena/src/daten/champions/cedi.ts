@@ -41,16 +41,16 @@ export const cedi: ChampionDaten = {
   kampf: {
     klasse: 'schuetze',
     werte: {
-      leben: 1480, mana: 0, manaProSekunde: 0, angriff: 76, macht: 0, angriffeProSekunde: 0.95, reichweite: 6.1,
-      ruestung: 26, widerstand: 28, tempo: 4.2,
+      leben: 1530, mana: 0, manaProSekunde: 0, angriff: 76, macht: 0, angriffeProSekunde: 0.95, reichweite: 6.1,
+      ruestung: 22, widerstand: 30, tempo: 4.2,
     },
     angriffsbewegungen: ['vorhand', 'rueckhand'],
     angriffsbild: 'tennisball',
     passive: {
       art: 'ballwechsel', name: '15, 30, 40, Spiel!', symbol: 'ballwechsel',
-      text: 'Trifft Cedi denselben Gegner mehrmals, zählt er mit: 15, 30, 40. Der vierte Ball ist ein Ass, fliegt schneller und macht viel mehr Schaden. Danach beginnt das nächste Spiel. Sechs Sekunden ohne Treffer, und der Punktestand verfällt.',
+      text: 'Trifft Cedi denselben Gegner mehrmals, zählt er mit: 15, 30, 40. Der vierte Ball ist ein Ass, fliegt schneller und macht viel mehr Schaden, am meisten bei Gegnern mit viel Leben. Danach beginnt das nächste Spiel. Sechs Sekunden ohne Treffer, und der Punktestand verfällt.',
       punkte: ['15', '30', '40', 'Spiel!'], dauer: 6, bild: 'ass',
-      bonus: [{ art: 'schaden', typ: 'koerper', grund: 40, angriff: 0.75 }],
+      bonus: [{ art: 'schaden', typ: 'koerper', grund: 30, angriff: 0.7, zielleben: 0.025 }],
     },
     faehigkeiten: {
       q: {
@@ -59,7 +59,7 @@ export const cedi: ChampionDaten = {
         abklingzeit: 7, kosten: 0, reichweite: 14, ausholen: 0.45,
         bausteine: [{
           art: 'geschoss', bild: 'aufschlag', tempo: 24, radius: 0.36, reichweite: 14, durchschlag: true,
-          treffer: [{ art: 'schaden', typ: 'koerper', grund: 75, angriff: 0.85 }],
+          treffer: [{ art: 'schaden', typ: 'koerper', grund: 75, angriff: 0.8 }],
         }],
         computer: { zweck: 'treffen', weite: 11 },
       },

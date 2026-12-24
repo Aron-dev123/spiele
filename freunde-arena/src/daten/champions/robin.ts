@@ -37,8 +37,8 @@ export const robin: ChampionDaten = {
   kampf: {
     klasse: 'kaempfer',
     werte: {
-      leben: 1620, mana: 0, manaProSekunde: 0, angriff: 74, macht: 0, angriffeProSekunde: 0.85, reichweite: 1.8,
-      ruestung: 42, widerstand: 38, tempo: 4.4,
+      leben: 1670, mana: 0, manaProSekunde: 0, angriff: 76, macht: 0, angriffeProSekunde: 0.85, reichweite: 1.8,
+      ruestung: 34, widerstand: 46, tempo: 4.4,
     },
     angriffsbewegungen: ['krug', 'schlag'],
     passive: {

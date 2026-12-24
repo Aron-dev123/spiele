@@ -42,8 +42,8 @@ export const aron: ChampionDaten = {
   kampf: {
     klasse: 'magier',
     werte: {
-      leben: 1340, mana: 420, manaProSekunde: 12, angriff: 52, macht: 90, angriffeProSekunde: 0.72, reichweite: 5.5,
-      ruestung: 24, widerstand: 32, tempo: 4.0,
+      leben: 1580, mana: 420, manaProSekunde: 12, angriff: 52, macht: 85, angriffeProSekunde: 0.72, reichweite: 5.5,
+      ruestung: 20, widerstand: 32, tempo: 4.0,
     },
     angriffsbild: 'jonglierball',
     angriffsbewegungen: ['ballwurf'],
@@ -59,7 +59,7 @@ export const aron: ChampionDaten = {
         abklingzeit: 3.6, kosten: 40, reichweite: 9.5, ausholen: 0.2,
         bausteine: [{
           art: 'geschoss', bild: 'vokabelkarte', tempo: 15, radius: 0.35, reichweite: 9.5,
-          treffer: [{ art: 'schaden', typ: 'magie', grund: 135, macht: 0.85 }, { art: 'sammeln', hoechstens: 5 }],
+          treffer: [{ art: 'schaden', typ: 'magie', grund: 145, macht: 0.65 }, { art: 'sammeln', hoechstens: 5 }],
         }],
         computer: { zweck: 'treffen', weite: 8.5 },
       },
@@ -101,7 +101,7 @@ export const aron: ChampionDaten = {
         bausteine: [{
           art: 'flaeche', ort: 'ziel', bild: 'spanisch', form: { art: 'kreis', radius: 3.6 }, verzoegerung: 0.6, wellen: 5, abstand: 0.4,
           treffer: [
-            { art: 'schaden', typ: 'magie', grund: 60, macht: 0.4 },
+            { art: 'schaden', typ: 'magie', grund: 66, macht: 0.3 },
             { art: 'zustand', zustand: 'verlangsamt', dauer: 0.6, staerke: 0.5 },
           ],
           zuletzt: [{ art: 'zustand', zustand: 'betaeubt', dauer: 1, jeVorrat: 0.2 }],

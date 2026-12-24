@@ -55,11 +55,11 @@ export const STUFEN: Record<Koennen, Stufendaten> = {
   },
   mittel: {
     denkpause: { mindestens: 13, dazu: 13 }, reaktion: 26, entschlossen: 0.5, ausweichen: { flaeche: 0.5, geschoss: 0.15 }, zielfehler: 0.6, vorhalten: { von: 0.3, bis: 1 },
-    ultimateMitPlan: true, sieht: true, kombiniert: true, zieltKlug: false, zielwert: { zaeh: 3, weg: 1, partner: 0.5 }, rueckzug: 0.2, abstandhalten: { wie: 0.7, ab: 0.5 }, wartet: false, brezel: 0.3, ringrand: 1.2,
+    ultimateMitPlan: true, sieht: true, kombiniert: true, zieltKlug: true, zielwert: { zaeh: 3.5, weg: 1, partner: 0.5 }, rueckzug: 0.2, abstandhalten: { wie: 0.7, ab: 0.5 }, wartet: false, brezel: 0.3, ringrand: 1.2,
   },
   schwer: {
     denkpause: { mindestens: 6, dazu: 5 }, reaktion: 13, entschlossen: 0.85, ausweichen: { flaeche: 0.9, geschoss: 0.6 }, zielfehler: 0.25, vorhalten: { von: 0.85, bis: 1 },
-    ultimateMitPlan: true, sieht: true, kombiniert: true, zieltKlug: true, zielwert: { zaeh: 7, weg: 0.9, partner: 1 }, rueckzug: 0.12, abstandhalten: { wie: 1, ab: 0.75 }, wartet: true, brezel: 0.25, ringrand: 1.8,
+    ultimateMitPlan: true, sieht: true, kombiniert: true, zieltKlug: true, zielwert: { zaeh: 5.5, weg: 0.9, partner: 1 }, rueckzug: 0.12, abstandhalten: { wie: 1, ab: 0.75 }, wartet: true, brezel: 0.25, ringrand: 1.8,
   },
 };
 const stufeVon = (e: Einheit): Stufendaten => STUFEN[e.koennen];
@@ -373,15 +373,17 @@ function tragen(l: Lauf, e: Einheit, gegner: Einheit[]): Befehl | null {
 function zielWaehlen(e: Einheit, gegner: Einheit[], partner: Einheit | null): Einheit {
   const s = stufeVon(e);
   const partnerziel = partner && lebt(partner) ? (partner.steuerung === 'computer' ? partner.computer.ziel : partner.angriffsziel) : null;
+  // Was ein Mensch angreift, zählt mehr als die Wahl eines Computers
+  const mitPartner = partner?.steuerung === 'mensch' ? Math.max(2, s.zielwert.partner) : s.zielwert.partner;
   const magisch = e.werte.macht > e.werte.angriff;
   const wert = (g: Einheit) => {
     const bisher = g.id === e.computer.ziel ? 1.5 : 0;
-    if (!s.zieltKlug) return abstand(e, g) * s.zielwert.weg + (g.leben / g.werte.leben) * s.zielwert.zaeh - bisher - (g.id === partnerziel ? (partner!.steuerung === 'mensch' ? 2 : s.zielwert.partner) : 0);
+    if (!s.zieltKlug) return abstand(e, g) * s.zielwert.weg + (g.leben / g.werte.leben) * s.zielwert.zaeh - bisher - (g.id === partnerziel ? mitPartner : 0);
     if (hat(g, 'unverwundbar')) return 50 + abstand(e, g);
     const zaeh = (g.leben + schild(g)) * (1 + (magisch ? g.werte.widerstand : g.werte.ruestung) * (1 - e.werte.durchschlag) / 100);
     const hinlaufen = Math.max(0, abstand(e, g) - e.werte.reichweite);
     const bedraengtPartner = partner && lebt(partner) && partner.leben < partner.werte.leben * 0.5 && g.angriffsziel === partner.id;
-    return (zaeh / ZAEH) * s.zielwert.zaeh + hinlaufen * s.zielwert.weg - bisher - (g.id === partnerziel ? s.zielwert.partner : 0) - (sitztFest(g) ? 1 : 0) - (bedraengtPartner ? 1 : 0);
+    return (zaeh / ZAEH) * s.zielwert.zaeh + hinlaufen * s.zielwert.weg - bisher - (g.id === partnerziel ? mitPartner : 0) - (sitztFest(g) ? 1 : 0) - (bedraengtPartner ? 1 : 0);
   };
   return gegner.reduce((a, b) => (wert(b) < wert(a) ? b : a));
 }

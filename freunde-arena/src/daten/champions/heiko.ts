@@ -34,8 +34,8 @@ export const heiko: ChampionDaten = {
   kampf: {
     klasse: 'kaempfer',
     werte: {
-      leben: 1800, mana: 0, manaProSekunde: 0, angriff: 82, macht: 0, angriffeProSekunde: 0.92, reichweite: 1.8,
-      ruestung: 42, widerstand: 38, tempo: 4.4,
+      leben: 1640, mana: 0, manaProSekunde: 0, angriff: 84, macht: 0, angriffeProSekunde: 0.92, reichweite: 1.8,
+      ruestung: 34, widerstand: 46, tempo: 4.4,
     },
     angriffsbewegungen: ['turnfaust', 'turnkick'],
     passive: {
@@ -50,20 +50,20 @@ export const heiko: ChampionDaten = {
         abklingzeit: 6, kosten: 0, reichweite: 5, ausholen: 0.1,
         bausteine: [{
           art: 'sprung', weite: 5, tempo: 11, durch: true, hoch: 0.7,
-          treffer: [{ art: 'schaden', typ: 'koerper', grund: 75, angriff: 0.85 }],
+          treffer: [{ art: 'schaden', typ: 'koerper', grund: 35, angriff: 1.75 }],
         }],
         computer: { zweck: 'treffen', weite: 4.6 },
       },
       w: {
         symbol: 'aufex', bewegung: 'aufex',
-        name: 'Auf ex', text: 'Trinkt sein Glas in einem Zug leer. Drei Sekunden lang macht ihm weniger etwas aus, und der nächste Schlag kommt sofort und sitzt richtig: mehr Schaden, und der Gegner wird langsamer.',
-        abklingzeit: 9, kosten: 0, reichweite: 0, ausholen: 0.3,
+        name: 'Auf ex', text: 'Trinkt sein Glas in einem Zug leer. Drei Sekunden lang kommt nur die Hälfte vom Schaden an, und der nächste Schlag kommt sofort und sitzt richtig: Er macht mehr Schaden, umso mehr, je mehr Leben der Gegner hat, und bremst ihn.',
+        abklingzeit: 8.5, kosten: 0, reichweite: 0, ausholen: 0.3,
         bausteine: [
-          { art: 'selbst', wirkungen: [{ art: 'zustand', zustand: 'abwehr', dauer: 3, staerke: 0.28 }] },
+          { art: 'selbst', wirkungen: [{ art: 'zustand', zustand: 'abwehr', dauer: 3, staerke: 0.5 }] },
           {
             art: 'schlag', dauer: 5, bewegung: 'prosit',
             bonus: [
-              { art: 'schaden', typ: 'koerper', grund: 65, angriff: 0.8 },
+              { art: 'schaden', typ: 'koerper', grund: 25, angriff: 1.3, zielleben: 0.055 },
               { art: 'zustand', zustand: 'verlangsamt', dauer: 1.2, staerke: 0.3 },
             ],
           },
@@ -81,7 +81,7 @@ export const heiko: ChampionDaten = {
             landung: {
               bild: 'ringstoss', form: { art: 'kreis', radius: 3.2 }, verzoegerung: 0,
               treffer: [
-                { art: 'schaden', typ: 'koerper', grund: 100, angriff: 0.9 },
+                { art: 'schaden', typ: 'koerper', grund: 45, angriff: 2.05 },
                 { art: 'stoss', richtung: 'weg', weite: 2.6, dauer: 0.35, hoch: 0.8 },
               ],
             },
@@ -98,7 +98,7 @@ export const heiko: ChampionDaten = {
           landung: {
             bild: 'abgang', form: { art: 'kreis', radius: 3 }, verzoegerung: 0,
             treffer: [
-              { art: 'schaden', typ: 'koerper', grund: 160, angriff: 1.1 },
+              { art: 'schaden', typ: 'koerper', grund: 110, angriff: 1.9 },
               { art: 'zustand', zustand: 'betaeubt', dauer: 0.9 },
             ],
           },

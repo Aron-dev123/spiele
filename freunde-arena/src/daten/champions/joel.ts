@@ -37,8 +37,8 @@ export const joel: ChampionDaten = {
   kampf: {
     klasse: 'assassine',
     werte: {
-      leben: 1640, mana: 0, manaProSekunde: 0, angriff: 72, macht: 0, angriffeProSekunde: 0.92, reichweite: 1.85,
-      ruestung: 34, widerstand: 34, tempo: 4.5,
+      leben: 1620, mana: 0, manaProSekunde: 0, angriff: 72, macht: 0, angriffeProSekunde: 0.92, reichweite: 1.85,
+      ruestung: 34, widerstand: 46, tempo: 4.5,
     },
     angriffsbewegungen: ['controllerhieb', 'controllerschwung'],
     passive: {
