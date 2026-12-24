@@ -2,7 +2,7 @@
 
 ## Stand
 
-**Etappe 6 (Feinschliff) ist fertig gebaut und geprüft und wartet auf das Okay des Nutzers.** Etappe 1 bis 5 sind abgenommen, alle 14 Freunde sind freigegeben. Der Stand nach Etappe 6 kommt auf seinen Wunsch auf die Webseite, mit Passwort und BETA.
+**Etappe 6 (Feinschliff) ist fertig gebaut und geprüft und wartet auf das Okay des Nutzers.** Etappe 1 bis 5 sind abgenommen, alle 14 Freunde sind freigegeben. Auf der Webseite steht der Stand nach Etappe 6, mit Passwort und BETA. Danach kamen stärkere Fähigkeiten mit längeren Abklingzeiten und eine zweite Angleichung dazu (24.12.2026). Das liegt bisher nur auf dem Arbeitszweig.
 
 Geprüft mit 805 Regel-, Daten- und Klangtests und 307 Prüfungen im Browser (Chromium), darunter ein ganzes Match von der ersten Runde bis zum Endstand.
 
@@ -118,6 +118,19 @@ Beim Umbau des Geldes aufgefallen und behoben: Sind von einer Seltenheit fast al
 - Wahlloses Klicken und Tippen in der gebauten Datei über 633.000 Bilder mit allen 14 Freunden, je ein Match bis Runde 8, ein Einzelkampf, Übungsmodus und Einführung. Kein Fund.
 - Alle 307 Prüfungen im Browser bestanden, darunter neu: Übungsmodus, Einführung, Schwierigkeit, Zeichen, Musik und jede einzelne Taste umgelegt.
 - Behoben: Wer in der Einführung oder in der Pause eine Taste änderte, sah in der Einführung weiter die alte.
+
+## Fehlersuche nach der zweiten Angleichung (24.12.2026)
+
+- 300 ganze Matches mit wahllosen Befehlen: 3466 Runden, 5113 Spielminuten, 214.226 Fähigkeiten, 7235-mal mittendrin gespeichert und geladen. Alle 317 Fähigkeiten, Items, Augments, Zauber, Gaststars und Karten kamen vor. Keine Auffälligkeit. @@NACH@@
+- Wahlloses Klicken und Tippen in der gebauten Datei über 1.116.967 Bilder in zwei Durchgängen, jeder Freund zweimal. Im ersten Durchgang ein Absturz (siehe unten), nach der Behebung keiner mehr.
+- @@BROWSER@@
+
+Behoben, jeweils mit eigener Prüfung:
+
+- Absturz in der Vorbereitung: Wer ein Wertepaket nahm und so schnell „Zurücknehmen“ drückte, dass beides in dasselbe Bild fiel, brachte das Spiel zum Stehen. Am ehesten auf langsamen Rechnern.
+- Rief man den Computerpartner mit V zurück, floh er oft in die falsche Richtung. In 600 nachgestellten Fällen kam er in 65 % rechtzeitig, jetzt in 93 %. Der Rest steckt gerade in einer Ultimate und bringt sie zu Ende.
+- Sank die Auflösung auf langsamen Rechnern, wurde das Bild kurz schwarz.
+- Kein Fehler, aber besser: Spielt der Computer Chiggi, zieht er sich mit der Leiter jetzt gezielt zur eigenen Fahne, wenn sie beim Gegner steht.
 
 ## Etappen
 
@@ -296,7 +309,7 @@ Als Richtschnur dienten Werte des Vorbilds: Betäubungen und Fesseln einzelner F
 - Wer jemanden außer Gefecht setzt, tut das jetzt 1,25 bis 2 Sekunden lang (vorher 0,65 bis 2). Solche Fähigkeiten haben mindestens 11,5 Sekunden Abklingzeit. Ein Regeltest achtet darauf.
 - Grundfähigkeiten haben 4,5 bis 22,5 Sekunden Abklingzeit (vorher 3 bis 15), Ultimates 80 bis 125 (vorher 45 bis 60).
 - Der Schaden je Einsatz ist bei Grundfähigkeiten meist 1,6- bis 1,9-mal so hoch, bei Ultimates 1,3- bis 2,9-mal. Verlangsamungen, Schilde und Heilungen wurden ebenfalls angehoben, das Leben bei den meisten auch.
-- Eine Betäubung zeigt jetzt einen Balken über der Figur, der herunterläuft. Trifft sie die eigene Figur, steht groß in der Bildmitte, was los ist und wie lange noch. Dazu ein eigener Ton.
+- Eine Betäubung zeigt jetzt einen Balken über der Figur, der herunterläuft. Trifft sie die eigene Figur, steht groß über der Leiste, was los ist und wie lange noch. Dazu ein eigener Ton.
 - Im Tooltip steht unter jeder Fähigkeit eine Zeile mit den Zahlen: Schaden, Dauer der Betäubung, Verlangsamung.
 
 Gemessen in je 40 Matches auf Schwer, Webseite gegen jetzt: Fähigkeiten machen 47 statt 39 % des Schadens aus. Je Champion und Kampf werden 8,4 statt 11,6 Grundfähigkeiten und 1,0 statt 1,3 Ultimates eingesetzt. Außer Gefecht ist jeder im Schnitt 1,55 statt 1,50 Sekunden je Kampf, also etwa gleich lang, aber in weniger und längeren Stücken.

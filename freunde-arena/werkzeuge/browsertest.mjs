@@ -141,7 +141,7 @@ async function gruppeLaufen(browser, titel, pruefungen, grob) {
   };
   /** Stellt eine Figur um, ohne dass sie von selbst angreift. */
   const stellen = (id, x, z, werte = {}) => seite.evaluate(([i, a, b, w]) => {
-    Object.assign(window.arena.simulation.einheit(i), { x: a, z: b, weg: [], auftrag: 'nichts', angriffsziel: null, ruheBis: 1e9, ...w });
+    Object.assign(window.arena.simulation.einheit(i), { x: a, z: b, weg: [], auftrag: 'nichts', angriffsziel: null, ruheBis: 1e9, verschiebung: null, ...w });
   }, [id, x, z, werte]).then(() => seite.waitForTimeout(400));
 
   const adresse = `file://${datei}?grafik=niedrig`;
@@ -3586,9 +3586,18 @@ gruppe('Schwierigkeit, Zeichen und Musik', async ({ seite, pruefe, warte, bildpu
   });
   await pruefe('Taste V ruft ihn zurück', async () => {
     await stellen(0, -9, 0);
-    await seite.keyboard.press('v');
-    await seite.waitForSelector('.ping.rueckzug');
-    await warte(() => { const [a, b] = [0, 1].map((i) => window.arena.simulation.einheit(i)); return Math.hypot(a.x - b.x, a.z - b.z) < 4.5; }, null, 40000);
+    // Ein Zeichen gilt vier Sekunden. Steckt der Partner gerade in seiner Ultimate, ruft man eben noch einmal
+    for (let mal = 1; mal <= 4; mal++) {
+      await seite.keyboard.press('v');
+      await seite.waitForSelector('.ping.rueckzug');
+      await warte(() => { const { ping } = window.arena.simulation.einheit(0); return ping?.was === 'rueckzug' && window.arena.simulation.stand.takt < ping.bis; });
+      const da = await warte(() => {
+        const [a, b] = [0, 1].map((i) => window.arena.simulation.einheit(i));
+        return Math.hypot(a.x - b.x, a.z - b.z) < 4.5 ? 'ja' : window.arena.simulation.stand.takt >= a.ping.bis && 'nein';
+      }, null, 40000);
+      if ((await da.jsonValue()) === 'ja') return `beim ${mal}. Ruf`;
+    }
+    return false;
   });
   await pruefe('Zeichen von Gegnern sieht man nicht', async () => {
     await seite.waitForTimeout(6000);

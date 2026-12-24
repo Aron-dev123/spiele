@@ -193,7 +193,7 @@ function denken(l: Lauf & { karte: KartenDaten }, e: Einheit): Befehl | null {
     // Beim Beleben nichts benutzen, was aus dem Kreis herausführt
     if (belebt && f.bausteine.some((b) => b.art === 'sprung' || b.art === 'spur' || b.art === 'versetzen' || b.art === 'gruppe')) continue;
     // Auf der Flucht nur, was dabei hilft
-    if (zurueck && f.ausholen > 0.1 && (f.computer.zweck === 'treffen' || f.computer.zweck === 'umsich') && weit(naechster) < 3) continue;
+    if (zurueck && f.ausholen > 0.1 && (f.computer.zweck === 'treffen' || f.computer.zweck === 'umsich') && (ping || weit(naechster) < 3)) continue;
     if (zurueck && f.computer.zweck === 'heran') continue;
     const ort = zielpunkt(l, e, t, f, ziel, naechster, partner, gegner);
     if (ort && zufall() < (fest ? Math.max(0.9, s.entschlossen) : s.entschlossen)) return { art: 'faehigkeit', einheit: e.id, taste: t, ziel: ort };
@@ -211,7 +211,15 @@ function denken(l: Lauf & { karte: KartenDaten }, e: Einheit): Befehl | null {
   }
 
   // Unsichtbar und angeschlagen: erst einmal weg hier, statt sich mit einem Angriff zu verraten
-  if (ping?.was === 'rueckzug' && partner && lebt(partner) && weit(naechster) > 7) return laufen(partner);
+  if (ping?.was === 'rueckzug' && partner && lebt(partner) && weit(partner) > 2.5) {
+    // Auf dem kürzesten Weg zurück. Nur wenn ein Gegner im Weg steht, erst um ihn herum
+    const [vx, vz] = [(partner.x - e.x) / weit(partner), (partner.z - e.z) / weit(partner)];
+    const imWeg = gegner.some((g) => {
+      const vor = (g.x - e.x) * vx + (g.z - e.z) * vz;
+      return vor > 0.3 && vor < Math.min(6, weit(partner)) && Math.abs((g.x - e.x) * vz - (g.z - e.z) * vx) < 2;
+    });
+    if (!imWeg) return laufen(partner);
+  }
   if (zurueck || (hat(e, 'getarnt') && e.leben < e.werte.leben * TARNFLUCHT)) return laufen(fluchtpunkt(l, e, s, gegner, partner, 5));
 
   // Nicht allein in zwei Gegner laufen, der Partner ist gleich da
@@ -285,6 +293,8 @@ function willZurueck(l: Lauf, e: Einheit, s: Stufendaten, ziel: Einheit, naechst
 function fluchtpunkt(l: Lauf, e: Einheit, s: Stufendaten, gegner: Einheit[], partner: Einheit | null, weite: number): Punkt {
   const { ring, flaechen } = l.stand;
   const gefahr = flaechen.filter((f) => f.team !== e.team && !f.gast).map((f) => ({ f, r: flaechenDaten(l.stand, f).form.radius }));
+  // Hat der Partner zurückgerufen, zählt vor allem der Weg zu ihm
+  const zug = partner?.steuerung === 'mensch' && partner.ping?.was === 'rueckzug' && l.stand.takt < partner.ping.bis ? 0.8 : 0.15;
   let bester: Punkt = { x: e.x, z: e.z };
   let wert = -Infinity;
   for (let i = 0; i < 12; i++) {
@@ -294,7 +304,7 @@ function fluchtpunkt(l: Lauf, e: Einheit, s: Stufendaten, gegner: Einheit[], par
     let v = gegner.reduce((m, g) => Math.min(m, abstand(p, g) + (g.werte.reichweite >= FERNKAMPF_AB ? 2.5 : 0)), 12);
     if (!l.navigation.freieSicht(e, p)) v -= 1.5;
     if (ring) v -= Math.max(0, abstand(p, ring) - ring.radius + s.ringrand) * 3;
-    if (partner && lebt(partner)) v -= abstand(p, partner) * 0.15;
+    if (partner && lebt(partner)) v -= abstand(p, partner) * zug;
     for (const { f, r } of gefahr) if (abstand(f, p) < r + 0.4) v -= 3;
     if (v > wert) {
       wert = v;

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { CHAMPIONS } from '../src/daten/champions';
 import { empfehlungen, itemNach } from '../src/daten/items';
 import { STUFEN } from '../src/regeln/computer';
 import { computerEinkauf } from '../src/regeln/einkauf';
@@ -115,6 +116,23 @@ describe('Zeichen an den Partner', () => {
     weiter(mit, 2.5, [{ art: 'ping', einheit: 0, was: 'rueckzug', ziel: { x: -14, z: 0 } }]);
     const weit = (s: Simulation) => abstand(s.einheit(0)!, s.einheit(1)!);
     expect(weit(mit)).toBeLessThan(weit(ohne) - 2);
+  });
+
+  it('„Rückzug“ klappt mit jedem Freund, auch mitten im Kampf. Nur eine laufende Ultimate bringt er zu Ende', () => {
+    let gekommen = 0;
+    const orte = [[-1, 2], [3, 1], [0, -2], [2, 3]] as const;
+    for (const c of CHAMPIONS) for (const [x, z] of orte) {
+      const s = still(aufstellen([[0, 'test-tank', -9, 0], [1, c.id, x, z], [2, 'test-kaempfer', 1, 0], [3, 'test-magier', 13, -9]], 'mittel', 3));
+      weiter(s, 3);
+      s.schritt([{ art: 'ping', einheit: 0, was: 'rueckzug', ziel: { x: -9, z: 0 } }]);
+      let da = false;
+      while (!da && s.stand.takt < s.einheit(0)!.ping!.bis) {
+        s.schritt([]);
+        da = abstand(s.einheit(0)!, s.einheit(1)!) < 4.5;
+      }
+      gekommen += Number(da);
+    }
+    expect(gekommen / (CHAMPIONS.length * orte.length)).toBeGreaterThan(0.85);
   });
 
   it('gelten nur kurz, nicht für Gegner und nicht im Sekundentakt', () => {
