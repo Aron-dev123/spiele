@@ -4,11 +4,12 @@
 
 **Etappe 5 (alle 14 Freunde) läuft.** Etappe 1 bis 4 sind abgenommen, ebenso Aron, Adi Hü, Robin, Kusi, Janik und Janko (23.12.2026) sowie Bastü, Cedi, Julian, Robins Olympiaday-Pokal, Tim München Master, Chiggi und Heiko (24.12.2026). Alle bis Heiko stehen mit Passwort und BETA auf der Webseite. Kev und Joel sind eingebaut und geprüft, liegen aber bisher nur auf dem Arbeitszweig. Ihre Okays und das für die Webseite stehen aus. Damit sind alle 14 Freunde im Spiel, Testfiguren mit Freundesnamen gibt es keine mehr.
 
-Geprüft mit 772 Regel-, Daten- und Klangtests und 254 Prüfungen im Browser (Chromium), darunter ein ganzes Match von der ersten Runde bis zum Endstand.
+Geprüft mit 776 Regel-, Daten- und Klangtests und 259 Prüfungen im Browser (Chromium), darunter ein ganzes Match von der ersten Runde bis zum Endstand.
 
 - Ablauf: Championauswahl, auf Wunsch mit Partner, dann Runden aus Vorbereitung, Kampf und Rundenergebnis, bis ein Team übrig ist. Es laufen immer zwei Kämpfe gleichzeitig. Wer früher fertig ist, schaut beim anderen zu. Bei drei Teams setzt reihum eines aus.
 - Festzelt vor Runde 2 und 8: Drei Gaststars stehen zur Wahl, alle laufen auf eines der drei Felder, dann wird jemand gezogen. Der Gast auf seinem Feld bleibt bis zum Ende des Matchs. Zwölf Gaststars, alle erfunden. Fünf greifen in den Kampf ein, sieben ändern eine Regel für alle.
-- Augments in den Runden 1, 4, 7 und 10: Silber, Gold und Prismatisch kommen gleich oft, alle Spieler einer Runde haben dieselbe Stufe. 30 Augments, je 10 pro Stufe.
+- Geld wie im Vorbild (seit dem 24.12.2026): 500 Gold zum Start, je 2500 in den Runden 4, 6, 9, 11 und 13, dazu 250 für beide Partner, sobald ihr Team in einer Runde das erste Mal jemanden besiegt. Links steht ein Plan mit den nächsten sechs Runden.
+- Augments in den Runden 1, 3, 5, 7, 10 und 12, also immer zwischen den Geldrunden: Silber, Gold und Prismatisch kommen gleich oft, alle Spieler einer Runde haben dieselbe Stufe. 30 Augments, je 10 pro Stufe.
 - Würfe: Jede der drei Karten lässt sich bei jeder Auswahl einmal neu würfeln. Wertepakete lassen sich nicht würfeln.
 - Shop mit einem Regal je Klasse (Kämpfer, Schütze, Assassine, Magier, Tank, Support), dazu „Für dich“, „Schuhe“ und „Alle“. 77 Items, 66 davon mit eigener Wirkung, 10 lassen sich benutzen. Ein Item kann in mehreren Klassen stehen. Die acht Paar Schuhe gibt es nur unter „Schuhe“, jeder trägt höchstens eines. Außerdem drei Zufallskäufe mit je drei Karten zur Wahl: Wertepaket, Wundertüte (große Items), Überraschung (26 prismatische Items, vorher 8). Mit dem ersten Gaststar bekommt jeder ein prismatisches Item geschenkt, mit dem zweiten ein großes Wertepaket.
 - Fünf Karten mit eigenem Grundriss, Boden, Wetter und Licht: Herbsthof, Frostlichtung, Palmenoase, Glutkammer, Seerosenteich. Jede Runde eine andere. Becken (Wasser, Eisloch, Lava) sperren den Weg, Geschosse fliegen darüber.
@@ -49,13 +50,14 @@ Noch nicht dabei: Musik, Schwierigkeitsstufen, Übungsmodus, Einführung, Pings 
 - [x] Okay für Chiggi (24.12.2026)
 - [x] Okay für `main` mit Chiggi und Heiko, sobald Heiko fertig ist (Nutzer, 24.12.2026)
 - [x] Okay für Heiko (24.12.2026)
+- [x] Geldrunden, Gold für Kills, Startgold und Itempreise wie im Original (Wunsch vom 24.12.2026)
 - [ ] Okay für Kev: Aussehen und Spielgefühl
 - [ ] Okay für Joel: Aussehen und Spielgefühl
 - [ ] Okay für `main` mit Kev und Joel
 - [ ] Joel ist bei „Nur ein Kampf“ gegen die Testklassen zu stark: 73 % gewonnene Kämpfe, im Match 47 %. Gehört wie bei Chiggi, Janik und Kev in den Feinabgleich von Etappe 6
 - [ ] Heiko fällt im Match nach hinten ab: 66 % gewonnene Kämpfe in den ersten beiden Runden, 30 % ab Runde 10. Gehört in den Feinabgleich von Etappe 6
 - [ ] Chiggi ist bei „Nur ein Kampf“ gegen die Testklassen zu stark: 67 % gewonnene Kämpfe, im Match 55 %. Gehört in den Feinabgleich von Etappe 6
-- [ ] Adi Hü ist im Match zu schwach, wenn der Computer ihn spielt: etwa 34 % gewonnene Kämpfe. Gehört in den Feinabgleich von Etappe 6
+- [ ] Adi Hü ist im Match zu schwach, wenn der Computer ihn spielt: 34 % gewonnene Kämpfe. Bastü ist mit 62 % zu stark. Gehört in den Feinabgleich von Etappe 6
 - [x] Okay für `main`: Das Spiel steht seit dem 23.12.2026 auf Wunsch des Nutzers auf der Webseite, mit Passwort und als BETA gekennzeichnet
 - [ ] Janik ist bei „Nur ein Kampf“ zu stark: 93 % gewonnene Kämpfe, im Match 47 %. Gehört in den Feinabgleich von Etappe 6
 - [ ] Feinabgleich gehört in Etappe 6. Siegquoten der Computer stehen unten
@@ -77,6 +79,30 @@ Auf Wunsch des Nutzers nach Cedis Einbau. Knapp 400 ganze Matches mit zufällige
 - Nicht gefunden: Abstürze, Fehlermeldungen, unmögliche Werte, hängende Fähigkeiten, Matches ohne Ende.
 
 Die drei behobenen Fehler haben jetzt eigene Prüfungen.
+
+## Fehlersuche vom 24.12.2026
+
+Auf Wunsch des Nutzers vor Etappe 6, mit allen 14 Freunden.
+
+Geprüft wurde so:
+
+- 185 ganze Matches mit wahllosen Befehlen, davon 45 mit den neuen Geldregeln. Nach jedem Takt wird auf Unmögliches geprüft, zwischendurch wird gespeichert und geladen. Alle 317 Fähigkeiten, Items, Augments, Zauber, Gaststars und Karten kamen vor (`npm run fehlersuche`).
+- Wahlloses Klicken und Tippen in der gebauten Datei über rund 565.000 Bilder, davon 127.000 mit den neuen Geldregeln, mit jedem Freund und wechselnden Fenstergrößen (`npm run klicktest`).
+- 700 Wege je Karte: Jeder Punkt ist erreichbar, niemand landet in einer Mauer.
+- Alle Zahlen in den Texten mit den Regeln verglichen.
+- Speicher über drei Matches hintereinander, Grafikausfall, gesperrter Speicher, fehlender Ton.
+
+Behoben, jeweils mit eigener Prüfung:
+
+- Wer durch zurückgeworfenen Schaden fiel, konnte im selben Moment noch einen Angriff ausführen.
+- Beim Hinüberschauen zum anderen Kampf standen kurz alle Figuren in der Kartenmitte.
+- Fiel die Grafikkarte kurz aus, war der Boden danach schwarz und der Kampf lief ohne Bild weiter. Jetzt pausiert das Spiel und malt den Boden neu.
+- Zauberte ein Gegner aus dem Gebüsch heraus, fehlten Ton und Ausruf.
+- In niedrigen Fenstern war der Knopf „Bereit“ abgeschnitten.
+- In schmalen Fenstern verdeckten die Kills oben rechts die Uhr und die Zeile „Ihr spielt gegen“.
+- Lange Itemnamen schoben in schmalen Fenstern den Preis aus der Kachel.
+
+Beim Umbau des Geldes aufgefallen und behoben: Sind von einer Seltenheit fast alle Augments vergeben, füllen welche aus den anderen auf. Sonst lägen in späten Runden weniger als drei Karten da, und Neuwürfeln bliebe ohne Wirkung.
 
 ## Etappen
 
@@ -184,6 +210,7 @@ Die drei behobenen Fehler haben jetzt eigene Prüfungen.
 | Würfe wie im Original | jede Karte einmal je Auswahl |
 | Shop nach Klassen, Schuhe als eigene Kategorie | sechs Klassenregale, acht Paar Schuhe mit Markennamen nur unter „Schuhe“, ein Paar je Champion |
 | Robins Q als Wurf mit dem Olympiaday-Pokal | Pokal in der linken Hand, solange Q bereit ist. Trifft den Ersten in der Richtung, Text „Über Robin“ beginnt jetzt mit dem Pokal |
+| Geldrunden, Geld für Kills, Startgold und Itempreise wie im Original (24.12.2026) | 500 Gold zum Start, 2500 in den Geldrunden, 250 für den ersten Kill des Teams je Runde, große Items einheitlich 2500. Alle Werte stehen unten bei „Match“ |
 | Support mit passenden Items | 26 Items, davon neu: Walkie-Talkie, Picknickdecke, Freundschaftsband, Kofferradio, Taktiktafel |
 
 ## Startwerte
@@ -420,13 +447,15 @@ Gemessen in 72 Matches zwischen Computern: 47 % der Kämpfe gewonnen (Runde 1 un
 | Wert | Größe |
 |---|---|
 | Teamleben | 100, Niederlage kostet 15 (Runde 1 bis 4), 20 (5 bis 7), 30 (8 bis 10), 35 (ab 11) |
-| Vorbereitung | 50 s in Runde 1, 40 s mit Augment, sonst 30 s. Endet früher, wenn alle bereit sind |
+| Vorbereitung | 50 s in Runde 1, 40 s in Geldrunden, 35 s mit Augment oder Geschenk, sonst 30 s. Endet früher, wenn alle bereit sind |
+| Rundenplan | 1 Augment und 500 Gold, 2 Gaststar und prismatisches Item, 3 Augment, 4 Gold, 5 Augment, 6 Gold, 7 Augment, 8 Gaststar und großes Wertepaket, 9 Gold, 10 Augment, 11 Gold, 12 Augment, 13 Gold, 14 Augment, danach jede ungerade Runde Gold |
 | Festzelt | 25 s zum Laufen, 4 s sobald alle stehen, 8 s Ziehung |
 | Vorlauf und Rundenergebnis | 3 s und 8 s |
-| Gold | 1250 zum Start, danach 900 und je Runde 50 mehr, für alle gleich |
-| Verkauf | 70 % des Preises, in derselben Vorbereitung voller Preis über Zurücknehmen |
-| Preise | kleine Items 600 bis 700, große 1100 bis 1650, Wertepaket 500, Wundertüte 1000, Überraschung 2400 |
-| Schuhe | je 700 Gold und 8 % Lauftempo, dazu: Nike 16 % Angriffstempo, Adidas 12 % Eile, Autry 18 Zaubermacht, New Balance 12 Magieschutz und 16 % Zähigkeit, Timberland 16 Rüstung, Birkenstock 20 % mehr Heilung und Schilde für den Partner, Crocs 170 Leben. Puma hat stattdessen 15 % Lauftempo |
+| Gold | 500 zum Start, 2500 in jeder Geldrunde, für alle gleich |
+| Kopfgeld | 250 für jeden der beiden Partner, wenn ihr Team in einer Runde das erste Mal jemanden besiegt. Der Ausgang des Kampfes spielt keine Rolle, der zweite Sieg bringt nichts mehr |
+| Verkauf | die Hälfte des Preises, bei Schuhen 70 %. In derselben Vorbereitung voller Preis über Zurücknehmen |
+| Preise | kleine Items 500, große 2500, Wertepaket 750, Wundertüte 2250, Überraschung 4000 |
+| Schuhe | je 500 Gold und 8 % Lauftempo, dazu: Nike 16 % Angriffstempo, Adidas 12 % Eile, Autry 18 Zaubermacht, New Balance 12 Magieschutz und 16 % Zähigkeit, Timberland 16 Rüstung, Birkenstock 20 % mehr Heilung und Schilde für den Partner, Crocs 170 Leben. Puma hat stattdessen 15 % Lauftempo |
 | Stufe | gleich der Runde. Je Stufe 150 Leben, 3 % Angriff, 4,5 % Zaubermacht und Fähigkeitsschaden, 1,2 Rüstung und Magieschutz |
 | Husch | fehlt nach dem Benutzen eine volle Runde |
 | Ultimate | ab Runde 3, die Wartezeit läuft über die Runden weiter |
@@ -435,9 +464,33 @@ Gemessen in 72 Matches zwischen Computern: 47 % der Kämpfe gewonnen (Runde 1 un
 | Knallerbsen | ein Schlag, erste nach 5 s, wachsen nach 20 s nach. Schleudern alle in 2,7 m Umkreis 6,5 m weit |
 | Portale | 1,75 s unterwegs und dabei unangreifbar, danach 12 s Pause für denselben Spieler |
 
-Gemessen in 90 Matches zwischen Computern nach dem Umbau des Shops (`npm run matches -- 90 robin`): meist 10 bis 13 Runden, 13,7 bis 19,6 Minuten, in der Mitte 16,8. Kampfdauer in der Mitte 26 s. Je Match wird etwa 47-mal gepflückt und viermal ein Portal benutzt.
+Am 24.12.2026 auf Wunsch des Nutzers an das Vorbild angeglichen:
 
-Gewonnene Kämpfe im Match je Klasse (50 % wäre ausgeglichen): Tank 54 %, Schütze 52 %, Kämpfer 50 %, Magier 48 %, Assassine (nur Adi Hü) 34 %. Champions: Robin 56 %, Aron 47 %, Adi Hü 34 %. Computer kaufen in den ersten Runden oft Schuhe und verkaufen sie, wenn der Rucksack für ein großes Item voll ist.
+| Wert | vorher | jetzt |
+|---|---|---|
+| Startgold | 1250 | 500 |
+| Gold danach | 900 in Runde 2, je Runde 50 mehr | 2500 in den Runden 4, 6, 9, 11, 13, 15 und so weiter |
+| Gold für Kills | keines | 250 je Partner für den ersten Kill des Teams in jeder Runde |
+| kleine Items, Schuhe | 600 bis 700 | 500 |
+| große Items | 1100 bis 1650 | 2500 |
+| prismatische Items (Überraschung) | 2400 | 4000 |
+| Wundertüte | 1000 | 2250 |
+| Wertepaket | 500 | 750 |
+| Verkauf | 70 % | 50 %, Schuhe 70 % |
+| Augments | Runde 1, 4, 7, 10 | Runde 1, 3, 5, 7, 10, 12, 14 |
+
+Bis Runde 10 kommen damit 8000 Gold zusammen, dazu bis zu 250 je Runde für Kills. Vorher waren es rund 11.000 bei halb so hohen Preisen. Man besitzt also deutlich weniger Items, dafür zählt jedes mehr:
+
+- Werte großer Items um das 1,26- bis 1,9-Fache angehoben, je nach altem Preis. Danach sind alle großen Items etwa gleich viel wert. Durchschlag endet bei 40 %, Reichweite und Umrechnungen wie „5 % des Manas als Zaubermacht“ sind gleich geblieben.
+- Werte prismatischer Items um 30 % angehoben, Durchschlag endet auch hier bei 40 %.
+- Wertepakete geben anderthalbmal so viel, große Pakete das 2,75-Fache eines kleinen (vorher das 3,5-Fache).
+- Besondere Wirkungen (die Sätze unter den Werten) sind gleich geblieben, ebenso kleine Items und Schuhe.
+
+Abweichung vom Vorbild: Zum zweiten Gaststar gibt es weiterhin ein großes Wertepaket statt einer Auswahl verschiedener Geschenke.
+
+Gemessen in 120 Matches zwischen Computern mit den neuen Geldregeln: meist 10 bis 13 Runden, in der Mitte 11, und 14,3 bis 22,7 Minuten, in der Mitte 16,6. Kampfdauer in der Mitte 27 s. Mit den alten Regeln waren es in 90 Matches 12 Runden, 16,5 Minuten und ebenfalls 27 s. Je Match wird 55-mal gepflückt und sechsmal ein Portal benutzt.
+
+Gewonnene Kämpfe im Match je Klasse (50 % wäre ausgeglichen): Support 55 %, Schütze 53 %, Tank 51 %, Assassine 49 %, Magier 48 %, Kämpfer 47 %. Je Champion: Bastü 62, Janik 59, Tim 56, Kev 51, Chiggi 50, Joel 50, Robin 49, Julian 49, Janko 49, Cedi 49, Aron 47, Heiko 47, Kusi 45, Adi Hü 34 %. Bis auf Bastü, Janik, Tim und Adi Hü liegen alle nah beieinander. Die vier sind der Ausgangspunkt für Etappe 6. Computer kaufen vor der ersten Geldrunde oft Schuhe und verkaufen sie, wenn der Rucksack für ein großes Item voll ist.
 
 In Etappe 4 geändert:
 

@@ -132,7 +132,7 @@ export const ANGRIFF: ItemDaten[] = [
     ausloeser: [{ wann: 'zauber', pause: 3, aufMich: [{ art: 'zustand', zustand: 'schneller', dauer: 1.5, staerke: 0.18 }] }],
   },
   {
-    id: 'schluesselbund', name: 'Klimpernder Schlüsselbund', symbol: 'schluesselbund', gruppe: 'angriff', preis: 2500,
+    id: 'schluesselbund', name: 'Schlüsselbund', symbol: 'schluesselbund', gruppe: 'angriff', preis: 2500,
     text: 'Nach Husch hast du vier Sekunden lang einen Schild und machst ein Fünftel mehr Schaden.',
     werte: { angriff: 23, macht: 38, leben: 230, tempo: 0.08 }, klassen: ['assassine', 'schuetze', 'magier'],
     ausloeser: [{ wann: 'husch', farbe: 0xffd860, aufMich: [{ art: 'zustand', zustand: 'schild', dauer: 4, staerke: 80, anteil: 0.08 }, { art: 'zustand', zustand: 'stark', dauer: 4, staerke: 0.2 }] }],

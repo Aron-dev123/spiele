@@ -249,6 +249,7 @@ export class Matchanzeige {
   }
 
   private geldhinweis(runde: number): string {
+    if (runde === 1) return `${goldIn(1)} Gold reichen für Schuhe oder etwas Kleines.`;
     if (goldIn(runde)) return `${goldIn(runde)} Gold für jeden. Kauf ein!`;
     let naechste = runde + 1;
     while (!goldIn(naechste)) naechste++;

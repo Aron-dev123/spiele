@@ -2703,7 +2703,28 @@ gruppe('Match bedienen', async ({ seite, pruefe, warte }) => {
       if (eng) throw new Error(`Rundenplan stößt an: ${eng}`);
     }
     await seite.setViewportSize({ width: 1000, height: 600 });
-    return frage.includes('500 Gold für jeden') && plan.length;
+    return frage.includes('500 Gold reichen') && `${plan.length} Runden im Voraus`;
+  });
+  await pruefe('nichts in der Vorbereitung verdeckt etwas anderes, und jeder Preis ist zu lesen', async () => {
+    const groessen = [[1000, 600], [1093, 526], [1200, 640], [1280, 585], [1366, 657], [1536, 730], [1920, 950]];
+    for (const [width, height] of groessen) {
+      await seite.setViewportSize({ width, height });
+      await seite.waitForTimeout(300);
+      const stoert = await seite.evaluate(() => {
+        const teile = Object.entries({ Rundenzahl: '.vorbereitung header h2', Hinweis: '.vorbereitung header p', Uhr: '.vorbereitung time', Kills: '.bilanz', Menü: '.menueknopf', Gegner: '.vorbereitung .oben', Zufallskäufe: '.zufall', Werte: '.vorbereitung .unten', Teams: '.tafel', Rundenplan: '.rundenplan' })
+          .map(([n, s]) => [n, document.querySelector(s).getBoundingClientRect()]);
+        const aus = [];
+        teile.forEach(([a, p], i) => teile.slice(i + 1).forEach(([b, q]) => { if (p.left < q.right - 1 && q.left < p.right - 1 && p.top < q.bottom - 1 && q.top < p.bottom - 1) aus.push(`${a} und ${b}`); }));
+        for (const k of document.querySelectorAll('.regal .kachel, .zufall .kachel')) {
+          const [r, p] = [k.getBoundingClientRect(), k.querySelector('small').getBoundingClientRect()];
+          if (p.bottom > r.bottom + 1 || p.right > r.right + 1) aus.push(`Preis von ${k.textContent}`);
+        }
+        return aus.join(', ');
+      });
+      if (stoert) throw new Error(`${width} × ${height}: ${stoert}`);
+    }
+    await seite.setViewportSize({ width: 1000, height: 600 });
+    return `${groessen.length} Fenstergrößen`;
   });
   await pruefe('Übersicht aller Teams öffnet und schließt sich', async () => {
     await seite.click('.vorbereitung button:has-text("Alle Teams")');
@@ -2723,7 +2744,7 @@ gruppe('Match bedienen', async ({ seite, pruefe, warte }) => {
   });
   await pruefe('Bereit startet den Kampf, sobald alle fertig sind', async () => {
     await seite.evaluate(() => Object.assign(window.arena.match.spieler(0), { items: ['megafon', 'klohaeuschen'] }));
-    await seite.click('text=Bereit');
+    await seite.click('.vorbereitung .unten .haupt');
     await warte(() => window.arena.match.stand.phase === 'kampf' && window.arena.simulation, null, 30000);
     return seite.evaluate(() => {
       const { match, simulation } = window.arena;

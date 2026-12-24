@@ -39,7 +39,7 @@
   - `typen.ts`: `Befehl` (einziger Weg, das Spiel zu beeinflussen), `Spielstand` (reines JSON), `Ereignis` (Meldungen an Grafik und Ton)
   - `simulation.ts`: `schritt(befehle)` rechnet einen Takt
   - `kampf.ts`: Schaden, Zustände, Geschosse, Flächen, Sprünge, Sichtbarkeit, Wiederbelebung
-  - `match.ts`: ganzes Match um die Kämpfe herum (Phasen `wahl`, `vorbereitung`, `kampf`, `ergebnis`, `ende`, dazu Paarungen, Teamleben, Gold, Käufe, Angebote mit Würfen). `Match.schritt(befehle)` rechnet beide Kämpfe einer Runde. `einkauf.ts` kauft für Computer ein
+  - `match.ts`: ganzes Match um die Kämpfe herum (Phasen `wahl`, `vorbereitung`, `kampf`, `ergebnis`, `ende`, dazu Paarungen, Teamleben, Gold, Käufe, Angebote mit Würfen). `Match.schritt(befehle)` rechnet beide Kämpfe einer Runde. `GELDRUNDEN` und `AUGMENTRUNDEN` sind der Rundenplan, `kopfgeldZahlen` zahlt für den ersten Kill eines Teams je Runde. `einkauf.ts` kauft für Computer ein
   - `ausruestung.ts`: rechnet Stufe, Items, Augments und Pakete in Werte um und löst ihre Wirkungen aus
   - `kartenereignisse.ts`: Ring, Pflanzen, Portale, Gaststars
   - `computer.ts`: Computerspieler. Er sieht nur, was sein Team sieht, und schickt dieselben Befehle wie ein Mensch
@@ -77,6 +77,8 @@ Bezeichner und Kommentare sind deutsch. Maße in Metern, x nach rechts, z zur Ka
 - `d.sichtbar` gilt je Takt, nicht je Bild. Ein Bild kann mehrere Takte enthalten, und wer aus dem Gebüsch heraus zaubert, ist ab genau diesem Takt zu sehen und zu hören.
 - Zurückgeworfener Schaden kann jemanden mitten in der eigenen Aktion umwerfen. In `einheitSchritt` nach jedem Schritt, der Schaden machen kann, `lebt(e)` prüfen.
 - In niedrigen Fenstern drängt die rechte Spalte der Vorbereitung (zwei Gaststars, viele Pakete) den Knopf „Bereit“ aus dem Bild. Neue Gaststar-Regeln höchstens so lang wie die von Frau Streng, die Gruppe „Match bedienen“ misst nach.
+- Preise sind einheitlich wie im Vorbild: klein und Schuhe `KLEINES_ITEM`, groß `GROSSES_ITEM`, prismatisch `UEBERRASCHUNGSPREIS`. Ein neues Item bekommt genau einen davon, der Datentest achtet darauf. Seine Stärke regeln nur die Werte.
+- `.match` wird in schmalen Fenstern verkleinert (`zoom`). Was außerhalb liegt und in der Vorbereitung zu sehen ist (Kills, Menüknopf), muss mitschrumpfen, sonst verdeckt es die Uhr.
 - `spiel.match` ist im Einzelkampf `null`. Der Zuschauer sieht einen Kampf ohne eigene Figur: `blick.id` benutzen, nicht Platz 0 voraussetzen.
 - Der Gaststar steht bei x −3,4 knapp hinter der oberen Mauer der jeweiligen Karte. In der Mitte würde ihn die Uhr verdecken.
 - `starten()` lost jedes Mal eine andere Karte aus. Tests mit festen Orten brauchen `einstellungen.karte = 'herbsthof'` oder `starten('herbsthof')`.
