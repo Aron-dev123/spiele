@@ -97,7 +97,7 @@ export class Simulation {
         bereitAb: {
           q: 0, w: 0, e: 0, r: a.ultimateFrei ? beginn + a.ultimateRest : GESPERRT, d: a.huschBereit ? 0 : GESPERRT, f: 0, 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0,
         },
-        vormerkung: null, passiv: { zaehler: 0, bis: 0 }, vorrat: 0, trumpf: 0, spur: null, runde: null, faehrte: null, abschluss: null, stempel: [], belege: [], traegt: null,
+        vormerkung: null, passiv: { zaehler: 0, bis: 0 }, vorrat: 0, trumpf: 0, spur: null, runde: null, faehrte: null, abschluss: null, ladung: null, stempel: [], belege: [], traegt: null,
         busch: null, enttarntBis: 0, letzterSchaden: -1000, gefallen: null, belebung: 0, belebt: false,
         statistik: { schaden: 0, erlitten: 0, heilung: 0, kills: 0, tode: 0, vorlagen: 0 },
         computer: { denktAb: 0, ziel: null, zuletztGesehen: null },
@@ -105,7 +105,7 @@ export class Simulation {
     });
     const ereignisse = { ring: false, pflanzen: false, portale: false, gast: null, ...e.ereignisse };
     return new Simulation({
-      version: 14, takt: 0, karte: e.karte, zufall, naechsteId: 1,
+      version: 15, takt: 0, karte: e.karte, zufall, naechsteId: 1,
       kampf: { phase: e.frei ? 'frei' : beginn ? 'vorbereitung' : 'laeuft', seit: 0, beginn, sieger: null },
       einheiten, geschosse: [], flaechen: [], spaeter: [],
       ring: null, ereignisse, pflanzen: [], attrappen: [], zaeune: [], beete: { brezelstrauch: [], knallerbsen: [] }, portale: ereignisse.portale ? portaleZiehen(karte, zufall) : [], gastAb: 0,
@@ -118,7 +118,7 @@ export class Simulation {
 
   static laden(text: string): Simulation {
     const stand = JSON.parse(text) as Spielstand;
-    if (stand.version !== 14) throw new Error('Dieser Spielstand stammt aus einer anderen Version.');
+    if (stand.version !== 15) throw new Error('Dieser Spielstand stammt aus einer anderen Version.');
     return new Simulation(stand);
   }
 
@@ -270,7 +270,7 @@ export class Simulation {
       }
       return false;
     }
-    if (hat(e, 'verwurzelt') && f.bausteine.some((b) => b.art === 'sprung' || b.art === 'versetzen')) return ablehnen('verwurzelt');
+    if (hat(e, 'verwurzelt') && f.bausteine.some((b) => (b.art === 'sprung' && b.weite > 0) || b.art === 'versetzen')) return ablehnen('verwurzelt');
     this.angriffAbbrechen(e);
     e.vormerkung = null;
     enttarnen(e);

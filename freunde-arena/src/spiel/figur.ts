@@ -90,6 +90,14 @@ const BEWEGUNGEN: Record<Bewegung, { clip: string; ab: number; kontakt: number }
   geldregen: { clip: 'Unarmed_Idle', ab: 0, kontakt: 0.35 },
   fahnenwurf: { clip: 'Unarmed_Idle', ab: 0, kontakt: 0.42 },
   absperrung: { clip: 'Jump_Full_Short', ab: 0.1, kontakt: 0.4 },
+  // Heiko: Beim Turnen dreht die Figur den ganzen Körper selbst
+  turnfaust: { clip: 'Unarmed_Idle', ab: 0, kontakt: 0.42 },
+  turnkick: { clip: 'Unarmed_Melee_Attack_Kick', ab: 0.02, kontakt: 0.36 },
+  prosit: { clip: 'Unarmed_Idle', ab: 0, kontakt: 0.42 },
+  flickflack: { clip: 'Unarmed_Idle', ab: 0, kontakt: 0.3 },
+  aufex: { clip: 'Unarmed_Idle', ab: 0, kontakt: 0.35 },
+  kreuzhang: { clip: 'Unarmed_Idle', ab: 0, kontakt: 0.3 },
+  riesenfelge: { clip: 'Unarmed_Idle', ab: 0, kontakt: 0.6 },
 };
 const TRINKEN_ALLE = 3.4;
 

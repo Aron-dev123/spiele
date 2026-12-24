@@ -171,6 +171,7 @@ button { font: 800 17px/1.1 var(--schrift); color: var(--knochen); border: 0; ba
 .faehigkeit u { position: absolute; inset: 0; border-radius: 8px; background: conic-gradient(transparent calc(360deg - var(--rest, 0deg)), rgb(20 13 26 / 0.78) 0); }
 .faehigkeit > b { position: absolute; inset: 0; display: grid; place-items: center; font-size: 25px; font-variant-numeric: tabular-nums; -webkit-text-stroke: 4px #17101c; paint-order: stroke fill; }
 .faehigkeit.passiv > b { font-size: 21px; }
+.faehigkeit.passiv.wort > b { font-size: 14px; }
 .zauberpaar { display: flex; gap: 6px; align-self: end; margin-left: 5px; }
 .faehigkeit.zauber { width: 46px; height: 46px; }
 .gepaeck { display: grid; align-content: space-between; justify-items: center; gap: 9px; }

@@ -1929,6 +1929,178 @@ gruppe('Chiggi', async ({ seite, pruefe, warte, bildpunkt, starten, stellen }) =
   await seite.evaluate(() => { window.gesehen = null; });
 });
 
+gruppe('Heiko', async ({ seite, pruefe, warte, bildpunkt, starten, stellen }) => {
+  const gespielt = (name) => warte((n) => window.arena.ton.gespielt[n] > 0, name);
+  const stumm = (...namen) => seite.evaluate((l) => { for (const n of l) window.arena.ton.gespielt[n] = 0; }, namen);
+  const auf = async (taste, x, z) => {
+    const p = await bildpunkt(x, z);
+    await seite.mouse.move(p.x, p.y);
+    await seite.keyboard.press(taste);
+  };
+  const hat = (id, art) => warte(([i, a]) => window.arena.simulation.einheit(i).zustaende.some((z) => z.art === a), [id, art]);
+  const frei = { zustaende: [], bereitAb: { q: 0, w: 0, e: 0, r: 0 } };
+  /** Vergisst Sport, Bier und die Faust voll Schaum und stellt ihn neu hin. */
+  const frisch = async (x = -1.5, z = 0) => {
+    await seite.evaluate(() => {
+      const e = window.arena.simulation.einheit(0);
+      e.passiv.zaehler = 0;
+      e.ladung = null;
+    });
+    await stellen(0, x, z, { ...frei, verschiebung: null, handlung: null });
+  };
+  const figur = (id) => seite.evaluate((i) => structuredClone(window.arena.simulation.einheit(i)), id);
+  const sieht = (id, zeigen, nicht) => warte(([i, a, b]) => {
+    const da = (name) => window.arena.darsteller.get(i).ansicht.wurzel.getObjectByName(name).visible;
+    return a.every(da) && !b.some(da);
+  }, [id, zeigen, nicht]);
+  /** Merkt sich in jedem Bild, was zu sehen war. Kurze Momente verpasst man sonst auf langsamen Rechnern. */
+  const merken = () => seite.evaluate(() => {
+    const { arena } = window;
+    const gesehen = new Set();
+    window.gesehen = gesehen;
+    const { aufsteller } = arena.effekte;
+    window.zeigenAlt ??= aufsteller.zeigen.bind(aufsteller);
+    aufsteller.zeigen = (art, ...rest) => { gesehen.add(art); window.zeigenAlt(art, ...rest); };
+    const schauen = () => {
+      const { wurzel } = arena.darsteller.get(0).ansicht;
+      for (const n of ['Bierglas', 'Schaum an der Faust', 'Brille auf der Nase']) gesehen.add(`${wurzel.getObjectByName(n).visible ? 'mit' : 'ohne'} ${n}`);
+      if (wurzel.position.y > 1.3) gesehen.add('oben');
+      for (const w of document.querySelectorAll('.ueberkopf > *')) if (!w.hidden) gesehen.add(w.textContent);
+      if (window.gesehen === gesehen) requestAnimationFrame(schauen);
+    };
+    schauen();
+  });
+  const gesehen = (...was) => warte((l) => l.every((n) => window.gesehen.has(n)), was);
+  const passiv = (wort) => warte((w) => document.querySelector('.leiste .passiv > b').textContent === w, wort);
+
+  await pruefe('Aussehen lässt sich oft wechseln, ohne dass Grafikspeicher liegen bleibt', async () => {
+    const [vorher, nachher] = await seite.evaluate(async () => {
+      const { arena } = window;
+      const messen = () => ({ ...arena.renderer.info.memory });
+      let anfang = null;
+      for (const id of ['joel', 'heiko', 'joel', 'heiko', 'joel', 'heiko']) {
+        arena.championWaehlen(id);
+        for (let i = 0; i < 3; i++) await new Promise((f) => requestAnimationFrame(f));
+        if (id === 'heiko') anfang ??= messen();
+      }
+      return [anfang, messen()];
+    });
+    if (nachher.geometries > vorher.geometries + 2 || nachher.textures > vorher.textures + 2) throw new Error(`Formen ${vorher.geometries} → ${nachher.geometries}, Texturen ${vorher.textures} → ${nachher.textures}`);
+  });
+  await seite.click('.riege button:has-text("Joel")');
+  await seite.click('.riege button:has-text("Heiko")');
+  await pruefe('Championseite zeigt Titel und alle fünf Fähigkeiten', async () => {
+    const namen = [];
+    for (const k of await seite.$$('.faehigkeiten button')) {
+      await k.hover();
+      namen.push(await seite.textContent('.erklaerung strong'));
+    }
+    return (await seite.textContent('.vorstellung .titel')) === 'Der Turner am Tresen'
+      && namen.join() === 'Zwei Extreme,Flickflack,Auf ex,Kreuzhang,Riesenfelge';
+  });
+  await starten('herbsthof');
+  await warte(() => window.arena.ton.bereit);
+  await stellen(2, 3, 0, { leben: 6000, werte: { ...(await figur(2)).werte, leben: 6000 } });
+  await pruefe('hat das Glas in der Hand und schlägt abwechselnd mit Faust und Fuß', async () => {
+    await stellen(2, 0.4, 0);
+    await frisch();
+    await sieht(0, ['Bierglas', 'Brille am Top'], ['Brille auf der Nase', 'Schaum an der Faust']);
+    await seite.evaluate(() => {
+      const { ansicht } = window.arena.darsteller.get(0);
+      const alt = ansicht.ausholen.bind(ansicht);
+      window.schlaege = new Set();
+      ansicht.ausholen = (art, dauer) => { window.schlaege.add(art); alt(art, dauer); };
+    });
+    const vorher = (await figur(2)).leben;
+    const p = await bildpunkt(0.4, 0);
+    await seite.mouse.click(p.x, p.y, { button: 'right' });
+    await warte(() => window.schlaege.has('turnfaust') && window.schlaege.has('turnkick'));
+    return (await figur(2)).leben < vorher;
+  });
+  await pruefe('Q turnt mitten durch den Gegner hindurch', async () => {
+    await stellen(2, 0.5, 0.1, frei);
+    await frisch(-2);
+    const vorher = (await figur(2)).leben;
+    await auf('q', 3, 0);
+    await gespielt('flickflack');
+    await warte(() => { const e = window.arena.simulation.einheit(0); return e.x > 2 && !e.verschiebung; });
+    await passiv('Sport');
+    const verlust = vorher - (await figur(2)).leben;
+    return verlust > 80 && verlust < 220 && `${Math.round(verlust)} Schaden`;
+  });
+  await pruefe('W trinkt das Glas leer, dann trifft ein Schlag mit Schaum. Dazwischen sitzt die Brille auf der Nase', async () => {
+    await stellen(2, 0.4, 0, frei);
+    await frisch();
+    await merken();
+    await stumm('aufex', 'prosit');
+    await auf('w', 0, 0);
+    await gespielt('aufex');
+    await hat(0, 'abwehr');
+    await passiv('Bier');
+    await gesehen('ohne Bierglas', 'mit Schaum an der Faust', 'mit Brille auf der Nase');
+    await seite.evaluate(() => { window.schlaege.clear(); window.arena.simulation.einheit(2).zustaende = []; });
+    const p = await bildpunkt(0.4, 0);
+    await seite.mouse.click(p.x, p.y, { button: 'right' });
+    await gespielt('prosit');
+    await hat(2, 'verlangsamt');
+    if (!await seite.evaluate(() => window.schlaege.has('prosit'))) throw new Error('Die eigene Schlagbewegung fehlt');
+    await sieht(0, [], ['Schaum an der Faust']);
+  });
+  await pruefe('nach dem Bier leuchten Q, E und R, nach dem Sport W. Der Wechsel macht 30 % mehr Schaden', async () => {
+    const leuchtet = (tasten) => warte((l) => ['q', 'w', 'e', 'r'].every((t) => {
+      const k = [...document.querySelectorAll('.leiste .faehigkeit')].find((f) => f.querySelector('kbd')?.textContent.toLowerCase() === t);
+      return k.classList.contains('bereit') === l.includes(t);
+    }), tasten);
+    const schaden = async (seitenwahl) => {
+      await stellen(2, 0.5, 0.1, frei);
+      await frisch(-2);
+      await seite.evaluate((s) => {
+        const { simulation } = window.arena;
+        Object.assign(simulation.einheit(0).passiv, { zaehler: s, bis: simulation.stand.takt + 2000 });
+      }, seitenwahl);
+      await leuchtet(seitenwahl === 2 ? ['q', 'e', 'r'] : ['w']);
+      const vorher = (await figur(2)).leben;
+      await auf('q', 3, 0);
+      await warte(() => { const e = window.arena.simulation.einheit(0); return e.x > 2 && !e.verschiebung; });
+      return vorher - (await figur(2)).leben;
+    };
+    const ohne = await schaden(1);
+    await stumm('seitenwechsel');
+    const mit = await schaden(2);
+    await gespielt('seitenwechsel');
+    return Math.abs(mit / ohne - 1.3) < 0.03 && `${Math.round(ohne)} → ${Math.round(mit)} Schaden`;
+  });
+  await pruefe('E hängt in den Ringen, bleibt am Platz und stößt danach alle weg', async () => {
+    await stellen(2, 0.2, 0.4, frei);
+    await frisch(-1);
+    await merken();
+    await auf('e', 1, 0);
+    await gespielt('ringe');
+    await hat(0, 'unaufhaltsam');
+    await gesehen('ringe', 'oben', 'ohne Bierglas');
+    await gespielt('ringstoss');
+    await warte(() => { const [a, b] = [0, 2].map((i) => window.arena.simulation.einheit(i)); return Math.hypot(a.x - b.x, a.z - b.z) > 3 && !b.verschiebung; });
+    const e = await figur(0);
+    await sieht(0, ['Bierglas'], []);
+    return Math.hypot(e.x + 1, e.z) < 0.1;
+  });
+  await pruefe('R schwingt am Reck, fliegt ins Getümmel, betäubt und bekommt eine Note', async () => {
+    await stellen(2, 3, 0.3, frei);
+    await stellen(3, 8, -8, frei);
+    await frisch(-3);
+    await merken();
+    const vorher = (await figur(2)).leben;
+    await auf('r', 3, 0);
+    await gespielt('reckschwung');
+    await gesehen('reck', 'oben');
+    await gespielt('abgang');
+    await gesehen('matte', '9,5', 'Betäubt');
+    const [e, g] = [await figur(0), await figur(2)];
+    return Math.hypot(e.x - 3, e.z) < 1.2 && vorher - g.leben > 130 && `${Math.round(vorher - g.leben)} Schaden`;
+  });
+  await seite.evaluate(() => { window.gesehen = null; });
+});
+
 gruppe('Ganze Kämpfe', async ({ seite, pruefe }) => {
   await pruefe('vierzehn Kämpfe laufen mit jeder Klasse ohne Fehler bis zum Ergebnis', () => seite.evaluate(async () => {
     const { arena } = window;

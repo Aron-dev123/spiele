@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
 import type { ChampionDaten } from '../../daten/champions';
+import type { Ausloesetaste } from '../../daten/faehigkeiten';
 import type { Modelle } from '../modelle';
 import { adiHue } from './adi-hue';
 import { aron } from './aron';
@@ -8,6 +9,7 @@ import { bastue } from './bastue';
 import { cedi } from './cedi';
 import { chiggi } from './chiggi';
 import { GASTFIGUREN } from './gaeste';
+import { heiko } from './heiko';
 import { janik } from './janik';
 import { janko } from './janko';
 import { julian } from './julian';
@@ -60,6 +62,15 @@ export interface Lage {
   qBereit: boolean;
   /** Fliegt gerade durch einen eigenen Sprung durch die Luft. */
   springt: boolean;
+  /** Zu welcher Taste der eigene Sprung gehört und wie weit er ist, von 0 (Absprung) bis 1 (Landung). */
+  sprungtaste: Ausloesetaste | null;
+  sprungzeit: number;
+  /** W ist gerade nicht am Abklingen. */
+  wBereit: boolean;
+  /** Bei Champions mit zwei Seiten: auf welcher er zuletzt war, 1 oder 2. Sonst 0. */
+  seite: number;
+  /** Der nächste Schlag ist aufgeladen. */
+  geladen: boolean;
   /** Zählt bis drei: welche Zahl als Nächstes kommt. Sonst 0. */
   zaehlt: number;
   /** Sein Workshop läuft noch. */
@@ -68,7 +79,7 @@ export interface Lage {
 export const RUHE: Lage = {
   laeuft: false, tempo: 0, imBusch: false, gefallen: false, wirbelt: false, betaeubt: false, ausgerutscht: false, verlangsamt: false, pause: false, faehrt: false, rast: false, traegt: false,
   getragen: false, verwirrt: false, fliegt: null, siegt: false,
-  verwandelt: false, ausgerastet: false, getarnt: false, puls: 0, arbeitet: false, rechnet: false, ass: false, qBereit: true, springt: false, zaehlt: 0, moderiert: false,
+  verwandelt: false, ausgerastet: false, getarnt: false, puls: 0, arbeitet: false, rechnet: false, ass: false, qBereit: true, springt: false, sprungtaste: null, sprungzeit: 0, wBereit: true, seite: 0, geladen: false, zaehlt: 0, moderiert: false,
 };
 
 /** Fertig zusammengesetzte Figur, bevor Umriss und Silhouette dazukommen. */
@@ -113,7 +124,7 @@ export interface Aussehen {
 export type Vorbild = Pick<ChampionDaten, 'id' | 'figur'> & Partial<Pick<ChampionDaten, 'kampf'>>;
 
 /** Champions und Gaststars mit eigenem Aussehen. Alle anderen sind umgefärbte Grundfiguren. */
-const EIGENE: Record<string, Aussehen> = { aron, 'adi-hue': adiHue, robin, meggl: kusi, j: janik, janko, bastue, cedi, julian, tim, chiggi, ...GASTFIGUREN };
+const EIGENE: Record<string, Aussehen> = { aron, 'adi-hue': adiHue, robin, meggl: kusi, j: janik, janko, bastue, cedi, julian, tim, chiggi, heiko, ...GASTFIGUREN };
 
 function grundfigur(champion: Vorbild): Aussehen {
   const { grundfigur: name, farbton, zubehoer } = champion.figur;

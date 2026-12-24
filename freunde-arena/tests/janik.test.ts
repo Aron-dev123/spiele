@@ -52,7 +52,7 @@ describe('Janik: Warmgelaufen', () => {
   it('zählt nur eigene Schritte, kein Schieben und keinen Husch', () => {
     const s = mitJanik([]);
     s.einheit(0)!.verschiebung = {
-      eigen: false, von: { x: 0, z: 0 }, nach: { x: 0, z: 4 }, beginn: 0, ende: 20, taste: null, nr: 0, verwandelt: false, getroffen: [], werfer: null, hoch: 0, portal: false,
+      eigen: false, von: { x: 0, z: 0 }, nach: { x: 0, z: 4 }, beginn: 0, ende: 20, taste: null, nr: 0, verwandelt: false, getroffen: [], werfer: null, kraft: 1, hoch: 0, portal: false,
     };
     weiter(s, 1);
     expect(s.einheit(0)!.z).toBeCloseTo(4);

@@ -44,6 +44,12 @@ export const tropfenform = (): THREE.BufferGeometry[] => [
 /** So weit lehnt sich das Flipchart zurück, damit man den Bogen von oben lesen kann. Im Bogenmaß. */
 export const FLIPCHARTNEIGUNG = 0.62;
 
+/** So hoch hängt die Stange von Heikos Reck. */
+export const RECKSTANGE = 2.9;
+const RINGGESTELL = 4.5;
+/** Hier greifen Heikos Hände im Kreuzhang in die Ringe. */
+const RINGE = { weit: 1.02, hoch: 2.62, vorn: 0.06 };
+
 /** So hoch über dem Fuß greift die Hand an den Pokal. */
 export const POKALGRIFF = 0.24;
 
@@ -368,6 +374,32 @@ export const REQUISITEN = {
       gefaerbt(new THREE.CylinderGeometry(0.075, 0.085, 3.08, 10).translate(s * 1.12, 1.54, 0), 0xf2a020, 0.72), kasten(0.32, 0.06, 0.32, s * 1.12, 0.03, 0, 0x55525e, 0.015),
       gefaerbt(new THREE.SphereGeometry(0.1, 12, 9).translate(s * 1.12, 3.08, 0), 0x2f2c38, 0.9), ...[-0.32, 0.32].map((x) => gefaerbt(new THREE.CylinderGeometry(0.058, 0.058, 0.26, 10).rotateZ(Math.PI / 2).translate(x * s, 3, 0), 0x2f2c38, 1)),
     ]),
+  ]),
+  /** Heikos Reck: hoch, mit dünner Stahlstange, abgespannt nach vorn und hinten. */
+  reck: () => buendeln([
+    gefaerbt(new THREE.CylinderGeometry(0.038, 0.038, 2.5, 10).rotateZ(Math.PI / 2).translate(0, RECKSTANGE, 0), 0xf2f5fa, 0.86),
+    ...[-1, 1].flatMap((s) => [
+      gefaerbt(new THREE.CylinderGeometry(0.07, 0.085, RECKSTANGE + 0.08, 10).translate(s * 1.25, RECKSTANGE / 2 + 0.04, 0), 0x2f6fd6, 0.72),
+      gefaerbt(new THREE.CylinderGeometry(0.078, 0.078, 0.34, 10).translate(s * 1.25, RECKSTANGE - 0.42, 0), 0xfdfaf2, 0.9),
+      gefaerbt(new THREE.SphereGeometry(0.1, 12, 9).translate(s * 1.25, RECKSTANGE + 0.06, 0), 0xe0382e, 0.9), kasten(0.34, 0.06, 0.34, s * 1.25, 0.03, 0, 0x55525e, 0.015),
+      ...[-1, 1].map((v) => stange(new THREE.Vector3(s * 1.25, RECKSTANGE - 0.05, 0), new THREE.Vector3(s * 1.72, 0.04, v * 1.05), 0.016, 0xc8ced8)),
+    ]),
+  ]),
+  /** Zwei Holzringe an Gurten, dazu das Gestell. Vorn ist +z, dort hängt er. */
+  ringe: () => buendeln([
+    gefaerbt(new THREE.CylinderGeometry(0.07, 0.07, 3.5, 10).rotateZ(Math.PI / 2).translate(0, RINGGESTELL, -0.16), 0x2f6fd6, 0.8),
+    ...[-1, 1].flatMap((s) => [
+      gefaerbt(new THREE.CylinderGeometry(0.07, 0.09, RINGGESTELL, 10).translate(s * 1.72, RINGGESTELL / 2, -0.16), 0x2f6fd6, 0.72),
+      gefaerbt(new THREE.CylinderGeometry(0.079, 0.079, 0.36, 10).translate(s * 1.72, RINGGESTELL - 0.6, -0.16), 0xfdfaf2, 0.9),
+      gefaerbt(new THREE.SphereGeometry(0.11, 12, 9).translate(s * 1.72, RINGGESTELL, -0.16), 0xe0382e, 0.9), kasten(0.36, 0.06, 0.5, s * 1.72, 0.03, -0.16, 0x55525e, 0.015),
+      stange(new THREE.Vector3(s * RINGE.weit, RINGE.hoch + 0.18, RINGE.vorn), new THREE.Vector3(s * RINGE.weit * 0.72, RINGGESTELL, -0.16), 0.026, 0xf4ead2),
+      gefaerbt(new THREE.TorusGeometry(0.17, 0.034, 8, 22).translate(s * RINGE.weit, RINGE.hoch, RINGE.vorn), 0xd99a4e, 0.8),
+    ]),
+  ]),
+  /** Blaue Turnmatte mit hellem Rand und Griffen. */
+  matte: () => buendeln([
+    kasten(2.5, 0.07, 1.7, 0, 0.035, 0, 0x2f6fd6, 0.03), kasten(2.3, 0.075, 1.5, 0, 0.04, 0, 0x4a8cf0, 0.03),
+    ...[-1, 1].flatMap((s) => [kasten(0.07, 0.08, 1.7, s * 0.42, 0.04, 0, 0x2f6fd6, 0.02), kasten(0.1, 0.05, 0.4, s * 1.29, 0.05, 0, 0xf4ead2, 0.02)]),
   ]),
   /** Zwölf Steine im Kreis mit vier Pfosten: der Rand eines Portals. */
   portalrand: () => buendeln([

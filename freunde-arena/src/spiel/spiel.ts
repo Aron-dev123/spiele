@@ -851,12 +851,13 @@ export class Spiel {
           for (const u of stand.einheiten) this.ausrufe.sagen(this.darsteller.get(u.id)!, u.champion, 'start');
           break;
         case 'angriffBeginnt':
-          d!.angreifen(e!, x.dauer);
+          d!.angreifen(e!, x.dauer, this.simulation!.stand);
           if (e!.werte.reichweite < 3 && d!.sichtbar) this.ton.spielen('schwung', { ort: e!, verzug: x.dauer * 0.5, laut: 0.7 });
           break;
         case 'faehigkeitBeginnt': {
           const f = faehigkeit(e!, x.taste, x.verwandelt);
           if (f.bewegung) d!.ansicht.ausholen(f.bewegung, x.dauer);
+          this.turnenBeginnt(d!, e!, f.bewegung);
           if (x.taste === 'r') this.ausrufe.sagen(d!, e!.champion, 'r');
           if (x.taste === 'r' && d!.sichtbar && x.dauer > 0.2) {
             // Aufladen: Funken sammeln sich um die Füße
@@ -1038,6 +1039,7 @@ export class Spiel {
             if (bild === 'laubwind' && form.art === 'kegel') this.kartenbilder.stuermen(x, form.grad);
           }
           if (staerke) this.kamera.wackeln(staerke);
+          if (!x.gast && flaechenDaten(stand, { ...x, von: x.einheit }).bild === 'abgang') this.wertung(stand, x);
           this.wellenton(sim, x);
           break;
         }
@@ -1091,6 +1093,15 @@ export class Spiel {
             this.staub.aufwirbeln(x, { x: -e!.blickX, z: -e!.blickZ }, 6, 1.4);
             this.kamera.wackeln(x.einheit === ICH || x.ziel === ICH ? 0.18 : 0.06);
             this.ton.spielen('wucht', { ort: x, laut: 0.8 });
+          }
+          if (faehigkeit(e!, x.taste, x.verwandelt).bewegung === 'flickflack') {
+            // Mitten hindurch, die Füße treffen von oben
+            wellen.zeigen(x, 1.4, 0xffffff, 0.28, { hoehe: 0.8 });
+            funken.streuen(x.x, 1, x.z, 8, { farbe: 0xece8de, leuchten: 0.04, tempo: 3, hoch: 1.5, schwere: 1.5, groesse: 0.65, dauer: 0.45 });
+            funken.streuen(x.x, 1, x.z, 8, { farbe: 0xffe0a0, tempo: 5, hoch: 1.6, groesse: 0.3, dauer: 0.35 });
+            this.kamera.wackeln(x.einheit === ICH || x.ziel === ICH ? 0.14 : 0.04);
+            this.ton.spielen('wucht', { ort: x, laut: 0.7 });
+            break;
           }
           if (faehigkeit(e!, x.taste, x.verwandelt).bewegung === 'drehleiter') {
             // Wer auf dem Weg zur Fahne steht, wird weggerempelt
@@ -1154,6 +1165,29 @@ export class Spiel {
           if (x.einheit === ICH) this.ton.spielen('ueberredet', { hoehe: 1, verzug: 0.35 });
           this.ausrufe.sagen(d!, e!.champion, 'ueberredet');
           break;
+        case 'gewechselt': {
+          if (!d!.sichtbar) break;
+          // Vom Tresen in die Halle stiebt Magnesia, andersherum schäumt es
+          const bier = x.seite === 2;
+          wellen.zeigen(e!, 1.6, bier ? 0xffc040 : 0x9fc8ff, 0.42);
+          funken.streuen(e!.x, 0.4, e!.z, 16, { farbe: bier ? 0xfff4d8 : 0xece8de, leuchten: bier ? 0.2 : 0.04, tempo: 1.6, hoch: 2.8, schwere: bier ? 4 : 1, groesse: bier ? 0.36 : 0.85, dauer: 0.65, streuung: 0.5 });
+          if (x.einheit === ICH) this.ton.spielen('seitenwechsel', { hoehe: 1 });
+          this.ausrufe.sagen(d!, e!.champion, 'extrem');
+          break;
+        }
+        case 'ladungTrifft': {
+          if (!ziel!.sichtbar) break;
+          // Eine Faust voll Schaum, die Spritzer fliegen hinter dem Gegner weiter
+          const z = ziel!.ort;
+          const wind = { x: e!.blickX * 5, z: e!.blickZ * 5 };
+          wellen.zeigen(z, x.verstaerkt ? 2.1 : 1.7, 0xffd060, 0.36, { hoehe: 1 });
+          funken.streuen(z.x, 1.2, z.z, 20, { farbe: 0xfffaf0, leuchten: 0.15, tempo: 2.6, hoch: 2.6, schwere: 8, groesse: 0.4, dauer: 0.6, streuung: 0.2, wind });
+          funken.streuen(z.x, 1.2, z.z, 16, { farbe: 0xf5b52e, leuchten: 0.3, tempo: 3.4, hoch: 3, schwere: 10, groesse: 0.26, dauer: 0.6, streuung: 0.2, wind });
+          this.kamera.wackeln(x.einheit === ICH || x.ziel === ICH ? 0.2 : 0.06);
+          this.ton.spielen('prosit', { ort: z });
+          this.ausrufe.sagen(d!, e!.champion, 'prosit');
+          break;
+        }
         case 'mitgemacht':
           if (!d!.sichtbar) break;
           wellen.zeigen(e!, 1.5, 0xffc86a, 0.4);
@@ -1611,6 +1645,56 @@ export class Spiel {
     return false;
   }
 
+  /** Schon beim Schwungholen steht Heikos Reck da, und das Glas ist am Mund. */
+  private turnenBeginnt(d: Darsteller, e: Einheit, bewegung: string | undefined): void {
+    if (!d.sichtbar) return;
+    if (bewegung === 'riesenfelge') {
+      this.effekte.aufsteller.zeigen('reck', { x: e.x + e.blickX * 0.1, z: e.z + e.blickZ * 0.1 }, { x: e.blickX, z: e.blickZ }, 1.25);
+      this.ton.spielen('reckschwung', { ort: e, hoehe: 1 });
+    } else if (bewegung === 'aufex') this.ton.spielen('aufex', { ort: e });
+  }
+
+  /** Heikos Fähigkeiten in dem Moment, in dem sie losgehen. Liefert, ob es eine davon war. */
+  private turnenZeigen(d: Darsteller, e: Einheit, bewegung: string | undefined): boolean {
+    const { funken, wellen, aufsteller } = this.effekte;
+    const richtung = { x: e.blickX, z: e.blickZ };
+    switch (bewegung) {
+      case 'flickflack':
+        this.staub.aufwirbeln(e, richtung, 5, 1.2);
+        funken.streuen(e.x, 0.5, e.z, 9, { farbe: 0xece8de, leuchten: 0.03, tempo: 1.4, hoch: 1.2, schwere: 0.8, groesse: 0.75, dauer: 0.55, streuung: 0.4 });
+        this.ton.spielen('flickflack', { ort: e });
+        this.ausrufe.sagen(d, e.champion, 'q');
+        return true;
+      case 'aufex':
+        // Der letzte Schluck: Schaum spritzt, die Farbe steigt ihm in die Arme
+        wellen.zeigen(e, 1.7, 0xffc850, 0.45);
+        funken.streuen(e.x + richtung.x * 0.4, 1.8, e.z + richtung.z * 0.4, 14, { farbe: 0xfffaf0, leuchten: 0.15, tempo: 1.6, hoch: 2.2, schwere: 7, groesse: 0.32, dauer: 0.6, streuung: 0.15 });
+        funken.streuen(e.x, 0.3, e.z, 18, { farbe: 0xffc040, tempo: 0.8, hoch: 4, schwere: 3, groesse: 0.3, dauer: 0.7, streuung: 0.6 });
+        this.ausrufe.sagen(d, e.champion, 'w');
+        return true;
+      case 'kreuzhang':
+        // Er hängt zur Kamera gedreht, das Gestell deshalb auch
+        aufsteller.zeigen('ringe', e, { x: 0, z: 1 }, 1.06);
+        this.staub.aufwirbeln(e, richtung, 4, 0.8);
+        this.ton.spielen('ringe', { ort: e, hoehe: 1 });
+        this.ausrufe.sagen(d, e.champion, 'e');
+        return true;
+      case 'riesenfelge':
+        funken.streuen(e.x, 2.6, e.z, 12, { farbe: 0xece8de, leuchten: 0.03, tempo: 2.4, hoch: 0.5, schwere: 1, groesse: 0.7, dauer: 0.7, streuung: 0.3 });
+        this.ton.spielen('sprung', { ort: e });
+        return true;
+    }
+    return false;
+  }
+
+  /** Nach dem Abgang vom Reck gibt es eine Note. Je mehr Gegner am Landeplatz stehen, desto besser. */
+  private wertung(stand: Spielstand, x: { einheit: number; x: number; z: number }): void {
+    const e = stand.einheiten.find((u) => u.id === x.einheit)!;
+    if (!this.darsteller.get(e.id)!.sichtbar) return;
+    const dabei = stand.einheiten.filter((g) => g.team !== e.team && lebt(g) && this.darsteller.get(g.id)!.sichtbar && Math.hypot(g.x - x.x, g.z - x.z) < 3.6).length;
+    this.ueberkopf.wort(x.x, 3.7, x.z, ['7,5', '9,5', '10,0'][Math.min(2, dabei)], 'wort punkt');
+  }
+
   /** Zeichen und Klänge in dem Moment, in dem eine Fähigkeit losgeht. */
   private ausloesenZeigen(d: Darsteller, e: Einheit, taste: Ausloesetaste, verwandelt: boolean, ziel: Punkt): void {
     if (!d.sichtbar) return;
@@ -1631,7 +1715,7 @@ export class Spiel {
       this.ausrufe.sagen(d, e.champion, 'e');
       return;
     }
-    if (this.baustelleZeigen(d, e, bewegung)) return;
+    if (this.baustelleZeigen(d, e, bewegung) || this.turnenZeigen(d, e, bewegung)) return;
     if (bewegung === 'kofferwurf') this.ausrufe.sagen(d, e.champion, 'q');
     if (bewegung === 'zwinkern') {
       // Es blitzt kurz am zugekniffenen Auge

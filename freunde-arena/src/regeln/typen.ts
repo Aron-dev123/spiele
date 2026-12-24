@@ -58,6 +58,8 @@ export interface Verschiebung {
   getroffen: number[];
   /** Wurde die Figur geworfen? Dann steht hier, von wem, und `taste` und `nr` sagen, was bei der Landung passiert. */
   werfer: number | null;
+  /** Zuschlag durch die Passive, gilt für Treffer unterwegs und bei der Landung. */
+  kraft: number;
   /** Scheitelhöhe des Flugs in Metern, nur fürs Bild. */
   hoch: number;
   /** Unterwegs zwischen zwei Portalen? */
@@ -193,6 +195,8 @@ export interface Einheit {
   faehrte: { tempo: number; bis: number; dran: boolean } | null;
   /** Laufender Jahresabschluss: `summe` ist der bisher gesammelte Schaden, `kraft` der Zuschlag durch die Passive. */
   abschluss: (Herkunft & { beginn: number; bis: number; summe: number; kraft: number }) | null;
+  /** Der nächste Angriffstreffer bis zum Takt `bis` ist aufgeladen. `kraft` ist der Zuschlag durch die Passive. */
+  ladung: (Herkunft & { bis: number; kraft: number }) | null;
   /** Von wem die Figur in diesem Kampf schon Stempel hat, je Stempel ein Eintrag. */
   stempel: number[];
   /** Was die Figur zuletzt an Leben verloren hat. Nur bei Champions, die sich davon etwas zurückholen. */
@@ -334,7 +338,7 @@ export interface Zaun {
 
 /** Vollständiger Spielstand: nur einfache Daten, lässt sich als JSON speichern und übertragen. */
 export interface Spielstand {
-  version: 14;
+  version: 15;
   takt: number;
   karte: string;
   zufall: ZufallsZustand;
@@ -418,6 +422,10 @@ export type Ereignis =
   | { art: 'mitgemacht'; einheit: number; taste: Ausloesetaste }
   /** Diese Fähigkeit war gezinkt. */
   | { art: 'gezinkt'; einheit: number; taste: Ausloesetaste }
+  /** Seite gewechselt, diese Fähigkeit wirkt gerade stärker. `seite` ist die neue, 1 oder 2. */
+  | { art: 'gewechselt'; einheit: number; taste: Ausloesetaste; seite: number }
+  /** Ein aufgeladener Schlag hat getroffen. */
+  | { art: 'ladungTrifft'; einheit: number; ziel: number; taste: Ausloesetaste; verstaerkt: boolean }
   /** Die nächste Fähigkeit ist gezinkt. */
   | { art: 'assBereit'; einheit: number }
   /** Etwas fliegt los, ein Fächer meldet sich nur einmal. Trifft es sofort, sieht man das Geschoss selbst nie. */

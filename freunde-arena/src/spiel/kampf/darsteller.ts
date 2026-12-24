@@ -3,7 +3,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { championNach } from '../../daten/champions';
 import type { Ausloesetaste, Zustandsart } from '../../daten/faehigkeiten';
 import type { Punkt } from '../../regeln/geometrie';
-import { assBereit, faehigkeit, hat, laufTempo, lebt, machtPause, pulsdaten, schild } from '../../regeln/kampf';
+import { assBereit, faehigkeit, hat, kampfdaten, ladungsdaten, laufTempo, lebt, machtPause, pulsdaten, schild } from '../../regeln/kampf';
 import type { Einheit, Spielstand } from '../../regeln/typen';
 import { Standring, fussfleck } from '../effekte';
 import { FigurAnsicht } from '../figur';
@@ -172,12 +172,14 @@ export class Darsteller {
   }
 
   /** Nächste Angriffsbewegung im Wechsel. */
-  angreifen(e: Einheit, dauer: number): void {
+  angreifen(e: Einheit, dauer: number, stand: Spielstand): void {
     const { kampf } = championNach(e.champion);
     const b = (hat(e, 'verwandelt') && kampf.angriffsbewegungenVerwandelt) || kampf.angriffsbewegungen;
     const p = kampf.passive;
     // Der besondere Schlag, etwa Kusis Kopfnuss
-    if (p.art === 'jederNte' && p.bewegung && (e.passiv.zaehler + 1) % p.n === 0) this.ansicht.ausholen(p.bewegung, dauer);
+    const geladen = ladungsdaten(stand, e)?.bewegung;
+    if (geladen) this.ansicht.ausholen(geladen, dauer);
+    else if (p.art === 'jederNte' && p.bewegung && (e.passiv.zaehler + 1) % p.n === 0) this.ansicht.ausholen(p.bewegung, dauer);
     else this.ansicht.ausholen(b[this.angriffe++ % b.length], dauer);
   }
 
@@ -192,8 +194,11 @@ export class Darsteller {
     const getragen = hat(e, 'getragen');
     const geworfen = !!v && v.werfer !== null;
     this.aufArm = getragen ? this.aufArm + (1 - this.aufArm) * (1 - Math.exp(-dt * 20)) : 0;
+    // Wer über seinem Platz bleibt, hängt dort still, statt einen Bogen zu fliegen
+    const haengt = !!v?.eigen && !!v.taste && faehigkeit(e, v.taste, v.verwandelt).bausteine.some((b) => b.art === 'sprung' && b.weite === 0);
     // Ein Wurf beginnt auf Armhöhe
-    if (v) this.hoehe = 4 * t * (1 - t) * v.hoch + (geworfen ? ARM.hoch * (1 - t) : 0);
+    if (v && haengt) this.hoehe = v.hoch * THREE.MathUtils.smoothstep(t, 0, 0.17) * (1 - THREE.MathUtils.smoothstep(t, 0.87, 1));
+    else if (v) this.hoehe = 4 * t * (1 - t) * v.hoch + (geworfen ? ARM.hoch * (1 - t) : 0);
     else this.hoehe = getragen ? ARM.hoch * this.aufArm : Math.max(0, this.hoehe - dt * 12);
     this.ansicht.wurzel.position.set(this.ort.x + e.blickX * ARM.vorn * this.aufArm, this.hoehe, this.ort.z + e.blickZ * ARM.vorn * this.aufArm);
     this.ansicht.wurzel.visible = this.sichtbar;
@@ -223,13 +228,16 @@ export class Darsteller {
     this.stempelt = gleich;
     const zaehlt = stand.flaechen.find((f) => f.von === e.id && faehigkeit(e, f.taste, f.verwandelt).bewegung === 'zaehlen');
     // Getragen liegt sie quer vor dem anderen
-    this.ansicht.aktualisieren(dt, getragen ? e.blickZ : e.blickX, getragen ? -e.blickX : e.blickZ, {
+    const seitenwechsel = kampfdaten(e).passive.art === 'extreme' && takt < e.passiv.bis;
+    // Im Kreuzhang dreht er sich zur Kamera
+    this.ansicht.aktualisieren(dt, haengt ? 0 : getragen ? e.blickZ : e.blickX, haengt ? 1 : getragen ? -e.blickX : e.blickZ, {
       laeuft: this.laeuft, tempo: laufTempo(e), imBusch: !!e.busch, gefallen: !lebt(e), betaeubt, ausgerutscht: betaeubung === 'tropfen' && !getragen,
       wirbelt: hat(e, 'unaufhaltsam') && !v, verlangsamt: hat(e, 'verlangsamt'),
       pause: kaempft && machtPause(stand, e), faehrt: e.spur !== null || this.rast || steigtEin, rast: this.rast,
       traegt: e.traegt !== null, getragen, verwirrt, fliegt: geworfen && lebt(e) ? t : null, siegt: stand.kampf.phase === 'vorbei' && stand.kampf.sieger === e.team,
       verwandelt: hat(e, 'verwandelt'), ausgerastet: hat(e, 'ausgerastet'), getarnt: hat(e, 'getarnt'), puls: pulsdaten(e) ? e.mana / e.werte.mana : 0, arbeitet: false, rechnet: !!e.abschluss, ass: assBereit(e),
-      qBereit: takt >= e.bereitAb.q, springt: !!v?.eigen, zaehlt: zaehlt ? 4 - zaehlt.wellen : 0,
+      qBereit: takt >= e.bereitAb.q, wBereit: takt >= e.bereitAb.w, springt: !!v?.eigen, sprungtaste: v?.eigen ? v.taste : null, sprungzeit: t,
+      seite: seitenwechsel ? e.passiv.zaehler : 0, geladen: !!ladungsdaten(stand, e), zaehlt: zaehlt ? 4 - zaehlt.wellen : 0,
       moderiert: stand.flaechen.some((f) => f.von === e.id && faehigkeit(e, f.taste, f.verwandelt).bewegung === 'vortragen'),
     });
     const geblendet = hat(e, 'geblendet');

@@ -4,7 +4,7 @@ import { KNALL } from '../daten/pflanzen';
 import { type Punkt, abstand } from './geometrie';
 import type { KartenDaten } from './karte';
 import {
-  BELEBUNG, type Lauf, aufTaste, ausserGefecht, belebbar, bezahlbar, faehigkeit, flaechenDaten, harmlos, hat, inForm, inGriffweite, kampfdaten, laufTempo, lebt, pulsdaten, richtungNach, schmutzig, sichtbarFuer, verstummt,
+  BELEBUNG, type Lauf, aufTaste, ausserGefecht, belebbar, bezahlbar, faehigkeit, flaechenDaten, harmlos, hat, inForm, inGriffweite, kampfdaten, laufTempo, lebt, pulsdaten, richtungNach, schmutzig, sichtbarFuer, verstummt, wechselt,
 } from './kampf';
 import { type Befehl, type Einheit, inTakten } from './typen';
 import { ganzeZahl, naechsteZahl } from './zufall';
@@ -53,7 +53,7 @@ function denken(l: Lauf & { karte: KartenDaten }, e: Einheit): Befehl | null {
   for (const a of stand.attrappen) {
     if (a.team === e.team || gegner.some((g) => g.id === a.von)) continue;
     const original = stand.einheiten.find((u) => u.id === a.von)!;
-    gegner.push({ ...original, id: a.id, x: a.x, z: a.z, blickX: a.blickX, blickZ: a.blickZ, leben: a.leben, weg: [], heimweg: [], zustaende: [], handlung: null, verschiebung: null, traegt: null, spur: null, runde: null, faehrte: null, abschluss: null, belege: [] });
+    gegner.push({ ...original, id: a.id, x: a.x, z: a.z, blickX: a.blickX, blickZ: a.blickZ, leben: a.leben, weg: [], heimweg: [], zustaende: [], handlung: null, verschiebung: null, traegt: null, spur: null, runde: null, faehrte: null, abschluss: null, ladung: null, belege: [] });
   }
   const naechster = gegner.reduce<Einheit | null>((a, b) => (!a || weit(b) < weit(a) ? b : a), null);
 
@@ -125,7 +125,9 @@ function denken(l: Lauf & { karte: KartenDaten }, e: Einheit): Befehl | null {
   if (partner && lebt(partner) && partner.steuerung === 'mensch' && d > 9 && weit(partner) > 5) return laufen(partner);
 
   const puls = pulsdaten(e);
-  for (const t of ALLE_TASTEN) {
+  // Wer zwischen zwei Seiten wechselt, nimmt zuerst, was gerade stärker wirkt
+  const tasten = kampfdaten(e).passive.art === 'extreme' ? [...ALLE_TASTEN].sort((a, b) => Number(wechselt(stand, e, b)) - Number(wechselt(stand, e, a))) : ALLE_TASTEN;
+  for (const t of tasten) {
     const f = aufTaste(e, t);
     if (!f || stand.takt < e.bereitAb[t] || hat(e, 'ausgerastet') || hat(e, 'getarnt') || verstummt(e, t) || !bezahlbar(e, f)) continue;
     // Mit vollem Puls ausrasten lohnt sich nur, wenn jemand zum Umhauen dasteht

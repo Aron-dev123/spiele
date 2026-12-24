@@ -164,6 +164,8 @@ export type Baustein =
     bisZiel?: boolean;
     /** Die Figur sitzt dabei im Kart. */
     imKart?: boolean;
+    /** So viele Sekunden dauert er mindestens. Mit `weite: 0` bleibt die Figur so lange über ihrem Platz. */
+    dauer?: number;
     /** Scheitelhöhe in Metern, nur fürs Bild. Ohne Angabe flach, mit Landung hoch. */
     hoch?: number;
     landung?: FlaechenDaten;
@@ -213,6 +215,11 @@ export type Baustein =
    * wie bei Fähigkeiten. Dann wirken `heilung` auf beide und `ziel` ringsum, jeweils mit der Summe als Vorrat.
    */
   | { art: 'abschluss'; dauer: number; hoechstens: number; radius: number; heilung: Wirkung[]; ziel: FlaechenDaten }
+  /**
+   * Der nächste Angriff ist sofort bereit. Trifft er innerhalb von `dauer` Sekunden, wirkt zusätzlich `bonus`.
+   * `bewegung` ersetzt dabei die übliche Schlagbewegung.
+   */
+  | { art: 'schlag'; dauer: number; bonus: Wirkung[]; bewegung?: Bewegung }
   /** Holt `anteil` von dem Leben zurück, das die Figur in den letzten `dauer` Sekunden verloren hat. Jeder Verlust zählt nur einmal. */
   | { art: 'erstattung'; dauer: number; anteil: number }
   /**
@@ -231,7 +238,8 @@ export type Bewegung =
   | 'vorhand' | 'rueckhand' | 'aufschlag' | 'flachwitz' | 'pasta' | 'matchball'
   | 'squash' | 'schmettern' | 'austeilen' | 'vortragen'
   | 'kusshand' | 'kussschwung' | 'kofferwurf' | 'zwinkern' | 'lastminute' | 'zaehlen'
-  | 'fahnenhieb' | 'scheinklatsche' | 'drehleiter' | 'geldregen' | 'fahnenwurf' | 'absperrung';
+  | 'fahnenhieb' | 'scheinklatsche' | 'drehleiter' | 'geldregen' | 'fahnenwurf' | 'absperrung'
+  | 'turnfaust' | 'turnkick' | 'prosit' | 'flickflack' | 'aufex' | 'kreuzhang' | 'riesenfelge';
 
 /**
  * hilfe: heilt dich oder den Partner. notfall: rettet das eigene Leben. sprung: heran, wenn es für einen Kill reicht, sonst zur Flucht.
@@ -299,6 +307,11 @@ export type Passive = { name: string; symbol: string; text: string } & (
    * Sobald ein sichtbarer Gegner im Umkreis `radius` steht, rennt einer mit `tempo` Metern je Sekunde hin und trifft einmal.
    */
   | { art: 'gehilfe'; radius: number; dauer: number; hoechstens: number; tempo: number; treffer: Wirkung[] }
+  /**
+   * Jede Taste gehört zu einer von zwei `seiten`, `zweite` zählt die Tasten der zweiten auf. Wer innerhalb von `dauer` Sekunden die Seite
+   * wechselt, dessen Fähigkeit wirkt um den Anteil `mehr` stärker, wie bei `mitmachen`.
+   */
+  | { art: 'extreme'; seiten: [string, string]; zweite: Taste[]; dauer: number; mehr: number }
   /** Wer einen Gegner betäubt, festhält oder zieht, bekommt eine Wirkung. */
   | { art: 'beiKontrolle'; abklingzeit: number; wirkungen: Wirkung[] }
   /** Jeder Treffer heilt um einen Anteil des Schadens, für jede sichtbare Figur im Umkreis um `jePerson` mehr. */
@@ -437,6 +450,11 @@ export function kampfPruefen(k: KampfDaten): string[] {
     zwischen(`${k.passive.name}: jede wievielte Fähigkeit`, k.passive.n, 2, 8);
     zwischen(`${k.passive.name}: Zuschlag`, k.passive.mehr, 0.05, 1);
   }
+  if (k.passive.art === 'extreme') {
+    zwischen(`${k.passive.name}: Dauer`, k.passive.dauer, 1, 20);
+    zwischen(`${k.passive.name}: Zuschlag`, k.passive.mehr, 0.05, 1);
+    zwischen(`${k.passive.name}: Tasten auf der zweiten Seite`, k.passive.zweite.length, 1, 3);
+  }
   if (k.passive.art === 'stempel') {
     zwischen(`${k.passive.name}: Tempo je Stempel`, k.passive.tempo, 0, 0.15);
     zwischen(`${k.passive.name}: Angriffstempo je Stempel`, k.passive.angriffstempo, 0, 0.3);
@@ -480,6 +498,11 @@ export function kampfPruefen(k: KampfDaten): string[] {
         zwischen(`${ort}: Rückblick`, b.dauer, 1, 10);
         zwischen(`${ort}: erstatteter Anteil`, b.anteil, 0.05, 1);
       }
+      if (b.art === 'schlag') {
+        wirkungen(ort, b.bonus);
+        zwischen(`${ort}: Zeit für den Schlag`, b.dauer, 1, 10);
+      }
+      if (b.art === 'sprung' && b.dauer !== undefined) zwischen(`${ort}: Dauer des Sprungs`, b.dauer, 0.12, 2);
       if (b.art === 'spur') {
         wirkungen(ort, b.flaeche.treffer);
         zwischen(`${ort}: Dauer der Spur`, b.dauer, 0.5, 8);

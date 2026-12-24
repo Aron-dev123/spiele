@@ -338,7 +338,7 @@ describe('Kampfende', () => {
   it('lässt niemanden in einer Mauer stehen, der gerade darüber fliegt', () => {
     const s = kampf([[0, 'tank', -3.6, 6.6], [2, 'magier', 8, -8]]);
     s.einheit(0)!.verschiebung = {
-      eigen: false, von: { x: -3.6, z: 6.6 }, nach: { x: -3.6, z: 9.8 }, beginn: 0, ende: 40, taste: null, nr: 0, verwandelt: false, getroffen: [], werfer: null, hoch: 2.4, portal: false,
+      eigen: false, von: { x: -3.6, z: 6.6 }, nach: { x: -3.6, z: 9.8 }, beginn: 0, ende: 40, taste: null, nr: 0, verwandelt: false, getroffen: [], werfer: null, kraft: 1, hoch: 2.4, portal: false,
     };
     while (s.navigation.istFrei(s.einheit(0)!)) s.schritt([]);
     expect(s.einheit(0)!.verschiebung).not.toBeNull();

@@ -322,9 +322,9 @@ function stuerzen(l: Lauf, e: Einheit, von: Einheit | null): void {
   loslassen(l, e);
   Object.assign(e, {
     leben: 0, gefallen: l.stand.takt, belebung: 0, weg: [], auftrag: 'nichts', auftragsziel: null, angriffsziel: null,
-    handlung: null, vormerkung: null, verschiebung: null, zustaende: [], spur: null, traegt: null, runde: null, faehrte: null, abschluss: null, belege: [],
+    handlung: null, vormerkung: null, verschiebung: null, zustaende: [], spur: null, traegt: null, runde: null, faehrte: null, abschluss: null, ladung: null, belege: [],
   });
-  if (['laufen', 'mitmachen', 'gehilfe'].includes(kampfdaten(e).passive.art)) e.passiv.zaehler = 0;
+  if (['laufen', 'mitmachen', 'gehilfe', 'extreme'].includes(kampfdaten(e).passive.art)) e.passiv.zaehler = 0;
   if (pulsdaten(e)) e.mana = 0;
   const attrappe = l.stand.attrappen.find((a) => a.von === e.id);
   if (attrappe) attrappeEntfernen(l, attrappe, NIEMAND);
@@ -435,7 +435,7 @@ function stossen(l: Lauf, von: Einheit | null, ziel: Einheit, w: Extract<Wirkung
   ziel.handlung = null;
   ziel.verschiebung = {
     eigen: false, von: { x: ziel.x, z: ziel.z }, nach, beginn: l.stand.takt, ende: l.stand.takt + inTakten(w.dauer), taste: null, nr: 0,
-    verwandelt: false, getroffen: [], werfer: null, hoch: w.hoch ?? 0, portal: false,
+    verwandelt: false, getroffen: [], werfer: null, kraft: 1, hoch: w.hoch ?? 0, portal: false,
   };
   if (w.richtung === 'weiter') l.ereignisse.push({ art: 'ausgerutscht', einheit: von?.id ?? NIEMAND, ziel: ziel.id, x: ziel.x, z: ziel.z });
 }
@@ -491,7 +491,7 @@ export function werfen(l: Lauf, e: Einheit, nach: Punkt): void {
   ziel.zustaende = ziel.zustaende.filter((z) => z.art !== 'getragen');
   ziel.verschiebung = {
     eigen: false, von: { x: e.x + r.x * 0.6, z: e.z + r.z * 0.6 }, nach: ort, beginn: l.stand.takt, ende: l.stand.takt + inTakten(0.18 + abstand(e, ort) / wurf.tempo),
-    ...her, getroffen: [], werfer: e.id, hoch: 1.3 + weite * 0.16, portal: false,
+    ...her, getroffen: [], werfer: e.id, kraft: 1, hoch: 1.3 + weite * 0.16, portal: false,
   };
   l.ereignisse.push({ art: 'geworfen', einheit: e.id, ziel: ziel.id, x: ort.x, z: ort.z });
 }
@@ -712,7 +712,13 @@ export function gehilfenSchritt(l: Lauf, e: Einheit): void {
 /** Ist die Figur gerade überredet? Dann wirkt ihre nächste Fähigkeit stärker. */
 export const ueberredet = (stand: Spielstand, e: Einheit): boolean => kampfdaten(e).passive.art === 'mitmachen' && e.passiv.zaehler > 0 && stand.takt < e.passiv.bis;
 
-/** Löst Überredung oder Ass ein und liefert den Faktor für die Fähigkeit, die gerade beginnt. */
+/** Käme diese Taste jetzt von der anderen Seite als die letzte Fähigkeit? Dann wirkt sie stärker. */
+export function wechselt(stand: Spielstand, e: Einheit, taste: Ausloesetaste): boolean {
+  const p = kampfdaten(e).passive;
+  return p.art === 'extreme' && istTaste(taste) && e.passiv.zaehler > 0 && stand.takt < e.passiv.bis && e.passiv.zaehler !== (p.zweite.includes(taste) ? 2 : 1);
+}
+
+/** Löst Überredung, Ass oder Seitenwechsel ein und liefert den Faktor für die Fähigkeit, die gerade beginnt. */
 function einloesen(l: Lauf, e: Einheit, taste: Ausloesetaste): number {
   const p = kampfdaten(e).passive;
   if (p.art === 'gezinkt' && istTaste(taste)) {
@@ -721,6 +727,14 @@ function einloesen(l: Lauf, e: Einheit, taste: Ausloesetaste): number {
     if (ass) l.ereignisse.push({ art: 'gezinkt', einheit: e.id, taste });
     else if (assBereit(e)) l.ereignisse.push({ art: 'assBereit', einheit: e.id });
     return ass ? 1 + p.mehr : 1;
+  }
+  if (p.art === 'extreme' && istTaste(taste)) {
+    const ja = wechselt(l.stand, e, taste);
+    e.passiv.zaehler = p.zweite.includes(taste) ? 2 : 1;
+    e.passiv.bis = l.stand.takt + inTakten(p.dauer);
+    if (!ja) return 1;
+    l.ereignisse.push({ art: 'gewechselt', einheit: e.id, taste, seite: e.passiv.zaehler });
+    return 1 + p.mehr;
   }
   if (p.art !== 'mitmachen' || !istTaste(taste)) return 1;
   const ja = ueberredet(l.stand, e);
@@ -733,6 +747,9 @@ function einloesen(l: Lauf, e: Einheit, taste: Ausloesetaste): number {
 /** Wie oft hat `von` dieses Ziel im laufenden Ballwechsel schon getroffen? */
 export const punktestand = (stand: Spielstand, von: Einheit, ziel: Einheit): number =>
   ziel.zustaende.find((z) => z.art === 'angezaehlt' && z.von === von.id && z.bis > stand.takt)?.staerke ?? 0;
+
+/** Der aufgeladene Schlag, falls gerade einer bereit ist. */
+export const ladungsdaten = (stand: Spielstand, e: Einheit) => (e.ladung && stand.takt < e.ladung.bis ? bausteinVon<'schlag'>(e, e.ladung) : null);
 
 export function angriffTrifft(l: Lauf, von: Einheit, ziel: Einheit): void {
   if (!lebt(ziel)) return;
@@ -774,11 +791,18 @@ export function angriffTrifft(l: Lauf, von: Einheit, ziel: Einheit): void {
   if (verstaerkt && 'bonus' in p) zusatz.push(...p.bonus);
   l.ereignisse.push({ art: 'angriffTrifft', einheit: von.id, ziel: ziel.id, verstaerkt, kritisch });
   stempeln(l, von, ziel, false);
+  const geladen = ladungsdaten(l.stand, von);
+  const ladung = von.ladung;
+  if (geladen) {
+    von.ladung = null;
+    l.ereignisse.push({ art: 'ladungTrifft', einheit: von.id, ziel: ziel.id, taste: ladung!.taste, verstaerkt: ladung!.kraft > 1 });
+  }
   const schlagen = (e: Einheit) => {
     schadenZufuegen(l, von, e, von.werte.angriff * (kritisch ? KRITISCH + von.werte.kritSchaden : 1), 'koerper', 'angriff', kritisch);
     wirken(l, von, e, zusatz, von, 0, 'angriff');
   };
   schlagen(ziel);
+  if (geladen) wirken(l, von, ziel, geladen.bonus, von, 0, 'angriff', ladung!.kraft);
   mitfilmen(l, von, ziel);
   if (lebt(von)) ausloesen(l, von, 'angriff', ziel);
   if (lebt(von) && kritisch) ausloesen(l, von, 'krit', ziel);
@@ -881,7 +905,7 @@ export function portalBetreten(l: Lauf, e: Einheit, nr: number): void {
   e.portalAb = stand.takt + inTakten(PORTAL.abklingzeit);
   e.verschiebung = {
     eigen: true, von: { x: hier.x, z: hier.z }, nach, beginn: stand.takt, ende: stand.takt + inTakten(PORTAL.dauer), taste: null, nr: 0,
-    verwandelt: false, getroffen: [], werfer: null, hoch: 0, portal: true,
+    verwandelt: false, getroffen: [], werfer: null, kraft: 1, hoch: 0, portal: true,
   };
   Object.assign(e, { weg: [], auftrag: 'nichts', auftragsziel: null, angriffsziel: null, handlung: null, vormerkung: null, spur: null, blickX: innen.x, blickZ: innen.z });
   e.zustaende.push({ art: 'entrueckt', bis: e.verschiebung.ende + 2, staerke: 1, von: e.id });
@@ -975,7 +999,7 @@ function bausteinAusfuehren(l: Lauf, e: Einheit, her: Herkunft, b: Baustein, zie
       e.verschiebung = {
         eigen: true, von: { x: e.x, z: e.z }, nach, beginn: stand.takt,
         // Kurze Sprünge brauchen trotzdem etwas Zeit, sonst wirkt die Landung wie ein Fehler
-        ende: stand.takt + inTakten(Math.max(0.12, (b.ueberMauern ? 0.25 : 0) + abstand(e, nach) / b.tempo)), ...her, getroffen: [], werfer: null,
+        ende: stand.takt + inTakten(Math.max(b.dauer ?? 0.12, (b.ueberMauern ? 0.25 : 0) + abstand(e, nach) / b.tempo)), ...her, getroffen: [], werfer: null, kraft,
         hoch: b.hoch ?? (b.landung ? 2.9 : b.imKart ? 0 : 0.35), portal: false,
       };
       return;
@@ -992,6 +1016,10 @@ function bausteinAusfuehren(l: Lauf, e: Einheit, her: Herkunft, b: Baustein, zie
     }
     case 'abschluss':
       e.abschluss = { ...her, beginn: stand.takt, bis: stand.takt + inTakten(b.dauer), summe: 0, kraft };
+      return;
+    case 'schlag':
+      e.ladung = { ...her, bis: stand.takt + inTakten(b.dauer), kraft };
+      e.angriffAb = Math.min(e.angriffAb, stand.takt);
       return;
     case 'selbst':
       wirken(l, e, e, b.wirkungen, e, vorrat, 'faehigkeit', kraft);
@@ -1274,7 +1302,7 @@ function heranziehen(l: Lauf, von: Einheit, g: Geschoss, start: Punkt, zug: { te
   Object.assign(von, { blickX: r.x, blickZ: r.z, handlung: null });
   von.verschiebung = {
     eigen: true, von: { x: von.x, z: von.z }, nach, beginn: l.stand.takt, ende: l.stand.takt + inTakten(Math.max(0.12, abstand(von, nach) / zug.tempo)),
-    taste: g.taste, nr: g.nr, verwandelt: g.verwandelt, getroffen: [], werfer: null, hoch: 0.5, portal: false,
+    taste: g.taste, nr: g.nr, verwandelt: g.verwandelt, getroffen: [], werfer: null, kraft: g.kraft, hoch: 0.5, portal: false,
   };
   l.ereignisse.push({ art: 'herangezogen', einheit: von.id, x: nach.x, z: nach.z });
 }
@@ -1395,7 +1423,7 @@ export function verschiebungSchritt(l: Lauf, e: Einheit): boolean {
       if (g.team === e.team || !lebt(g) || v.getroffen.includes(g.id) || abstand(g, e) >= 1.35) continue;
       v.getroffen.push(g.id);
       l.ereignisse.push({ art: 'sprungTrifft', einheit: e.id, ziel: g.id, taste: v.taste!, verwandelt: v.verwandelt, x: g.x, z: g.z });
-      faehigkeitTrifft(l, e, g, b.treffer, e);
+      faehigkeitTrifft(l, e, g, b.treffer, e, 0, v.kraft);
     }
   } else if (b?.treffer) {
     const gegner = stand.einheiten
@@ -1404,7 +1432,7 @@ export function verschiebungSchritt(l: Lauf, e: Einheit): boolean {
     if (gegner) {
       e.verschiebung = null;
       l.ereignisse.push({ art: 'sprungTrifft', einheit: e.id, ziel: gegner.id, taste: v.taste!, verwandelt: v.verwandelt, x: gegner.x, z: gegner.z });
-      faehigkeitTrifft(l, e, gegner, b.treffer, e);
+      faehigkeitTrifft(l, e, gegner, b.treffer, e, 0, v.kraft);
       // Nach dem Aufprall gleich weiterkämpfen
       if (e.auftrag !== 'angreifen' && lebt(gegner)) Object.assign(e, { auftrag: 'angreifen', angriffsziel: gegner.id, weg: [] });
       return false;
@@ -1416,7 +1444,7 @@ export function verschiebungSchritt(l: Lauf, e: Einheit): boolean {
     e.zustaende = e.zustaende.filter((z) => z.art !== 'entrueckt');
     l.ereignisse.push({ art: 'portalHeraus', einheit: e.id, x: e.x, z: e.z });
   }
-  if (b?.landung) flaecheLegen(l, e, { ...v, taste: v.taste! }, b.landung, e, { x: e.blickX, z: e.blickZ });
+  if (b?.landung) flaecheLegen(l, e, { ...v, taste: v.taste! }, b.landung, e, { x: e.blickX, z: e.blickZ }, 0, v.kraft);
   const werfer = v.werfer === null ? null : stand.einheiten.find((u) => u.id === v.werfer)!;
   if (werfer) {
     const her = { taste: v.taste!, nr: v.nr, verwandelt: v.verwandelt };

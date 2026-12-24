@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { Punkt } from '../../regeln/geometrie';
-import { BELEBUNG, abschlussdaten, belebbar, faehigkeit, flaechenDaten, hat, pulsdaten, rundendaten, sichtbarFuer } from '../../regeln/kampf';
+import { BELEBUNG, abschlussdaten, belebbar, faehigkeit, flaechenDaten, hat, kampfdaten, pulsdaten, rundendaten, sichtbarFuer } from '../../regeln/kampf';
 import type { Flaeche, Herkunft, Spielstand } from '../../regeln/typen';
 import { Aufsteller } from './aufsteller';
 import { Bauzaeune, Drehleiter, Einsatzfahnen, Geldregen } from './baustelle';
@@ -19,7 +19,7 @@ import { Stuhlkreis, ZETTEL } from './workshop';
 const sternform = new THREE.OctahedronGeometry(0.24);
 const FALLZEIT = 0.42;
 /** Alle Flächenbilder, die `welle` zeichnen kann. */
-export const FLAECHENBILDER = ['stuhlkreis', 'hieb', 'wirbel', 'glut', 'sterne', 'erde', 'fels', 'stau', 'spanisch', 'tanzflaeche', 'stroboskop', 'bauchlandung', 'maehen', 'rakete', 'rauswurf', 'knoedel', 'laubwind', 'halteverbot', 'drop', 'luftstoss', 'nass', 'putzen', 'anruf', 'spiegelglatze', 'zielband', 'blitzlicht', 'schweisspfuetze', 'bilanz', 'flachwitz', 'matchball', 'klamotten', 'baum', 'geldregen', 'fahnenspitze', 'fahne', 'bauzaun'];
+export const FLAECHENBILDER = ['stuhlkreis', 'hieb', 'wirbel', 'glut', 'sterne', 'erde', 'fels', 'stau', 'spanisch', 'tanzflaeche', 'stroboskop', 'bauchlandung', 'maehen', 'rakete', 'rauswurf', 'knoedel', 'laubwind', 'halteverbot', 'drop', 'luftstoss', 'nass', 'putzen', 'anruf', 'spiegelglatze', 'zielband', 'blitzlicht', 'schweisspfuetze', 'bilanz', 'flachwitz', 'matchball', 'klamotten', 'baum', 'geldregen', 'fahnenspitze', 'fahne', 'bauzaun', 'ringstoss', 'abgang'];
 /** Freundliche Farbe für Flächen, in die man hineinlaufen will. */
 const GUTE_FLAECHE: Record<string, number> = { knoedel: 0x8affa0, drop: 0xff6ae0 };
 /** Rot, Weiß, Blau: Jede Welle hat ihre eigene Farbe. */
@@ -181,6 +181,16 @@ export class Kampfeffekte {
       if (d.bild === 'glut' && Math.random() < dt * 30) this.funken.streuen(f.x, 0.1, f.z, 2, { farbe: 0xff8030, tempo: 0.3, hoch: 2.4, schwere: -1, groesse: 0.3, dauer: 0.5, streuung: d.form.radius * 0.9 });
     }
     for (const e of stand.einheiten) {
+      // Beim Turnen rieselt Magnesia von den Händen
+      const v = e.verschiebung;
+      if (v?.eigen && v.taste && kampfdaten(e).passive.art === 'extreme' && Math.random() < dt * 34 && sichtbarFuer(stand, meinTeam, e)) {
+        const o = ortVon(e.id);
+        const um = Math.min(1, (stand.takt + anteil - v.beginn) / Math.max(1, v.ende - v.beginn));
+        // In den Ringen hängt er quer zur Kamera, sonst ist er im Bogen unterwegs
+        const haengt = v.von.x === v.nach.x && v.von.z === v.nach.z;
+        const [seite, hoch] = haengt ? [Math.random() < 0.5 ? -1 : 1, 2.55] : [0, 1 + 4 * um * (1 - um) * v.hoch];
+        this.funken.streuen(o.x + seite, hoch, o.z, 1, { farbe: 0xece8de, leuchten: 0.04, tempo: 0.5, hoch: 0.2, schwere: 1.6, groesse: haengt ? 0.32 : 0.55, dauer: 0.55, streuung: haengt ? 0.1 : 0.4 });
+      }
       // So weit reichen die Schläge, solange jemand ausgerastet ist
       if (hat(e, 'ausgerastet') && sichtbarFuer(stand, meinTeam, e)) {
         const feind = e.team !== meinTeam;
@@ -496,6 +506,27 @@ export class Kampfeffekte {
         if (erste) this.funken.streuen(w.x, 0.1, w.z, 20, { farbe: 0xb8a888, leuchten: 0, tempo: 3, hoch: 1, schwere: 1, groesse: 0.7, dauer: 0.5, streuung: r * 0.8 });
         return erste ? 0.14 : 0;
       }
+      case 'ringstoss': {
+        // Er lässt sich aus den Ringen fallen: Magnesia stiebt in alle Richtungen
+        this.wellen.zeigen(w, r, 0xbfe0ff, 0.45);
+        this.wellen.zeigen(w, r * 0.72, 0xffffff, 0.34, { hoehe: 0.9 });
+        for (let i = 0; i < 26; i++) {
+          const a = (i / 26) * Math.PI * 2;
+          this.funken.streuen(w.x + Math.sin(a) * 0.7, 0.35, w.z + Math.cos(a) * 0.7, 1, { farbe: 0xece8de, leuchten: 0.03, tempo: 0.5, hoch: 0.7, schwere: 0.6, groesse: 0.85, dauer: 0.6, wind: { x: Math.sin(a) * r * 1.7, z: Math.cos(a) * r * 1.7 } });
+        }
+        this.funken.streuen(w.x, 0.3, w.z, 14, { farbe: 0xffe9a8, tempo: 7, hoch: 2, schwere: 5, groesse: 0.3, dauer: 0.4 });
+        return 0.26;
+      }
+      case 'abgang':
+        this.wellen.zeigen(w, r, 0xffd460, 0.6);
+        this.wellen.zeigen(w, r * 0.62, 0xffffff, 0.4, { hoehe: 0.5 });
+        this.aufsteller.zeigen('matte', w, { x: 0, z: 1 }, 1.5);
+        for (let i = 0; i < 24; i++) {
+          const a = (i / 24) * Math.PI * 2;
+          this.funken.streuen(w.x + Math.sin(a) * 1.25, 0.15, w.z + Math.cos(a) * 0.95, 1, { farbe: 0xe6e0d4, leuchten: 0.02, tempo: 0.8, hoch: 0.9, schwere: 0.8, groesse: 0.9, dauer: 0.6, wind: { x: Math.sin(a) * r * 1.6, z: Math.cos(a) * r * 1.6 } });
+        }
+        this.funken.streuen(w.x, 0.4, w.z, 26, { farbe: 0xffcf4a, tempo: 6, hoch: 5.5, schwere: 11, groesse: 0.36, dauer: 0.75, streuung: r * 0.25 });
+        return 0.42;
       case 'nass':
         this.wellen.zeigen(w, r, 0x7ac8ff, 0.45);
         this.funken.streuen(w.x, 0.3, w.z, 30, { farbe: 0x8ad4ff, leuchten: 0.35, tempo: 4.5, hoch: 4, schwere: 13, groesse: 0.26, dauer: 0.7, streuung: r * 0.6 });
