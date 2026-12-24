@@ -53,6 +53,8 @@ Bei Cedi sind Haare, Brauen, Schnauzer, Bartschatten, Schal, Trikot, Shorts, Soc
 
 Bei Julian sind Haare, Brauen, Dreitagebart, Mund, Sonnenbrille, Hemdjacke, Shirt, Hose, Squash-Schläger, Squashball, Spielkarten, Stühle und Flipchart im Programm gebaut oder gezeichnet. Gesicht, Hände und Schuhe stammen aus `Knight.glb` und `Barbarian.glb`. Die Kartenzeichen sind selbst gezeichnet, Marken kommen nicht vor.
 
+Bei Tim München Master sind Locken, Brauen, Schnauzer, Bartstoppeln, Mund, Helm, Shirt, Gurt, Umhängetasche, Karohemd, Shorts, Socken, Armbänder, Kette, Koffer, Kleidungsstücke, Kussmund, Herz, Stempel und die Ziffern auf dem Boden im Programm gebaut oder gezeichnet. Gesicht, Hände und Schuhe stammen aus `Knight.glb` und `Barbarian.glb`. Aufkleber und Aufnäher sind einfarbige Flächen ohne Flaggen, Marken und Logos.
+
 Bei Adi Hü sind Rumpf, Arme, Haare, Schnurrbart, Brille, Kleidung, Tattoo, Riegel und Spielkarten im Programm gebaut oder gezeichnet. Gesicht, Hände und Beine stammen aus `Knight.glb` und `Barbarian.glb`, die Verpackung der Riegel ist erfunden.
 
 Die zwölf Gaststars sind erfundene Personen. Körper und Köpfe stammen aus `Knight.glb`, `Mage.glb`, `Barbarian.glb`, `Rogue.glb` und `Rogue_Hooded.glb`, umgefärbt. Frisur, Mützen, Brillen, Schürze, Laubbläser, Block, Kopfhörer und Schallplatte sind im Programm gebaut, ebenso Pflanzen, Knödel, Klohäuschen und alle Symbole für Items und Augments.

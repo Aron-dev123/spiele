@@ -959,7 +959,8 @@ export class Spiel {
           this.effekte.aufsteller.zeigen('kofferoffen', x, { x: 0.3, z: 1 }, 1.35);
           break;
         case 'imGebuesch':
-          this.ueberkopf.hinweis(ziel!, 'Auf dem Baum!');
+          // Wer dem Gegner verborgen ist, darf sich dadurch nicht verraten
+          if (ziel!.sichtbar) this.ueberkopf.hinweis(ziel!, 'Auf dem Baum!');
           break;
         case 'erstattet':
           if (!d!.sichtbar) break;

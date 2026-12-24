@@ -2,9 +2,9 @@
 
 ## Stand
 
-**Etappe 5 (alle 14 Freunde) läuft.** Etappe 1 bis 4 sind abgenommen, ebenso Aron, Adi Hü, Robin, Kusi, Janik und Janko (23.12.2026). Bastü, Cedi und Julian sind eingebaut und geprüft, ihr Okay steht noch aus. Bastü und Cedi stehen auf Wunsch des Nutzers mit Passwort und BETA auf der Webseite, Julian und Robins neues Q bisher nur auf dem Arbeitszweig. Die Fähigkeiten aller übrigen Freunde sind freigegeben. Als Nächstes kommen Tim München, Chiggi, Heiko, Kev und Joel, dafür fehlen noch die Bilder. Bis zum Einbau spielen die anderen mit Testfiguren.
+**Etappe 5 (alle 14 Freunde) läuft.** Etappe 1 bis 4 sind abgenommen, ebenso Aron, Adi Hü, Robin, Kusi, Janik und Janko (23.12.2026) sowie Bastü, Cedi, Julian und Robins Olympiaday-Pokal (24.12.2026). Tim München Master ist eingebaut und geprüft, sein Okay steht noch aus. Er kommt auf Wunsch des Nutzers zusammen mit Julian und dem Pokal mit Passwort und BETA auf die Webseite. Die Fähigkeiten aller übrigen Freunde sind freigegeben. Als Nächstes kommen Chiggi, Heiko, Kev und Joel, dafür fehlen noch die Bilder. Bis zum Einbau spielen die anderen mit Testfiguren.
 
-Geprüft mit 599 Regel-, Daten- und Klangtests und 201 Prüfungen im Browser (Chromium), darunter ein ganzes Match von der ersten Runde bis zum Endstand.
+Geprüft mit 634 Regel-, Daten- und Klangtests. Der letzte ganze Durchlauf im Browser (Chromium) hatte 201 Prüfungen, die elf neuen für Tim sind einzeln bestanden, darunter ein ganzes Match von der ersten Runde bis zum Endstand.
 
 - Ablauf: Championauswahl, auf Wunsch mit Partner, dann Runden aus Vorbereitung, Kampf und Rundenergebnis, bis ein Team übrig ist. Es laufen immer zwei Kämpfe gleichzeitig. Wer früher fertig ist, schaut beim anderen zu. Bei drei Teams setzt reihum eines aus.
 - Festzelt vor Runde 2 und 8: Drei Gaststars stehen zur Wahl, alle laufen auf eines der drei Felder, dann wird jemand gezogen. Der Gast auf seinem Feld bleibt bis zum Ende des Matchs. Zwölf Gaststars, alle erfunden. Fünf greifen in den Kampf ein, sieben ändern eine Regel für alle.
@@ -16,7 +16,7 @@ Geprüft mit 599 Regel-, Daten- und Klangtests und 201 Prüfungen im Browser (Ch
 - Husch schlägt mit goldenem Blitz am Start und am Ziel ein.
 - Zwölf Grundwerte stehen im Kampf links in der Leiste und im Shop unter der Figur, Kills, Tode und Vorlagen oben rechts.
 - „Nur ein Kampf“ im Menü startet weiterhin den einzelnen Testkampf ohne Shop. Die Karte lässt sich daneben aussuchen.
-- 147 Klänge. Geprüft sind nur Messwerte, gehört hat sie noch niemand.
+- 158 Klänge. Geprüft sind nur Messwerte, gehört hat sie noch niemand.
 
 Noch nicht dabei: Musik, Schwierigkeitsstufen, Übungsmodus, Einführung, Pings (alles Etappe 6).
 
@@ -29,7 +29,7 @@ Noch nicht dabei: Musik, Schwierigkeitsstufen, Übungsmodus, Einführung, Pings 
 - [x] `NEUER_CHAMPION.md` geschrieben, Tests und Messungen hängen nicht mehr an den Testfiguren der Freunde
 - [x] Vorschläge für zehn weitere Freunde sind freigegeben (23.12.2026)
 - [x] Freigabe des Vorschlags für Joel, seine E heißt „Umsetzen“
-- [ ] Bilder je Person vom Nutzer, danach Einbau in Dreiergruppen. Bilder von Kusi, Janik, Janko, Bastü, Cedi und Julian sind da. Es fehlen Tim München, Chiggi, Heiko, Kev und Joel
+- [ ] Bilder je Person vom Nutzer, danach Einbau in Dreiergruppen. Bilder von Kusi, Janik, Janko, Bastü, Cedi, Julian und Tim sind da. Es fehlen Chiggi, Heiko, Kev und Joel
 - [x] Okay für Kusi (23.12.2026)
 - [x] Okay für Arons neues Outfit (Wunsch vom 23.12.2026): Karate-Anzug mit Stirnband, keine Cap, Jonglierbälle statt Bierkrug
 - [x] Aron wirft beim normalen Angriff Jonglierbälle statt Kippen zu schnippen (Wunsch vom 23.12.2026)
@@ -38,18 +38,19 @@ Noch nicht dabei: Musik, Schwierigkeitsstufen, Übungsmodus, Einführung, Pings 
 - [x] Janko ist als 14. Freund dabei (23.12.2026). Klassen: Assassine und Kämpfer je drei, die übrigen je zwei
 - [x] Okay für Janko (23.12.2026)
 - [x] Okay für `main` mit Janko und Bastü, sobald Bastü fertig ist (Nutzer, 23.12.2026)
-- [ ] Okay für Bastü: Aussehen und Spielgefühl
+- [x] Okay für Bastü (24.12.2026)
 - [x] Okay für `main` mit Cedi nach einer Testrunde (Nutzer, 23.12.2026)
-- [ ] Okay für Cedi: Aussehen und Spielgefühl
-- [ ] Okay für Julian: Aussehen und Spielgefühl
+- [x] Okay für Cedi (24.12.2026)
+- [x] Okay für Julian (24.12.2026)
 - [x] Robins Q wirft den Olympiaday-Pokal, Text „Über Robin“ angepasst (Wunsch vom 23.12.2026)
-- [ ] Der Olympiaday-Pokal ist erfunden gezeichnet. Ein Foto vom echten fehlt noch
-- [ ] Okay für `main` mit Julian und Robins Pokal
+- [x] Okay für den Olympiaday-Pokal samt Text (24.12.2026). Er bleibt so erfunden gezeichnet, wie er ist
+- [x] Okay für `main` mit Julian, Robins Pokal und Tim, sobald Tim fertig ist (Nutzer, 24.12.2026)
+- [ ] Okay für Tim München Master: Aussehen und Spielgefühl
 - [ ] Adi Hü ist im Match zu schwach, wenn der Computer ihn spielt: etwa 34 % gewonnene Kämpfe. Gehört in den Feinabgleich von Etappe 6
 - [x] Okay für `main`: Das Spiel steht seit dem 23.12.2026 auf Wunsch des Nutzers auf der Webseite, mit Passwort und als BETA gekennzeichnet
 - [ ] Janik ist bei „Nur ein Kampf“ zu stark: 93 % gewonnene Kämpfe, im Match 47 %. Gehört in den Feinabgleich von Etappe 6
 - [ ] Feinabgleich gehört in Etappe 6. Siegquoten der Computer stehen unten
-- [ ] Figuren in Etappe 6 mit acht Champions messen. Gezeichnete Dreiecke samt Umriss: Aron 26.000, Adi 50.000 (Ultimate 38.000), Robin 57.000, Janko 86.000, Bastü 111.000, Cedi 122.000, Julian 119.000, Testfigur 16.000. Cedi, Julian, Bastü und Janko sind damit die schwersten, bei Bastü und Cedi machen die einzelnen Haarsträhnen viel aus
+- [ ] Figuren in Etappe 6 mit acht Champions messen. Gezeichnete Dreiecke samt Umriss: Aron 26.000, Adi 50.000 (Ultimate 38.000), Robin 57.000, Janko 86.000, Bastü 111.000, Cedi 122.000, Julian 119.000, Tim 136.000, Testfigur 16.000. Tim, Cedi, Julian, Bastü und Janko sind damit die schwersten, bei Tim, Bastü und Cedi machen die einzelnen Haarsträhnen viel aus
 - [x] Start beschleunigt (23.12.2026): Die Porträts brauchten zu lange, weil die Grafikprogramme für jede Figur neu übersetzt wurden. In der Testumgebung dauert der Start jetzt 6 statt 17 Sekunden
 - [x] Beim Rundenwechsel passierte dasselbe: Je Runde wurden rund 20 Grafikprogramme neu übersetzt, das stockte. Seit der Testrunde vom 23.12.2026 bleiben sie im Speicher
 - [ ] Edge und Firefox sind nicht getestet, nur Chromium (Grundlage von Chrome und Edge)
@@ -123,6 +124,11 @@ Die drei behobenen Fehler haben jetzt eigene Prüfungen.
 | Julians Brille | hängt am Shirt und sitzt auf der Nase, sobald die nächste Fähigkeit gezinkt ist | Mitspieler und Gegner sehen, was kommt |
 | Robins Pokal | gold mit blauem Band und der Aufschrift „Olympiaday“, keine Ringe | der Name kommt vom Nutzer, die olympischen Ringe sind geschützt |
 | Robins Rechnung | kommt jetzt nach dem Pokaltreffer: Wer ihn abbekommt, muss ihn füllen lassen | der alte Witz mit den bezahlten Runden bleibt erhalten |
+| Tims Zählen | die Zahlen liegen groß auf dem Boden, dazu ruft er sie, und der Kreis füllt sich in einem Zug bis zur Drei | jeder soll sehen, wie lange er noch Zeit hat |
+| Tims Baum | „auf dem Baum“ ist jedes Gebüsch. Im Kreis selbst steht kein Baum | sonst stellt sich jeder dorthin und wundert sich |
+| Hinweis „Auf dem Baum!“ | erscheint nur über Figuren, die man ohnehin sieht | sonst verrät er, wer sich im Gebüsch versteckt |
+| Tims Zuneigung | wer betört ist, läuft auf ihn zu und kann sonst nichts tun, Schaden weckt ihn nicht auf | sonst dürfte sein Partner ihn nicht angreifen |
+| Computer gegen Tims Ultimate | laufen beim Zählen öfter aus dem Kreis als aus anderen Flächen, und wenn ein Gebüsch nah ist, dorthin | wer laut bis drei zählt, warnt alle |
 | Janiks Startnummer | 42 und sein Name, kein Veranstalter | keine Marken im Spiel. 42 steht für den Marathon |
 | Robins Tabelle | heißt im Spiel nur „Pivot-Tabelle“ | kein Programmname, die Formelfehler versteht trotzdem jeder |
 | Shop | ein Regal je Klasse, dazu „Für dich“, „Schuhe“ und „Alle“ (ohne Schuhe) | Wunsch des Nutzers. Blass ist nur, was einem Champion gar nichts bringt, etwa Mana ohne Mana |
@@ -311,6 +317,20 @@ Leben 1480, Laufen 4,1 m/s, Angriff 52, Zaubermacht 90, 0,72 Angriffe pro Sekund
 | Pflichtworkshop (R) | Kreis mit 3,3 m Radius bis 8 m weit, gut 3 s lang: je halbe Sekunde 77 Schaden, 40 % langsamer und keine Fähigkeiten | 48 s, 90 Mana |
 
 Beim Einbau angehoben, weil er im Match anfangs zu oft verlor: Leben 1360 auf 1480, Ass im Ärmel 40 auf 50 %, Wartezeit von Q 4,5 auf 4 s, Grundschaden von Q 115 auf 145 und Anteil der Zaubermacht 70 auf 80 %, je Karte 55 auf 70 und 30 auf 35 %. Gemessen in 144 Matches zwischen Computern: 53 % der Kämpfe gewonnen. Zum Vergleich in denselben Matches: Bastü 54 %, Janik 54 %, Aron 52 %, Robin 52 %, Kusi 49 %, Cedi 48 %, Janko 47 %, Adi Hü 36 %.
+
+### Tim München Master
+
+Leben 1440, Laufen 4,2 m/s, Angriff 74, 0,95 Angriffe pro Sekunde, Rüstung 26, Magieschutz 28, Reichweite 5,9 m. Kein Mana.
+
+| Fähigkeit | Wirkung | Abklingzeit |
+|---|---|---|
+| Reisepass | ein Stempel für jeden Gegner, den er in diesem Kampf zum ersten Mal trifft, und einer fürs Besiegen. Je Stempel 3 % Lauftempo und 10 % Angriffstempo, höchstens vier | keine |
+| Übergepäck (Q) | fliegt bis 8,5 m weit und platzt beim ersten Gegner oder am Ende: 134 Schaden in 2,3 m Umkreis und 1,5 s um 30 % langsamer | 7,5 s |
+| Augenzwinkern (W) | bis 7,5 m weit, trifft den Ersten: 76 Schaden, 1,2 s lang läuft er Tim entgegen | 13 s |
+| Last Minute (E) | Flug bis 5 m, auch über Mauern, danach 3 s lang 30 % schnellere Angriffe | 14 s |
+| Bei drei auf dem Baum! (R) | Kreis mit 4,2 m Radius bis 7,5 m weit. Bei jeder Zahl 55 Schaden und 25 % langsamer, bei drei dazu 309 Schaden und 1,6 s lang läuft man ihm nach. Im Gebüsch ist man sicher | 55 s |
+
+Gemessen in 72 Matches zwischen Computern: 55 % der Kämpfe gewonnen (Runde 1 und 2: 52 %, 3 bis 5: 50 %, 6 bis 9: 59 %, ab 10: 57 %). Zum Vergleich in denselben Matches: Bastü 56 %, Robin 56 %, Janik 54 %, Julian 52 %, Kusi 52 %, Aron 48 %, Cedi 44 %, Janko 43 %, Adi Hü 38 %. Im Einzelkampf mit den Testklassen 40 % (300 Kämpfe je Paarung).
 
 ### Match
 
