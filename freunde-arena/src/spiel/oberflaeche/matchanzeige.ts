@@ -8,7 +8,7 @@ import { karteNach } from '../../daten/karten';
 import { PAKETE, PAKETPREIS, SHOP, TUETENPREIS, UEBERRASCHUNGSPREIS, empfehlungen, istSchuh, itemNach, paketNach, passt, schuhtipp } from '../../daten/items';
 import { ZAUBER } from '../../daten/zauber';
 import { werteBerechnen } from '../../regeln/ausruestung';
-import { type Angebot, type Match, type Matchbefehl, RUCKSACK, type Rundenergebnis, type Spieler, TEAMLEBEN, type Team, WAHLRUNDEN, karteIn, preisFuer, verkaufswert } from '../../regeln/match';
+import { AUGMENTRUNDEN, type Angebot, GESCHENKRUNDEN, GOLD, type Match, type Matchbefehl, RUCKSACK, type Rundenergebnis, type Spieler, TEAMLEBEN, type Team, WAHLRUNDEN, goldIn, karteIn, preisFuer, verkaufswert } from '../../regeln/match';
 import { el } from './dom';
 import { Grundwerte } from './grundwerte';
 import { symbolbild, zahl } from './kampfanzeige';
@@ -25,7 +25,7 @@ export interface MatchZiele {
 type Ware = { id: string; name: string; symbol: string; art: string; preis: number; daten: ItemDaten | null; text: string; kurz?: string };
 const ZUFALLSKAEUFE = [
   { id: 'paket', name: 'Wertepaket', symbol: 'paket', art: 'shop', preis: PAKETPREIS, daten: null, kurz: 'Ein Plus auf deine Werte', text: 'Drei zufällige Zuschläge auf deine Werte, einen davon nimmst du. Er braucht keinen Platz im Rucksack und bleibt bis zum Ende des Matchs.' },
-  { id: 'tuete', name: 'Wundertüte', symbol: 'tuete', art: 'gold', preis: TUETENPREIS, daten: null, kurz: 'Drei große Items zur Wahl', text: 'Drei zufällige Items aus dem Shop, die zu dir passen und mindestens 1000 Gold wert sind. Eines nimmst du, jede Karte darfst du einmal neu würfeln.' },
+  { id: 'tuete', name: 'Wundertüte', symbol: 'tuete', art: 'gold', preis: TUETENPREIS, daten: null, kurz: 'Drei große Items zur Wahl', text: 'Drei zufällige große Items aus dem Shop, die zu dir passen, und billiger als aus dem Regal. Eines nimmst du, jede Karte darfst du einmal neu würfeln.' },
   { id: 'ueberraschung', name: 'Überraschung', symbol: 'ueberraschung', art: 'prismatisch', preis: UEBERRASCHUNGSPREIS, daten: null, kurz: 'Drei prismatische Items zur Wahl', text: 'Drei zufällige prismatische Items, die zu dir passen. Eines nimmst du, jede Karte darfst du einmal neu würfeln. Im Regal stehen diese Items nicht.' },
 ] as const satisfies readonly Ware[];
 const WAREN: readonly Ware[] = [...SHOP.map((i): Ware => ({
@@ -46,6 +46,14 @@ function imRegal(r: Regal, i: ItemDaten, c: ChampionDaten): boolean {
 }
 
 const namen = (m: Match, team: number): string => m.stand.spieler.filter((s) => s.team === team).map((s) => championNach(s.champion).name).join(' und ');
+
+/** Was es in dieser Runde für alle gibt, für den Rundenplan am linken Rand. */
+function rundeBringt(runde: number): { art: 'gold' | 'augment' | 'gast'; text: string } {
+  const gold = goldIn(runde);
+  if (WAHLRUNDEN.includes(runde)) return { art: 'gast', text: runde === GESCHENKRUNDEN.item ? 'Gaststar und Item' : 'Gaststar und Paket' };
+  if (AUGMENTRUNDEN.includes(runde)) return { art: 'augment', text: gold ? `Augment, ${gold} Gold` : 'Augment' };
+  return { art: 'gold', text: gold ? `${gold} Gold` : 'Nur einkaufen' };
+}
 
 /** Beschreibung eines Items oder Augments mit allen Zeilen. */
 function beschreibungVon(t: ItemDaten | AugmentDaten): HTMLElement[] {
@@ -85,6 +93,7 @@ export class Matchanzeige {
   private readonly schicht = el('div', { class: 'schleier' });
   private readonly blatt = el('div', { class: 'schleier uebersicht' });
   private readonly zuschauer = el('p', { class: 'zuschauer' });
+  private readonly plan = el('ol', { class: 'rundenplan', ariaLabel: 'Was die nächsten Runden bringen' });
   private stand = '';
   private angebot = '';
   /** Karten, die zuletzt auf dem Tisch lagen. Neue drehen sich herein. */
@@ -106,7 +115,7 @@ export class Matchanzeige {
       el('div', { class: 'links' }, this.shop, this.wahl),
       el('aside', {}, el('div', { class: 'oben' }, this.gegner, this.gaeste), this.buehne,
         el('div', { class: 'unten' }, this.gold, this.eigeneWerte.wurzel, this.augments, this.rucksack, el('div', { class: 'knoepfe' }, alle, this.zurueck, this.bereit))));
-    this.wurzel.append(this.vorbereitung, this.tafel, this.zuschauer, this.schicht, this.blatt);
+    this.wurzel.append(this.vorbereitung, this.tafel, this.plan, this.zuschauer, this.schicht, this.blatt);
     this.blatt.onclick = () => this.blaettern(false);
   }
 
@@ -239,12 +248,23 @@ export class Matchanzeige {
     }
   }
 
+  private geldhinweis(runde: number): string {
+    if (goldIn(runde)) return `${goldIn(runde)} Gold für jeden. Kauf ein!`;
+    let naechste = runde + 1;
+    while (!goldIn(naechste)) naechste++;
+    return `Das nächste Gold gibt es in Runde ${naechste}.`;
+  }
+
   private vorbereitungAuffrischen(m: Match, s: Spieler, raus: boolean): void {
     const { stand } = m;
     const c = championNach(s.champion);
     this.vorbereitung.classList.toggle('zuschauend', raus);
     this.runde.replaceChildren(`Runde ${stand.runde}`, el('small', {}, karteNach(karteIn(stand, stand.runde)).name));
-    this.aufgabe.textContent = raus ? 'Die anderen kaufen ein, gleich geht es weiter.' : s.angebot ? 'Nimm eine der drei Karten.' : s.bereit ? 'Gleich geht es los.' : 'Kauf ein, solange die Zeit läuft.';
+    this.aufgabe.textContent = raus ? 'Die anderen kaufen ein, gleich geht es weiter.' : s.angebot ? 'Nimm eine der drei Karten.' : s.bereit ? 'Gleich geht es los.' : this.geldhinweis(stand.runde);
+    this.plan.replaceChildren(...Array.from({ length: 6 }, (_, i) => {
+      const { art, text } = rundeBringt(stand.runde + i);
+      return el('li', { class: `${art}${i ? '' : ' jetzt'}` }, el('b', {}, String(stand.runde + i)), text);
+    }));
     this.gegnerZeigen(m, s.team);
     this.gaesteZeigen(m);
     const kennung = s.angebot ? [stand.runde, s.angebot.art, s.angebot.ids, s.angebot.gewuerfelt, s.wuerfe].join('|') : '';
@@ -339,8 +359,8 @@ export class Matchanzeige {
     const karten = a.ids.map((id, i) => {
       const t = a.art === 'augment' ? augmentNach(id) : a.art === 'item' ? itemNach(id) : null;
       const p = t ? null : paketNach(id);
-      const ton = a.art === 'item' ? itemNach(id).gruppe : a.seltenheit;
-      const karte = el('button', { type: 'button', class: `augmentkarte ${a.seltenheit}`, onclick: () => this.ziele.befehl({ art: 'nehmen', platz: this.ich, wahl: i }) },
+      const ton = a.art === 'item' ? itemNach(id).gruppe : a.art === 'augment' ? augmentNach(id).seltenheit : a.seltenheit;
+      const karte = el('button', { type: 'button', class: `augmentkarte ${a.art === 'augment' ? augmentNach(id).seltenheit : a.seltenheit}`, onclick: () => this.ziele.befehl({ art: 'nehmen', platz: this.ich, wahl: i }) },
         symbolbild((t ?? p!).symbol, ton), el('strong', {}, (t ?? p!).name),
         ...(t ? beschreibungVon(t) : [el('ul', { class: 'werte' }, ...wertzeilen(p!.werte).map((z) => el('li', {}, z)))]));
       if (neu[i]) karte.animate([{ rotate: 'y 80deg', opacity: 0 }, { rotate: 'y 0deg', opacity: 1 }], { duration: 320, delay: this.angebot ? 0 : i * 90, fill: 'backwards', easing: 'cubic-bezier(.2,.8,.3,1)' });
@@ -380,7 +400,7 @@ export class Matchanzeige {
       const weg = verlust(t);
       balken.animate([{ transform: `scaleX(${Math.min(TEAMLEBEN, t.leben + weg) / TEAMLEBEN})` }, { transform: `scaleX(${t.leben / TEAMLEBEN})` }], { duration: 900, delay: 350, fill: 'backwards', easing: 'cubic-bezier(.3,0,.2,1)' });
       return el('div', { class: `teamzeile${t.nr === mein.nr ? ' mein' : ''}${t.platzierung !== null ? ' raus' : ''}` },
-        ...stand.spieler.filter((s) => s.team === t.nr).map((s) => this.bild(s.champion)), el('strong', {}, namen(m, t.nr), el('small', {}, v.freilos === t.nr ? 'Hat ausgesetzt' : weg ? 'Verloren' : 'Gewonnen')),
+        ...stand.spieler.filter((s) => s.team === t.nr).map((s) => this.bild(s.champion)), el('strong', {}, namen(m, t.nr), el('small', {}, v.freilos === t.nr ? 'Hat ausgesetzt' : `${weg ? 'Verloren' : 'Gewonnen'}${stand.kopfgeld.includes(t.nr) ? `, ${GOLD.kopfgeld} Gold Kopfgeld` : ''}`)),
         el('u', {}, balken), el('em', {}, weg ? `−${weg}` : ''), el('b', {}, t.platzierung !== null ? `Platz ${t.platzierung}` : String(t.leben)));
     });
     const weiter = el('button', { type: 'button', class: raus ? 'neben' : 'haupt', onclick: () => {

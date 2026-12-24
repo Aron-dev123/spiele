@@ -290,6 +290,14 @@ button { font: 800 17px/1.1 var(--schrift); color: var(--knochen); border: 0; ba
 .mannschaft.raus { opacity: 0.62; }
 .mannschaft.raus img { filter: grayscale(1); }
 .mannschaft.raus u { display: none; }
+/* Was die nächsten Runden bringen, unter den vier Teams */
+.rundenplan { position: absolute; left: 14px; top: 226px; width: 180px; display: none; gap: 2px; margin: 0; padding: 8px 6px 9px; list-style: none; border-radius: 9px; background: var(--platte); font: 500 14px/1.15 var(--schrift); color: var(--staub); }
+.match[data-phase='vorbereitung'] .rundenplan { display: grid; }
+.rundenplan li { display: grid; grid-template-columns: 22px 1fr; align-items: center; gap: 6px; padding: 3px 5px 4px; border-radius: 6px; }
+.rundenplan b { font-size: 15px; text-align: right; font-variant-numeric: tabular-nums; }
+.rundenplan .gold { color: #ffd36a; }
+.rundenplan .gast { color: var(--glut); }
+.rundenplan .jetzt { background: rgb(244 234 216 / 0.13); color: var(--knochen); }
 .zuschauer:empty { display: none; }
 .zuschauer { position: absolute; left: 50%; bottom: 26px; transform: translateX(-50%); padding: 11px 22px 13px; border-radius: 9px; background: var(--platte); font-weight: 800; font-size: 19px; }
 .anzeige.zuschauend > .hilfe { display: none; }

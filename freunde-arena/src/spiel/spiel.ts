@@ -600,6 +600,13 @@ export class Spiel {
           this.oberflaeche.hinweisZeigen(x.team === m.spieler(ICH).team ? 'Noch einmal Glück gehabt: Ihr bleibt mit einem Teamleben dabei.' : 'Ein Team bleibt mit einem Teamleben dabei.', 5);
           this.ton.spielen('trotz', { hoehe: 1 });
           break;
+        case 'kopfgeld': {
+          const d = this.darsteller.get(ICH);
+          if (x.team !== m.spieler(ICH).team || !d || this.blick.zuschauen) break;
+          this.ueberkopf.wort(d.ort.x, 3.6, d.ort.z, `+${x.menge} Gold`, 'wort summe');
+          this.ton.spielen('muenzen', { hoehe: 1, laut: 0.8 });
+          break;
+        }
         case 'gekauft': {
           if (x.zufaellig) {
             const paket = m.spieler(ICH).pakete.includes(x.was);

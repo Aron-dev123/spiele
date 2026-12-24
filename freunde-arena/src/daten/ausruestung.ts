@@ -234,6 +234,6 @@ export function teilPruefen(t: ItemDaten | AugmentDaten): string[] {
   const { stapel } = t;
   if (stapel && !(stapel.hoechstens >= 2 && Object.keys(stapel.je).every((k) => k in WERTNAMEN))) sagen('Die Stapel sind falsch beschrieben.');
   if (stapel && !!stapel.dauer === !!stapel.bleibt) sagen('Stapel halten entweder eine Zeit lang oder bis zum Ende des Matchs.');
-  if ('preis' in t && !(t.preis >= 300 && t.preis <= 3000)) sagen(`Der Preis ${t.preis} liegt nicht zwischen 300 und 3000.`);
+  if ('preis' in t && !(t.preis >= 300 && t.preis <= 5000)) sagen(`Der Preis ${t.preis} liegt nicht zwischen 300 und 5000.`);
   return fehler;
 }

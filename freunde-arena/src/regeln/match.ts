@@ -4,7 +4,7 @@ import { CHAMPIONS, championNach } from '../daten/champions';
 import { GAESTE, type Matchregel, gastNach } from '../daten/gaeste';
 import { KARTEN } from '../daten/karten';
 import { WAHLFELDER, WAHLRADIUS } from '../daten/karten/festzelt';
-import { PAKETE, PAKETPREIS, PRISMATISCH, SHOP, TUETENPREIS, TUETE_AB, UEBERRASCHUNGSPREIS, istItem, istSchuh, itemNach, passt } from '../daten/items';
+import { GROSSES_ITEM, PAKETE, PAKETPREIS, PRISMATISCH, SHOP, TUETENPREIS, UEBERRASCHUNGSPREIS, istItem, istSchuh, itemNach, passt } from '../daten/items';
 import { teile } from './ausruestung';
 import { computerEinkauf } from './einkauf';
 import { abstand } from './geometrie';
@@ -17,19 +17,24 @@ export const TEAMS = 4;
 export const TEAMLEBEN = 100;
 export const RUCKSACK = 6;
 export const ULTIMATE_AB = 3;
-export const AUGMENTRUNDEN: readonly number[] = [1, 4, 7, 10];
+/** Runden mit Augment, dazwischen liegen die Geldrunden. So wechseln sich beide ab. */
+export const AUGMENTRUNDEN: readonly number[] = [1, 3, 5, 7, 10, 12, 14];
+/** In diesen Runden bekommt jeder viel Gold auf einmal, ab der letzten jede zweite Runde. */
+export const GELDRUNDEN: readonly number[] = [4, 6, 9, 11, 13, 15];
 /** Vor diesen Runden stimmen alle im Festzelt über einen Gaststar ab. */
 export const WAHLRUNDEN: readonly number[] = [2, 8];
 /** Danach bekommt jeder etwas geschenkt: erst ein prismatisches Item, später ein großes Wertepaket. */
 export const GESCHENKRUNDEN = { item: 2, paket: 8 };
 /** Sekunden je Phase. `gewaehlt`: So lange bleibt noch, wenn alle auf einem Feld stehen. */
-export const ZEITEN = { erste: 50, mitAugment: 40, vorbereitung: 30, vorlauf: 3, ergebnis: 8, bereit: 1, wahl: 25, gewaehlt: 4, ziehung: 8 };
-export const GOLD = { start: 1250, runde: 850, mehr: 50, verkauf: 0.7 };
+export const ZEITEN = { erste: 50, mitAugment: 35, geldrunde: 40, vorbereitung: 30, vorlauf: 3, ergebnis: 8, bereit: 1, wahl: 25, gewaehlt: 4, ziehung: 8 };
+/** `kopfgeld` gibt es für beide Partner, wenn ihr Team in einer Runde das erste Mal jemanden besiegt. */
+export const GOLD = { start: 500, geldrunde: 2500, kopfgeld: 250, verkauf: 0.5, schuhverkauf: 0.7 };
 
 /** So viel Teamleben kostet eine Niederlage in dieser Runde. */
 export const verlustIn = (runde: number): number => (runde <= 4 ? 15 : runde <= 7 ? 20 : runde <= 10 ? 30 : 35);
 /** Gold, das jeder zu Beginn der Runde bekommt, egal ob er gewonnen, verloren oder ausgesetzt hat. */
-export const goldIn = (runde: number): number => (runde === 1 ? GOLD.start : GOLD.runde + GOLD.mehr * (runde - 1));
+export const goldIn = (runde: number): number => (runde === 1 ? GOLD.start : GELDRUNDEN.includes(runde) || (runde > GELDRUNDEN.at(-1)! && runde % 2) ? GOLD.geldrunde : 0);
+
 /** Drei Karten, von denen man eine nimmt: Augments, Wertepakete oder prismatische Items. */
 export interface Angebot {
   art: 'augment' | 'paket' | 'item';
@@ -114,7 +119,7 @@ export type Phase = 'wahl' | 'vorbereitung' | 'kampf' | 'ergebnis' | 'ende';
 
 /** Vollständiger Stand eines Matchs, wieder reines JSON. */
 export interface Matchstand {
-  version: 2;
+  version: 3;
   takt: number;
   /** Reihenfolge der Karten. Jede Runde kommt die nächste dran, danach geht es von vorn los. */
   karten: string[];
@@ -129,6 +134,8 @@ export interface Matchstand {
   paarungen: [number, number][];
   freilos: number | null;
   verlauf: Rundenergebnis[];
+  /** Teams, die in dieser Runde schon Kopfgeld bekommen haben. */
+  kopfgeld: number[];
   /** Gewählte Gaststars, sie bleiben bis zum Ende. */
   gaeste: string[];
   wahl: Wahl | null;
@@ -165,6 +172,8 @@ export type Matchereignis =
   /** Ein Wertepaket vom Gaststar. */
   | { art: 'geschenkt'; platz: number; was: string }
   | { art: 'gerettet'; team: number }
+  /** Der erste Sieg über einen Gegner in dieser Runde bringt beiden Partnern Gold. `gefallen` ist der Platz des Besiegten. */
+  | { art: 'kopfgeld'; team: number; menge: number; gefallen: number }
   | { art: 'kaufAbgelehnt'; platz: number; grund: 'gold' | 'voll' | 'doppelt' | 'schuhe' }
   | { art: 'ausgeschieden'; team: number; platzierung: number }
   | { art: 'gewonnen'; team: number };
@@ -188,7 +197,7 @@ export const karteIn = (m: Pick<Matchstand, 'karten'>, runde: number): string =>
 /** Preis für einen Spieler, Rabatte schon abgezogen. */
 export const preisFuer = (s: Pick<Spieler, 'items' | 'augments' | 'rabatt'>, preis: number): number =>
   Math.round((preis * (1 - teile(s).reduce((r, t) => r + (t.eigen?.rabatt ?? 0), s.rabatt))) / 10) * 10;
-export const verkaufswert = (id: string): number => Math.round((itemNach(id).preis * GOLD.verkauf) / 10) * 10;
+export const verkaufswert = (id: string): number => Math.round((itemNach(id).preis * (istSchuh(id) ? GOLD.schuhverkauf : GOLD.verkauf)) / 10) * 10;
 
 /** Alle Augments einer Seltenheit, die ein Spieler noch gebrauchen kann. */
 export function moeglicheAugments(s: Pick<Spieler, 'champion' | 'augments'>, seltenheit: Seltenheit, runde: number): AugmentDaten[] {
@@ -249,14 +258,14 @@ export class Match {
     if (e.belegung.length !== TEAMS * 2) throw new Error('Ein Match braucht acht Plätze.');
     const zufall = zufallAusStartwert(e.startwert);
     const m = new Match({
-      version: 2, takt: 0, karten: e.karten ?? ziehen(zufall, KARTEN.map((k) => k.id), KARTEN.length), zufall, runde: 0, phase: 'vorbereitung', seit: 0, bis: null,
+      version: 3, takt: 0, karten: e.karten ?? ziehen(zufall, KARTEN.map((k) => k.id), KARTEN.length), zufall, runde: 0, phase: 'vorbereitung', seit: 0, bis: null,
       teams: Array.from({ length: TEAMS }, (_, nr) => ({ nr, leben: TEAMLEBEN, platzierung: null, ausIn: null, rettung: false })),
       spieler: [...e.belegung].sort((a, b) => a.platz - b.platz).map((b): Spieler => ({
         platz: b.platz, team: Math.floor(b.platz / 2), champion: b.champion, steuerung: b.steuerung, gold: 0, items: [], augments: [], pakete: [],
         angebot: null, wartend: [], stapel: {}, wuerfe: 0, rabatt: 0, kaeufe: [], bereit: false, ultimateAb: 0, huschAb: 1, zufall: zufallAusStartwert(e.startwert ^ (0x51f15e + b.platz * 7919)),
         statistik: { schaden: 0, erlitten: 0, heilung: 0, kills: 0, tode: 0, vorlagen: 0 },
       })),
-      paarungen: [], freilos: null, verlauf: [], gaeste: [], wahl: null, saal: null, kaempfe: [],
+      paarungen: [], freilos: null, verlauf: [], kopfgeld: [], gaeste: [], wahl: null, saal: null, kaempfe: [],
     });
     m.rundeBeginnen();
     return m;
@@ -268,7 +277,7 @@ export class Match {
 
   static laden(text: string): Match {
     const stand = JSON.parse(text) as Matchstand;
-    if (stand.version !== 2) throw new Error('Dieses Match stammt aus einer anderen Version.');
+    if (stand.version !== 3) throw new Error('Dieses Match stammt aus einer anderen Version.');
     return new Match(stand);
   }
 
@@ -307,6 +316,7 @@ export class Match {
       kampf = this.kaempfe.map((k) => {
         const vorbei = k.stand.kampf.phase === 'vorbei';
         const meldungen = k.schritt(kampfbefehle.filter((b) => k.einheit(b.einheit)));
+        for (const x of meldungen) if (x.art === 'gefallen') this.kopfgeldZahlen(k, x.einheit);
         if (!vorbei && k.stand.kampf.phase === 'vorbei') this.kampfAuswerten(k);
         return meldungen;
       });
@@ -434,20 +444,27 @@ export class Match {
       }
       s.angebot = null;
       s.wartend = [];
-      if (seltenheit) s.wartend.push(this.angebot('augment', seltenheit, ziehen(s.zufall, moeglicheAugments(s, seltenheit, stand.runde), 3).map((a) => a.id)));
+      if (seltenheit) s.wartend.push(this.angebot('augment', seltenheit, this.augments(s, seltenheit, 3)));
       if (stand.runde === GESCHENKRUNDEN.item && s.items.length < RUCKSACK) s.wartend.push(this.angebot('item', 'prismatisch', this.prismatische(s, 3)));
       if (stand.runde === GESCHENKRUNDEN.paket) s.wartend.push(this.angebot('paket', 'prismatisch', this.pakete(s, 3, [], true)));
       s.wartend = s.wartend.filter((a) => a.ids.length);
       s.angebot = s.wartend.shift() ?? null;
     }
-    this.phaseSetzen('vorbereitung', stand.runde === 1 ? ZEITEN.erste : mitAugment || geschenk ? ZEITEN.mitAugment : ZEITEN.vorbereitung);
+    this.phaseSetzen('vorbereitung', stand.runde === 1 ? ZEITEN.erste : mitAugment || geschenk ? ZEITEN.mitAugment : goldIn(stand.runde) ? ZEITEN.geldrunde : ZEITEN.vorbereitung);
   }
 
   private readonly angebot = (art: Angebot['art'], seltenheit: Seltenheit, ids: string[]): Angebot => ({ art, seltenheit, ids, gewuerfelt: ids.map(() => false), gesehen: [...ids] });
+  /** Augments einer Seltenheit. Reichen die nicht mehr, füllen welche aus den anderen auf. */
+  private readonly augments = (s: Spieler, seltenheit: Seltenheit, anzahl: number, ausser: readonly string[] = []): string[] => {
+    const uebrig = (x: Seltenheit) => moeglicheAugments(s, x, this.stand.runde).filter((a) => !ausser.includes(a.id));
+    const ids = ziehen(s.zufall, uebrig(seltenheit), anzahl).map((a) => a.id);
+    const andere = ids.length < anzahl ? (Object.keys(SELTENHEITEN) as Seltenheit[]).filter((x) => x !== seltenheit).flatMap(uebrig) : [];
+    return [...ids, ...ziehen(s.zufall, andere, anzahl - ids.length).map((a) => a.id)];
+  };
   private readonly pakete = (s: Spieler, anzahl: number, ausser: readonly string[] = [], gross = false): string[] =>
     ziehen(s.zufall, PAKETE.filter((x) => !!x.gross === gross && passt(x, championNach(s.champion)) && !ausser.includes(x.id)), anzahl).map((p) => p.id);
   private readonly shopware = (s: Spieler, anzahl: number, ausser: readonly string[] = []): string[] =>
-    ziehen(s.zufall, SHOP.filter((x) => x.preis >= TUETE_AB && passt(x, championNach(s.champion)) && !s.items.includes(x.id) && !ausser.includes(x.id)), anzahl).map((i) => i.id);
+    ziehen(s.zufall, SHOP.filter((x) => x.preis >= GROSSES_ITEM && passt(x, championNach(s.champion)) && !s.items.includes(x.id) && !ausser.includes(x.id)), anzahl).map((i) => i.id);
   private readonly prismatische = (s: Spieler, anzahl: number, ausser: readonly string[] = []): string[] =>
     ziehen(s.zufall, PRISMATISCH.filter((x) => passt(x, championNach(s.champion)) && !s.items.includes(x.id) && !ausser.includes(x.id)), anzahl).map((i) => i.id);
 
@@ -488,7 +505,19 @@ export class Match {
       belegung: stand.spieler.filter((s) => teams.includes(s.team)).map((s) => ({ platz: s.platz, champion: s.champion, steuerung: s.steuerung, ausstattung: this.ausstattung(s) })),
     }));
     stand.kaempfe = this.kaempfe.map((k) => k.stand);
+    stand.kopfgeld = [];
     this.phaseSetzen('kampf', null);
+  }
+
+  /** Fällt ein Gegner, gibt es für das andere Team Gold, einmal je Runde und egal, wie der Kampf ausgeht. */
+  private kopfgeldZahlen(k: Simulation, gefallen: number): void {
+    const { stand } = this;
+    const opfer = this.spieler(k.einheit(gefallen)!.platz);
+    const team = stand.paarungen.find((p) => p.includes(opfer.team))?.find((n) => n !== opfer.team);
+    if (team === undefined || stand.kopfgeld.includes(team)) return;
+    stand.kopfgeld.push(team);
+    for (const s of stand.spieler) if (s.team === team) s.gold += GOLD.kopfgeld;
+    this.ereignisse.push({ art: 'kopfgeld', team, menge: GOLD.kopfgeld, gefallen: opfer.platz });
   }
 
   /** Womit ein Spieler in den Kampf dieser Runde geht. */
@@ -635,7 +664,7 @@ export class Match {
   private neuWuerfeln(s: Spieler, karte: number): void {
     const a = s.angebot;
     if (!a || a.art === 'paket' || a.ids[karte] === undefined || (a.gewuerfelt[karte] && !s.wuerfe)) return;
-    const [neu] = a.art === 'augment' ? ziehen(s.zufall, moeglicheAugments(s, a.seltenheit, this.stand.runde).filter((x) => !a.gesehen.includes(x.id)), 1).map((x) => x.id)
+    const [neu] = a.art === 'augment' ? this.augments(s, a.seltenheit, 1, a.gesehen)
       : a.seltenheit === 'gold' ? this.shopware(s, 1, a.gesehen) : this.prismatische(s, 1, a.gesehen);
     if (!neu) return;
     if (a.gewuerfelt[karte]) s.wuerfe--;

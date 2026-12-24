@@ -30,11 +30,13 @@ export const itemFaehigkeit = (id: string | undefined): Faehigkeit | null => (id
  * Zuschläge ohne Platz im Rucksack. Es stehen immer drei zufällige zur Wahl, die Klasse des
  * Champions sortiert nur Unsinn aus. Große Pakete gibt es nur geschenkt, vor Runde 8.
  */
-export const PAKETPREIS = 500;
-export const UEBERRASCHUNGSPREIS = 2400;
+export const PAKETPREIS = 750;
+export const UEBERRASCHUNGSPREIS = 4000;
+/** Alle großen Items kosten gleich viel, Startitems und Schuhe ebenso. */
+export const GROSSES_ITEM = 2500;
+export const KLEINES_ITEM = 500;
 /** Wundertüte: drei große Items zur Wahl, dafür billiger als aus dem Regal. Kleine Items stecken nie darin. */
-export const TUETENPREIS = 1000;
-export const TUETE_AB = 1000;
+export const TUETENPREIS = 2250;
 export interface PaketDaten {
   id: string;
   symbol: string;
@@ -44,20 +46,20 @@ export interface PaketDaten {
   gross?: boolean;
 }
 const KLEINE: readonly PaketDaten[] = [
-  { id: 'schnaeppchen', symbol: 'wert-leben', name: 'Leben', werte: { leben: 130 } },
-  { id: 'angriff', symbol: 'wert-angriff', name: 'Angriff', werte: { angriff: 9 }, klassen: ['kaempfer', 'schuetze', 'assassine'] },
-  { id: 'macht', symbol: 'wert-macht', name: 'Zaubermacht', werte: { macht: 16 }, klassen: ['magier', 'unterstuetzer'] },
-  { id: 'hektik', symbol: 'wert-angriffstempo', name: 'Angriffstempo', werte: { angriffstempo: 0.12 }, klassen: ['schuetze', 'kaempfer', 'assassine'] },
-  { id: 'dickefell', symbol: 'wert-ruestung', name: 'Rüstung und Magieschutz', werte: { ruestung: 9, widerstand: 9 } },
-  { id: 'eile', symbol: 'wert-eile', name: 'Eile', werte: { eile: 0.09 } },
-  { id: 'beine', symbol: 'wert-tempo', name: 'Lauftempo', werte: { tempo: 0.04, leben: 50 } },
-  { id: 'glueck', symbol: 'wert-krit', name: 'Kritische Treffer', werte: { krit: 0.09 }, klassen: ['schuetze', 'assassine'] },
-  { id: 'spitze', symbol: 'wert-durchschlag', name: 'Durchschlag', werte: { durchschlag: 0.07 }, klassen: ['schuetze', 'assassine', 'magier', 'kaempfer'] },
-  { id: 'durst', symbol: 'wert-lebensraub', name: 'Lebensraub', werte: { lebensraub: 0.05, sog: 0.04 }, klassen: ['schuetze', 'assassine', 'kaempfer', 'magier'] },
-  { id: 'sturkopf', symbol: 'wert-zaehigkeit', name: 'Zähigkeit', werte: { zaehigkeit: 0.08, leben: 70 }, klassen: ['tank', 'kaempfer'] },
-  { id: 'pflege', symbol: 'wert-heilung', name: 'Heilung', werte: { heilplus: 0.08, leben: 60 }, klassen: ['tank', 'unterstuetzer', 'kaempfer'] },
+  { id: 'schnaeppchen', symbol: 'wert-leben', name: 'Leben', werte: { leben: 200 } },
+  { id: 'angriff', symbol: 'wert-angriff', name: 'Angriff', werte: { angriff: 14 }, klassen: ['kaempfer', 'schuetze', 'assassine'] },
+  { id: 'macht', symbol: 'wert-macht', name: 'Zaubermacht', werte: { macht: 24 }, klassen: ['magier', 'unterstuetzer'] },
+  { id: 'hektik', symbol: 'wert-angriffstempo', name: 'Angriffstempo', werte: { angriffstempo: 0.18 }, klassen: ['schuetze', 'kaempfer', 'assassine'] },
+  { id: 'dickefell', symbol: 'wert-ruestung', name: 'Rüstung und Magieschutz', werte: { ruestung: 14, widerstand: 14 } },
+  { id: 'eile', symbol: 'wert-eile', name: 'Eile', werte: { eile: 0.14 } },
+  { id: 'beine', symbol: 'wert-tempo', name: 'Lauftempo', werte: { tempo: 0.06, leben: 80 } },
+  { id: 'glueck', symbol: 'wert-krit', name: 'Kritische Treffer', werte: { krit: 0.14 }, klassen: ['schuetze', 'assassine'] },
+  { id: 'spitze', symbol: 'wert-durchschlag', name: 'Durchschlag', werte: { durchschlag: 0.11 }, klassen: ['schuetze', 'assassine', 'magier', 'kaempfer'] },
+  { id: 'durst', symbol: 'wert-lebensraub', name: 'Lebensraub', werte: { lebensraub: 0.08, sog: 0.06 }, klassen: ['schuetze', 'assassine', 'kaempfer', 'magier'] },
+  { id: 'sturkopf', symbol: 'wert-zaehigkeit', name: 'Zähigkeit', werte: { zaehigkeit: 0.12, leben: 100 }, klassen: ['tank', 'kaempfer'] },
+  { id: 'pflege', symbol: 'wert-heilung', name: 'Heilung', werte: { heilplus: 0.12, leben: 90 }, klassen: ['tank', 'unterstuetzer', 'kaempfer'] },
 ];
-const GROSS = 3.5;
+const GROSS = 2.75;
 export const PAKETE: readonly PaketDaten[] = [
   ...KLEINE,
   ...KLEINE.map((p): PaketDaten => ({

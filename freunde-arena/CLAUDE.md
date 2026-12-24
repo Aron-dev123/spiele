@@ -24,6 +24,8 @@
 | `npm test` | Regeltests, etwa 12 Sekunden |
 | `npm run balance -- 400` | lässt Computer gegeneinander kämpfen (hier 400 Kämpfe je Paarung) und zeigt Siegquoten je Klasse. Mit `-- 400 aron` kämpft Aron anstelle seiner Testklasse, mit `-- 400 adi-hue=tank` Adi anstelle des Tanks. Beides lässt sich kombinieren |
 | `npm run matches -- 60` | spielt 60 ganze Matches zwischen Computern und zeigt Dauer, Runden und Siegquoten je Klasse, Champion, Augment und Item. Mit `-- 60 robin` ist Robin in jedem Match dabei |
+| `npm run fehlersuche -- 45 5000` | spielt 45 Matches mit wahllosen Befehlen (ab Startwert 5000), prüft nach jedem Takt auf Unmögliches, speichert und lädt mittendrin und meldet, was nie benutzt wurde |
+| `npm run klicktest -- joel,kev 7 12` | bedient die gebaute Datei wahllos mit Tasten, Klicks und wechselnden Fenstergrößen (Freunde oder `alle`, Startwert, bis Runde). `joel:4` spielt das Match nach, das Joel an fünfter Stelle der Liste hätte. Von jedem Fund liegt ein Bild in `testbilder/`. Braucht `ARENA_PASSWORT` |
 | `npm run check` | Typprüfung, auch dass die Regeln ohne Browser auskommen |
 | `npm run build` | baut `dist/Freunde-Arena.html`, läuft per Doppelklick |
 | `npm run browsertest` | spielt die gebaute Datei im Browser durch, etwa 6 Minuten, immer drei Browser gleichzeitig. Mit `-- kamera` nur eine Gruppe, mit `-- robin,festzelt` mehrere. Braucht das Passwort in der Umgebungsvariable `ARENA_PASSWORT` |
@@ -69,6 +71,12 @@ Bezeichner und Kommentare sind deutsch. Maße in Metern, x nach rechts, z zur Ka
 
 - Figuren werden in jeder Runde neu aufgestellt. Formen und Texturen deshalb nur einmal anlegen (Konstante oder `einmal()`) und teilen, sonst wächst der Grafikspeicher. Der Browsertest „Ganzes Match“ merkt das.
 - `kampfZeigen(sim)` nie zweimal ohne `aufraeumen()` dazwischen, sonst stehen alle Figuren doppelt da.
+- Beim Hinüberschauen zum anderen Kampf nach `matchkampfZeigen` im selben Bild `spielbild` aufrufen. Sonst stehen alle vier Figuren ein Bild lang in der Kartenmitte.
+- Fällt die Grafikkarte kurz aus (`webglcontextlost`, etwa beim Zuklappen des Laptops), pausiert das Spiel. Alles, was nur einmal auf der Grafikkarte gemalt wird, muss bei `webglcontextrestored` neu entstehen, bisher der Boden.
+- `renderer.properties` und ähnliche Teile von Three.js nicht aufheben. Nach einem Grafikausfall sind es neue Objekte.
+- `d.sichtbar` gilt je Takt, nicht je Bild. Ein Bild kann mehrere Takte enthalten, und wer aus dem Gebüsch heraus zaubert, ist ab genau diesem Takt zu sehen und zu hören.
+- Zurückgeworfener Schaden kann jemanden mitten in der eigenen Aktion umwerfen. In `einheitSchritt` nach jedem Schritt, der Schaden machen kann, `lebt(e)` prüfen.
+- In niedrigen Fenstern drängt die rechte Spalte der Vorbereitung (zwei Gaststars, viele Pakete) den Knopf „Bereit“ aus dem Bild. Neue Gaststar-Regeln höchstens so lang wie die von Frau Streng, die Gruppe „Match bedienen“ misst nach.
 - `spiel.match` ist im Einzelkampf `null`. Der Zuschauer sieht einen Kampf ohne eigene Figur: `blick.id` benutzen, nicht Platz 0 voraussetzen.
 - Der Gaststar steht bei x −3,4 knapp hinter der oberen Mauer der jeweiligen Karte. In der Mitte würde ihn die Uhr verdecken.
 - `starten()` lost jedes Mal eine andere Karte aus. Tests mit festen Orten brauchen `einstellungen.karte = 'herbsthof'` oder `starten('herbsthof')`.

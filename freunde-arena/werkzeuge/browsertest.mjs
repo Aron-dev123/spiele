@@ -391,32 +391,38 @@ gruppe('Kampf bedienen', async ({ seite, pruefe, warte, figur, bildpunkt, klick,
     await warte(() => !window.arena.simulation && document.querySelector('.menue.offen'));
     return (await seite.evaluate(() => window.arena.darsteller.size)) === 0;
   });
-  await pruefe('wer aus dem Gebüsch heraus zaubert, ist im selben Moment zu sehen', () => seite.evaluate(() => {
-    const { arena } = window;
-    const Kampf = arena.simulation.constructor;
-    arena.renderer.setAnimationLoop(null);
-    arena.aufraeumen();
-    arena.kampfZeigen(Kampf.neu({ startwert: 5, karte: 'herbsthof', belegung: ['robin', 'janko', 'julian', 'heiko'].map((champion, platz) => ({ platz, champion, steuerung: 'mensch' })) }));
-    const { simulation: s } = arena;
-    const [b] = s.karte.buesche;
-    s.stand.einheiten.forEach((e, i) => Object.assign(e, i === 3 ? { x: b.x, z: b.z } : s.navigation.naechsterFreierPunkt({ x: -b.x + i, z: -b.z }), { ruheBis: 1e9, weg: [] }));
-    let t = performance.now();
-    for (let i = 0; i < 6; i++) arena.bild((t += 17));
-    const d = arena.darsteller.get(3);
-    if (d.sichtbar) throw new Error('Heiko ist im Gebüsch zu sehen');
-    // Beim ersten Ton, der bei ihm entsteht, muss er schon als sichtbar gelten
-    let dabei = null;
-    const alt = arena.ereignisseZeigen;
-    arena.ereignisseZeigen = function (sim, liste) {
-      alt.call(this, sim, liste);
-      if (liste.some((x) => x.art === 'faehigkeitBeginnt' && x.einheit === 3)) dabei = d.sichtbar;
-    };
-    arena.befehle.push({ art: 'faehigkeit', einheit: 3, taste: 'q', ziel: { x: 0, z: 0 } });
-    for (let i = 0; i < 6; i++) arena.bild((t += 17));
-    delete arena.ereignisseZeigen;
-    arena.laufen();
-    if (dabei !== true) throw new Error(dabei === null ? 'Heiko hat nicht gezaubert' : 'Heiko gilt noch als versteckt');
-  }));
+  await pruefe('wer aus dem Gebüsch heraus zaubert, ist im selben Moment zu sehen', async () => {
+    await starten('herbsthof');
+    return seite.evaluate(() => {
+      const { arena } = window;
+      const Kampf = arena.simulation.constructor;
+      arena.renderer.setAnimationLoop(null);
+      arena.aufraeumen();
+      arena.kampfZeigen(Kampf.neu({ startwert: 5, karte: 'herbsthof', belegung: ['robin', 'janko', 'julian', 'cedi'].map((champion, platz) => ({ platz, champion, steuerung: 'mensch' })) }));
+      const { simulation: s } = arena;
+      let t = performance.now();
+      const bilder = (n) => { for (let i = 0; i < n; i++) arena.bild((t += 17)); };
+      while (s.stand.kampf.phase !== 'laeuft') bilder(1);
+      const [b] = s.karte.buesche;
+      s.stand.einheiten.forEach((e, i) => Object.assign(e, i === 3 ? { x: b.x, z: b.z } : s.navigation.naechsterFreierPunkt({ x: -b.x + i, z: -b.z }), { ruheBis: 1e9, weg: [] }));
+      bilder(6);
+      const d = arena.darsteller.get(3);
+      if (d.sichtbar) throw new Error('Cedi ist im Gebüsch zu sehen');
+      // Beim Ausholen ist er noch versteckt, sobald der Ball fliegt, muss er zu sehen und zu hören sein
+      const gesehen = {};
+      const alt = arena.ereignisseZeigen;
+      arena.ereignisseZeigen = function (sim, liste) {
+        alt.call(this, sim, liste);
+        for (const x of liste) if (x.einheit === 3) gesehen[x.art] ??= d.sichtbar;
+      };
+      arena.befehle.push({ art: 'faehigkeit', einheit: 3, taste: 'q', ziel: { x: 0, z: 0 } });
+      bilder(60);
+      delete arena.ereignisseZeigen;
+      arena.laufen();
+      if (gesehen.faehigkeitBeginnt !== false || gesehen.abgefeuert !== true) throw new Error(JSON.stringify(gesehen));
+      return 'erst beim Schlag, nicht beim Ausholen';
+    });
+  });
 });
 gruppe('Aron', async ({ seite, pruefe, warte, figur, bildpunkt, klick, starten, stellen }) => {
   const gespielt = (name) => warte((n) => window.arena.ton.gespielt[n] > 0, name);
@@ -2630,8 +2636,8 @@ gruppe('Match bedienen', async ({ seite, pruefe, warte }) => {
     await seite.click('.rucksack button >> nth=0');
     await warte(() => window.arena.match.spieler(0).items.length === 0);
     const verkauft = await ich();
-    if (gekauft.gold !== 900 || zurueck.gold !== 1500 || !(verkauft.gold < 1500 && verkauft.gold > 900)) throw new Error(`Gold ${gekauft.gold}, ${zurueck.gold}, ${verkauft.gold}`);
-    return `Verkauf bringt ${verkauft.gold - 900} von 600 Gold`;
+    if (gekauft.gold !== 1000 || zurueck.gold !== 1500 || verkauft.gold !== 1250) throw new Error(`Gold ${gekauft.gold}, ${zurueck.gold}, ${verkauft.gold}`);
+    return `Verkauf bringt ${verkauft.gold - 1000} von 500 Gold`;
   });
   await pruefe('Zu Teures bleibt im Regal, das Wertepaket landet beim Champion', async () => {
     await seite.evaluate(() => (window.arena.match.spieler(0).gold = 1300));
@@ -2644,10 +2650,10 @@ gruppe('Match bedienen', async ({ seite, pruefe, warte }) => {
     if (await seite.$('.wuerfel')) throw new Error('Wertepakete dürfen sich nicht würfeln lassen');
     await seite.click('.augmentkarte >> nth=0');
     await warte(() => window.arena.match.spieler(0).pakete.length === 1 && !window.arena.match.spieler(0).angebot);
-    return (await ich()).gold === 800;
+    return (await ich()).gold === 550;
   });
   await pruefe('Überraschung: drei prismatische Items zur Wahl, jedes einmal neu zu würfeln', async () => {
-    await seite.evaluate(() => (window.arena.match.spieler(0).gold = 2400));
+    await seite.evaluate(() => (window.arena.match.spieler(0).gold = 4000));
     await seite.click('.kachel:has-text("Überraschung")');
     await warte(() => window.arena.match.spieler(0).angebot?.art === 'item' && document.querySelectorAll('.wuerfel:not(:disabled)').length === 3);
     await seite.click('.wuerfel >> nth=2');
@@ -2679,7 +2685,25 @@ gruppe('Match bedienen', async ({ seite, pruefe, warte }) => {
     await warte(() => document.querySelector('.hinweis.offen')?.textContent.includes('Ein Paar'));
     const s = await ich();
     await seite.click('.warenreiter button >> nth=0');
-    return s.items.length === 1 && s.gold === 800 && (await seite.$$('.gekauft')).length === 0;
+    return s.items.length === 1 && s.gold === 1000 && (await seite.$$('.gekauft')).length === 0;
+  });
+  await pruefe('Rundenplan und Hinweis sagen, wann es wieder Gold gibt', async () => {
+    const [plan, frage] = [await seite.$$eval('.rundenplan li', (l) => l.map((x) => x.textContent)), await seite.textContent('.vorbereitung')];
+    const soll = ['1Augment, 500 Gold', '2Gaststar und Item', '3Augment', '42500 Gold', '5Augment', '62500 Gold'];
+    if (JSON.stringify(plan) !== JSON.stringify(soll)) throw new Error(plan.join(' | '));
+    // Er darf weder unter den Teams noch hinter dem Shop liegen, auch nicht in niedrigen Fenstern
+    for (const [width, height] of [[1000, 600], [1093, 526], [1280, 585], [1366, 657], [1920, 950]]) {
+      await seite.setViewportSize({ width, height });
+      await seite.waitForTimeout(250);
+      const eng = await seite.evaluate(() => {
+        const q = document.querySelector('.rundenplan').getBoundingClientRect();
+        const stoert = [...document.querySelectorAll('.tafel, .vorbereitung > *')].filter((x) => { const r = x.getBoundingClientRect(); return r.width && r.left < q.right - 1 && r.right > q.left + 1 && r.top < q.bottom - 1 && r.bottom > q.top + 1; });
+        return stoert.length || q.bottom > innerHeight ? `${stoert.map((x) => x.className).join(', ')} bei ${innerWidth} × ${innerHeight}, Unterkante ${Math.round(q.bottom)}` : '';
+      });
+      if (eng) throw new Error(`Rundenplan stößt an: ${eng}`);
+    }
+    await seite.setViewportSize({ width: 1000, height: 600 });
+    return frage.includes('500 Gold für jeden') && plan.length;
   });
   await pruefe('Übersicht aller Teams öffnet und schließt sich', async () => {
     await seite.click('.vorbereitung button:has-text("Alle Teams")');
@@ -3183,6 +3207,10 @@ gruppe('Grafikstufen', async ({ seite, pruefe, warte, starten }) => {
   });
 }, false);
 
+if (!gruppen.length) {
+  console.error(`Keine Prüfgruppe passt zu „${process.argv[2]}“.`);
+  process.exit(1);
+}
 const helfer = async () => {
   const browser = await browserStarten();
   for (let g = gruppen.shift(); g; g = gruppen.shift()) await gruppeLaufen(browser, ...g);

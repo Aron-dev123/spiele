@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest';
+import { AUGMENTS, augmentNach } from '../src/daten/augments';
+import type { Seltenheit } from '../src/daten/ausruestung';
 import { championNach } from '../src/daten/champions';
-import { PAKETPREIS, TUETENPREIS, UEBERRASCHUNGSPREIS, istSchuh, itemNach } from '../src/daten/items';
+import { PAKETPREIS, TUETENPREIS, UEBERRASCHUNGSPREIS, istSchuh, itemNach, passt } from '../src/daten/items';
 import { GESPERRT } from '../src/regeln/kampf';
 import { GAESTE, gastNach } from '../src/daten/gaeste';
 import { KARTEN } from '../src/daten/karten';
 import { WAHLFELDER } from '../src/daten/karten/festzelt';
-import { AUGMENTRUNDEN, Match, type Matchereignis, TEAMLEBEN, WAHLRUNDEN, ZEITEN, gastIn, goldIn, karteIn, matchBelegung, preisFuer, verkaufswert, verlustIn } from '../src/regeln/match';
+import { AUGMENTRUNDEN, Match, type Matchereignis, type Spieler, TEAMLEBEN, WAHLRUNDEN, ZEITEN, gastIn, goldIn, karteIn, matchBelegung, preisFuer, verkaufswert, verlustIn } from '../src/regeln/match';
 
 /** Alle acht Plätze am Computer, auf Wunsch einige beim Menschen. */
 function neu(startwert = 1, menschen: number[] = []): Match {
@@ -357,15 +359,75 @@ describe('Einkaufen', () => {
     for (const n of ['silber', 'gold', 'prismatisch']) expect(zahl[n] / 900, n).toBeCloseTo(1 / 3, 1);
   });
 
-  it('nimmt Gold, gibt beim Verkaufen 70 Prozent zurück und nimmt Käufe zurück', () => {
+  it('verteilt Gold nur in den Geldrunden und wechselt sie mit den Augments ab', () => {
+    expect(Array.from({ length: 13 }, (_, i) => goldIn(i + 1))).toEqual([500, 0, 0, 2500, 0, 2500, 0, 0, 2500, 0, 2500, 0, 2500]);
+    // Vom Ende des Plans an kommt jede zweite Runde Gold, sonst ginge langen Matches das Geld aus
+    expect([14, 15, 16, 17, 18, 19].map(goldIn)).toEqual([0, 2500, 0, 2500, 0, 2500]);
+    for (let r = 2; r <= 13; r++) expect([goldIn(r) > 0, AUGMENTRUNDEN.includes(r), WAHLRUNDEN.includes(r)].filter(Boolean), `Runde ${r}`).toHaveLength(1);
+  });
+
+  it('zahlt beiden Partnern 250 Gold für den ersten besiegten Gegner einer Runde, mehr nicht', () => {
+    const m = neu(6, [0, 1, 2, 3, 4, 5, 6, 7]);
+    const gold = (team: number) => m.stand.spieler.filter((s) => s.team === team).map((s) => s.gold);
+    const einheiten = (team: number) => m.kaempfe[m.kampfVon(team)!].stand.einheiten.filter((e) => m.spieler(e.platz).team === team);
+    const kampfAbwarten = () => bis(m, () => m.stand.phase === 'kampf' && m.kaempfe.every((k) => k.stand.kampf.phase === 'laeuft'));
+    /** Jemand aus Team `von` besiegt Nummer `nr` aus Team `an` mit einem Angriff. */
+    const besiegen = (von: number, an: number, nr: number) => {
+      const [taeter] = einheiten(von).filter((e) => e.leben > 0);
+      const opfer = einheiten(an)[nr];
+      Object.assign(opfer, { x: 0, z: 0.5, leben: 1, belebt: true, zustaende: [] });
+      Object.assign(taeter, { x: 1, z: 0.5, ruheBis: 1e9 });
+      const meldungen: Matchereignis[] = [];
+      for (let n = 0; n < 240 && opfer.leben > 0; n++) meldungen.push(...m.schritt(n ? [] : [{ art: 'angreifen', einheit: taeter.id, ziel: opfer.id }]).match);
+      expect(opfer.leben).toBe(0);
+      return meldungen.filter((x) => x.art === 'kopfgeld');
+    };
+    kampfAbwarten();
+    // Erst jetzt auf null, denn der Sparfuchs bringt am Ende der Vorbereitung noch 300 Gold
+    for (const s of m.stand.spieler) s.gold = 0;
+    const [a, b] = m.stand.paarungen[0];
+    expect(besiegen(a, b, 0)).toEqual([{ art: 'kopfgeld', team: a, menge: 250, gefallen: einheiten(b)[0].platz }]);
+    expect([gold(a), gold(b)]).toEqual([[250, 250], [0, 0]]);
+    // Wer verliert, bekommt es genauso, und der zweite Sieg derselben Runde bringt nichts mehr
+    expect(besiegen(b, a, 0)).toHaveLength(1);
+    expect(besiegen(a, b, 1)).toEqual([]);
+    expect([gold(a), gold(b)]).toEqual([[250, 250], [250, 250]]);
+    expect(Match.laden(m.speichern()).stand.kopfgeld).toEqual([a, b]);
+    // Im anderen Kampf zählt jedes Team für sich, und in der nächsten Runde geht es von vorn los
+    expect(gold(m.stand.paarungen[1][0])).toEqual([0, 0]);
+    entscheiden(m, kleiner);
+    bis(m, () => m.stand.runde === 2 && m.stand.phase === 'kampf');
+    expect(m.stand.kopfgeld).toEqual([]);
+  });
+
+  it('füllt Auswahl und Würfe auf, wenn von einer Seltenheit kaum noch Augments übrig sind', () => {
+    for (const seltenheit of ['silber', 'gold', 'prismatisch'] as const) {
+      const m = neu(9, [0]);
+      const c = championNach(s0(m).champion);
+      // Bis auf zwei sind alle dieser Seltenheit schon vergeben
+      const vergeben = AUGMENTS.filter((x) => x.seltenheit === seltenheit && passt(x, c)).map((x) => x.id).slice(2);
+      s0(m).augments = [...vergeben];
+      const ids = (m as unknown as { augments(s: Spieler, x: Seltenheit, n: number): string[] }).augments(s0(m), seltenheit, 3);
+      expect(new Set(ids).size, seltenheit).toBe(3);
+      expect(ids.filter((id) => augmentNach(id).seltenheit === seltenheit)).toHaveLength(2);
+      s0(m).angebot = { art: 'augment', seltenheit, ids: [...ids], gewuerfelt: [false, false, false], gesehen: [...ids] };
+      m.schritt([0, 1, 2].map((karte) => ({ art: 'neuWuerfeln' as const, platz: 0, karte })));
+      const { gesehen, gewuerfelt } = s0(m).angebot!;
+      expect(gewuerfelt).toEqual([true, true, true]);
+      expect(new Set(gesehen).size).toBe(6);
+      for (const id of gesehen) expect(vergeben).not.toContain(id);
+    }
+  });
+
+  it('nimmt Gold, gibt beim Verkaufen die Hälfte zurück und nimmt Käufe zurück', () => {
     const m = imShop();
     m.schritt([{ art: 'kaufen', platz: 0, item: 'mikrofon' }]);
-    expect(s0(m)).toMatchObject({ gold: 3750, items: ['mikrofon'] });
+    expect(s0(m)).toMatchObject({ gold: 2500, items: ['mikrofon'] });
     m.schritt([{ art: 'verkaufen', platz: 0, fach: 0 }]);
-    expect(s0(m)).toMatchObject({ gold: 3750 + 880, items: [] });
-    expect(verkaufswert('mikrofon')).toBe(880);
+    expect(s0(m)).toMatchObject({ gold: 2500 + 1250, items: [] });
+    expect([verkaufswert('mikrofon'), verkaufswert('flaschenoeffner'), verkaufswert('nike')]).toEqual([1250, 250, 350]);
     m.schritt([{ art: 'zuruecknehmen', platz: 0 }]);
-    expect(s0(m)).toMatchObject({ gold: 3750, items: ['mikrofon'] });
+    expect(s0(m)).toMatchObject({ gold: 2500, items: ['mikrofon'] });
     m.schritt([{ art: 'zuruecknehmen', platz: 0 }, { art: 'zuruecknehmen', platz: 0 }]);
     expect(s0(m)).toMatchObject({ gold: 5000, items: [], kaeufe: [] });
   });
@@ -391,7 +453,7 @@ describe('Einkaufen', () => {
     const grund = (item: string) => m.schritt([{ art: 'kaufen', platz: 0, item }]).match.find((e) => e.art === 'kaufAbgelehnt');
     expect(grund('nike')).toBeUndefined();
     expect(grund('puma')).toMatchObject({ grund: 'schuhe' });
-    expect(s0(m)).toMatchObject({ gold: 4300, items: ['nike'] });
+    expect(s0(m)).toMatchObject({ gold: 4500, items: ['nike'] });
     m.schritt([{ art: 'verkaufen', platz: 0, fach: 0 }]);
     expect(grund('puma')).toBeUndefined();
     expect(s0(m).items).toEqual(['puma']);
@@ -551,7 +613,7 @@ describe('Einkaufen', () => {
     bis(esel, () => esel.stand.phase === 'vorbereitung');
     expect(s0(esel).gold).toBe(goldIn(1) + 600 + goldIn(2) + 350);
     const fuchs = waehlen('sparfuchs');
-    s0(fuchs).gold = 1130;
+    s0(fuchs).gold = 2250;
     fuchs.schritt([{ art: 'kaufen', platz: 0, item: 'mikrofon' }]);
     expect(s0(fuchs)).toMatchObject({ gold: 0, items: ['mikrofon'] });
   });
