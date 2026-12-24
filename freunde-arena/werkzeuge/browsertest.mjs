@@ -2652,6 +2652,21 @@ gruppe('Match bedienen', async ({ seite, pruefe, warte }) => {
     await warte(() => window.arena.match.spieler(0).pakete.length === 1 && !window.arena.match.spieler(0).angebot);
     return (await ich()).gold === 550;
   });
+  await pruefe('Wertepaket nehmen und noch im selben Bild zurücknehmen: Geld wieder da, das Spiel läuft weiter', async () => {
+    await seite.evaluate(() => (window.arena.match.spieler(0).gold = 1000));
+    const { pakete } = await ich();
+    await seite.click('.kachel:has-text("Wertepaket")');
+    await warte(() => window.arena.match.spieler(0).angebot?.art === 'paket' && document.querySelectorAll('.augmentkarte').length === 3);
+    await seite.evaluate(() => {
+      document.querySelector('.augmentkarte').click();
+      [...document.querySelectorAll('button')].find((b) => b.textContent.includes('Zurücknehmen')).click();
+    });
+    await warte(() => !window.arena.match.spieler(0).angebot && !document.querySelector('.augmentkarte')?.checkVisibility());
+    const takt = await seite.evaluate(() => window.arena.match.stand.takt);
+    await warte((n) => window.arena.match.stand.takt > n + 20, takt);
+    const s = await ich();
+    return s.gold === 1000 && s.pakete.length === pakete.length;
+  });
   await pruefe('Überraschung: drei prismatische Items zur Wahl, jedes einmal neu zu würfeln', async () => {
     await seite.evaluate(() => (window.arena.match.spieler(0).gold = 4000));
     await seite.click('.kachel:has-text("Überraschung")');

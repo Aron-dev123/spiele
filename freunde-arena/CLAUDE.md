@@ -83,6 +83,7 @@ Bezeichner und Kommentare sind deutsch. Maße in Metern, x nach rechts, z zur Ka
 - Beim Hinüberschauen zum anderen Kampf nach `matchkampfZeigen` im selben Bild `spielbild` aufrufen. Sonst stehen alle vier Figuren ein Bild lang in der Kartenmitte.
 - Fällt die Grafikkarte kurz aus (`webglcontextlost`, etwa beim Zuklappen des Laptops), pausiert das Spiel. Alles, was nur einmal auf der Grafikkarte gemalt wird, muss bei `webglcontextrestored` neu entstehen, bisher der Boden.
 - `renderer.properties` und ähnliche Teile von Three.js nicht aufheben. Nach einem Grafikausfall sind es neue Objekte.
+- Meldungen aus den Regeln kommen gesammelt am Ende eines Bildes an. Wer sie anzeigt, liest alles aus der Meldung selbst und nicht aus dem Spielstand, denn dort kann es schon wieder anders sein. So stürzte „Wertepaket nehmen und sofort zurücknehmen“ ab.
 - `d.sichtbar` gilt je Takt, nicht je Bild. Ein Bild kann mehrere Takte enthalten, und wer aus dem Gebüsch heraus zaubert, ist ab genau diesem Takt zu sehen und zu hören.
 - Zurückgeworfener Schaden kann jemanden mitten in der eigenen Aktion umwerfen. In `einheitSchritt` nach jedem Schritt, der Schaden machen kann, `lebt(e)` prüfen.
 - In niedrigen Fenstern drängt die rechte Spalte der Vorbereitung (zwei Gaststars, viele Pakete) den Knopf „Bereit“ aus dem Bild. Neue Gaststar-Regeln höchstens so lang wie die von Frau Streng, die Gruppe „Match bedienen“ misst nach.

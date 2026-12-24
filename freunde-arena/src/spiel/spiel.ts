@@ -4,7 +4,7 @@ import { KARTEN, karteNach } from '../daten/karten';
 import { festzelt } from '../daten/karten/festzelt';
 import type { Ausloesetaste, Zustandsart } from '../daten/faehigkeiten';
 import { gastNach, gastflaeche } from '../daten/gaeste';
-import { itemNach, paketNach } from '../daten/items';
+import { istItem, itemNach, paketNach } from '../daten/items';
 import { pflanzeNach } from '../daten/pflanzen';
 import type { Punkt } from '../regeln/geometrie';
 import { FUSSVOLK, JUGEND, setztAb, aufTaste, bezahlbar, faehigkeit, flaechenDaten, hat, lebt, pulsdaten, sichtbarFuer, verstummt } from '../regeln/kampf';
@@ -710,7 +710,8 @@ export class Spiel {
         }
         case 'gekauft': {
           if (x.zufaellig) {
-            const paket = m.spieler(ICH).pakete.includes(x.was);
+            // Nicht beim Spieler nachsehen: Im selben Bild kann es schon wieder zurückgenommen sein
+            const paket = !istItem(x.was);
             this.oberflaeche.hinweisZeigen(paket ? `Wertepaket: ${paketNach(x.was).name}` : `Du bekommst: ${itemNach(x.was).name}`, 3);
             if (!paket) this.figur.jubeln();
           }
@@ -721,6 +722,9 @@ export class Spiel {
           this.ton.spielen('muenzen', { hoehe: 1, laut: 0.8 });
           break;
         case 'zurueckgenommen':
+          this.oberflaeche.hinweisVerbergen();
+          this.ton.spielen('wuerfeln', { hoehe: 1 });
+          break;
         case 'gewuerfelt':
           this.ton.spielen('wuerfeln', { hoehe: 1 });
           break;

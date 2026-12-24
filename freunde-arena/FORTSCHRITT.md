@@ -323,6 +323,7 @@ Angeglichen wurde in 12 Durchgängen mit zusammen rund 134.000 Kämpfen, in den 
 - Alle 14 liegen zwischen 48,8 und 51,7 % (vorher 45,7 bis 54,2 %).
 - Nach Spielabschnitten bleiben Unterschiede: Heiko und Cedi sind früh stärker, Bastü früh schwach und ab Runde 9 stark. Das ist kleiner als vorher und gewollt, solange es sich über das Match ausgleicht.
 - Matchdauer meist 14,5 bis 21,9 Minuten, Mitte 17,5 (vorher 18,4). Ein Kampf dauert in der Mitte 28 statt 33 Sekunden, weil jeder Treffer mehr zählt.
+- Stufen: Schwer gewinnt 67,5 % von 1852 Kämpfen gegen Mittel, Mittel 80,8 % von 1872 gegen Leicht. Ziel waren je mindestens 65 %.
 - „Nur ein Kampf“ ohne Items, 4000 Kämpfe je Stufe: Mittel 44 bis 58 % (vorher 37 bis 66), Schwer 43 bis 56 % (vorher 35 bis 66).
 
 Alle Werte vorher und jetzt, gerechnet für Stufe 1 ohne Items:

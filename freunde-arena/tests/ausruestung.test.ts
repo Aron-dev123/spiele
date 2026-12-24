@@ -49,6 +49,8 @@ describe('Datendateien', () => {
     expect(gross.filter((i) => i.text).length / gross.length).toBeGreaterThan(0.8);
     expect(new Set(ITEMS.map((i) => i.name)).size).toBe(ITEMS.length);
     expect(new Set(ITEMS.map((i) => i.text).filter(Boolean)).size).toBe(ITEMS.filter((i) => i.text).length);
+    // Die Anzeige erkennt an der Id, ob es ein Item oder ein Wertepaket ist
+    expect(PAKETE.filter((p) => ITEMS.some((i) => i.id === p.id))).toEqual([]);
     expect(AUGMENTS.length).toBe(30);
     for (const s of Object.keys(SELTENHEITEN)) expect(AUGMENTS.filter((a) => a.seltenheit === s)).toHaveLength(10);
   });
