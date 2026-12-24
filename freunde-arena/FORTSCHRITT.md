@@ -2,9 +2,9 @@
 
 ## Stand
 
-**Etappe 5 (alle 14 Freunde) läuft.** Etappe 1 bis 4 sind abgenommen, ebenso Aron, Adi Hü, Robin, Kusi, Janik und Janko (23.12.2026) sowie Bastü, Cedi, Julian und Robins Olympiaday-Pokal (24.12.2026). Tim München Master ist eingebaut und geprüft, sein Okay steht noch aus. Er kommt auf Wunsch des Nutzers zusammen mit Julian und dem Pokal mit Passwort und BETA auf die Webseite. Die Fähigkeiten aller übrigen Freunde sind freigegeben. Als Nächstes kommen Chiggi, Heiko, Kev und Joel, dafür fehlen noch die Bilder. Bis zum Einbau spielen die anderen mit Testfiguren.
+**Etappe 5 (alle 14 Freunde) läuft.** Etappe 1 bis 4 sind abgenommen, ebenso Aron, Adi Hü, Robin, Kusi, Janik und Janko (23.12.2026) sowie Bastü, Cedi, Julian und Robins Olympiaday-Pokal (24.12.2026). Tim München Master ist eingebaut und geprüft, sein Okay steht noch aus. Er steht auf Wunsch des Nutzers zusammen mit Julian und dem Pokal mit Passwort und BETA auf der Webseite. Die Fähigkeiten aller übrigen Freunde sind freigegeben. Als Nächstes kommen Chiggi, Heiko, Kev und Joel, dafür fehlen noch die Bilder. Bis zum Einbau spielen die anderen mit Testfiguren.
 
-Geprüft mit 634 Regel-, Daten- und Klangtests. Der letzte ganze Durchlauf im Browser (Chromium) hatte 201 Prüfungen, die elf neuen für Tim sind einzeln bestanden, darunter ein ganzes Match von der ersten Runde bis zum Endstand.
+Geprüft mit 634 Regel-, Daten- und Klangtests und 212 Prüfungen im Browser (Chromium), darunter ein ganzes Match von der ersten Runde bis zum Endstand.
 
 - Ablauf: Championauswahl, auf Wunsch mit Partner, dann Runden aus Vorbereitung, Kampf und Rundenergebnis, bis ein Team übrig ist. Es laufen immer zwei Kämpfe gleichzeitig. Wer früher fertig ist, schaut beim anderen zu. Bei drei Teams setzt reihum eines aus.
 - Festzelt vor Runde 2 und 8: Drei Gaststars stehen zur Wahl, alle laufen auf eines der drei Felder, dann wird jemand gezogen. Der Gast auf seinem Feld bleibt bis zum Ende des Matchs. Zwölf Gaststars, alle erfunden. Fünf greifen in den Kampf ein, sieben ändern eine Regel für alle.
