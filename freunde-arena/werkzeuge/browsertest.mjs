@@ -1247,7 +1247,7 @@ gruppe('Bastü', async ({ seite, pruefe, warte, bildpunkt, starten, stellen }) =
     await hat(2, 'verlangsamt');
     await warte(() => !window.arena.effekte.pfuetzen.gruppe.children.length);
   });
-  await pruefe('W kostet Bastü Leben, beim Partner laufen die Abklingzeiten doppelt so schnell', async () => {
+  await pruefe('W kostet Bastü Leben, beim Partner laufen die Abklingzeiten anderthalbmal so schnell', async () => {
     await stellen(2, 6, -4, frei);
     await stellen(1, -3, 1.5, frei);
     await frisch();
@@ -1267,7 +1267,7 @@ gruppe('Bastü', async ({ seite, pruefe, warte, bildpunkt, starten, stellen }) =
       while (s.stand.takt < von + 40) await new Promise((f) => requestAnimationFrame(f));
       return [s.stand.takt - von, 600 - (e.bereitAb.q - s.stand.takt)];
     });
-    return danach < leben && gewartet >= takte * 1.8 && `−${Math.round(leben - danach)} Leben, in ${takte} Takten sind ${Math.round(gewartet)} vergangen`;
+    return danach < leben && gewartet >= takte * 1.4 && gewartet <= takte * 1.6 && `−${Math.round(leben - danach)} Leben, in ${takte} Takten sind ${Math.round(gewartet)} vergangen`;
   });
   await pruefe('E bucht Schaden am Partner auf Bastü um', async () => {
     await stellen(1, -3, 1.5, frei);
@@ -3371,12 +3371,16 @@ gruppe('Alle Tasten', async ({ seite, pruefe, warte, bildpunkt, starten, stellen
   // Neue Belegung für jede Aktion, auch Umlaute und Tasten ohne Buchstaben
   const NEU = ['j', 'k', 'l', 'ö', 'h', 'u', '7', '8', '9', '0', 'F6', 'F7', 'i', 'o', 'p', 'b', 'n', 't', 'c', 'x'];
   const knoepfe = seite.locator('button.taste');
+  // Playwright kennt keine Umlaute, die schickt der Test selbst an die Seite
+  const tippe = (k) => (k === 'ö' ? seite.evaluate((key) => {
+    for (const art of ['keydown', 'keyup']) (document.activeElement ?? document.body).dispatchEvent(new KeyboardEvent(art, { key, code: 'Semicolon', bubbles: true, cancelable: true }));
+  }, k) : seite.keyboard.press(k));
   await pruefe('jede Aktion lässt sich auf eine andere Taste legen', async () => {
     await seite.click('.menue nav >> text=Einstellungen');
     const anzahl = await knoepfe.count();
     for (let i = 0; i < anzahl; i++) {
       await knoepfe.nth(i).click();
-      await seite.keyboard.press(NEU[i]);
+      await tippe(NEU[i]);
     }
     const jetzt = await knoepfe.allTextContents();
     return anzahl === NEU.length && jetzt.every((t, i) => t.toLowerCase() === NEU[i].toLowerCase()) && `${anzahl} Tasten`;
@@ -3398,18 +3402,21 @@ gruppe('Alle Tasten', async ({ seite, pruefe, warte, bildpunkt, starten, stellen
   await seite.mouse.move(maus.x, maus.y);
   for (const [i, was] of ['q', 'w', 'e', 'r', 'd', 'f', '1', '2', '3', '4', '5', '6'].entries()) {
     await pruefe(`${was.toUpperCase()} liegt jetzt auf ${NEU[i].toUpperCase()}`, async () => {
-      await seite.keyboard.press(NEU[i]);
+      await tippe(NEU[i]);
       await warte((w) => window.gesendet.includes(w), was, 15000);
     });
   }
   await pruefe('Angriffsbewegung, Stopp, Zeichen, Kamera, Ton und Übersicht hören auf die neuen Tasten', async () => {
-    await seite.keyboard.press(NEU[12]);
-    await seite.mouse.click(maus.x, maus.y);
-    for (const n of [13, 18, 19]) await seite.keyboard.press(NEU[n]);
+    // Neben den Gegner klicken, sonst wird daraus ein normaler Angriff
+    await stellen(2, 6, -4);
+    const boden = await bildpunkt(-3, 4);
+    await tippe(NEU[12]);
+    await seite.mouse.click(boden.x, boden.y);
+    for (const n of [13, 18, 19]) await tippe(NEU[n]);
     await warte(() => ['angriffsbewegung', 'stopp', 'angriff', 'rueckzug'].every((x) => window.gesendet.includes(x)), null, 15000);
     const vorher = await seite.evaluate(() => { const { kameraFest, ton } = window.arena.einstellungen; return { kameraFest, ton }; });
-    await seite.keyboard.press(NEU[15]);
-    await seite.keyboard.press(NEU[16]);
+    await tippe(NEU[15]);
+    await tippe(NEU[16]);
     const nachher = await seite.evaluate(() => { const { kameraFest, ton } = window.arena.einstellungen; return { kameraFest, ton }; });
     await seite.keyboard.down(NEU[14]);
     const zentriert = await seite.evaluate(() => window.arena.eingabe.zentrieren);

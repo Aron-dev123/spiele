@@ -21,7 +21,7 @@
 |---|---|
 | `npm install` | einmalig nach dem Herunterladen |
 | `npm start` | Spiel im Browser starten (Adresse http://localhost:5180) |
-| `npm test` | Regeltests, etwa 12 Sekunden |
+| `npm test` | Regeltests, etwa 40 Sekunden |
 | `npm run balance -- 400` | lässt Computer gegeneinander kämpfen (hier 400 Kämpfe je Paarung) und zeigt Siegquoten je Klasse. Mit `-- 400 aron` kämpft Aron anstelle seiner Testklasse, mit `-- 400 adi-hue=tank` Adi anstelle des Tanks. Beides lässt sich kombinieren |
 | `npm run matches -- 60` | spielt 60 ganze Matches zwischen Computern und zeigt Dauer, Runden und Siegquoten je Klasse, Champion, Augment und Item. Mit `-- 60 robin` ist Robin in jedem Match dabei |
 | `npm run fehlersuche -- 45 5000` | spielt 45 Matches mit wahllosen Befehlen (ab Startwert 5000), prüft nach jedem Takt auf Unmögliches, speichert und lädt mittendrin und meldet, was nie benutzt wurde |
@@ -73,6 +73,9 @@ Bezeichner und Kommentare sind deutsch. Maße in Metern, x nach rechts, z zur Ka
 ## Fallstricke
 
 - Wer Champions angleicht, misst immer auf Schwer und auf Mittel. Tanks sind gegen schwächere Computerspieler viel stärker, weil die sie zuerst angreifen.
+- Champions sind auf das Match mit Items abgestimmt. Nach jeder Änderung an Werten mehrere Runden mit neuen Startwerten messen (`npm run messen -- 150 mittel --ab …`), eine Runde allein schwankt um etwa zwei Punkte. Schaden mit `zielleben` wächst mit dem Leben des Gegners, `grund` zählt vor allem früh, `angriff` und `macht` spät.
+- Einkaufszettel der Computer stehen in `items/index.ts` je Klasse, einzelne Freunde (Heiko) haben dort einen eigenen.
+- Playwright kann keine Umlaute drücken. Die Gruppe „Alle Tasten“ schickt sie deshalb selbst an die Seite.
 - Zahlen in Texten von Fähigkeiten stehen als Wort im Text („45 Prozent“). Wer den Wert ändert, ändert den Text mit.
 - Der Übungsmodus stellt bei jeder Änderung alles neu auf. Schalter leben im Spielstand und werden danach mit dem Befehl `ueben` wieder gesetzt.
 - Figuren werden in jeder Runde neu aufgestellt. Formen und Texturen deshalb nur einmal anlegen (Konstante oder `einmal()`) und teilen, sonst wächst der Grafikspeicher. Der Browsertest „Ganzes Match“ merkt das.

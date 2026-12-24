@@ -2,9 +2,9 @@
 
 ## Stand
 
-**Etappe 6 (Feinschliff) läuft.** Etappe 1 bis 5 sind abgenommen, alle 14 Freunde sind vom Nutzer freigegeben und stehen seit dem 24.12.2026 mit den neuen Geldregeln auf der Webseite, mit Passwort und BETA.
+**Etappe 6 (Feinschliff) ist fertig gebaut und geprüft und wartet auf das Okay des Nutzers.** Etappe 1 bis 5 sind abgenommen, alle 14 Freunde sind freigegeben. Der Stand nach Etappe 6 kommt auf seinen Wunsch auf die Webseite, mit Passwort und BETA.
 
-Geprüft mit 776 Regel-, Daten- und Klangtests und 259 Prüfungen im Browser (Chromium), darunter ein ganzes Match von der ersten Runde bis zum Endstand.
+Geprüft mit 805 Regel-, Daten- und Klangtests und 307 Prüfungen im Browser (Chromium), darunter ein ganzes Match von der ersten Runde bis zum Endstand.
 
 - Ablauf: Championauswahl, auf Wunsch mit Partner, dann Runden aus Vorbereitung, Kampf und Rundenergebnis, bis ein Team übrig ist. Es laufen immer zwei Kämpfe gleichzeitig. Wer früher fertig ist, schaut beim anderen zu. Bei drei Teams setzt reihum eines aus.
 - Festzelt vor Runde 2 und 8: Drei Gaststars stehen zur Wahl, alle laufen auf eines der drei Felder, dann wird jemand gezogen. Der Gast auf seinem Feld bleibt bis zum Ende des Matchs. Zwölf Gaststars, alle erfunden. Fünf greifen in den Kampf ein, sieben ändern eine Regel für alle.
@@ -19,7 +19,15 @@ Geprüft mit 776 Regel-, Daten- und Klangtests und 259 Prüfungen im Browser (Ch
 - „Nur ein Kampf“ im Menü startet weiterhin den einzelnen Testkampf ohne Shop. Die Karte lässt sich daneben aussuchen.
 - 195 Klänge. Geprüft sind nur Messwerte, gehört hat sie noch niemand.
 
-Noch nicht dabei: Musik, Schwierigkeitsstufen, Übungsmodus, Einführung, Pings (alles Etappe 6).
+Seit Etappe 6 dazu:
+
+- Drei Schwierigkeitsstufen im Menü: Leicht, Mittel, Schwer. Sie unterscheiden sich nur im Können (Reaktion, Zielen, Ausweichen, Zielwahl, Einkauf). Extra-Werte bekommt niemand, und Verstecktes sieht der Computer auf keiner Stufe.
+- Zeichen an den Partner: G heißt „hier angreifen“, V heißt „zurück“. Computerpartner richten sich ein paar Sekunden danach.
+- Übungsmodus mit zwei Puppen und Partner: Gegner, Stärke und Items einstellbar, auf Wunsch ohne Abklingzeiten oder mit Gegnern, die sich wehren. Zeigt den Schaden je Sekunde.
+- Einführung in sechs kurzen Schritten, danach eine Seite „So läuft ein Match“.
+- Vier eigene Musikstücke (Menü, Einkauf, Festzelt, Kampf), im Ring mit mehr Instrumenten, mit eigenem Lautstärkeregler. Gehört hat sie noch niemand.
+- Alle 20 Tasten lassen sich ändern, auch die Einführung nennt dann die neuen.
+- Figuren sind im Kampf vereinfacht: 5.000 bis 22.000 statt 23.000 bis 49.000 Dreiecke je Figur. Im Menü sieht man die feine Fassung.
 
 ## Offen
 
@@ -53,16 +61,14 @@ Noch nicht dabei: Musik, Schwierigkeitsstufen, Übungsmodus, Einführung, Pings 
 - [x] Geldrunden, Gold für Kills, Startgold und Itempreise wie im Original (Wunsch vom 24.12.2026)
 - [x] Okay für Kev und Joel (24.12.2026)
 - [x] Okay für `main` mit Kev, Joel und den neuen Geldregeln (Nutzer, 24.12.2026)
-- [ ] Joel ist bei „Nur ein Kampf“ gegen die Testklassen zu stark: 73 % gewonnene Kämpfe, im Match 47 %. Gehört wie bei Chiggi, Janik und Kev in den Feinabgleich von Etappe 6
-- [ ] Heiko fällt im Match nach hinten ab: 66 % gewonnene Kämpfe in den ersten beiden Runden, 30 % ab Runde 10. Gehört in den Feinabgleich von Etappe 6
-- [ ] Chiggi ist bei „Nur ein Kampf“ gegen die Testklassen zu stark: 67 % gewonnene Kämpfe, im Match 55 %. Gehört in den Feinabgleich von Etappe 6
-- [ ] Adi Hü ist im Match zu schwach, wenn der Computer ihn spielt: 34 % gewonnene Kämpfe. Bastü ist mit 62 % zu stark. Gehört in den Feinabgleich von Etappe 6
 - [x] Okay für `main`: Das Spiel steht seit dem 23.12.2026 auf Wunsch des Nutzers auf der Webseite, mit Passwort und als BETA gekennzeichnet
-- [ ] Janik ist bei „Nur ein Kampf“ zu stark: 93 % gewonnene Kämpfe, im Match 47 %. Gehört in den Feinabgleich von Etappe 6
-- [ ] Feinabgleich gehört in Etappe 6. Siegquoten der Computer stehen unten
-- [ ] Figuren in Etappe 6 mit acht Champions messen. Gezeichnete Dreiecke samt Umriss: Aron 26.000, Adi 50.000 (Ultimate 38.000), Robin 57.000, Janko 86.000, Bastü 111.000, Cedi 122.000, Julian 119.000, Tim 136.000, Chiggi 106.000, Heiko 118.000, Kev 109.000, Joel 120.000 (dazu die drei Jugendlichen), Testfigur 16.000. Tim, Cedi, Joel, Julian und Heiko sind damit die schwersten, bei Tim, Bastü und Cedi machen die einzelnen Haarsträhnen viel aus
 - [x] Start beschleunigt (23.12.2026): Die Porträts brauchten zu lange, weil die Grafikprogramme für jede Figur neu übersetzt wurden. In der Testumgebung dauert der Start jetzt 6 statt 17 Sekunden
 - [x] Beim Rundenwechsel passierte dasselbe: Je Runde wurden rund 20 Grafikprogramme neu übersetzt, das stockte. Seit der Testrunde vom 23.12.2026 bleiben sie im Speicher
+- [x] Okay für `main` mit dem Stand nach Etappe 6, nach Fehlersuche und Angleichung (Nutzer, 24.12.2026)
+- [x] Alle Freunde etwa gleich stark gemacht (Wunsch vom 24.12.2026), Messungen unter „Angleichung in Etappe 6“
+- [ ] Konter zwischen Klassen: Der Vorteil von 55 bis 65 % aus dem Auftrag ist nicht erreicht, siehe „Angleichung in Etappe 6“
+- [ ] „Nur ein Kampf“ läuft ohne Items. Abgestimmt sind die Freunde auf das Match, deshalb sind die Unterschiede dort größer
+- [ ] Musik und Klänge anhören (kann nur der Nutzer)
 - [ ] Edge und Firefox sind nicht getestet, nur Chromium (Grundlage von Chrome und Edge)
 - [ ] Partnerinnen als Gaststars kommen erst später (Nutzer, 23.12.2026)
 
@@ -103,14 +109,21 @@ Behoben, jeweils mit eigener Prüfung:
 
 Beim Umbau des Geldes aufgefallen und behoben: Sind von einer Seltenheit fast alle Augments vergeben, füllen welche aus den anderen auf. Sonst lägen in späten Runden weniger als drei Karten da, und Neuwürfeln bliebe ohne Wirkung.
 
+## Fehlersuche nach Etappe 6 (24.12.2026)
+
+- 60 ganze Matches mit wahllosen Befehlen, wechselnden Schwierigkeitsstufen, Zeichen an den Partner und nach jedem Match zwei Minuten Übungsmodus: 1059 Spielminuten, 55.729 Fähigkeiten, 1505-mal mittendrin gespeichert und geladen. Alle 317 Fähigkeiten, Items, Augments, Zauber, Gaststars und Karten kamen vor. Keine Auffälligkeit.
+- Wahlloses Klicken und Tippen in der gebauten Datei über 633.000 Bilder mit allen 14 Freunden, je ein Match bis Runde 8, ein Einzelkampf, Übungsmodus und Einführung. Kein Fund.
+- Alle 307 Prüfungen im Browser bestanden, darunter neu: Übungsmodus, Einführung, Schwierigkeit, Zeichen, Musik und jede einzelne Taste umgelegt.
+- Behoben: Wer in der Einführung oder in der Pause eine Taste änderte, sah in der Einführung weiter die alte.
+
 ## Etappen
 
 1. Grundlage: abgenommen
 2. Kampf mit vier Testklassen, 2 gegen 2: abgenommen
 3. Stilprobe: Aron in Endqualität: abgenommen. Dazu vorgezogen: Adi Hü (abgenommen), Robin (abgenommen)
 4. Ganzes Match: abgenommen
-5. Alle 14 Freunde, dazu `NEUER_CHAMPION.md`: läuft
-6. Feinschliff
+5. Alle 14 Freunde, dazu `NEUER_CHAMPION.md`: abgenommen
+6. Feinschliff: fertig gebaut und geprüft, wartet auf das Okay
 7. Online-Test (erst auf Ansage)
 8. Online für Freunde (erst auf Ansage, vorher an das Einverständnis aller Freunde erinnern)
 
@@ -223,7 +236,55 @@ Beim Umbau des Geldes aufgefallen und behoben: Sind von einer Seltenheit fast al
 
 Am 23.12.2026 geändert, weil die neue Regel zum Wiederbeleben Nahkämpfer bevorzugt (Kämpfer gewannen 70 %, Magier 37 %): Leben Kämpfer 1680 auf 1570, Tank 1920 auf 1840, Magier 1340 auf 1420. Angriff Tank 60 auf 58, Magier 50 auf 52. Heilung des Kämpfers 50 auf 40.
 
-### Siegquoten der Computer
+### Angleichung in Etappe 6
+
+Auf Wunsch des Nutzers sollen alle Freunde ähnlich stark sein. Gemessen wird 2 gegen 2 zwischen Computern mit zufälligen Teams, getauschten Seiten und der Ausrüstung aus allen 14 Runden, zur Hälfte auf Schwer und zur Hälfte auf Mittel (`npm run messen`). Nach 14 Anpassungsschritten wurde der Endstand in drei unabhängigen Runden mit neuen Zufallszahlen bestätigt, zusammen 25.200 Kämpfe. Gewonnene Kämpfe in Prozent:
+
+| Freund | vorher | jetzt | die drei Runden einzeln | nur Schwer | nur Mittel |
+|---|---|---|---|---|---|
+| Tim München Master | 61,8 | 52,6 | 54,0 / 52,9 / 51,0 | 53,1 | 52,2 |
+| Janko | 47,2 | 52,4 | 52,5 / 51,7 / 52,9 | 55,4 | 49,4 |
+| Bastü | 68,2 | 51,0 | 51,6 / 51,0 / 50,5 | 53,9 | 48,3 |
+| Joel | 49,8 | 50,4 | 49,0 / 50,6 / 51,6 | 47,9 | 52,9 |
+| Heiko | 33,9 | 50,2 | 48,3 / 50,3 / 52,0 | 48,0 | 52,5 |
+| Robin | 48,9 | 49,7 | 49,2 / 49,0 / 50,9 | 47,6 | 51,8 |
+| Aron | 54,5 | 49,7 | 49,8 / 49,5 / 49,7 | 52,6 | 46,7 |
+| Janik | 57,3 | 49,6 | 49,5 / 49,3 / 50,0 | 48,0 | 51,1 |
+| Kusi | 47,6 | 49,6 | 51,6 / 49,3 / 47,8 | 48,1 | 51,0 |
+| Chiggi | 49,1 | 49,5 | 49,5 / 49,3 / 49,8 | 49,0 | 50,1 |
+| Adi Hü | 35,7 | 49,1 | 49,6 / 49,8 / 47,8 | 48,7 | 49,4 |
+| Kev | 45,5 | 49,0 | 48,1 / 49,9 / 49,0 | 47,7 | 50,4 |
+| Cedi | 48,7 | 48,9 | 48,6 / 48,5 / 49,7 | 48,9 | 49,0 |
+| Julian | 50,6 | 48,4 | 48,8 / 48,7 / 47,6 | 51,4 | 45,3 |
+
+Was sich geändert hat. „45 % Angriff“ heißt: Zum festen Schaden kommen 45 % des Angriffswerts dazu.
+
+| Freund | Änderung |
+|---|---|
+| Aron | Leben 1340 auf 1640, Zaubermacht 90 auf 85, Rüstung 24 auf 20. Q Schaden 135 + 85 % Zaubermacht auf 145 + 65 % Zaubermacht. R Schaden 60 + 40 % Zaubermacht auf 66 + 30 % Zaubermacht |
+| Robin | Leben 1620 auf 1670, Angriff 74 auf 76, Rüstung 42 auf 34, Magieschutz 38 auf 46 |
+| Kusi | Leben 1760 auf 1940, Rüstung 42 auf 34, Magieschutz 38 auf 46. Zuschlag der Passive 50 + 100 % Angriff auf 35 + 100 % Angriff + 2,8 % Leben des Gegners. Q Schaden 75 + 95 % Angriff auf 75 + 140 % Angriff |
+| Adi Hü | Leben 1540 auf 1810, Angriff 74 auf 82, Magieschutz 34 auf 46. Q Schaden 60 + 55 % Angriff auf 70 + 74 % Angriff |
+| Bastü | Leben 1760 auf 1720, Rüstung 36 auf 56, Magieschutz 36 auf 22. Q Abklingzeit 10 auf 11,5. Q Schaden 12 + 8 % Zaubermacht auf 12 + 6 % Zaubermacht. Q Schaden 60 + 45 % Zaubermacht auf 55 + 30 % Zaubermacht. Q Zeit am Boden 0,85 s auf 0,65 s. W Abklingzeiten des Partners laufen um 50 statt 100 % schneller. E umgebuchter Schaden 45 % auf 30 %. R Heilung 120 + 60 % Zaubermacht + 25 % der Summe auf 120 + 60 % Zaubermacht + 12 % der Summe. R Schaden 120 + 60 % Zaubermacht + 25 % der Summe auf 120 + 45 % Zaubermacht + 12 % der Summe |
+| Cedi | Leben 1480 auf 1530, Rüstung 26 auf 22, Magieschutz 28 auf 30. Zuschlag der Passive 40 + 75 % Angriff auf 30 + 70 % Angriff + 2,5 % Leben des Gegners. Q Schaden 75 + 85 % Angriff auf 75 + 80 % Angriff |
+| Julian | Leben 1480 auf 1730, Zaubermacht 90 auf 86, Rüstung 24 auf 20. Q Schaden 145 + 80 % Zaubermacht auf 150 + 70 % Zaubermacht. W Schaden 70 + 35 % Zaubermacht auf 70 + 32 % Zaubermacht. R Schaden 50 + 30 % Zaubermacht auf 54 + 26 % Zaubermacht |
+| Heiko | Leben 1800 auf 1530, Angriff 82 auf 80, Rüstung 42 auf 34, Magieschutz 38 auf 46. Q Schaden 75 + 85 % Angriff auf 20 + 190 % Angriff. W Abklingzeit 9 auf 8,5. W Schadensminderung 28 % auf 50 %. W Schaden 65 + 80 % Angriff auf 10 + 130 % Angriff + 7 % Leben des Gegners. E Schaden 100 + 90 % Angriff auf 30 + 220 % Angriff. R Schaden 160 + 110 % Angriff auf 110 + 190 % Angriff |
+| Joel | Leben 1640 auf 1620, Magieschutz 34 auf 46 |
+| Kev | Leben 1820 auf 2460, Angriff 62 auf 70, Rüstung 52 auf 32, Magieschutz 42 auf 54. Q Schaden 65 + 30 % Angriff + 3,5 % eigenes Leben auf 120 + 30 % Angriff + 3,5 % eigenes Leben |
+| Chiggi | Leben 1740 auf 1980, Rüstung 56 auf 34, Magieschutz 44 auf 56. Zuschlag der Passive 25 + 40 % Angriff auf 35 + 60 % Angriff. Q Schaden 75 + 60 % Angriff auf 90 + 70 % Angriff. E Schadensminderung 17 % auf 22 % |
+| Janik | Leben 1800 auf 1560, Magieschutz 38 auf 48. Zuschlag der Passive 70 + 100 % Angriff auf 40 + 130 % Angriff. Q Schaden 100 + 90 % Angriff auf 45 + 135 % Angriff. E Schaden 90 + 80 % Angriff auf 55 + 90 % Angriff. R Schaden 70 + 60 % Angriff auf 55 + 70 % Angriff |
+| Tim München Master | Leben 1440 auf 1640, Angriff 74 auf 71, Rüstung 26 auf 22, Magieschutz 28 auf 30. Passive Angriffstempo je Stempel 10 % auf 3,5 %. Q Schaden 75 + 80 % Angriff auf 80 + 40 % Angriff + 1,5 % Leben des Gegners. R Schaden 220 + 120 % Angriff auf 180 + 70 % Angriff |
+| Janko | Leben 1520 auf 1400, Rüstung 30 auf 54, Magieschutz 34 auf 22. W Schild 170 + 90 % Zaubermacht auf 160 + 100 % Zaubermacht |
+
+Dazu kauft Heiko als Computer nach einem eigenen Zettel ein, und die Stufe Mittel wählt ihre Ziele klüger. Vorher hat sie fast immer den nächsten Gegner angegriffen, meistens den Tank.
+
+- Stufen: Schwer gewinnt 69,8 % der Kämpfe gegen Mittel, Mittel gewinnt 84,4 % gegen Leicht. Ziel waren je 65 %.
+- Matchdauer: 120 Matches auf Mittel dauern meist 14,5 bis 21,2 Minuten, in der Mitte 17,4, bei 10 bis 13 Runden. In ganzen Matches gewinnen die Freunde zwischen 45 % (Janko) und 57 % (Janik) ihrer Kämpfe. Die Zahlen schwanken dort stärker, weil jeder nur in etwa 60 Matches vorkommt und starke Paare länger dabei sind.
+- Verlauf: Heiko ist früh am stärksten und lässt später nach, bei Bastü und Tim ist es umgekehrt.
+- Konter: In gemischten Teams gewinnt die Klasse, die im Vorteil sein soll, im Schnitt nur 50 % statt der gewünschten 55 bis 65 %. Der Partner gleicht den Vorteil meistens aus. Bestehen beide Teams nur aus einer Klasse (gemessen auf Mittel), stimmt die Richtung bei Tank gegen Assassine (70 %) und Magier (79 %), bei Kämpfer gegen Support (63 %) und bei Magier gegen Support (56 %). Assassine gegen Schütze ist ausgeglichen (51 %). Bei den übrigen sieben Paaren stimmt sie nicht, am deutlichsten verlieren Schützen gegen Tanks (27 %) und Support gegen Schützen (20 %). Mit Zahlen allein ließe sich das nur auf Kosten der gleichen Stärke aller Freunde ändern, dafür bräuchte es andere Fähigkeiten.
+- „Nur ein Kampf“ hat keine Items. Dort gewinnen Janik, Adi Hü und Janko 55 bis 68 % der Kämpfe, Tim 34 % und Cedi 40 %.
+
+### Siegquoten der Computer (Stand vor Etappe 6)
 
 Je 300 bis 400 Kämpfe pro Paarung. Ideal wären überall 50 %.
 
@@ -242,6 +303,8 @@ Je 300 bis 400 Kämpfe pro Paarung. Ideal wären überall 50 %.
 | Robin statt des Tanks | 44 % | 54 % | 38 % | **64 %** | 24 s |
 | Aron und Robin | 52 % | **43 %** | 51 % | 55 % | 35 s |
 | Aron und Robin, Adi statt des Schützen | 53 % | **60 %** | 55 % | 33 % | 31 s |
+
+Die folgenden Tabellen je Freund zeigen den Stand beim Einbau. Was sich in Etappe 6 geändert hat, steht oben unter „Angleichung in Etappe 6“.
 
 ### Aron
 
