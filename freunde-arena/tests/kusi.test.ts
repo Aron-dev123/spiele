@@ -27,6 +27,21 @@ const wirke = (s: Simulation, taste: Taste, ziel: Punkt, sekunden: number) => we
 const art = <A extends Ereignis['art']>(m: Ereignis[], a: A) => m.filter((e): e is Extract<Ereignis, { art: A }> => e.art === a);
 const VORN = { x: 0, z: 5 };
 
+describe('Kusi: eigener Sturz', () => {
+  it('fällt er beim Treffer durch zurückgeworfenen Schaden um, bleibt kein Angriff übrig', () => {
+    const s = mitKusi([['test-tank', 0, 3]]);
+    s.einheit(1)!.augments = ['stachelschwein'];
+    s.einheit(0)!.leben = 1;
+    const m: Ereignis[] = [];
+    // Alle Tasten nacheinander, bis ihn die Stacheln erwischen
+    for (const taste of ['q', 'w', 'e', 'r'] as const) if (s.einheit(0)!.leben > 0) m.push(...wirke(s, taste, { x: 0, z: 3 }, 1.5));
+    const sturz = m.findIndex((e) => e.art === 'gefallen');
+    expect(sturz).toBeGreaterThan(-1);
+    expect(m.slice(sturz).filter((e) => ['angriffBeginnt', 'faehigkeitBeginnt', 'angriffTrifft'].includes(e.art))).toEqual([]);
+    expect(s.einheit(0)!.handlung).toBeNull();
+  });
+});
+
 describe('Kusi: Dickschädel', () => {
   it('betäubt mit jedem vierten Schlag und trifft dabei härter', () => {
     const s = mitKusi([['test-tank', 0, 1.4]]);

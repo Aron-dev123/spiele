@@ -322,6 +322,8 @@ export class Simulation {
     if (verschiebungSchritt(this, e)) return;
     tragenSchritt(this, e);
     gehilfenSchritt(this, e);
+    // Zurückgeworfener Schaden kann auch den umwerfen, der gerade zuschlägt
+    if (!lebt(e)) return;
     if (ausserGefecht(e)) {
       if (e.handlung?.art === 'faehigkeit') {
         e.handlung = null;
@@ -341,16 +343,17 @@ export class Simulation {
       const { taste, verwandelt, ziel } = e.handlung;
       e.handlung = null;
       faehigkeitAusfuehren(this, e, taste, verwandelt, ziel);
+      if (!lebt(e)) return;
     }
     if (e.vormerkung) {
       if (takt > e.vormerkung.bis) e.vormerkung = null;
       else this.faehigkeitVersuchen(e, e.vormerkung.taste, e.vormerkung.ziel, false);
     }
-    if (e.verschiebung || holtAus(e)) return;
+    if (!lebt(e) || e.verschiebung || holtAus(e)) return;
     if (e.auftrag === 'portal') this.portalSuchen(e);
     else if (e.auftrag === 'pfluecken' || (e.handlung?.art === 'angriff' && e.handlung.pflanze !== null)) this.pfluecken(e);
     else if (!e.traegt) this.angreifen(e);
-    if (e.verschiebung) return;
+    if (!lebt(e) || e.verschiebung) return;
     if (!e.handlung) this.bewegen(e);
   }
 
