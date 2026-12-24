@@ -408,6 +408,122 @@ Alle Werte vorher und jetzt, gerechnet für Stufe 1 ohne Items:
 |  |  | Guter Riecher (E) | 13 → 17,5 s | – | – |
 |  |  | Gleich wieder weg (R) | 55 → 105 s | Heilt 342 | Heilt 474 |
 
+### Dritte Angleichung (24.12.2026)
+
+Wunsch des Nutzers: Die Freunde sollen noch näher beieinander liegen. Im selben Zug kam der Nebel dazu, danach wurde noch einmal nachgestellt.
+
+- Jeder Freund bekommt jetzt je Stufe eigenes Leben dazu (`lebenJeStufe`, 86 bis 224, vorher 150 für alle). Damit lässt sich ausgleichen, wer früh oder spät im Match stark ist.
+- Die Einkaufszettel sind gemessen statt geschätzt. In 60.000 Kämpfen wurde für jeden Freund ausgerechnet, welches Item ihm wie viel bringt, in 20.000 weiteren dasselbe für die Schuhe. Danach richten sich „Für dich“ im Shop und der Einkauf der Computer. Einige alte Empfehlungen haben geschadet: Das Klebeband kostete Cedi und Tim 8 bis 9 Prozentpunkte, der Bollerwagen Kev 7, das Dönermesser Robin 4.
+- Items liegen näher beieinander: Ihre Wirkung reicht von −6,4 bis +5,3 Prozentpunkten (vorher −7,4 bis +8,0).
+
+| Item | vorher | jetzt |
+|---|---|---|
+| Warnweste | 350 Leben, wirft 12 + 0,8 % zurück | 310 Leben, 9 + 0,6 % |
+| Motorsense | 31 Angriff, 280 Leben, heilt 40 + 3 % | 28 Angriff, 240 Leben, 35 + 2,2 % |
+| Gusspfanne | 380 Leben | 340 Leben |
+| Kaktus | 310 Leben | 280 Leben |
+| Schubkarre | 530 Leben | 490 Leben |
+| Wärmflasche | 45 Magieschutz, 450 Leben | 50 Magieschutz, 610 Leben |
+| Sprungfeder | 21 Angriff, 35 Zaubermacht, 170 Leben | 28 Angriff, 48 Zaubermacht, 240 Leben |
+| Klebeband | 30 Zaubermacht, 17 Angriff | 42 Zaubermacht, 25 Angriff |
+| Stoppuhr | 240 Leben | 340 Leben |
+| Luftpumpe | 60 Zaubermacht, 270 Leben | 70 Zaubermacht, 310 Leben |
+| Lupe | 66 Zaubermacht | 75 |
+| Bibliotheksausweis | 43 Zaubermacht | 56 Zaubermacht, 220 Leben |
+| Zauberwürfel | 67 Zaubermacht | 73 |
+| Powerbank | 54 Zaubermacht | 59 |
+| Dartpfeile | 24 % Angriffstempo | 32 % |
+| Kreissäge | 26 Angriff | 30 |
+| Staubsauger | 30 Angriff | 34 |
+| Nebelmaschine | 70 Zaubermacht | 76 |
+
+Nachgestellt wurde mit eingeschaltetem Nebel: sieben Durchgänge mit je 400 Matches, dann 4000 ganze Matches gemessen und danach vor allem Heiko, Janko und Tim angepasst. Die Tabelle zeigt gewonnene Kämpfe in Prozent aus je 4000 neuen Matches zwischen Computern, halb Mittel, halb Schwer. „Vorher“ sind die Werte vor dem Nachstellen, beide Male mit Nebel. Je Freund ist die Zahl auf etwa ±0,4 genau.
+
+| Freund | vorher | jetzt | Runde 1–3 | Runde 4–8 | ab Runde 9 |
+|---|---|---|---|---|---|
+| Aron | 49,3 | 50,8 | 50,3 | 51,0 | 51,0 |
+| Heiko | 49,6 | 50,7 | 53,1 | 49,5 | 50,0 |
+| Kev | 49,8 | 50,7 | 45,9 | 53,0 | 52,9 |
+| Janko | 50,0 | 50,3 | 49,1 | 51,1 | 50,4 |
+| Bastü | 51,3 | 50,2 | 46,7 | 51,8 | 52,4 |
+| Robin | 50,1 | 50,2 | 50,4 | 50,6 | 48,4 |
+| Tim München Master | 50,6 | 50,1 | 50,5 | 49,1 | 52,5 |
+| Chiggi | 49,1 | 49,8 | 54,6 | 47,8 | 46,2 |
+| Adi Hü | 49,4 | 49,7 | 49,5 | 49,6 | 50,8 |
+| Kusi | 50,5 | 49,6 | 50,1 | 49,7 | 48,2 |
+| Joel | 49,1 | 49,6 | 48,8 | 50,3 | 48,8 |
+| Janik | 49,2 | 49,6 | 50,7 | 49,2 | 48,3 |
+| Julian | 49,4 | 49,5 | 47,9 | 50,3 | 50,2 |
+| Cedi | 52,5 | 49,2 | 52,5 | 46,9 | 49,7 |
+
+- Alle 14 liegen zwischen 49,2 und 50,8 % (vorher 49,1 bis 52,5 %). Fast alles, was noch bleibt, ist Zufall.
+- Innerhalb eines Matchs bleiben Unterschiede: Chiggi und Heiko sind früh stark, Kev und Bastü früh schwach und später stark. Hier hat das Nachstellen nichts gebracht (45,9 bis 54,6 %, vorher 47,3 bis 54,6 %).
+- Ein erster Lauf mit neun Durchgängen war ungültig, weil das Messskript eine alte Fassung ohne Nebel gemessen hatte. Seine Werte wurden verworfen und waren nie im Spiel.
+- Ultimates wirken mindestens ein Viertel stärker als auf der Webseite (Stand nach Etappe 6), Bastüs Schaden 24 %. Diese Grenze gilt auch für künftige Angleichungen.
+
+- „Nur ein Kampf“ ohne Items: Messung mit den neuen Werten steht noch aus.
+
+Alle Werte vor und nach der dritten Angleichung, gerechnet für Stufe 1 ohne Items:
+
+| Freund | Leben | Fähigkeit | Abklingzeit | Wirkung vorher | Wirkung jetzt |
+|---|---|---|---|---|---|
+| Aron | 2000 → 2170 | Vokabelkarte (Q) | 5,5 s | Schaden 354 | Schaden 354 |
+|  |  | Schnorren (W) | 12 s | Schaden 265 · Bremst 40 % · Schild 385 | Schaden 265 · Bremst 40 % · Schild 385 |
+|  |  | Rote Laterne (E) | 18 s | Bremst 70 % | Bremst 70 % |
+|  |  | ¡Solo español! (R) | 80 s | Schaden 5 × 138 · Bremst 50 % · Betäubt ab 1,25 s | Schaden 5 × 117 · Bremst 50 % · Betäubt ab 1,25 s |
+| Robin | 1880 → 1870 | Olympiaday-Pokal (Q) | 8,5 s | Schaden 142 + 233 · Bremst 35 % | Schaden 142 + 236 · Bremst 35 % |
+|  |  | Pivot-Tabelle (W) | 17 → 17,5 s | Schaden 148 · Verwirrt 1,75 s | Schaden 152 · Verwirrt 1,75 s |
+|  |  | Vollgas (E) | 16 → 16,5 s | Schaden 195 · Bremst 40 % | Schaden 197 · Bremst 40 % |
+|  |  | Auf den Arm genommen (R) | 90 s | Schaden 216 + 260 · Betäubt 1,5 s | Schaden 238 + 285 · Betäubt 1,5 s |
+| Kusi | 1870 → 1720 | Muscle-up (Q) | 10 → 11 s | Schaden 363 · Bremst 40 % | Schaden 406 · Bremst 40 % |
+|  |  | Großputz (W) | 11 → 11,5 s | Schaden 254 | Schaden 286 |
+|  |  | Homeoffice (E) | 18,5 → 20 s | – | – |
+|  |  | Leonie ruft an: ab nach Hause! (R) | 95 → 105 s | Schaden 732 · Schickt nach Hause 2 s | Schaden 1084 · Schickt nach Hause 2 s |
+| Adi Hü | 1680 | 20 ab (Q) | 4,5 s | Schaden 255 | Schaden 259 |
+|  |  | Kostprobe (W) | 12 s | Schaden 190 · Hält fest 2 s | Schaden 195 · Hält fest 2 s |
+|  |  | Raucherpause (E) | 14,5 s | – | – |
+|  |  | Freitagabend (R) | 80 s | Schaden 9 × 58 · Bremst 25 % | Schaden 9 × 60 · Bremst 25 % |
+| Bastü | 2360 → 2910 | Schweißausbruch (Q) | 19 → 19,5 s | Schaden 137 + 8 × 28 · Betäubt 1,25 s · Bremst 40 % | Schaden 137 + 8 × 28 · Betäubt 1,25 s · Bremst 40 % |
+|  |  | Überstunden (W) | 20 → 20,5 s | – | – |
+|  |  | Umbuchen (E) | 21 → 21,5 s | – | – |
+|  |  | Jahresabschluss (R) | 125 → 130 s | Schaden 256 · Bremst 50 % · Heilt 269 | Schaden 183 · Bremst 50 % · Heilt 197 |
+| Cedi | 1490 → 1350 | Aufschlag (Q) | 9,5 → 9 s | Schaden 246 | Schaden 265 |
+|  |  | Flachwitz (W) | 15,5 → 15 s | Schaden 143 · Hält fest 1,75 s · Bremst 40 % | Schaden 156 · Hält fest 1,75 s · Bremst 40 % |
+|  |  | Pasta-Pause (E) | 18,5 → 18 s | Heilt 306 | Heilt 310 |
+|  |  | Matchball (R) | 95 → 90 s | Schaden 492 · Bremst 40 % | Schaden 607 · Bremst 40 % |
+| Julian | 2040 → 2090 | Squashball (Q) | 6,25 → 6 s | Schaden 373 | Schaden 352 |
+|  |  | Falsch gegeben (W) | 13,5 → 12,5 s | Schaden 3 × 173 · Bremst 40 % · Betäubt 1,6 s | Schaden 3 × 163 · Bremst 40 % · Betäubt 1,6 s |
+|  |  | Steuererstattung (E) | 18 → 17 s | – | – |
+|  |  | Pflichtworkshop (R) | 95 → 90 s | Schaden 7 × 98 · Verstummt im Bereich · Bremst 40 % | Schaden 7 × 97 · Verstummt im Bereich · Bremst 40 % |
+| Heiko | 1600 | Flickflack (Q) | 9,5 → 12,5 s | Schaden 286 | Schaden 334 |
+|  |  | Auf ex (W) | 13 → 17 s | Schaden 184 und 16 % vom Leben des Ziels · Bremst 40 % | Schaden 218 und 19,5 % vom Leben des Ziels · Bremst 40 % |
+|  |  | Kreuzhang (E) | 17,5 → 22,5 s | Schaden 329 | Schaden 382 |
+|  |  | Riesenfelge (R) | 95 → 125 s | Schaden 604 · Betäubt 1,5 s | Schaden 868 · Betäubt 1,5 s |
+| Joel | 1840 → 1850 | Klare Ansage (Q) | 6,75 → 7 s | Schaden 232 | Schaden 238 |
+|  |  | Jugendgruppe (W) | 14,5 → 15 s | Schaden 176 · Bremst 50 % | Schaden 182 · Bremst 50 % |
+|  |  | Umsetzen (E) | 15,5 → 16 s | Schaden 257 · Betäubt 1,25 s | Schaden 264 · Betäubt 1,25 s |
+|  |  | Wer raucht hier in der Küche?! (R) | 90 s | Schaden 6 × 33 + 249 · Bremst 35 % | Schaden 6 × 29 + 229 · Bremst 35 % |
+| Kev | 2670 → 2890 | Bauchlandung (Q) | 12 → 12,5 s | Schaden 379 · Bremst 50 % | Schaden 338 · Bremst 50 % |
+|  |  | Schnarchen (W) | 13,5 → 14,5 s | Schaden 3 × 96 · Bremst 40 % | Schaden 3 × 87 · Bremst 40 % |
+|  |  | Fünf Minuten noch (E) | 17,5 → 18,5 s | – | – |
+|  |  | Tiefschlaf (R) | 100 → 105 s | Schaden 388 · Betäubt 1,75 s · Bremst 25 % | Schaden 369 · Betäubt 1,75 s · Bremst 25 % |
+| Chiggi | 2010 → 1820 | Drehleiter (Q) | 10,5 → 11 s | Schaden 231 · Bremst 35 % | Schaden 269 · Bremst 35 % |
+|  |  | Geld spielt keine Rolle (W) | 20,5 → 22,5 s | Schaden 150 · Blendet im Bereich · Bremst 35 % | Schaden 178 · Blendet im Bereich · Bremst 35 % |
+|  |  | Einsatzfahne (E) | 17,5 → 19 s | Schaden 160 | Schaden 188 |
+|  |  | Absperrung (R) | 100 → 105 s | Schaden 453 · Bremst 50 % | Schaden 762 · Bremst 50 % |
+| Janik | 1500 → 1480 | Zwischensprint (Q) | 8 → 9 s | Schaden 293 | Schaden 312 |
+|  |  | Spiegelglatze (W) | 12,5 → 13,5 s | Schaden 192 · Blendet 2 s | Schaden 208 · Blendet 2 s |
+|  |  | Doppelt oder nichts (E) | 12,5 → 13,5 s | Schaden 234 | Schaden 247 |
+|  |  | Schlussrunde (R) | 80 → 90 s | Schaden 151 + 332 · Bremst 50 % | Schaden 153 + 336 · Bremst 50 % |
+| Tim München Master | 1860 → 1850 | Übergepäck (Q) | 12,5 → 11,5 s | Schaden 253 und 1 % vom Leben des Ziels · Bremst 40 % | Schaden 270 und 1 % vom Leben des Ziels · Bremst 40 % |
+|  |  | Augenzwinkern (W) | 20 → 18 s | Schaden 154 · Betört 1,7 s | Schaden 166 · Betört 1,7 s |
+|  |  | Last Minute (E) | 22,5 → 20,5 s | – | – |
+|  |  | Bei drei auf dem Baum! (R) | 120 → 110 s | Schaden 3 × 110 + 516 · Bremst 35 % · Betört 2 s | Schaden 3 × 86 + 418 · Bremst 35 % · Betört 2 s |
+| Janko | 1710 → 1800 | Selfie mit Blitz (Q) | 11,5 s | Schaden 205 · Blendet 2 s | Schaden 203 · Blendet 2 s |
+|  |  | Filter drauf (W) | 12,5 s | Schild 357 | Schild 359 |
+|  |  | Guter Riecher (E) | 17,5 s | – | – |
+|  |  | Gleich wieder weg (R) | 105 s | Heilt 474 | Heilt 432 |
+
 ### Siegquoten der Computer (Stand vor Etappe 6)
 
 Je 300 bis 400 Kämpfe pro Paarung. Ideal wären überall 50 %.
