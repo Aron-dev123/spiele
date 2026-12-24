@@ -3228,6 +3228,215 @@ gruppe('Grafikstufen', async ({ seite, pruefe, warte, starten }) => {
   });
 }, false);
 
+gruppe('Übungsmodus', async ({ seite, pruefe, warte, bildpunkt }) => {
+  const e = (id) => seite.evaluate((i) => structuredClone(window.arena.simulation.einheit(i)), id);
+  const wahl = (nr, wert) => seite.locator('.uebungstafel select').nth(nr).selectOption(wert);
+  await pruefe('„Üben“ stellt Puppen auf, Tafel und Zähler sind zu sehen, es gibt keine Uhr zum Ring', async () => {
+    await seite.click('.menue nav >> text=Üben');
+    await warte(() => window.arena.simulation?.stand.uebung);
+    await seite.waitForSelector('.uebungstafel', { state: 'visible' });
+    return seite.evaluate(() => window.arena.simulation.stand.einheiten.map((x) => x.steuerung).join() === 'mensch,puppe,puppe,puppe' && !window.arena.simulation.stand.ring && !document.querySelector('.lehrer').offsetParent);
+  });
+  await pruefe('ein Treffer steht als Schaden auf der Tafel, die Puppe schlägt nicht zurück', async () => {
+    const g = await e(2);
+    const p = await bildpunkt(g.x, g.z);
+    await seite.mouse.click(p.x, p.y, { button: 'right' });
+    await warte(() => /\d.*Schaden/.test(document.querySelector('.messung').textContent), null, 30000);
+    const ich = await e(0);
+    return ich.leben === ich.werte.leben && (await seite.textContent('.messung'));
+  });
+  await pruefe('Gegner, Partner und Runde lassen sich wechseln, die Schalter bleiben dabei an', async () => {
+    await seite.check('.uebungstafel label:has-text("Ohne Abklingzeiten") input');
+    await warte(() => window.arena.simulation.stand.uebung.ohneWarten);
+    const vorher = (await e(0)).werte.leben;
+    await wahl(0, 'chiggi');
+    await wahl(2, 'janko');
+    await wahl(3, '9');
+    await seite.check('.uebungstafel label:has-text("Mit empfohlenen Items") input');
+    await warte(() => window.arena.simulation.stand.uebung.ohneWarten && window.arena.simulation.einheit(0).items.length > 3);
+    return seite.evaluate((alt) => {
+      const { stand } = window.arena.simulation;
+      return stand.einheiten[1].champion === 'janko' && stand.einheiten[2].champion === 'chiggi' && stand.einheiten[0].werte.leben > alt * 1.3;
+    }, vorher);
+  });
+  await pruefe('derselbe Champion lässt sich nicht zweimal aufstellen', () => seite.evaluate(() => {
+    const gewaehlt = [...document.querySelectorAll('.uebungstafel select')].slice(0, 3).map((s) => s.value);
+    return new Set([...gewaehlt, window.arena.einstellungen.champion]).size === 4
+      && [...document.querySelectorAll('.uebungstafel select')].slice(0, 3).every((s) => [...s.options].every((o) => o.value === s.value || !o.value || o.disabled || ![...gewaehlt, window.arena.einstellungen.champion].includes(o.value)));
+  }));
+  await pruefe('„Gegner wehren sich“ schaltet die Computerspieler ein, umgeworfene Partner stehen wieder auf', async () => {
+    await seite.click('.uebungstafel >> text=Partner umwerfen');
+    await warte(() => window.arena.simulation.einheit(1).gefallen !== null);
+    await seite.check('.uebungstafel label:has-text("Gegner wehren sich") input');
+    await warte(() => window.arena.simulation.einheit(2).steuerung === 'computer');
+    await warte(() => window.arena.simulation.einheit(1).gefallen === null, null, 60000);
+    await seite.screenshot({ path: path.join(bilder, 'uebungsmodus.png') });
+  });
+  await pruefe('nach dem Kampf eines Champions geht es ohne Ergebnisfenster weiter', async () => {
+    await seite.evaluate(() => { for (const id of [2, 3]) window.arena.simulation.einheit(id).leben = 1; });
+    await seite.waitForTimeout(3000);
+    return seite.evaluate(() => window.arena.simulation.stand.kampf.phase === 'laeuft' && !document.querySelector('.ergebnis')?.offsetParent);
+  });
+  await pruefe('Esc hält an, „Zur Auswahl“ führt zurück, danach beginnt ein normaler Kampf', async () => {
+    await seite.keyboard.press('Escape');
+    await seite.click('text=Zur Auswahl');
+    await seite.waitForSelector('.menue h1', { state: 'visible' });
+    await seite.click('text=Nur ein Kampf');
+    await warte(() => window.arena.simulation && !window.arena.simulation.stand.uebung);
+    return seite.evaluate(() => !document.querySelector('.uebungstafel').offsetParent && window.arena.simulation.stand.einheiten.slice(1).every((x) => x.steuerung === 'computer'));
+  });
+  for (const [breite, hoehe] of [[1024, 600], [1366, 650]]) {
+    await pruefe(`Tafel und Einführung passen in ${breite} × ${hoehe}`, async () => {
+      await seite.setViewportSize({ width: breite, height: hoehe });
+      const frei = (was) => seite.evaluate((w) => {
+        const a = document.querySelector(w).getBoundingClientRect();
+        const b = document.querySelector('.fuss, .leiste, .kampfleiste')?.getBoundingClientRect();
+        return a.width > 100 && a.bottom <= innerHeight && a.right <= innerWidth && (!b || a.bottom <= b.top || a.right <= b.left);
+      }, was);
+      await seite.evaluate(() => window.arena.ueben());
+      await seite.waitForTimeout(300);
+      const tafel = await frei('.uebungstafel');
+      await seite.evaluate(() => { window.arena.einfuehren(); for (let i = 0; i < 4; i++) window.arena.einfuehrung.weiter(); });
+      await seite.waitForTimeout(600);
+      return tafel && (await frei('.lehrer'));
+    });
+  }
+});
+
+gruppe('Einführung', async ({ seite, pruefe, warte, bildpunkt }) => {
+  const schritt = (n) => warte((x) => window.arena.einfuehrung?.nr === x, n, 40000);
+  const klick = async (x, z) => { const p = await bildpunkt(x, z); await seite.mouse.click(p.x, p.y, { button: 'right' }); };
+  await pruefe('fällt Neuen im Menü auf', () => seite.evaluate(() => /Neu hier/.test(document.querySelector('.menue nav .neu')?.textContent ?? '')));
+  await seite.click('.menue nav >> text=Einführung');
+  await pruefe('Laufen: in den Kreis klicken hakt den ersten Schritt ab', async () => {
+    await schritt(0);
+    const m = await seite.evaluate(() => { const { x, z } = window.arena.einfuehrung.marke.position; return [x, z]; });
+    await klick(...m);
+    await schritt(1);
+  });
+  await pruefe('Angreifen: ein Treffer genügt', async () => {
+    const g = await seite.evaluate(() => { const e = window.arena.simulation.einheit(2); return [e.x, e.z]; });
+    await klick(...g);
+    await schritt(2);
+  });
+  await pruefe('Fähigkeiten: Q, W und E werden einzeln abgehakt', async () => {
+    const maus = await bildpunkt(0, 2);
+    await seite.mouse.move(maus.x, maus.y);
+    for (const t of ['q', 'w', 'e']) {
+      await warte(() => window.arena.simulation.einheit(0).handlung === null && !window.arena.simulation.einheit(0).verschiebung);
+      await seite.keyboard.press(t);
+      await warte((n) => window.arena.einfuehrung.nr > 2 || window.arena.einfuehrung.erledigt.filter(Boolean).length >= n, ['q', 'w', 'e'].indexOf(t) + 1);
+    }
+    await schritt(3);
+  });
+  await pruefe('Husch und Ultimate', async () => {
+    await seite.waitForTimeout(400);
+    await seite.keyboard.press('d');
+    await warte(() => window.arena.einfuehrung.erledigt[0]);
+    await seite.waitForTimeout(700);
+    await seite.keyboard.press('r');
+    await schritt(4);
+  });
+  await pruefe('Partner wiederbeleben: Er liegt da, drei Sekunden im Kreis holen ihn zurück', async () => {
+    await warte(() => window.arena.simulation.einheit(1).gefallen !== null);
+    await seite.screenshot({ path: path.join(bilder, 'einfuehrung.png') });
+    const p = await seite.evaluate(() => { const e = window.arena.simulation.einheit(1); return [e.x, e.z]; });
+    await klick(...p);
+    await schritt(5);
+  });
+  await pruefe('Zeichen geben, danach erklärt ein Fenster das Match', async () => {
+    await seite.keyboard.press('g');
+    await warte(() => window.arena.einfuehrung.erledigt[0]);
+    await seite.waitForTimeout(700);
+    await seite.keyboard.press('v');
+    await seite.waitForSelector('text=So läuft ein Match', { timeout: 40000 });
+    await seite.screenshot({ path: path.join(bilder, 'matcherklaerung.png') });
+  });
+  await pruefe('von dort geht es direkt ins Match, und das Menü hebt die Einführung nicht mehr hervor', async () => {
+    await seite.click('.erklaert >> text=Match starten');
+    await warte(() => window.arena.match);
+    await seite.evaluate(() => window.arena.beenden());
+    return seite.evaluate(() => !document.querySelector('.menue nav .neu') && document.querySelector('.menue nav button').textContent === 'Einführung' && JSON.parse(Object.values(localStorage).find((x) => x.includes('eingefuehrt'))).eingefuehrt);
+  });
+  await pruefe('bricht man mittendrin ab, bleibt nichts davon in der Welt zurück', async () => {
+    await seite.click('.menue nav >> text=Einführung');
+    await warte(() => window.arena.einfuehrung);
+    await seite.keyboard.press('Escape');
+    await seite.click('text=Zur Auswahl');
+    return seite.evaluate(() => !window.arena.einfuehrung && !document.querySelector('.lehrer').offsetParent && !window.arena.simulation);
+  });
+});
+
+gruppe('Schwierigkeit, Zeichen und Musik', async ({ seite, pruefe, warte, bildpunkt, starten, stellen, adresse }) => {
+  await pruefe('gewählte Schwierigkeit gilt für alle Computerspieler, auch im Match, und bleibt gespeichert', async () => {
+    await seite.selectOption('select[aria-label="Schwierigkeit"]', 'schwer');
+    await seite.click('text=Nur ein Kampf');
+    await warte(() => window.arena.simulation);
+    const kampf = await seite.evaluate(() => window.arena.simulation.stand.einheiten.slice(1).every((e) => e.koennen === 'schwer'));
+    await seite.evaluate(() => window.arena.beenden());
+    await seite.click('text=Match starten');
+    await warte(() => window.arena.match);
+    const match = await seite.evaluate(() => window.arena.match.stand.spieler.slice(1).every((s) => s.koennen === 'schwer'));
+    await seite.goto(adresse);
+    await warte(() => window.arena, null, 60000);
+    return kampf && match && (await seite.inputValue('select[aria-label="Schwierigkeit"]')) === 'schwer';
+  });
+  await starten();
+  await pruefe('Taste G auf einen Gegner: Zeichen über ihm, der Partner antwortet und greift ihn an', async () => {
+    await stellen(0, 0, 4);
+    await stellen(2, 1, 0);
+    await seite.evaluate(() => {
+      const { simulation: s } = window.arena;
+      Object.assign(s.einheit(1), { x: -2, z: 5, ruheBis: 0, steuerung: 'computer' });
+      window.schlaege = [];
+      const alt = s.schritt.bind(s);
+      s.schritt = (b) => { const x = alt(b); window.schlaege.push(...x.filter((y) => y.art === 'schaden' && y.einheit === 1).map((y) => y.ziel)); return x; };
+    });
+    const p = await bildpunkt(1, 0);
+    await seite.mouse.move(p.x, p.y - 12);
+    await seite.waitForTimeout(300);
+    await seite.keyboard.press('g');
+    await seite.waitForSelector('.ping.angriff');
+    await warte(() => window.arena.simulation.einheit(0).ping?.gegner === 2);
+    await seite.waitForSelector('text=Bin dabei!');
+    await warte(() => window.schlaege.includes(2), null, 40000);
+  });
+  await pruefe('Taste V ruft ihn zurück', async () => {
+    await stellen(0, -9, 0);
+    await seite.keyboard.press('v');
+    await seite.waitForSelector('.ping.rueckzug');
+    await warte(() => { const [a, b] = [0, 1].map((i) => window.arena.simulation.einheit(i)); return Math.hypot(a.x - b.x, a.z - b.z) < 4.5; }, null, 40000);
+  });
+  await pruefe('Zeichen von Gegnern sieht man nicht', async () => {
+    await seite.waitForTimeout(6000);
+    const n = await seite.evaluate(() => {
+      window.arena.befehle.push({ art: 'ping', einheit: 2, was: 'angriff', ziel: { x: 0, z: 0 } });
+      return document.querySelectorAll('.ping').length;
+    });
+    await warte(() => window.arena.simulation.einheit(2).ping);
+    await seite.waitForTimeout(300);
+    return (await seite.evaluate(() => document.querySelectorAll('.ping').length)) <= n;
+  });
+  await pruefe('Musik läuft im Kampf und im Menü mit verschiedenen Stücken und hat einen eigenen Regler', async () => {
+    const musik = () => seite.evaluate(() => ({ jetzt: window.arena.ton.musik.jetzt, noten: window.arena.ton.musik.gespielt }));
+    await warte(() => window.arena.ton.musik.gespielt > 20, null, 30000);
+    const kampf = await musik();
+    await seite.keyboard.press('Escape');
+    const regler = seite.locator('label:has-text("Musik") input');
+    await regler.fill('0');
+    await seite.click('text=Zur Auswahl');
+    await warte(() => window.arena.ton.musik.jetzt === 'menue');
+    await seite.waitForTimeout(500);
+    const still = await musik();
+    await seite.waitForTimeout(1500);
+    const immerNoch = await musik();
+    await seite.click('.menue nav >> text=Einstellungen');
+    await regler.fill('0.4');
+    await warte((n) => window.arena.ton.musik.gespielt > n + 5, immerNoch.noten, 30000);
+    return kampf.jetzt === 'kampf' && still.noten === immerNoch.noten;
+  });
+});
+
 if (!gruppen.length) {
   console.error(`Keine Prüfgruppe passt zu „${process.argv[2]}“.`);
   process.exit(1);

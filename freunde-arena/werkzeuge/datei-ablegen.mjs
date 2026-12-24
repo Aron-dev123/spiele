@@ -5,8 +5,9 @@ import path from 'node:path';
 
 const wurzel = path.resolve(import.meta.dirname, '..');
 const ziel = path.join(wurzel, 'dist/Freunde-Arena.html');
-const lizenzen = ['three', '@fontsource-variable/grenze-gotisch', '@fontsource/alegreya-sans']
-  .map((p) => `${p}\n\n${fs.readFileSync(path.join(wurzel, 'node_modules', p, 'LICENSE'), 'utf8').trim()}`)
+// meshoptimizer kommt als Beigabe von Three.js ins Spiel
+const lizenzen = [['three', 'LICENSE'], ['meshoptimizer', 'LICENSE.md'], ['@fontsource-variable/grenze-gotisch', 'LICENSE'], ['@fontsource/alegreya-sans', 'LICENSE']]
+  .map(([p, datei]) => `${p}\n\n${fs.readFileSync(path.join(wurzel, 'node_modules', p, datei), 'utf8').trim()}`)
   .join('\n\n\n');
 // Zwei Bindestriche hintereinander sind in HTML-Kommentaren nicht erlaubt
 const kommentar = `\n<!-- Modelle und Animationen: KayKit von Kay Lousberg, CC0 1.0\n\n${lizenzen.replace(/-{2,}/g, '')}\n-->\n`;

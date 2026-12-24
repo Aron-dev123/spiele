@@ -8,6 +8,7 @@ import { alleChampionsPruefen } from './daten/champions';
 import { alleGaestePruefen } from './daten/gaeste';
 import { alleItemsPruefen } from './daten/items';
 import { GRAFIKSTUFEN, type Grafikstufe, einstellungenLaden } from './spiel/einstellungen';
+import { vereinfacherBereit } from './spiel/aussehen/vereinfachen';
 import { modelleLaden } from './spiel/modelle';
 import { Spiel } from './spiel/spiel';
 import { zugangAbwarten } from './spiel/zugang';
@@ -35,6 +36,7 @@ async function los(): Promise<void> {
   const balken = laden.querySelector<HTMLElement>('i')!;
   const modelle = await modelleLaden((a) => (balken.style.transform = `scaleX(${a * 0.85})`));
   await document.fonts.ready;
+  await vereinfacherBereit;
   // Dem Browser Zeit geben, den Balken zu zeichnen, bevor der Aufbau rechnet
   await new Promise((r) => setTimeout(r, 30));
   const spiel = new Spiel(renderer, modelle, document.querySelector<HTMLElement>('#oberflaeche')!, einstellungen, !stufe);

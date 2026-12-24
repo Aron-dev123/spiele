@@ -2,6 +2,7 @@ import type { Punkt } from '../../regeln/geometrie';
 import type { Einstellungen } from '../einstellungen';
 import { RATE } from './bausteine';
 import { type Klangname, REZEPTE, fassungen, istSchleife, klangRechnen } from './klaenge';
+import { Musik } from './musik';
 
 /** Ab dieser Entfernung in Metern ist nichts mehr zu hören. */
 const HOERWEITE = 26;
@@ -31,8 +32,10 @@ export class Ton {
   private readonly zuletzt = new Map<Klangname, number>();
   private readonly dauertoene = new Map<string, { quelle: AudioBufferSourceNode; laut: GainNode; seite: StereoPannerNode; gebraucht: boolean }>();
   private readonly hoerer: Punkt = { x: 0, z: 0 };
+  readonly musik: Musik;
 
   constructor(private readonly einstellungen: Einstellungen) {
+    this.musik = new Musik(einstellungen);
     const wecken = () => this.wecken();
     for (const art of ['pointerdown', 'keydown'] as const) window.addEventListener(art, wecken, { capture: true });
     document.addEventListener('visibilitychange', () => {
@@ -64,6 +67,7 @@ export class Ton {
     const begrenzer = new DynamicsCompressorNode(this.kontext, { threshold: -14, knee: 10, ratio: 8, attack: 0.003, release: 0.16 });
     this.ausgang = new GainNode(this.kontext, { gain: 0 });
     this.ausgang.connect(begrenzer).connect(this.kontext.destination);
+    this.musik.anschliessen(this.kontext, begrenzer);
     this.lautstaerkeSetzen();
     this.vorrechnen(Object.keys(REZEPTE) as Klangname[]);
   }
@@ -92,6 +96,7 @@ export class Ton {
   }
 
   lautstaerkeSetzen(): void {
+    this.musik.lautstaerkeSetzen();
     if (!this.ausgang || !this.kontext) return;
     const { ton, lautstaerke } = this.einstellungen;
     // Quadratisch, weil das Ohr Lautstärke nicht gleichmäßig wahrnimmt

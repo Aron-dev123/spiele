@@ -10,7 +10,7 @@ import { computerEinkauf } from './einkauf';
 import { abstand } from './geometrie';
 import { GESPERRT } from './kampf';
 import { Simulation } from './simulation';
-import { type Ausstattung, type Befehl, type Ereignis, type Platzbelegung, type Spielstand, type Statistik, type Steuerung, inTakten } from './typen';
+import { type Ausstattung, type Befehl, type Ereignis, type Koennen, type Platzbelegung, type Spielstand, type Statistik, type Steuerung, inTakten } from './typen';
 import { type ZufallsZustand, ganzeZahl, naechsteZahl, zufallAusStartwert } from './zufall';
 
 export const TEAMS = 4;
@@ -64,6 +64,8 @@ export interface Spieler {
   team: number;
   champion: string;
   steuerung: Steuerung;
+  /** Gilt, solange der Computer diesen Platz steuert. */
+  koennen: Koennen;
   gold: number;
   items: string[];
   augments: string[];
@@ -119,7 +121,7 @@ export type Phase = 'wahl' | 'vorbereitung' | 'kampf' | 'ergebnis' | 'ende';
 
 /** Vollständiger Stand eines Matchs, wieder reines JSON. */
 export interface Matchstand {
-  version: 3;
+  version: 4;
   takt: number;
   /** Reihenfolge der Karten. Jede Runde kommt die nächste dran, danach geht es von vorn los. */
   karten: string[];
@@ -217,7 +219,7 @@ function ziehen<T>(zufall: ZufallsZustand, liste: readonly T[], anzahl: number):
 }
 
 /** Acht Plätze: du, auf Wunsch ein bestimmter Partner, der Rest zufällig und je Team möglichst zwei verschiedene Klassen. */
-export function matchBelegung(startwert: number, ich: string, partner: string | null): Platzbelegung[] {
+export function matchBelegung(startwert: number, ich: string, partner: string | null, koennen: Koennen = 'mittel'): Platzbelegung[] {
   const zufall = zufallAusStartwert(startwert);
   const uebrig = ziehen(zufall, CHAMPIONS.map((c) => c.id).filter((id) => id !== ich && id !== partner), CHAMPIONS.length);
   const klasse = (id: string) => championNach(id).kampf.klasse;
@@ -230,7 +232,7 @@ export function matchBelegung(startwert: number, ich: string, partner: string | 
     const erster = uebrig.shift()!;
     plaetze.push(erster, dazu(erster));
   }
-  return plaetze.map((champion, platz) => ({ platz, champion, steuerung: platz === 0 ? 'mensch' : 'computer' }));
+  return plaetze.map((champion, platz) => ({ platz, champion, steuerung: platz === 0 ? 'mensch' : 'computer', koennen }));
 }
 
 /** Alle Möglichkeiten, die verbliebenen Teams gegeneinander antreten zu lassen. */
@@ -258,10 +260,10 @@ export class Match {
     if (e.belegung.length !== TEAMS * 2) throw new Error('Ein Match braucht acht Plätze.');
     const zufall = zufallAusStartwert(e.startwert);
     const m = new Match({
-      version: 3, takt: 0, karten: e.karten ?? ziehen(zufall, KARTEN.map((k) => k.id), KARTEN.length), zufall, runde: 0, phase: 'vorbereitung', seit: 0, bis: null,
+      version: 4, takt: 0, karten: e.karten ?? ziehen(zufall, KARTEN.map((k) => k.id), KARTEN.length), zufall, runde: 0, phase: 'vorbereitung', seit: 0, bis: null,
       teams: Array.from({ length: TEAMS }, (_, nr) => ({ nr, leben: TEAMLEBEN, platzierung: null, ausIn: null, rettung: false })),
       spieler: [...e.belegung].sort((a, b) => a.platz - b.platz).map((b): Spieler => ({
-        platz: b.platz, team: Math.floor(b.platz / 2), champion: b.champion, steuerung: b.steuerung, gold: 0, items: [], augments: [], pakete: [],
+        platz: b.platz, team: Math.floor(b.platz / 2), champion: b.champion, steuerung: b.steuerung, koennen: b.koennen ?? 'mittel', gold: 0, items: [], augments: [], pakete: [],
         angebot: null, wartend: [], stapel: {}, wuerfe: 0, rabatt: 0, kaeufe: [], bereit: false, ultimateAb: 0, huschAb: 1, zufall: zufallAusStartwert(e.startwert ^ (0x51f15e + b.platz * 7919)),
         statistik: { schaden: 0, erlitten: 0, heilung: 0, kills: 0, tode: 0, vorlagen: 0 },
       })),
@@ -277,7 +279,7 @@ export class Match {
 
   static laden(text: string): Match {
     const stand = JSON.parse(text) as Matchstand;
-    if (stand.version !== 3) throw new Error('Dieses Match stammt aus einer anderen Version.');
+    if (stand.version !== 4) throw new Error('Dieses Match stammt aus einer anderen Version.');
     return new Match(stand);
   }
 
@@ -502,7 +504,7 @@ export class Match {
     this.kaempfe = stand.paarungen.map((teams) => Simulation.neu({
       startwert: ganzeZahl(stand.zufall, 2 ** 31), karte: karteIn(stand, stand.runde), vorlauf: ZEITEN.vorlauf, idNachPlatz: true,
       ereignisse: { ring: true, pflanzen: true, portale: true, gast: gastIn(stand, stand.runde) },
-      belegung: stand.spieler.filter((s) => teams.includes(s.team)).map((s) => ({ platz: s.platz, champion: s.champion, steuerung: s.steuerung, ausstattung: this.ausstattung(s) })),
+      belegung: stand.spieler.filter((s) => teams.includes(s.team)).map((s) => ({ platz: s.platz, champion: s.champion, steuerung: s.steuerung, koennen: s.koennen, ausstattung: this.ausstattung(s) })),
     }));
     stand.kaempfe = this.kaempfe.map((k) => k.stand);
     stand.kopfgeld = [];
@@ -584,7 +586,8 @@ export class Match {
     for (const s of stand.spieler) {
       // Einer nach dem anderen, etwa zwei Entscheidungen in der Sekunde
       if (s.steuerung !== 'computer' || s.bereit || stand.teams[s.team].platzierung !== null || (stand.takt - stand.seit + s.platz * 4) % 32 !== 31) continue;
-      this.ausfuehren(computerEinkauf(s, stand.runde));
+      const gegenueber = stand.paarungen.find((p) => p.includes(s.team))?.find((n) => n !== s.team);
+      this.ausfuehren(computerEinkauf(s, stand.runde, stand.spieler.filter((x) => x.team === gegenueber)));
     }
   }
 

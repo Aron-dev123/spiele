@@ -54,6 +54,11 @@ button { font: 800 17px/1.1 var(--schrift); color: var(--knochen); border: 0; ba
 .offen { opacity: 1 !important; visibility: visible !important; }
 .menue.offen { pointer-events: auto; }
 .menue h1 { font-size: clamp(30px, 3vw, 44px); color: var(--glut); }
+.menue > header { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+.menue nav:not(.riege) { display: flex; gap: 10px; }
+.menue nav .neben { padding: 9px 15px 11px; font-size: 16px; }
+.menue nav .neu { background: var(--moos); color: var(--tinte); box-shadow: none; }
+.menue nav .neu:hover { background: #bcd38c; }
 .vorstellung { align-self: center; max-width: min(540px, 46vw); }
 .vorstellung h2 { font-size: clamp(56px, min(8.4vw, 12.4vh), 132px); text-wrap: balance; margin-left: -0.03em; text-shadow: 0 3px 0 rgb(28 20 34 / 0.55); }
 .vorstellung h2.lang { font-size: clamp(34px, min(5.4vw, 7.6vh), 84px); }
@@ -67,7 +72,6 @@ button { font: 800 17px/1.1 var(--schrift); color: var(--knochen); border: 0; ba
 .riege button[aria-pressed='true'] { transform: translateY(-9px); box-shadow: 0 0 0 3px var(--glut); }
 
 .riege button { position: relative; }
-.riege em { position: absolute; top: 5px; right: 5px; padding: 1px 7px 3px; border-radius: 4px; background: var(--moos); color: var(--tinte); font: 800 12px/1.2 var(--schrift); }
 .vorstellung .titel { font: 600 clamp(22px, 2.1vw, 30px)/1.1 var(--titel); color: var(--glut); margin-top: 6px; }
 .reiter { display: flex; gap: 22px; margin-bottom: 14px; border-bottom: 2px solid rgb(244 234 216 / 0.18); max-width: 46ch; }
 .reiter button { padding: 4px 0 8px; margin-bottom: -2px; border-bottom: 4px solid transparent; font-size: 18px; color: var(--staub); }
@@ -530,7 +534,43 @@ button:disabled { opacity: 0.45; cursor: default; }
 .uebersicht .endtabelle tbody.raus { opacity: 0.55; }
 
 .partnerwahl { display: flex; align-items: center; gap: 10px; padding: 0 8px 0 16px; border-radius: 9px; background: var(--platte); box-shadow: inset 0 0 0 2px rgb(244 234 216 / 0.22); font-weight: 800; }
-.partnerwahl select { height: 34px; padding: 0 8px; border: 0; border-radius: 6px; background: var(--platte-hell); color: var(--knochen); font: 800 16px/1 var(--schrift); cursor: pointer; }
+.partnerwahl select { height: 34px; max-width: 118px; padding: 0 8px; border: 0; border-radius: 6px; background: var(--platte-hell); color: var(--knochen); font: 800 16px/1 var(--schrift); cursor: pointer; }
+
+/* Übungsmodus und Einführung */
+.anzeige:not([data-teil='uebung']) .uebung, .anzeige[data-teil='uebung'] > .hilfe { display: none; }
+.uebungstafel { position: absolute; left: 14px; top: 14px; width: 262px; display: grid; gap: 6px; padding: 12px 14px 14px; border-radius: 11px; background: var(--platte); font-size: 15px; }
+.anzeige.offen .uebungstafel, .anzeige.offen .lehrer { pointer-events: auto; }
+.uebungstafel h3 { margin: 0 0 2px; font: 650 25px/1 var(--titel); color: var(--glut); }
+.uebungstafel label { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 30px; }
+.uebungstafel select { width: 142px; height: 28px; padding: 0 6px; border: 0; border-radius: 6px; background: var(--platte-hell); color: var(--knochen); font: 800 14px/1 var(--schrift); cursor: pointer; }
+.uebungstafel input { width: 20px; height: 20px; accent-color: var(--glut); }
+.uebungstafel .messung { display: block; min-height: 2.6em; margin-top: 4px; padding: 7px 10px 8px; border-radius: 7px; background: #17101c; line-height: 1.25; }
+.uebungstafel .messung b { color: #ffd36a; font-variant-numeric: tabular-nums; }
+.uebungstafel .reihe { display: flex; gap: 7px; margin-top: 3px; }
+.uebungstafel .neben { flex: 1; padding: 8px 6px 9px; font-size: 14px; background: var(--platte-hell); }
+.uebungstafel .neben:disabled { opacity: 0.4; cursor: default; }
+.uebung.einfuehrung .uebungstafel, .uebung:not(.einfuehrung) .lehrer { display: none; }
+.lehrer { position: absolute; left: 14px; top: 84px; width: min(350px, 34vw); padding: 15px 19px 17px; border-radius: 13px; background: var(--platte); box-shadow: inset 5px 0 0 var(--moos); }
+.lehrer header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.lehrer h3 { margin: 0; font: 650 31px/1 var(--titel); color: var(--knochen); }
+.lehrer header span { font-size: 15px; font-weight: 800; color: var(--staub); white-space: nowrap; }
+.lehrer p { margin: 9px 0 11px; font-size: 17px; line-height: 1.32; }
+.lehrer ul { padding: 0; list-style: none; display: grid; gap: 6px; font-weight: 800; }
+.lehrer li { position: relative; padding-left: 31px; }
+.lehrer li::before { content: ''; position: absolute; left: 0; top: 1px; width: 20px; height: 20px; border-radius: 5px; box-shadow: inset 0 0 0 2px var(--staub); }
+.lehrer li.erledigt { color: var(--moos); }
+.lehrer li.erledigt::before { background: var(--moos); box-shadow: none; }
+.lehrer li.erledigt::after { content: ''; position: absolute; left: 7px; top: 4px; width: 6px; height: 11px; border: solid var(--tinte); border-width: 0 3px 3px 0; transform: rotate(42deg); }
+.lehrer .neben { margin-top: 15px; padding: 7px 13px 9px; font-size: 15px; background: var(--platte-hell); }
+.erklaert dl { display: grid; gap: 12px; margin-top: 18px; }
+.erklaert dl > div { display: grid; grid-template-columns: 170px 1fr; gap: 16px; }
+.erklaert dt { font-weight: 800; color: var(--glut); }
+@media (max-width: 700px) { .erklaert dl > div { grid-template-columns: 1fr; gap: 2px; } }
+/* Zeichen an den Partner */
+.ping { position: absolute; left: 0; top: 0; z-index: 2; display: grid; justify-items: center; gap: 1px; --f: #ff9a4a; }
+.ping.rueckzug { --f: #7accff; }
+.ping svg { width: 50px; height: 50px; padding: 4px; border-radius: 50%; background: #17101c; box-shadow: 0 0 0 3px var(--f); fill: none; stroke: var(--f); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+.ping span { padding: 1px 9px 3px; border-radius: 6px; background: #17101c; color: var(--f); font-size: 15px; font-weight: 800; }
 
 /* Pause und Einstellungen */
 .schleier { position: absolute; inset: 0; display: grid; place-items: center; padding: 16px; overflow: auto; background: rgb(28 20 34 / 0.62); opacity: 0; visibility: hidden; transition: opacity 0.15s; }
@@ -590,7 +630,6 @@ fieldset.zeile legend { float: left; padding: 0; }
 @media (max-width: 1000px) {
   .vorstellung h2 { font-size: 56px; }
   .riege span { font-size: 12px; padding: 5px 2px 7px; }
-  .riege em { top: 3px; right: 3px; padding: 1px 4px 2px; font-size: 10px; }
 }
 @media (max-width: 1240px), (max-height: 860px) {
   .hilfe { display: none; }
@@ -603,8 +642,10 @@ fieldset.zeile legend { float: left; padding: 0; }
   .person { min-height: 0; max-width: min(600px, 46vw); }
   .reiter { margin-bottom: 10px; }
 }
+@media (max-height: 640px) { .uebungstafel, .lehrer { zoom: 0.84; } }
 @media (max-height: 820px) {
   .menue { --text: 16px; }
+  .menue nav .neben { padding: 7px 13px 9px; font-size: 15px; }
   .menue h1 { font-size: 26px; }
   .vorstellung .knoepfe { zoom: 0.9; margin-top: 12px; }
   .riege { padding: 16px 0 14px; }

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { Bewegung } from '../daten/faehigkeiten';
 import { type Animationssatz, type Koerper, type Lage, type Vorbild, aussehenVon } from './aussehen';
 import { durchscheinend, sichtSetzen } from './aussehen/stoffe';
+import { vereinfacht } from './aussehen/vereinfachen';
 import type { Modelle } from './modelle';
 
 export { type Lage, RUHE } from './aussehen';
@@ -185,7 +186,8 @@ export class FigurAnsicht {
   private siegtGerade = false;
   private pausenUhr = 0;
 
-  constructor(modelle: Modelle, champion: Vorbild) {
+  /** `fein` für die große Figur im Menü. Im Kampf reicht die leichtere Fassung. */
+  constructor(modelle: Modelle, champion: Vorbild, fein = false) {
     const aussehen = aussehenVon(champion);
     this.satz = aussehen.animationen;
     this.sitz = aussehen.sitz ?? { y: 0, z: 0 };
@@ -213,6 +215,7 @@ export class FigurAnsicht {
       if (o instanceof THREE.Mesh) netze.push(o);
     });
     for (const netz of netze) {
+      if (!fein && !this.bau.formen?.includes(netz.geometry)) netz.geometry = vereinfacht(netz.geometry);
       netz.castShadow = netz.receiveShadow = true;
       netz.frustumCulled = false;
       netz.renderOrder = 2;

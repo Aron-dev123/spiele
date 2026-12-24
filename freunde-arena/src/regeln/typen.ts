@@ -23,9 +23,23 @@ export type Befehl =
   | { art: 'pfluecken'; einheit: number; pflanze: number }
   /** Zum Portal laufen und hindurchgehen. */
   | { art: 'portal'; einheit: number; portal: number }
-  | { art: 'stopp'; einheit: number };
+  /** Zeichen an den Partner: „hier angreifen“ oder „zurück“. Geht auch vom Boden aus. */
+  | { art: 'ping'; einheit: number; was: Pingart; ziel: Punkt }
+  | { art: 'stopp'; einheit: number }
+  /** Nur im Übungsmodus: Schalter umlegen oder den Partner umfallen lassen, um das Wiederbeleben zu üben. */
+  | { art: 'ueben'; einheit: number; was: Uebungsschalter | 'partnerUmwerfen'; an: boolean };
 
-export type Steuerung = 'mensch' | 'computer';
+export type Pingart = 'angriff' | 'rueckzug';
+
+/** Eine Puppe steht nur da. Es gibt sie im Übungsmodus. */
+export type Steuerung = 'mensch' | 'computer' | 'puppe';
+
+/** `ohneWarten` lässt Fähigkeiten sofort wieder bereit sein, mit `wehren` kämpfen die Gegner. */
+export type Uebungsschalter = 'ohneWarten' | 'wehren';
+
+/** Wie gut ein Computerspieler spielt. Was die Stufen unterscheidet, steht in `computer.ts`. */
+export const KOENNEN = ['leicht', 'mittel', 'schwer'] as const;
+export type Koennen = (typeof KOENNEN)[number];
 
 export interface Zustand {
   art: Zustandsart;
@@ -126,6 +140,8 @@ export interface Einheit {
   team: number;
   champion: string;
   steuerung: Steuerung;
+  /** Gilt, solange der Computer diesen Platz steuert. */
+  koennen: Koennen;
   x: number;
   z: number;
   /** Blickrichtung als Vektor der Länge 1. */
@@ -217,8 +233,10 @@ export interface Einheit {
   /** In dieser Runde schon wiederbelebt? Das geht nur einmal. */
   belebt: boolean;
   statistik: Statistik;
-  /** Gedächtnis des Computerspielers. */
-  computer: { denktAb: number; ziel: number | null; zuletztGesehen: Punkt | null };
+  /** Letztes Zeichen an den Partner. `gegner` ist, wer dort zu sehen war, `bis` der Takt, bis zu dem es gilt. */
+  ping: { was: Pingart; x: number; z: number; gegner: number | null; seit: number; bis: number } | null;
+  /** Gedächtnis des Computerspielers. `gewarnt`: Bei welchen Geschossen und Flächen er schon entschieden hat, ob er ausweicht. */
+  computer: { denktAb: number; ziel: number | null; zuletztGesehen: Punkt | null; gewarnt: { id: number; ja: boolean }[] };
 }
 
 /** Ein fliegendes Geschoss. Angriffe verfolgen ihr Ziel, Fähigkeiten fliegen geradeaus. */
@@ -231,6 +249,8 @@ export interface Geschoss {
   z: number;
   richtungX: number;
   richtungZ: number;
+  /** Takt des Abschusses. */
+  beginn: number;
   tempo: number;
   radius: number;
   /** Restliche Flugstrecke in Metern. */
@@ -340,7 +360,7 @@ export interface Zaun {
 
 /** Vollständiger Spielstand: nur einfache Daten, lässt sich als JSON speichern und übertragen. */
 export interface Spielstand {
-  version: 16;
+  version: 17;
   takt: number;
   karte: string;
   zufall: ZufallsZustand;
@@ -363,6 +383,8 @@ export interface Spielstand {
   portale: Punkt[];
   /** Takt, in dem der Gaststar das nächste Mal eingreift. */
   gastAb: number;
+  /** Im Übungsmodus endet der Kampf nie, und wer umfällt, steht von selbst wieder auf. Sonst null. */
+  uebung: Record<Uebungsschalter, boolean> | null;
 }
 
 export type Ablehnung = 'abklingzeit' | 'mana' | 'verwurzelt' | 'ausgerastet' | 'verwirrt' | 'heimwaerts' | 'haendeVoll' | 'gesperrt' | 'stumm' | 'betoert';
@@ -458,6 +480,8 @@ export type Ereignis =
   | { art: 'losgelassen'; einheit: number; ziel: number }
   | { art: 'gefallen'; einheit: number; durch: number }
   | { art: 'belebt'; einheit: number; durch: number }
+  /** Übungsmodus: steht von selbst wieder am Startplatz. */
+  | { art: 'zurueck'; einheit: number }
   /** Die Figur war sofort woanders. */
   | { art: 'versetzt'; einheit: number; vonX: number; vonZ: number; x: number; z: number }
   /** Ein Item oder Augment hat gewirkt. */
@@ -503,11 +527,17 @@ export type Ereignis =
   /** Bremsen und Feuer sind weggewischt. */
   | { art: 'gereinigt'; einheit: number; ziel: number }
   /** Wer nach Hause geschickt wurde, ist dort angekommen. */
-  | { art: 'daheim'; einheit: number };
+  | { art: 'daheim'; einheit: number }
+  /** Ein Zeichen, das nur der Partner sieht. `gegner` ist `NIEMAND`, wenn es keinem Bestimmten gilt. */
+  | { art: 'ping'; einheit: number; was: Pingart; x: number; z: number; gegner: number };
 
 export interface Platzbelegung {
   platz: number;
   champion: string;
   steuerung: Steuerung;
+  /** Ohne Angabe spielt der Computer auf Mittel. */
+  koennen?: Koennen;
   ausstattung?: Partial<Ausstattung>;
+  /** Eigener Startplatz, etwa für Puppen im Übungsmodus. Sonst gilt die Startseite der Karte. */
+  ort?: Punkt;
 }

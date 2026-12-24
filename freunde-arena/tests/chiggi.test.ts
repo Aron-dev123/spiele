@@ -246,16 +246,15 @@ describe('Chiggi als Computer', () => {
   it('benutzt alle vier Fähigkeiten und zieht sich öfter zur Fahne', () => {
     const benutzt: Record<string, number> = {};
     let gezogen = 0;
-    for (let startwert = 1; startwert <= 6; startwert++) {
+    for (let startwert = 1; startwert <= 10; startwert++) {
       const s = mitChiggi([['test-kaempfer', 6, 0], [GEGNER, 7, 3]], { x: -3, z: 0 }, 'computer', startwert);
-      for (const id of [1, 2]) Object.assign(s.einheit(id)!, { steuerung: 'computer', ruheBis: 0 });
-      s.einheit(0)!.ruheBis = 0;
+      for (const id of [0, 1, 2]) Object.assign(s.einheit(id)!, { steuerung: 'computer', ruheBis: 0, koennen: 'schwer' });
       const m = weiter(s, 25);
       for (const e of art(m, 'faehigkeitWirkt')) if (e.einheit === 0) benutzt[e.taste] = (benutzt[e.taste] ?? 0) + 1;
       gezogen += art(m, 'herangezogen').length;
     }
     for (const t of ['q', 'w', 'e', 'r']) expect(benutzt[t] ?? 0, t).toBeGreaterThan(2);
-    expect(gezogen).toBeGreaterThan(1);
+    expect(gezogen).toBeGreaterThan(2);
   });
 });
 

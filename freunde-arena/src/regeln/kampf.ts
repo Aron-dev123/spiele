@@ -332,7 +332,7 @@ export function gesellschaft(stand: Spielstand, e: Einheit): number {
   return Math.min(p.hoechstens, stand.einheiten.filter((u) => u.id !== e.id && lebt(u) && abstand(u, e) <= p.radius && sichtbarFuer(stand, e.team, u)).length);
 }
 
-function stuerzen(l: Lauf, e: Einheit, von: Einheit | null): void {
+export function stuerzen(l: Lauf, e: Einheit, von: Einheit | null): void {
   const { verfolger } = e;
   const durch = von ?? l.stand.einheiten.find((u) => u.id === verfolger?.von && l.stand.takt <= verfolger.bis) ?? null;
   loslassen(l, e);
@@ -904,7 +904,7 @@ export function angriffAusfuehren(l: Lauf, von: Einheit, ziel: Einheit | Pflanze
   l.ereignisse.push({ art: 'abgefeuert', einheit: von.id, bild, taste: null, x: von.x, z: von.z });
   l.stand.geschosse.push({
     id, von: von.id, team: von.team, bild, x: von.x + r.x * 0.6, z: von.z + r.z * 0.6,
-    richtungX: r.x, richtungZ: r.z, tempo: ANGRIFFSGESCHOSS_TEMPO * (ass ? ASS_TEMPO : 1), radius: 0.2, rest: 60, verfolgt: pflanze ? null : ziel.id, pflanze: pflanze?.id ?? null, taste: null, nr: 0,
+    richtungX: r.x, richtungZ: r.z, beginn: l.stand.takt, tempo: ANGRIFFSGESCHOSS_TEMPO * (ass ? ASS_TEMPO : 1), radius: 0.2, rest: 60, verfolgt: pflanze ? null : ziel.id, pflanze: pflanze?.id ?? null, taste: null, nr: 0,
     verwandelt: false, trumpf: false, gruppe: id, getroffen: [], gruppentreffer: [], kraft: 1, abpraller: 0,
   });
 }
@@ -1042,7 +1042,7 @@ function bausteinAusfuehren(l: Lauf, e: Einheit, her: Herkunft, b: Baustein, zie
         const vor = b.prallt ? 0 : 0.4;
         stand.geschosse.push({
           id: stand.naechsteId++, von: e.id, team: e.team, bild, x: e.x + x * vor, z: e.z + z * vor, richtungX: x, richtungZ: z,
-          tempo: b.tempo, radius: b.radius, rest: b.reichweite, verfolgt: null, pflanze: null, ...her, trumpf, gruppe, getroffen: [], gruppentreffer: [], kraft, abpraller: 0,
+          beginn: stand.takt, tempo: b.tempo, radius: b.radius, rest: b.reichweite, verfolgt: null, pflanze: null, ...her, trumpf, gruppe, getroffen: [], gruppentreffer: [], kraft, abpraller: 0,
         });
       }
       return;

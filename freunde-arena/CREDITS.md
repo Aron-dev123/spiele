@@ -25,11 +25,13 @@ Welche Teile genau verwendet werden, steht in `werkzeuge/modelle-bauen.mjs`. Än
 | Grenze Gotisch | The Grenze Gotisch Project Authors, https://github.com/Omnibus-Type/Grenze-Gotisch | SIL Open Font License 1.1 |
 | Alegreya Sans | The Alegreya Sans Project Authors, https://github.com/huertatipografica/Alegreya-Sans | SIL Open Font License 1.1 |
 
-## Programmbibliothek
+## Programmbibliotheken
 
 Three.js, © three.js authors, https://threejs.org, MIT-Lizenz.
 
-Die vollständigen Lizenztexte der Schriften und von Three.js hängt `npm run build` an die fertige Spieldatei an.
+meshoptimizer, © 2016–2026 Arseny Kapoulkine, https://github.com/zeux/meshoptimizer, MIT-Lizenz. Liegt Three.js bei und vereinfacht die Figuren für den Kampf.
+
+Die vollständigen Lizenztexte der Schriften und der beiden Bibliotheken hängt `npm run build` an die fertige Spieldatei an.
 
 ## Markennamen
 
@@ -37,7 +39,7 @@ Nike, Adidas, Autry, Puma, New Balance, Timberland, Birkenstock und Crocs sind M
 
 ## Selbst gemacht
 
-Boden, Gebüsch, Laub, Effekte, Mauszeiger und Symbole sind im Programm selbst erzeugt, ebenso Eiswände, Schneemänner, Palmen, Kakteen, Sandstein, Basalt, Lava, Teiche, Laternen, Portale und das Festzelt der Karten nach dem Herbsthof. Dasselbe gilt für alle Töne: Sie werden beim Start berechnet (`src/spiel/ton/`), es gibt keine Tondateien.
+Boden, Gebüsch, Laub, Effekte, Mauszeiger und Symbole sind im Programm selbst erzeugt, ebenso Eiswände, Schneemänner, Palmen, Kakteen, Sandstein, Basalt, Lava, Teiche, Laternen, Portale und das Festzelt der Karten nach dem Herbsthof. Dasselbe gilt für alle Töne: Sie werden beim Start berechnet (`src/spiel/ton/`), es gibt keine Tondateien. Auch die vier Musikstücke sind für dieses Spiel geschrieben. Ihre Noten stehen in `src/spiel/ton/musik.ts`, die Instrumente rechnet der Browser.
 
 Arons Haare, Bart, Stirnband, Karate-Anzug, Gürtel, Sandalen, Jonglierbälle, Bücher, Kart, Karteikarte, Hand, Münzen und Leitkegel sind ebenfalls im Programm gebaut oder gezeichnet. Gesicht, Hände und Fußform stammen aus `Knight.glb` und `Barbarian.glb`. Stern und Muster auf Stirnband und Rücken sind erfunden.
 

@@ -4,29 +4,74 @@ import { KNALL } from '../daten/pflanzen';
 import { type Punkt, abstand } from './geometrie';
 import type { KartenDaten } from './karte';
 import {
-  BELEBUNG, type Lauf, aufTaste, ausserGefecht, belebbar, bezahlbar, faehigkeit, flaechenDaten, harmlos, hat, inForm, inGriffweite, kampfdaten, laufTempo, lebt, pulsdaten, richtungNach, schmutzig, sichtbarFuer, verstummt, wechselt,
+  BELEBUNG, TREFFER_RADIUS, type Lauf, schild, aufTaste, ausserGefecht, belebbar, bezahlbar, faehigkeit, flaechenDaten, harmlos, hat, inForm, inGriffweite, kampfdaten, laufTempo, lebt, pulsdaten, richtungNach, schmutzig, sichtbarFuer, verstummt, wechselt,
 } from './kampf';
-import { type Befehl, type Einheit, inTakten } from './typen';
+import { type Befehl, type Einheit, type Geschoss, type Koennen, inTakten } from './typen';
 import { ganzeZahl, naechsteZahl } from './zufall';
 
 /**
- * Einfache Computerspieler. Sie schicken dieselben Befehle wie ein Mensch,
- * sehen keine Gegner im Gebüsch und haben keine Bonuswerte. Alle 0,15 bis
- * 0,3 Sekunden treffen sie eine Entscheidung, das ist ihre Reaktionszeit.
+ * Computerspieler in drei Stufen. Sie schicken dieselben Befehle wie ein Mensch, sehen keine Gegner im Gebüsch
+ * und haben keine Bonuswerte. Die Stufen unterscheiden sich nur darin, wie schnell und wie klug sie entscheiden.
  */
-const DENKPAUSE = { mindestens: 9, dazu: 9 };
-/** So oft nutzt ein Computerspieler je Entscheidung eine passende Fähigkeit oder weicht aus. */
-const ENTSCHLOSSENHEIT = 0.45;
-const AUSWEICHEN = 0.18;
-/** Zählt jemand laut bis drei, merkt er es eher. */
-const AUSWEICHEN_GEZAEHLT = 0.3;
-const ZIELFEHLER = 0.6;
+export interface Stufendaten {
+  /** Takte zwischen zwei Entscheidungen, dazu kommt ein zufälliger Teil. */
+  denkpause: { mindestens: number; dazu: number };
+  /** So viele Takte dauert es, bis er auf ein Geschoss oder eine Fläche reagiert. */
+  reaktion: number;
+  /** So oft nutzt er je Entscheidung eine passende Fähigkeit. */
+  entschlossen: number;
+  /** So oft weicht er einer Gefahr aus, die er bemerkt hat. Einmal entschieden, bleibt es dabei. */
+  ausweichen: { flaeche: number; geschoss: number };
+  /** So weit zielt er höchstens daneben, in Metern. */
+  zielfehler: number;
+  /** Wie weit er vorhält: 1 heißt, er zielt genau dorthin, wo der Gegner beim Einschlag wäre. */
+  vorhalten: { von: number; bis: number };
+  /** Benutzt die Ultimate, wenn sie sich lohnt. Sonst drückt er sie einfach, sobald jemand in der Nähe ist. */
+  ultimateMitPlan: boolean;
+  /** Schießt nicht gegen Mauern und verschwendet nichts an Unverwundbare. */
+  sieht: boolean;
+  /** Nutzt es aus, wenn der Gegner festsitzt oder betäubt ist. */
+  kombiniert: boolean;
+  /** Wählt das Ziel, das am schnellsten fällt, und stimmt sich dabei mit dem Partner ab. */
+  zieltKlug: boolean;
+  /** Wie stark dabei zählt, wie zäh der Gegner ist, wie weit der Weg zu ihm wäre und wen der Partner angreift. */
+  zielwert: { zaeh: number; weg: number; partner: number };
+  /** Unter diesem Anteil seines Lebens zieht er sich zurück, solange der Partner noch steht. */
+  rueckzug: number;
+  /** Fernkämpfer halten Abstand: So oft weichen sie zwischen zwei Schüssen aus, ab diesem Anteil ihrer Reichweite. */
+  abstandhalten: { wie: number; ab: number };
+  /** Läuft nicht allein in zwei Gegner. */
+  wartet: boolean;
+  /** Ab so viel fehlendem Leben geht er an eine Brezel. */
+  brezel: number;
+  /** So viel Platz lässt er bis zum Rand des Rings, in Metern. */
+  ringrand: number;
+}
+
+export const STUFEN: Record<Koennen, Stufendaten> = {
+  leicht: {
+    denkpause: { mindestens: 24, dazu: 22 }, reaktion: 40, entschlossen: 0.4, ausweichen: { flaeche: 0.2, geschoss: 0 }, zielfehler: 1.5, vorhalten: { von: 0, bis: 0.2 },
+    ultimateMitPlan: false, sieht: false, kombiniert: false, zieltKlug: false, zielwert: { zaeh: 3, weg: 1, partner: 0.5 }, rueckzug: 0, abstandhalten: { wie: 0.15, ab: 0.35 }, wartet: false, brezel: 0.55, ringrand: 0.6,
+  },
+  mittel: {
+    denkpause: { mindestens: 13, dazu: 13 }, reaktion: 26, entschlossen: 0.5, ausweichen: { flaeche: 0.5, geschoss: 0.15 }, zielfehler: 0.6, vorhalten: { von: 0.3, bis: 1 },
+    ultimateMitPlan: true, sieht: true, kombiniert: true, zieltKlug: false, zielwert: { zaeh: 3, weg: 1, partner: 0.5 }, rueckzug: 0.2, abstandhalten: { wie: 0.7, ab: 0.5 }, wartet: false, brezel: 0.3, ringrand: 1.2,
+  },
+  schwer: {
+    denkpause: { mindestens: 6, dazu: 5 }, reaktion: 13, entschlossen: 0.85, ausweichen: { flaeche: 0.9, geschoss: 0.6 }, zielfehler: 0.25, vorhalten: { von: 0.85, bis: 1 },
+    ultimateMitPlan: true, sieht: true, kombiniert: true, zieltKlug: true, zielwert: { zaeh: 7, weg: 0.9, partner: 1 }, rueckzug: 0.12, abstandhalten: { wie: 1, ab: 0.75 }, wartet: true, brezel: 0.25, ringrand: 1.8,
+  },
+};
+const stufeVon = (e: Einheit): Stufendaten => STUFEN[e.koennen];
+
+/** Zählt jemand laut bis drei, merkt es jeder schneller. */
+const GEZAEHLT = 0.5;
 /** Ab diesem Anteil des eigenen Lebens belebt ein Computerspieler den Partner auch unter Beschuss. */
 const WAGNIS = 0.4;
 /** Unter diesem Anteil seines Lebens nutzt ein Computerspieler eine Tarnung zum Weglaufen. */
-const RUECKZUG = 0.5;
-/** So viel Platz lässt ein Computerspieler bis zum Rand des Rings. */
-const RINGRAND = 1.2;
+const TARNFLUCHT = 0.5;
+/** Festgehalten oder außer Gefecht: Jetzt trifft fast alles. */
+const sitztFest = (e: Einheit): boolean => hat(e, 'betaeubt') || hat(e, 'verwurzelt') || hat(e, 'getragen');
 
 export function computerBefehle(l: Lauf & { karte: KartenDaten }): Befehl[] {
   const { stand } = l;
@@ -34,7 +79,8 @@ export function computerBefehle(l: Lauf & { karte: KartenDaten }): Befehl[] {
   const befehle: Befehl[] = [];
   for (const e of stand.einheiten) {
     if (e.steuerung !== 'computer' || !lebt(e) || stand.takt < e.computer.denktAb) continue;
-    e.computer.denktAb = stand.takt + DENKPAUSE.mindestens + ganzeZahl(stand.zufall, DENKPAUSE.dazu);
+    const { mindestens, dazu } = stufeVon(e).denkpause;
+    e.computer.denktAb = stand.takt + mindestens + ganzeZahl(stand.zufall, dazu);
     if (e.verschiebung || e.handlung?.art === 'faehigkeit' || ausserGefecht(e)) continue;
     const b = denken(l, e);
     if (b) befehle.push(b);
@@ -44,6 +90,7 @@ export function computerBefehle(l: Lauf & { karte: KartenDaten }): Befehl[] {
 
 function denken(l: Lauf & { karte: KartenDaten }, e: Einheit): Befehl | null {
   const { stand } = l;
+  const s = stufeVon(e);
   const zufall = () => naechsteZahl(stand.zufall);
   const laufen = (ziel: Punkt): Befehl => ({ art: 'bewegen', einheit: e.id, ziel });
   const weit = (p: Punkt) => abstand(e, p);
@@ -72,9 +119,7 @@ function denken(l: Lauf & { karte: KartenDaten }, e: Einheit): Befehl | null {
     if (d.gebueschSchuetzt && e.busch && f.team !== e.team && inForm(d, f, e)) return e.weg.length ? { art: 'stopp', einheit: e.id } : null;
     // Wird laut gezählt, bleibt er auch knapp außerhalb, statt gleich wieder hineinzulaufen
     if (f.team === e.team || d.mitgehend || harmlos(d) || !inForm(d, f, e, d.gebueschSchuetzt ? 1.4 : undefined)) continue;
-    // Wer vor dem Zählen schon wegläuft, bleibt dabei und überlegt es sich nicht jedes Mal neu
-    const unterwegs = d.gebueschSchuetzt && e.auftrag === 'bewegen' && e.weg.length;
-    if (!unterwegs && zufall() > (d.gebueschSchuetzt ? AUSWEICHEN_GEZAEHLT : AUSWEICHEN)) continue;
+    if (stand.takt - f.beginn < s.reaktion * (d.gebueschSchuetzt ? GEZAEHLT : 1) || !weichtAus(l, e, f.id, d.gebueschSchuetzt ? 1 - (1 - s.ausweichen.flaeche) * GEZAEHLT : s.ausweichen.flaeche)) continue;
     if (d.gebueschSchuetzt) {
       const busch = l.karte.buesche.reduce<Punkt | null>((a, b) => (!a || weit(b) < weit(a) ? b : a), null);
       if (busch && weit(busch) < d.form.radius + 1.2 - weit(f)) return laufen(busch);
@@ -88,13 +133,18 @@ function denken(l: Lauf & { karte: KartenDaten }, e: Einheit): Befehl | null {
     return laufen({ x: f.x + r.x * (d.form.radius + 1.2), z: f.z + r.z * (d.form.radius + 1.2) });
   }
 
+  const schuss = gefaehrlicherSchuss(l, e, s);
+  if (schuss) return laufen(schuss);
+
   // Vor dem Ring nach innen ausweichen
   const { ring } = stand;
-  const amRand = !!ring && abstand(e, ring) > ring.radius - RINGRAND;
-  if (ring && abstand(e, ring) > ring.radius - 0.2) {
-    const s = Math.max(0, ring.radius - RINGRAND * 1.5) / Math.max(0.1, abstand(e, ring));
-    return laufen(l.navigation.naechsterFreierPunkt({ x: ring.x + (e.x - ring.x) * s, z: ring.z + (e.z - ring.z) * s }));
+  if (ring && abstand(e, ring) > ring.radius - Math.min(0.2, s.ringrand - 0.8)) {
+    const naeher = Math.max(0, ring.radius - s.ringrand * 1.5) / Math.max(0.1, abstand(e, ring));
+    return laufen(l.navigation.naechsterFreierPunkt({ x: ring.x + (e.x - ring.x) * naeher, z: ring.z + (e.z - ring.z) * naeher }));
   }
+
+  // Ein Zeichen vom Partner geht vor, wenn es von einem Menschen kommt
+  const ping = partner?.steuerung === 'mensch' && partner.ping && stand.takt < partner.ping.bis && stand.takt - partner.ping.seit >= s.reaktion ? partner.ping : null;
 
   // Den gefallenen Partner beleben. Unter Beschuss nur, wenn das eigene Leben dafür reicht oder es fast geschafft ist
   let belebt = false;
@@ -114,19 +164,27 @@ function denken(l: Lauf & { karte: KartenDaten }, e: Einheit): Befehl | null {
   const portal = belebt ? null : portalWaehlen(l, e, gegner, partner);
   if (portal !== null) return { art: 'portal', einheit: e.id, portal };
 
-  if (!naechster) return belebt ? null : suchen(l, e, partner);
+  if (!naechster) {
+    if (belebt) return null;
+    // Auf ein Zeichen hin dort nachsehen oder zum Partner zurückkommen
+    if (ping?.was === 'angriff' && weit(ping) > 2) return { art: 'angriffsbewegung', einheit: e.id, ziel: { x: ping.x, z: ping.z } };
+    if (ping && lebt(partner!)) return weit(partner!) > 2.5 ? laufen(partner!) : null;
+    return suchen(l, e, partner);
+  }
 
-  const ziel = zielWaehlen(e, gegner);
+  const ziel = gegner.find((g) => ping?.was === 'angriff' && g.id === ping.gegner) ?? zielWaehlen(e, gegner, partner);
   e.computer.ziel = ziel.id;
   e.computer.zuletztGesehen = { x: ziel.x, z: ziel.z };
   const d = weit(ziel);
 
   // Nicht allein vorlaufen: Beim menschlichen Partner bleiben, bis der Kampf in Reichweite ist
-  if (partner && lebt(partner) && partner.steuerung === 'mensch' && d > 9 && weit(partner) > 5) return laufen(partner);
+  if (partner && lebt(partner) && partner.steuerung === 'mensch' && !ping && d > 9 && weit(partner) > 5) return laufen(partner);
+  const zurueck = ping?.was === 'rueckzug' || willZurueck(l, e, s, ziel, naechster, partner, gegner);
 
   const puls = pulsdaten(e);
   // Wer zwischen zwei Seiten wechselt, nimmt zuerst, was gerade stärker wirkt
   const tasten = kampfdaten(e).passive.art === 'extreme' ? [...ALLE_TASTEN].sort((a, b) => Number(wechselt(stand, e, b)) - Number(wechselt(stand, e, a))) : ALLE_TASTEN;
+  const fest = s.kombiniert && sitztFest(ziel);
   for (const t of tasten) {
     const f = aufTaste(e, t);
     if (!f || stand.takt < e.bereitAb[t] || hat(e, 'ausgerastet') || hat(e, 'getarnt') || verstummt(e, t) || !bezahlbar(e, f)) continue;
@@ -134,8 +192,11 @@ function denken(l: Lauf & { karte: KartenDaten }, e: Einheit): Befehl | null {
     if (puls && !hat(e, 'verwandelt') && e.mana + f.kosten >= e.werte.mana && d > e.werte.reichweite + 0.6) continue;
     // Beim Beleben nichts benutzen, was aus dem Kreis herausführt
     if (belebt && f.bausteine.some((b) => b.art === 'sprung' || b.art === 'spur' || b.art === 'versetzen' || b.art === 'gruppe')) continue;
+    // Auf der Flucht nur, was dabei hilft
+    if (zurueck && f.ausholen > 0.1 && (f.computer.zweck === 'treffen' || f.computer.zweck === 'umsich') && weit(naechster) < 3) continue;
+    if (zurueck && f.computer.zweck === 'heran') continue;
     const ort = zielpunkt(l, e, t, f, ziel, naechster, partner, gegner);
-    if (ort && zufall() < ENTSCHLOSSENHEIT) return { art: 'faehigkeit', einheit: e.id, taste: t, ziel: ort };
+    if (ort && zufall() < (fest ? Math.max(0.9, s.entschlossen) : s.entschlossen)) return { art: 'faehigkeit', einheit: e.id, taste: t, ziel: ort };
   }
 
   // Im Kreis stehen bleiben. Wer in Reichweite kommt, wird von selbst angegriffen
@@ -150,24 +211,97 @@ function denken(l: Lauf & { karte: KartenDaten }, e: Einheit): Befehl | null {
   }
 
   // Unsichtbar und angeschlagen: erst einmal weg hier, statt sich mit einem Angriff zu verraten
-  if (hat(e, 'getarnt') && e.leben < e.werte.leben * RUECKZUG) {
-    const r = richtungNach(naechster, e, { x: e.blickX, z: e.blickZ });
-    const weg = { x: e.x + r.x * 5, z: e.z + r.z * 5 };
-    const raus = !l.navigation.istFrei(weg) || (ring && abstand(weg, ring) > ring.radius - RINGRAND);
-    return laufen(raus ? l.navigation.naechsterFreierPunkt({ x: e.x - r.z * 4, z: e.z + r.x * 4 }) : weg);
+  if (ping?.was === 'rueckzug' && partner && lebt(partner) && weit(naechster) > 7) return laufen(partner);
+  if (zurueck || (hat(e, 'getarnt') && e.leben < e.werte.leben * TARNFLUCHT)) return laufen(fluchtpunkt(l, e, s, gegner, partner, 5));
+
+  // Nicht allein in zwei Gegner laufen, der Partner ist gleich da
+  if (s.wartet && partner && lebt(partner) && !ping && d > e.werte.reichweite + 1) {
+    const dabei = gegner.filter((g) => abstand(g, ziel) < 6).length;
+    const hinten = abstand(partner, ziel) - d;
+    if (dabei > 1 && hinten > 4) return d < 8 ? laufen(fluchtpunkt(l, e, s, gegner, partner, 3)) : laufen(partner);
   }
 
   // Fernkämpfer gehen zwischen zwei Angriffen einen Schritt zurück. Wer gerade eine Spur zieht, läuft damit davon.
-  const fern = e.werte.reichweite >= FERNKAMPF_AB;
-  const zurueckweichen = fern && weit(naechster) < e.werte.reichweite * 0.5 && stand.takt < e.angriffAb;
-  if ((zurueckweichen || (e.spur && weit(naechster) < 5 && naechster.werte.reichweite < FERNKAMPF_AB && stand.takt < e.angriffAb)) && !e.handlung) {
-    const r = richtungNach(naechster, e, { x: e.blickX, z: e.blickZ });
-    // Am Kartenrand seitlich ausweichen statt in der Ecke stehen zu bleiben
-    const zurueck = { x: e.x + r.x * 2.5, z: e.z + r.z * 2.5 };
-    const seite = zufall() < 0.5 ? 1 : -1;
-    return laufen(l.navigation.istFrei(zurueck) && !(amRand || (ring && abstand(zurueck, ring) > ring.radius - RINGRAND)) ? zurueck : { x: e.x - r.z * 3 * seite, z: e.z + r.x * 3 * seite });
+  const wartet = stand.takt < e.angriffAb - 4 && !e.handlung;
+  if (wartet && e.werte.reichweite >= FERNKAMPF_AB) {
+    // Vor Nahkämpfern hält er Abstand, bei Fernkämpfern lohnt sich das nur aus nächster Nähe
+    const grenze = e.werte.reichweite * (naechster.werte.reichweite < FERNKAMPF_AB ? s.abstandhalten.ab : Math.min(0.5, s.abstandhalten.ab));
+    if (weit(naechster) < grenze && zufall() < s.abstandhalten.wie) return laufen(fluchtpunkt(l, e, s, gegner, null, 2.5));
   }
+  if (wartet && e.spur && weit(naechster) < 5 && naechster.werte.reichweite < FERNKAMPF_AB) return laufen(fluchtpunkt(l, e, s, gegner, null, 2.5));
   return { art: 'angreifen', einheit: e.id, ziel: ziel.id };
+}
+
+/** Entscheidet bei jeder Gefahr genau einmal, ob er ausweicht. Sonst würde jeder Moment des Nachdenkens die Chance erhöhen. */
+function weichtAus(l: Lauf, e: Einheit, gefahr: number, chance: number): boolean {
+  const { gewarnt } = e.computer;
+  let w = gewarnt.find((x) => x.id === gefahr);
+  if (!w) {
+    gewarnt.push((w = { id: gefahr, ja: naechsteZahl(l.stand.zufall) < chance }));
+    if (gewarnt.length > 12) gewarnt.shift();
+  }
+  return w.ja;
+}
+
+/** Fliegt etwas auf ihn zu, dem er noch zur Seite ausweichen kann? Dann kommt der Punkt neben der Flugbahn zurück. */
+function gefaehrlicherSchuss(l: Lauf, e: Einheit, s: Stufendaten): Punkt | null {
+  const { stand } = l;
+  if (!s.ausweichen.geschoss || hat(e, 'verwurzelt')) return null;
+  const tempo = laufTempo(e);
+  for (const g of stand.geschosse) {
+    if (g.team === e.team || g.verfolgt !== null || g.pflanze !== null || stand.takt - g.beginn < s.reaktion || g.getroffen.includes(e.id)) continue;
+    const p = nebenDieBahn(l, e, g, tempo);
+    if (p && weichtAus(l, e, g.id, s.ausweichen.geschoss)) return p;
+  }
+  return null;
+}
+
+function nebenDieBahn(l: Lauf, e: Einheit, g: Pick<Geschoss, 'x' | 'z' | 'richtungX' | 'richtungZ' | 'tempo' | 'radius' | 'rest'>, tempo: number): Punkt | null {
+  const [dx, dz] = [e.x - g.x, e.z - g.z];
+  const vorn = dx * g.richtungX + dz * g.richtungZ;
+  if (vorn < 0 || vorn > g.rest + 1) return null;
+  const quer = dx * g.richtungZ - dz * g.richtungX;
+  const fehlt = g.radius + TREFFER_RADIUS + 0.15 - Math.abs(quer);
+  if (fehlt <= 0 || fehlt / tempo > vorn / g.tempo) return null;
+  const seite = quer < 0 ? -1 : 1;
+  for (const v of [seite, -seite]) {
+    const p = { x: e.x + g.richtungZ * v * (fehlt + 0.6), z: e.z - g.richtungX * v * (fehlt + 0.6) };
+    if (l.navigation.istFrei(p)) return p;
+  }
+  return null;
+}
+
+/** Angeschlagen und jemand auf den Fersen: erst einmal Abstand gewinnen, solange der Partner noch steht. */
+function willZurueck(l: Lauf, e: Einheit, s: Stufendaten, ziel: Einheit, naechster: Einheit, partner: Einheit | null, gegner: Einheit[]): boolean {
+  if (!s.rueckzug || e.leben > e.werte.leben * s.rueckzug || !partner || !lebt(partner)) return false;
+  // Vor Pfeilen und Zaubern läuft niemand weit genug davon, dann lieber kämpfen
+  const verfolger = gegner.filter((g) => abstand(g, e) < 5 && g.werte.reichweite < FERNKAMPF_AB);
+  if (!verfolger.length || laufTempo(e) < laufTempo(naechster) * 0.9) return false;
+  // Ein Treffer reicht noch? Dann zu Ende bringen
+  return ziel.leben / ziel.werte.leben > e.leben / e.werte.leben && ziel.leben > ziel.werte.leben * 0.12 && !(s.zieltKlug && gegner.length === 1 && l.stand.takt < e.angriffAb - 90);
+}
+
+/** Der beste Punkt in der Nähe, um von den Gegnern wegzukommen: frei, im Ring, nicht in einer gegnerischen Fläche, möglichst in Richtung Partner. */
+function fluchtpunkt(l: Lauf, e: Einheit, s: Stufendaten, gegner: Einheit[], partner: Einheit | null, weite: number): Punkt {
+  const { ring, flaechen } = l.stand;
+  const gefahr = flaechen.filter((f) => f.team !== e.team && !f.gast).map((f) => ({ f, r: flaechenDaten(l.stand, f).form.radius }));
+  let bester: Punkt = { x: e.x, z: e.z };
+  let wert = -Infinity;
+  for (let i = 0; i < 12; i++) {
+    const w = (i * Math.PI) / 6;
+    const p = { x: e.x + Math.cos(w) * weite, z: e.z + Math.sin(w) * weite };
+    if (!l.navigation.istFrei(p)) continue;
+    let v = gegner.reduce((m, g) => Math.min(m, abstand(p, g) + (g.werte.reichweite >= FERNKAMPF_AB ? 2.5 : 0)), 12);
+    if (!l.navigation.freieSicht(e, p)) v -= 1.5;
+    if (ring) v -= Math.max(0, abstand(p, ring) - ring.radius + s.ringrand) * 3;
+    if (partner && lebt(partner)) v -= abstand(p, partner) * 0.15;
+    for (const { f, r } of gefahr) if (abstand(f, p) < r + 0.4) v -= 3;
+    if (v > wert) {
+      wert = v;
+      bester = p;
+    }
+  }
+  return bester;
 }
 
 /** Mitten durch den Gegner und ein Stück weiter. Wer gerade an ihm vorbei ist, läuft noch kurz aus und wendet dann. */
@@ -176,7 +310,7 @@ function durchlaufen(l: Lauf, e: Einheit, ziel: Einheit): Punkt {
   const r = richtungNach(e, ziel, { x: e.blickX, z: e.blickZ });
   const vorbei = r.x * e.blickX + r.z * e.blickZ < 0.2 && abstand(e, ziel) < 2.2;
   const p = vorbei ? { x: e.x + e.blickX * 1.6, z: e.z + e.blickZ * 1.6 } : { x: ziel.x + r.x * 2.6, z: ziel.z + r.z * 2.6 };
-  if (!l.navigation.istFrei(p) || (ring && abstand(p, ring) > ring.radius - RINGRAND)) return { x: ziel.x - r.z * 1.2, z: ziel.z + r.x * 1.2 };
+  if (!l.navigation.istFrei(p) || (ring && abstand(p, ring) > ring.radius - stufeVon(e).ringrand)) return { x: ziel.x - r.z * 1.2, z: ziel.z + r.x * 1.2 };
   return p;
 }
 
@@ -197,7 +331,7 @@ function pflanzeWaehlen(l: Lauf, e: Einheit, naechster: Einheit | null, partner:
     }
     // Wer schon daran nagt, isst auf, außer ihm steht jemand auf den Füßen
     const dabei = e.auftrag === 'pfluecken' && e.auftragsnummer === p.id;
-    const noetig = fehlt > (dabei ? 0.12 : 0.3) || (wartet >= 2 && gefahr > 5);
+    const noetig = fehlt > (dabei ? 0.12 : stufeVon(e).brezel) || (wartet >= 2 && gefahr > 5 && stufeVon(e).kombiniert);
     if (noetig && d - e.werte.reichweite < Math.min(8, gefahr + (dabei ? 2 : -0.5))) return p.id;
   }
   return null;
@@ -232,11 +366,27 @@ function tragen(l: Lauf, e: Einheit, gegner: Einheit[]): Befehl | null {
   return { art: 'bewegen', einheit: e.id, ziel: { x: andere.x, z: andere.z } };
 }
 
-/** Nah und angeschlagen ist gut. Das bisherige Ziel hat einen kleinen Vorteil, damit niemand hin und her springt. */
-function zielWaehlen(e: Einheit, gegner: Einheit[]): Einheit {
-  const wert = (g: Einheit) => abstand(e, g) + (g.leben / g.werte.leben) * 3 - (g.id === e.computer.ziel ? 1.5 : 0);
+/**
+ * Nah und angeschlagen ist gut. Das bisherige Ziel hat einen kleinen Vorteil, damit niemand hin und her springt.
+ * Kluge Spieler rechnen aus, wer am schnellsten fällt, gehen auf dasselbe Ziel wie ihr Partner und helfen ihm, wenn ihm jemand zusetzt.
+ */
+function zielWaehlen(e: Einheit, gegner: Einheit[], partner: Einheit | null): Einheit {
+  const s = stufeVon(e);
+  const partnerziel = partner && lebt(partner) ? (partner.steuerung === 'computer' ? partner.computer.ziel : partner.angriffsziel) : null;
+  const magisch = e.werte.macht > e.werte.angriff;
+  const wert = (g: Einheit) => {
+    const bisher = g.id === e.computer.ziel ? 1.5 : 0;
+    if (!s.zieltKlug) return abstand(e, g) * s.zielwert.weg + (g.leben / g.werte.leben) * s.zielwert.zaeh - bisher - (g.id === partnerziel ? (partner!.steuerung === 'mensch' ? 2 : s.zielwert.partner) : 0);
+    if (hat(g, 'unverwundbar')) return 50 + abstand(e, g);
+    const zaeh = (g.leben + schild(g)) * (1 + (magisch ? g.werte.widerstand : g.werte.ruestung) * (1 - e.werte.durchschlag) / 100);
+    const hinlaufen = Math.max(0, abstand(e, g) - e.werte.reichweite);
+    const bedraengtPartner = partner && lebt(partner) && partner.leben < partner.werte.leben * 0.5 && g.angriffsziel === partner.id;
+    return (zaeh / ZAEH) * s.zielwert.zaeh + hinlaufen * s.zielwert.weg - bisher - (g.id === partnerziel ? s.zielwert.partner : 0) - (sitztFest(g) ? 1 : 0) - (bedraengtPartner ? 1 : 0);
+  };
   return gegner.reduce((a, b) => (wert(b) < wert(a) ? b : a));
 }
+/** Leben samt Abwehr eines gewöhnlichen Gegners, als Maßstab. */
+const ZAEH = 3500;
 
 /** Lohnt sich die Fähigkeit gerade? Dann kommt der Zielpunkt zurück, sonst null. */
 function zielpunkt(
@@ -245,10 +395,15 @@ function zielpunkt(
   const d = abstand(e, ziel);
   const nah = abstand(e, naechster);
   const { zweck, weite } = f.computer;
-  if (t === 'r' && zweck !== 'retten') {
+  const s = stufeVon(e);
+  if (t === 'r' && zweck !== 'retten' && s.ultimateMitPlan) {
     const lohnt = ziel.leben < ziel.werte.leben * 0.7 || gegner.filter((g) => abstand(g, ziel) < 3).length > 1 || e.leben < e.werte.leben * 0.5;
     if (!lohnt) return null;
   }
+  // An Unverwundbaren verpufft alles, und durch Mauern fliegt nichts
+  if (s.sieht && (zweck === 'treffen' || zweck === 'heran') && hat(ziel, 'unverwundbar')) return null;
+  const schuss = s.sieht && zweck === 'treffen' ? f.bausteine.find((b) => b.art === 'geschoss') : undefined;
+  if (schuss?.art === 'geschoss' && !schuss.prallt && l.navigation.aufprall(e, ziel, schuss.radius)) return null;
   const griff = f.bausteine.find((b) => b.art === 'packen');
   if (griff) {
     const g = inGriffweite(l, e, griff, richtungNach(e, ziel, { x: e.blickX, z: e.blickZ }));
@@ -312,7 +467,7 @@ function zielpunkt(
       if (nah > 3.5 || e.leben > e.werte.leben * 0.2) return null;
       const r = richtungNach(naechster, e, { x: e.blickX, z: e.blickZ });
       const hin = { x: e.x + r.x * weite, z: e.z + r.z * weite };
-      return !l.stand.ring || abstand(hin, l.stand.ring) < l.stand.ring.radius - RINGRAND ? hin : null;
+      return !l.stand.ring || abstand(hin, l.stand.ring) < l.stand.ring.radius - s.ringrand ? hin : null;
     }
     case 'tempo': {
       const hinterher = ziel.leben < ziel.werte.leben * 0.4 && d > e.werte.reichweite + 2;
@@ -326,14 +481,15 @@ function zielpunkt(
   }
 }
 
-/** Zielt dorthin, wo der Gegner beim Einschlag etwa sein wird, mit etwas Streuung. */
+/** Zielt dorthin, wo der Gegner beim Einschlag etwa sein wird, wenn er so weiterläuft wie gerade. Dazu kommt etwas Streuung. */
 function zielen(l: Lauf, e: Einheit, f: Faehigkeit, ziel: Einheit): Punkt {
   const zufall = () => naechsteZahl(l.stand.zufall);
+  const { vorhalten, zielfehler } = stufeVon(e);
   const b = f.bausteine.find((x) => x.art !== 'selbst')!;
   const dauer = f.ausholen + (b.art === 'geschoss' || b.art === 'sprung' ? abstand(e, ziel) / b.tempo : b.art === 'flaeche' ? b.verzoegerung : b.art === 'huepfer' ? b.flaeche.verzoegerung : 0);
-  const v = ziel.weg.length && !ziel.handlung ? laufTempo(ziel) * dauer * (0.3 + zufall() * 0.7) : 0;
+  const v = ziel.weg.length && !ziel.handlung ? laufTempo(ziel) * dauer * (vorhalten.von + zufall() * (vorhalten.bis - vorhalten.von)) : 0;
   const w = zufall() * 2 * Math.PI;
-  const fehler = Math.sqrt(zufall()) * ZIELFEHLER;
+  const fehler = Math.sqrt(zufall()) * zielfehler;
   return { x: ziel.x + ziel.blickX * v + Math.cos(w) * fehler, z: ziel.z + ziel.blickZ * v + Math.sin(w) * fehler };
 }
 
@@ -345,7 +501,7 @@ function suchen(l: Lauf & { karte: KartenDaten }, e: Einheit, partner: Einheit |
   if (l.stand.takt - l.stand.kampf.beginn > 60 * 5) {
     for (const t of TASTEN) {
       const f = faehigkeit(e, t);
-      if (f.computer.zweck === 'wittern' && l.stand.takt >= e.bereitAb[t] && bezahlbar(e, f) && !hat(e, 'getarnt') && !hat(e, 'stumm') && naechsteZahl(l.stand.zufall) < ENTSCHLOSSENHEIT) {
+      if (f.computer.zweck === 'wittern' && l.stand.takt >= e.bereitAb[t] && bezahlbar(e, f) && !hat(e, 'getarnt') && !hat(e, 'stumm') && naechsteZahl(l.stand.zufall) < stufeVon(e).entschlossen) {
         return { art: 'faehigkeit', einheit: e.id, taste: t, ziel: { x: e.x + e.blickX, z: e.z + e.blickZ } };
       }
     }
@@ -362,7 +518,7 @@ function suchen(l: Lauf & { karte: KartenDaten }, e: Einheit, partner: Einheit |
   }
   if (e.weg.length) return null;
   const { ring } = l.stand;
-  const orte: Punkt[] = [{ x: 0, z: 0 }, ...l.karte.buesche, ...l.karte.startfelder.map((s) => s[0])].filter((o) => !ring || abstand(o, ring) < ring.radius - RINGRAND);
+  const orte: Punkt[] = [{ x: 0, z: 0 }, ...l.karte.buesche, ...l.karte.startfelder.map((s) => s[0])].filter((o) => !ring || abstand(o, ring) < ring.radius - stufeVon(e).ringrand);
   if (!orte.length) return null;
   // Zuerst zur Mitte, dort treffen sich die Teams
   if (l.stand.takt - l.stand.kampf.beginn < 60 * 6) return abstand(e, orte[0]) > 3 ? hin(orte[0]) : null;

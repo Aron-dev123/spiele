@@ -1,4 +1,5 @@
 import { ALLE_TASTEN, type Ausloesetaste } from '../daten/faehigkeiten';
+import type { Pingart } from '../regeln/typen';
 import { AKTIONSREIHE, type Einstellungen, tastenname } from './einstellungen';
 
 export interface EingabeZiele {
@@ -14,6 +15,8 @@ export interface EingabeZiele {
   /** Übersicht über alle Teams, solange die Taste gehalten wird. */
   uebersicht(an: boolean): void;
   stopp(): void;
+  /** Zeichen an den Partner, am Mauszeiger. */
+  ping(was: Pingart): void;
   kameraWechsel(): void;
   stumm(): void;
   zoomen(schritte: number): void;
@@ -152,6 +155,8 @@ export class Eingabe {
     } else if (aktion === 'zentrieren') this.zentrieren = true;
     else if (aktion === 'stumm') this.ziele.stumm();
     else if (aktion === 'uebersicht') this.ziele.uebersicht(true);
+    else if (aktion === 'pingAngriff') this.ziele.ping('angriff');
+    else if (aktion === 'pingRueckzug') this.ziele.ping('rueckzug');
     else this.ziele.kameraWechsel();
   }
 

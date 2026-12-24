@@ -8,13 +8,13 @@ import { type Punkt, abstand } from './geometrie';
 import {
   AUSHOLANTEIL, BELEBUNG, BETOERT, GESPERRT, angriffAusfuehren, attrappenSchritt, aufTaste, angriffsdauer, ausserGefecht, belebbar, bezahlbar, brandSchritt, enttarnen, faehigkeit, faehigkeitAusfuehren, abschlussSchritt, fleissSchritt, faehrtenSchritt, flaechenSchritt,
   geschosseSchritt, hat, kampfdaten, laufSchritt, laufTempo, lebt, loslassen, machtPause, pauseBeenden, portalBetreten, pulsGeben, pulsSchritt, pulsdaten, richtungNach, sichtbarFuer, spaeterSchritt,
-  spurSchritt, tragenSchritt, verschiebungSchritt, wartezeit, werfen, kostenJetzt, verstummt, gehilfenSchritt, zaeuneSchritt, rauchMelden, setztAb,
+  spurSchritt, tragenSchritt, verschiebungSchritt, wartezeit, werfen, kostenJetzt, verstummt, gehilfenSchritt, zaeuneSchritt, rauchMelden, setztAb, stuerzen,
 } from './kampf';
 import { gastSchritt, pflanzenSchritt, portaleZiehen, ringSchritt } from './kartenereignisse';
 import { type KartenDaten, inBusch } from './karte';
 import { Navigation } from './navigation';
 import {
-  ATTRAPPE, type Ablehnung, type Attrappe, type Ausstattung, type Befehl, type Einheit, type Ereignis, NIEMAND, type Platzbelegung, type Spielstand, type Steuerung, TAKT, inTakten,
+  ATTRAPPE, type Ablehnung, type Attrappe, type Ausstattung, type Befehl, type Einheit, type Ereignis, NIEMAND, type Pingart, type Platzbelegung, type Spielstand, type Steuerung, type Uebungsschalter, TAKT, inTakten,
 } from './typen';
 import { ganzeZahl, zufallAusStartwert } from './zufall';
 
@@ -22,8 +22,12 @@ export const FIGUREN_RADIUS = 0.55;
 export const PLAETZE = 8;
 /** So viele Sekunden vor Ablauf der Abklingzeit zählt ein Tastendruck schon. */
 const VORMERKEN = 0.4;
+/** Zeichen an den Partner: So viele Sekunden gelten sie, `umkreis` ist der Abstand, in dem ein Gegner gemeint ist. */
+export const PING = { angriff: 6, rueckzug: 4, pause: 0.5, umkreis: 2.5 };
 /** Unter diesem Abstand schieben sich zwei Figuren sanft auseinander. */
 const GEDRAENGE = 0.9;
+/** Übungsmodus: So viele Sekunden bleibt jemand liegen (der Partner länger, damit man ihn wiederbeleben kann), danach erholen sich Puppen nach `ruhe` Sekunden ohne Treffer. */
+const UEBUNG = { liegt: 3, partnerLiegt: 15, ruhe: 2.5 };
 
 /** Steht die Figur gerade still, um eine Fähigkeit auszulösen? */
 const holtAus = (e: Einheit): boolean => e.handlung?.art === 'faehigkeit';
@@ -46,6 +50,8 @@ export interface SpielEinstellung {
   idNachPlatz?: boolean;
   /** Nur herumlaufen, kein Kampf. So geht es im Festzelt zu. */
   frei?: boolean;
+  /** Übungsmodus: Der Kampf endet nie, alle stehen wieder auf. */
+  uebung?: boolean;
   /** Ring, Pflanzen, Portale und Gaststar. Ohne Angabe gibt es nichts davon. */
   ereignisse?: Partial<Spielstand['ereignisse']>;
 }
@@ -80,13 +86,13 @@ export class Simulation {
       champions.add(b.champion);
       const team = Math.floor(b.platz / 2);
       const felder = karte.startfelder[(teams.indexOf(team) + versatz) % karte.startfelder.length];
-      const start = felder[b.platz % 2];
+      const start = b.ort ? navigationFuer(karte).naechsterFreierPunkt(b.ort) : felder[b.platz % 2];
       const l = Math.max(1e-6, abstand(start, { x: 0, z: 0 }));
       const a: Ausstattung = { ...GRUNDAUSSTATTUNG, ...b.ausstattung };
       const c = championNach(b.champion);
       const werte = werteBerechnen(c, a);
       return {
-        id: e.idNachPlatz ? b.platz : i, platz: b.platz, team, champion: b.champion, steuerung: b.steuerung,
+        id: e.idNachPlatz ? b.platz : i, platz: b.platz, team, champion: b.champion, steuerung: b.steuerung, koennen: b.koennen ?? 'mittel',
         x: start.x, z: start.z, blickX: -start.x / l, blickZ: -start.z / l,
         auftrag: 'nichts', auftragsnummer: 0, portalAb: 0, weg: [], heimat: { x: start.x, z: start.z }, heimweg: [], auftragsziel: null,
         stufe: a.stufe, items: [...a.items], augments: [...a.augments], zauber: { d: 'husch', f: eigenheit(a, 'ersetztF') ?? 'fersengeld' },
@@ -100,15 +106,15 @@ export class Simulation {
         vormerkung: null, passiv: { zaehler: 0, bis: 0 }, kombo: null, vorrat: 0, trumpf: 0, spur: null, runde: null, faehrte: null, abschluss: null, ladung: null, stempel: [], belege: [], traegt: null,
         busch: null, enttarntBis: 0, letzterSchaden: -1000, gefallen: null, belebung: 0, belebt: false,
         statistik: { schaden: 0, erlitten: 0, heilung: 0, kills: 0, tode: 0, vorlagen: 0 },
-        computer: { denktAb: 0, ziel: null, zuletztGesehen: null },
+        ping: null, computer: { denktAb: 0, ziel: null, zuletztGesehen: null, gewarnt: [] },
       };
     });
     const ereignisse = { ring: false, pflanzen: false, portale: false, gast: null, ...e.ereignisse };
     return new Simulation({
-      version: 16, takt: 0, karte: e.karte, zufall, naechsteId: 1,
+      version: 17, takt: 0, karte: e.karte, zufall, naechsteId: 1,
       kampf: { phase: e.frei ? 'frei' : beginn ? 'vorbereitung' : 'laeuft', seit: 0, beginn, sieger: null },
       einheiten, geschosse: [], flaechen: [], spaeter: [],
-      ring: null, ereignisse, pflanzen: [], attrappen: [], zaeune: [], beete: { brezelstrauch: [], knallerbsen: [] }, portale: ereignisse.portale ? portaleZiehen(karte, zufall) : [], gastAb: 0,
+      ring: null, ereignisse, pflanzen: [], attrappen: [], zaeune: [], beete: { brezelstrauch: [], knallerbsen: [] }, portale: ereignisse.portale ? portaleZiehen(karte, zufall) : [], gastAb: 0, uebung: e.uebung ? { ohneWarten: false, wehren: false } : null,
     });
   }
 
@@ -118,7 +124,7 @@ export class Simulation {
 
   static laden(text: string): Simulation {
     const stand = JSON.parse(text) as Spielstand;
-    if (stand.version !== 16) throw new Error('Dieser Spielstand stammt aus einer anderen Version.');
+    if (stand.version !== 17) throw new Error('Dieser Spielstand stammt aus einer anderen Version.');
     return new Simulation(stand);
   }
 
@@ -176,7 +182,8 @@ export class Simulation {
       this.auseinanderSchieben();
       zaeuneSchritt(this, vorZaun);
       for (const e of stand.einheiten) this.buschPruefen(e);
-      this.endePruefen();
+      if (stand.uebung) this.uebungSchritt(stand.uebung);
+      else this.endePruefen();
     }
     stand.takt++;
     return this.ereignisse;
@@ -185,8 +192,16 @@ export class Simulation {
   /** Ungültige Befehle werden still verworfen: Später kommen sie aus dem Netz. */
   private ausfuehren(b: Befehl): void {
     const e = this.einheit(b.einheit);
-    if (!e || !lebt(e)) return;
     const gueltig = (p: Punkt | undefined) => !!p && Number.isFinite(p.x) && Number.isFinite(p.z);
+    if (e && b.art === 'ping') {
+      if (gueltig(b.ziel) && (b.was === 'angriff' || b.was === 'rueckzug')) this.pingen(e, b.was, b.ziel);
+      return;
+    }
+    if (e && b.art === 'ueben') {
+      if (this.stand.uebung) this.ueben(e, this.stand.uebung, b.was, b.an);
+      return;
+    }
+    if (!e || !lebt(e)) return;
     switch (b.art) {
       case 'stopp':
         this.angriffAbbrechen(e);
@@ -422,6 +437,19 @@ export class Simulation {
     this.ereignisse.push({ art: 'angriffBeginnt', einheit: e.id, ziel, dauer: dauer * AUSHOLANTEIL });
   }
 
+  /** Merkt sich das Zeichen. Zeigt es auf einen sichtbaren Gegner, gilt es ihm, auch wenn er weiterläuft. */
+  private pingen(e: Einheit, was: Pingart, ziel: Punkt): void {
+    const { stand } = this;
+    if (e.ping && stand.takt - e.ping.seit < inTakten(PING.pause)) return;
+    let gegner: Einheit | null = null;
+    for (const u of was === 'angriff' ? stand.einheiten : []) {
+      if (u.team === e.team || !lebt(u) || !sichtbarFuer(stand, e.team, u) || abstand(u, ziel) > PING.umkreis) continue;
+      if (!gegner || abstand(u, ziel) < abstand(gegner, ziel)) gegner = u;
+    }
+    e.ping = { was, x: ziel.x, z: ziel.z, gegner: gegner?.id ?? null, seit: stand.takt, bis: stand.takt + inTakten(PING[was]) };
+    this.ereignisse.push({ art: 'ping', einheit: e.id, was, x: ziel.x, z: ziel.z, gegner: gegner?.id ?? NIEMAND });
+  }
+
   private angreifbar(id: number): Einheit | Attrappe | undefined {
     return id >= ATTRAPPE ? this.stand.attrappen.find((a) => a.id === id) : this.einheit(id);
   }
@@ -432,6 +460,7 @@ export class Simulation {
   }
 
   private angreifen(e: Einheit): void {
+    if (e.steuerung === 'puppe') return;
     const { stand } = this;
     const { takt } = stand;
     const nach = (id: number | null) => (id === null ? undefined : this.angreifbar(id));
@@ -518,6 +547,45 @@ export class Simulation {
           if (e.weg.length && !this.navigation.freieSicht(e, e.weg[0])) e.weg = this.navigation.findeWeg(e, e.weg[e.weg.length - 1]);
         }
       }
+    }
+  }
+
+  /** Schalter im Übungsmodus. Wer sich wehrt, wird wie sonst vom Computer gespielt. */
+  private ueben(e: Einheit, uebung: Record<Uebungsschalter, boolean>, was: Uebungsschalter | 'partnerUmwerfen', an: boolean): void {
+    if (was === 'partnerUmwerfen') {
+      const partner = this.stand.einheiten.find((u) => u.team === e.team && u.id !== e.id && lebt(u));
+      if (partner) stuerzen(this, partner, null);
+      return;
+    }
+    if (was !== 'ohneWarten' && was !== 'wehren') return;
+    uebung[was] = !!an;
+    if (was !== 'wehren') return;
+    for (const u of this.stand.einheiten) {
+      if (u.steuerung === 'mensch') continue;
+      u.steuerung = an ? 'computer' : 'puppe';
+      if (!an) Object.assign(u, { weg: [], auftrag: 'nichts', angriffsziel: null, auftragsziel: null });
+    }
+  }
+
+  private uebungSchritt(uebung: Record<Uebungsschalter, boolean>): void {
+    const { takt, einheiten } = this.stand;
+    for (const e of einheiten) {
+      if (e.gefallen !== null) {
+        const partner = einheiten.some((u) => u.team === e.team && u.id !== e.id && u.steuerung === 'mensch' && lebt(u));
+        if (takt - e.gefallen < inTakten(partner && belebbar(e) ? UEBUNG.partnerLiegt : UEBUNG.liegt)) continue;
+        Object.assign(e, { ...e.heimat, gefallen: null, belebung: 0, belebt: false, leben: e.werte.leben, angriffAb: takt, trotzVerbraucht: false });
+        this.ereignisse.push({ art: 'zurueck', einheit: e.id });
+        continue;
+      }
+      // Wer schon einmal wiederbelebt wurde, darf es beim Üben gleich noch einmal
+      e.belebt = false;
+      if (e.steuerung === 'puppe' && takt - e.letzterSchaden > inTakten(UEBUNG.ruhe)) {
+        e.leben = Math.min(e.werte.leben, e.leben + e.werte.leben * TAKT);
+        if (!e.weg.length && !e.verschiebung && abstand(e, e.heimat) > 1) this.ausfuehren({ art: 'bewegen', einheit: e.id, ziel: e.heimat });
+      }
+      if (!uebung.ohneWarten || e.steuerung !== 'mensch') continue;
+      for (const t of ALLE_TASTEN) if (e.bereitAb[t] > takt) e.bereitAb[t] = takt;
+      if (!pulsdaten(e)) e.mana = e.werte.mana;
     }
   }
 

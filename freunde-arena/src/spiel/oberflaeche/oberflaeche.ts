@@ -1,15 +1,16 @@
 import { CHAMPIONS, championNach } from '../../daten/champions';
 import { KLASSEN, TASTEN } from '../../daten/faehigkeiten';
 import { KARTEN } from '../../daten/karten';
-import type { Spielstand } from '../../regeln/typen';
+import { KOENNEN, type Koennen, type Spielstand } from '../../regeln/typen';
 import {
-  AKTIONEN, AKTIONSREIHE, AUSLOESEN, type Aktion, type Ausloesen, type Einstellungen, GRAFIKSTUFEN, type Grafikstufe, STANDARD, einstellungenSpeichern,
+  AKTIONEN, AKTIONSREIHE, AUSLOESEN, type Aktion, type Ausloesen, type Einstellungen, GRAFIKSTUFEN, type Grafikstufe, STANDARD, STUFENTEXT, einstellungenSpeichern,
   tasteBelegen, tastenname,
 } from '../einstellungen';
 import { el } from './dom';
 import { Kampfanzeige, beschreibung, ergebnis, symbolbild } from './kampfanzeige';
 import { Bilanztafel } from './grundwerte';
 import { type MatchZiele, Matchanzeige } from './matchanzeige';
+import { type UebungsZiele, Uebungstafel, matcherklaerung } from './uebungstafel';
 import { Wahlanzeige } from './wahlanzeige';
 
 export interface OberflaechenZiele {
@@ -18,6 +19,10 @@ export interface OberflaechenZiele {
   matchStarten(): void;
   /** Ein einzelner Kampf ohne Einkauf. */
   starten(): void;
+  /** Übungsmodus mit Puppen. */
+  ueben(): void;
+  /** Die ersten Schritte für neue Spieler. */
+  einfuehren(): void;
   weiterspielen(): void;
   zurAuswahl(): void;
   einstellungGeaendert(): void;
@@ -26,6 +31,7 @@ export interface OberflaechenZiele {
   /** Spielt einen Klang, damit man die Lautstärke hört. */
   tonProbe(): void;
   match: MatchZiele;
+  uebung: UebungsZiele;
 }
 
 const FARBE = (farbton: number) => `hsl(${farbton} 62% 58%)`;
@@ -43,10 +49,13 @@ export class Oberflaeche {
   readonly match: Matchanzeige;
   /** Die Gaststar-Wahl im Festzelt. */
   readonly wahl: Wahlanzeige;
+  readonly uebung: Uebungstafel;
   /** Kills, Tode und Vorlagen oben rechts, auch während des Einkaufs. */
   readonly bilanz = new Bilanztafel();
   private readonly karte = el('select', { ariaLabel: 'Karte für den einzelnen Kampf' }, el('option', { value: '' }, 'Zufällig'), ...KARTEN.map((k) => el('option', { value: k.id }, k.name)));
   private readonly partner = el('select', { ariaLabel: 'Partner im Match' });
+  private readonly stufe = el('select', { ariaLabel: 'Schwierigkeit' }, ...KOENNEN.map((k) => el('option', { value: k }, STUFENTEXT[k].name)));
+  private readonly einstieg = el('button', { type: 'button', class: 'neben' }, 'Einführung');
   private readonly klasse = el('p', { class: 'marke' });
   private readonly titel = el('p', { class: 'titel' });
   private readonly reiter = el('div', { class: 'reiter', role: 'tablist' });
@@ -73,30 +82,34 @@ export class Oberflaeche {
     this.kampf = new Kampfanzeige(portraets);
     this.match = new Matchanzeige(portraets, ich, ziele.match);
     this.wahl = new Wahlanzeige(portraets, ich);
+    this.uebung = new Uebungstafel(ziele.uebung);
+    this.einstieg.onclick = () => ziele.einfuehren();
     const riege = el('nav', { class: 'riege', ariaLabel: 'Champion wählen' });
     for (const c of CHAMPIONS) {
       const k = el('button', { type: 'button', style: `--ton: ${FARBE(c.figur.farbton)}`, onclick: () => ziele.championWaehlen(c.id) },
         el('img', { src: portraets.get(c.id)!, alt: '', width: 240, height: 288, draggable: false }),
-        el('span', {}, c.name),
-        c.status === 'freigegeben' && el('em', { title: 'Fertig ausgearbeitet' }, 'Fertig'));
+        el('span', {}, c.name));
       this.kacheln.set(c.id, k);
       riege.append(k);
     }
     this.faehigkeitenseite.append(this.faehigkeiten, this.erklaerung);
     this.menue = el('section', { class: 'menue' },
-      el('header', {}, el('h1', {}, 'Freunde-Arena ', el('span', { class: 'beta' }, 'BETA'))),
+      el('header', {}, el('h1', {}, 'Freunde-Arena ', el('span', { class: 'beta' }, 'BETA')),
+        el('nav', {}, this.einstieg,
+          el('button', { type: 'button', class: 'neben', title: 'Fähigkeiten ausprobieren und Schaden messen', onclick: () => ziele.ueben() }, 'Üben'),
+          el('button', { type: 'button', class: 'neben', onclick: () => this.einstellungenZeigen(false) }, 'Einstellungen'))),
       el('div', { class: 'vorstellung' },
         this.name, this.titel, this.klasse, this.reiter, this.faehigkeitenseite, this.personenseite,
         el('div', { class: 'knoepfe' },
           el('button', { type: 'button', class: 'haupt', onclick: () => ziele.matchStarten() }, 'Match starten'),
           el('label', { class: 'partnerwahl' }, 'Partner', this.partner),
+          el('label', { class: 'partnerwahl' }, 'Stufe', this.stufe),
           el('button', { type: 'button', class: 'neben', title: 'Zwei gegen zwei, ohne Shop und Runden', onclick: () => ziele.starten() }, 'Nur ein Kampf'),
-          el('label', { class: 'partnerwahl' }, 'Karte', this.karte),
-          el('button', { type: 'button', class: 'neben', onclick: () => this.einstellungenZeigen(false) }, 'Einstellungen'))),
+          el('label', { class: 'partnerwahl' }, 'Karte', this.karte))),
       riege, this.menuespruch);
 
     this.anzeige = el('section', { class: 'anzeige' },
-      ueberkopf, this.kampf.wurzel, this.wahl.wurzel, this.hilfe, this.bildrate, this.hinweis,
+      ueberkopf, this.kampf.wurzel, this.wahl.wurzel, this.uebung.wurzel, this.hilfe, this.bildrate, this.hinweis,
       el('button', { type: 'button', class: 'neben menueknopf', onclick: () => this.einstellungenZeigen(true) }, 'Menü ', el('kbd', {}, 'Esc')));
     this.fenster = el('div', { class: 'schleier' });
     wurzel.append(this.menue, this.anzeige, this.match.wurzel, this.bilanz.wurzel, this.fenster);
@@ -110,6 +123,14 @@ export class Oberflaeche {
       einstellungenSpeichern(einstellungen);
     };
 
+    this.stufe.value = einstellungen.koennen;
+    this.stufe.onchange = () => {
+      einstellungen.koennen = this.stufe.value as Koennen;
+      einstellungenSpeichern(einstellungen);
+      this.stufeErklaeren();
+    };
+    this.stufeErklaeren();
+
     window.addEventListener('keydown', (e) => this.tasteFuerBelegung(e), true);
     this.zeige('menue');
     this.championZeigen(einstellungen.champion);
@@ -117,7 +138,11 @@ export class Oberflaeche {
     void document.fonts.ready.then(() => this.einpassen());
   }
 
-  zeige(teil: 'menue' | 'vorbereitung' | 'wahl' | 'spiel', zuschauen = false): void {
+  private stufeErklaeren(): void {
+    this.stufe.parentElement!.title = `${STUFENTEXT[this.einstellungen.koennen].text} Das gilt für Gegner und Partner.`;
+  }
+
+  zeige(teil: 'menue' | 'vorbereitung' | 'wahl' | 'spiel' | 'uebung', zuschauen = false): void {
     this.anzeige.classList.toggle('zuschauend', zuschauen);
     this.hinweisVerbergen();
     this.menue.classList.toggle('offen', teil === 'menue');
@@ -227,10 +252,25 @@ export class Oberflaeche {
     nochmal.focus({ preventScroll: true });
   }
 
+  /** Zum Schluss der Einführung: was im ganzen Match dazukommt. */
+  matchErklaeren(): void {
+    const los = el('button', { type: 'button', class: 'haupt', onclick: () => this.ziele.matchStarten() }, 'Match starten');
+    this.fenster.replaceChildren(matcherklaerung([
+      los,
+      el('button', { type: 'button', class: 'neben', onclick: () => this.ziele.weiterspielen() }, 'Weiter üben'),
+      el('button', { type: 'button', class: 'neben', onclick: () => this.ziele.zurAuswahl() }, 'Zur Auswahl'),
+    ]));
+    this.fenster.classList.add('offen');
+    los.focus({ preventScroll: true });
+  }
+
   private auffrischen(): void {
     const t = this.einstellungen.tasten;
     this.kampf.tastenAuffrischen(this.einstellungen);
     this.bildrate.hidden = !this.einstellungen.bildrate;
+    // Wer noch nie gespielt hat, soll die Einführung finden
+    this.einstieg.textContent = this.einstellungen.eingefuehrt ? 'Einführung' : 'Neu hier? Einführung';
+    this.einstieg.classList.toggle('neu', !this.einstellungen.eingefuehrt);
     this.hilfe.hidden = !this.einstellungen.tastenhilfe;
     const zeile = (taste: string, text: string) => el('div', {}, el('dt', {}, el('kbd', {}, taste)), el('dd', {}, text));
     this.hilfe.replaceChildren(
@@ -243,6 +283,7 @@ export class Oberflaeche {
       zeile(t.zentrieren, 'Kamera auf Champion'),
       zeile(t.kameraWechsel, 'Kamera fest oder frei'),
       zeile(t.stumm, 'Ton an oder aus'),
+      zeile(`${t.pingAngriff} ${t.pingRueckzug}`, 'Partner: angreifen, zurück'),
       zeile(t.uebersicht, 'Alle Teams zeigen'));
   }
 
@@ -276,6 +317,10 @@ export class Oberflaeche {
       e.lautstaerke = Number((x.target as HTMLInputElement).value);
       this.geaendert();
     }, onchange: () => this.ziele.tonProbe() });
+    const musik = el('input', { type: 'range', min: '0', max: '1', step: '0.05', value: String(e.musik), oninput: (x) => {
+      e.musik = Number((x.target as HTMLInputElement).value);
+      this.geaendert();
+    } });
     const schliessen = () => (pause ? this.ziele.weiterspielen() : this.fensterSchliessen());
     const inhalt = el('div', { class: 'fenster', role: 'dialog', ariaLabel: pause ? 'Pause' : 'Einstellungen' },
       el('h2', {}, pause ? 'Pause' : 'Einstellungen'),
@@ -290,6 +335,7 @@ export class Oberflaeche {
           el('h3', {}, 'Ton'),
           schalter('Ton an', 'ton'),
           el('label', { class: 'zeile' }, el('span', {}, 'Lautstärke'), laut),
+          el('label', { class: 'zeile' }, el('span', {}, 'Musik'), musik),
           el('h3', {}, 'Kamera'),
           auswahl('Führung', 'kamera', { fest: 'Fest', frei: 'Frei' }, e.kameraFest ? 'fest' : 'frei', (w) => (e.kameraFest = w === 'fest')),
           schalter('Freie Kamera am Bildrand bewegen', 'randScrollen'),
@@ -308,8 +354,8 @@ export class Oberflaeche {
             return el('div', { class: 'zeile' }, el('span', {}, AKTIONEN[a]), knopf);
           }),
           el('button', { type: 'button', class: 'neben klein', onclick: () => {
-            const { champion, partner, karte } = e;
-            Object.assign(e, structuredClone(STANDARD), { champion, partner, karte });
+            const { champion, partner, karte, koennen, eingefuehrt } = e;
+            Object.assign(e, structuredClone(STANDARD), { champion, partner, karte, koennen, eingefuehrt });
             this.geaendert();
             this.einstellungenZeigen(this.pause);
           } }, 'Alles auf Standard'))),

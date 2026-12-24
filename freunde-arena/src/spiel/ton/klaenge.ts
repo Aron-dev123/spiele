@@ -29,6 +29,8 @@ export const REZEPTE = {
   knopf: { dauer: 0.1, spitze: 0.3, bauen: (k) => k.ton({ lang: 0.09, f: [[0, 520], [0.03, 760]], laut: 0.7, halb: 0.018, teile: [1, 0.3] }).rauschen({ lang: 0.03, f: 3200, laut: 0.3, halb: 0.004 }) },
   abgelehnt: { dauer: 0.2, spitze: 0.3, bauen: (k) => k.ton({ lang: 0.09, f: 190, laut: 0.8, halb: 0.03, teile: [1, 0.5, 0.3] }).ton({ ab: 0.09, lang: 0.11, f: 150, laut: 0.8, halb: 0.03, teile: [1, 0.5, 0.3] }) },
   bereit: { dauer: 0.3, spitze: 0.18, bauen: (k) => k.ton({ lang: 0.28, f: note(12), laut: 0.6, halb: 0.05, teile: [1, 0, 0.2] }).ton({ ab: 0.05, lang: 0.24, f: note(19), laut: 0.5, halb: 0.05 }) },
+  pingangriff: { dauer: 0.4, spitze: 0.42, bauen: (k) => { [[0, 10], [0.07, 17], [0.14, 22]].forEach(([ab, h]) => k.ton({ ab, lang: 0.24, f: note(h), laut: 0.7, an: 0.003, halb: 0.05, teile: [1, 0.4, 0.3, 0.1] })); return k.hall(0.15); } },
+  pingrueckzug: { dauer: 0.5, spitze: 0.42, bauen: (k) => { [[0, 17], [0.11, 10]].forEach(([ab, h]) => k.ton({ ab, lang: 0.34, f: [[0, note(h)], [0.3, note(h - 1)]], laut: 0.7, an: 0.006, halb: 0.08, teile: [1, 0.5, 0.15] })); return k.hall(0.15); } },
   zaehlen: { dauer: 0.3, spitze: 0.4, bauen: (k) => k.metall({ lang: 0.3, f: 640, laut: 0.8, halb: 0.05, verhaeltnis: [1, 2.76, 5.4] }).ton({ lang: 0.2, f: 320, laut: 0.5, halb: 0.04 }) },
   gong: { dauer: 1.6, spitze: 0.55, bauen: (k) => k.metall({ lang: 1.6, f: 196, laut: 1, halb: 0.42, verhaeltnis: [1, 1.48, 2.02, 2.74, 3.76, 5.1] }).ton({ lang: 0.6, f: [[0, 130], [0.6, 96]], laut: 0.8, halb: 0.16 }).rauschen({ lang: 0.1, f: 2400, laut: 0.4, halb: 0.02 }) },
   sieg: {

@@ -10,7 +10,7 @@ import type { Punkt } from '../regeln/geometrie';
 import { FUSSVOLK, JUGEND, setztAb, aufTaste, bezahlbar, faehigkeit, flaechenDaten, hat, lebt, pulsdaten, sichtbarFuer, verstummt } from '../regeln/kampf';
 import { Match, type Matchbefehl, type Matchereignis, karteIn, matchBelegung } from '../regeln/match';
 import { Simulation } from '../regeln/simulation';
-import { ATTRAPPE, type Einheit, type Ereignis, NIEMAND as KEINER, type Platzbelegung, type Spielstand, TAKT } from '../regeln/typen';
+import { ATTRAPPE, type Einheit, type Ereignis, type Koennen, NIEMAND as KEINER, type Pingart, type Platzbelegung, type Spielstand, TAKT } from '../regeln/typen';
 import { Klickmarken, Staub, Weglinie, fussfleck } from './effekte';
 import { Eingabe } from './eingabe';
 import { type Einstellungen, type Grafikstufe, einstellungenSpeichern } from './einstellungen';
@@ -23,6 +23,7 @@ import { Ausrufe } from './kampf/ausrufe';
 import { Darsteller } from './kampf/darsteller';
 import { DAUNEN, Kampfeffekte } from './kampf/effekte';
 import { Kartenbilder, type Kartenziel } from './kampf/kartenbilder';
+import { Pings } from './kampf/pings';
 import { PORTALFARBE } from './kampf/portale';
 import { Saalbild } from './kampf/saal';
 import type { Bilanz } from './oberflaeche/grundwerte';
@@ -36,6 +37,7 @@ import { Programmhalter } from './programme';
 import { Welt } from './szene';
 import { FLAECHENTON, GESCHOSSTON, type Klangname } from './ton/klaenge';
 import { Ton } from './ton/ton';
+import { Einfuehrung, type Uebungswahl, uebungAufbauen, uebungVorschlagen } from './uebung';
 
 /** Vor dieser Kulisse stehen die Figuren im Menü. */
 const MENUEKARTE = 'herbsthof';
@@ -57,13 +59,13 @@ const FETZEN = [0x34323e, 0xf07a1c, 0x34323e, 0xfdf6ea, 0x34323e, 0xd22a2a];
 const NIEMAND: ReadonlySet<string | null> = new Set();
 
 /** Du und ein zufälliger Partner gegen zwei Gegner, jede Klasse genau einmal. */
-function belegungAuslosen(ich: string): Platzbelegung[] {
+function belegungAuslosen(ich: string, koennen: Koennen): Platzbelegung[] {
   const mischen = <T>(liste: T[]) => liste.map((w) => [Math.random(), w] as const).sort((a, b) => a[0] - b[0]).map(([, w]) => w);
   const klassen = new Set([championNach(ich).kampf.klasse]);
   const andere = mischen([...CHAMPIONS]).filter((c) => !klassen.has(c.kampf.klasse) && klassen.add(c.kampf.klasse)).slice(0, 3);
   return [
     { platz: 0, champion: ich, steuerung: 'mensch' },
-    ...andere.map((c, i): Platzbelegung => ({ platz: i + 1, champion: c.id, steuerung: 'computer' })),
+    ...andere.map((c, i): Platzbelegung => ({ platz: i + 1, champion: c.id, steuerung: 'computer', koennen })),
   ];
 }
 
@@ -97,6 +99,7 @@ export class Spiel {
   private readonly saal: Saalbild;
   private readonly zielanzeige = new Zielanzeige();
   private readonly ueberkopf = new Ueberkopf();
+  private readonly pings = new Pings(this.ueberkopf.wurzel);
   private readonly ausrufe = new Ausrufe(this.ueberkopf);
   private readonly ton: Ton;
   private readonly rauchuhr = new Map<FigurAnsicht, number>();
@@ -118,6 +121,9 @@ export class Spiel {
   private unterMaus: number | null = null;
   /** Pflanze oder Portal unter dem Mauszeiger. */
   private kartenziel: Kartenziel | null = null;
+  private einfuehrung: Einfuehrung | null = null;
+  /** Gegner und Partner vom letzten Üben. */
+  private letzteUebung: Uebungswahl | null = null;
   /** Karte des letzten einzelnen Kampfs, damit beim nächsten eine andere kommt. */
   private letzteKarte = '';
   /** Stand vor dem Kampf, der gerade läuft. */
@@ -153,6 +159,8 @@ export class Spiel {
       championWaehlen: (id) => this.championWaehlen(id),
       matchStarten: () => this.matchStarten(),
       starten: () => this.starten(),
+      ueben: () => this.ueben(),
+      einfuehren: () => this.einfuehren(),
       weiterspielen: () => this.pause(false),
       zurAuswahl: () => this.beenden(),
       einstellungGeaendert: () => this.einstellungenAnwenden(),
@@ -163,6 +171,15 @@ export class Spiel {
         this.ton.spielen(an ? 'verwandeln' : 'papier', { hoehe: 1, laut: 0.7 });
       },
       tonProbe: () => this.ton.spielen('vokabel'),
+      uebung: {
+        aufstellen: (wahl) => this.uebungZeigen(wahl),
+        schalter: (was, an) => this.befehle.push({ art: 'ueben', einheit: ICH, was, an }),
+        partnerUmwerfen: () => this.befehle.push({ art: 'ueben', einheit: ICH, was: 'partnerUmwerfen', an: true }),
+        ueberspringen: () => {
+          if (this.einfuehrung?.weiter()) this.einfuehrungBeenden();
+        },
+        zurAuswahl: () => this.beenden(),
+      },
       match: {
         befehl: (b) => this.befehle.push(b),
         neuesMatch: () => this.matchStarten(),
@@ -204,6 +221,7 @@ export class Spiel {
       stopp: () => {
         if (!this.blick.zuschauen) this.befehle.push({ art: 'stopp', einheit: ICH });
       },
+      ping: (was) => this.pingen(was),
       kameraWechsel: () => this.kameraWechseln(),
       stumm: () => this.tonWechseln(),
       zoomen: (s) => this.kamera.zoomen(s),
@@ -253,7 +271,7 @@ export class Spiel {
   private figurWechseln(id: string): void {
     if (this.figur) this.rauchuhr.delete(this.figur);
     this.figur?.entsorgen();
-    this.figur = new FigurAnsicht(this.modelle, championNach(id));
+    this.figur = new FigurAnsicht(this.modelle, championNach(id), true);
     this.menueVerwandelt = false;
     this.menuefleck ??= fussfleck();
     this.figur.wurzel.add(this.menuefleck);
@@ -282,17 +300,74 @@ export class Spiel {
     this.letzteKarte = karte;
     this.kampfZeigen(Simulation.neu({
       startwert: Math.floor(Math.random() * 2 ** 31), karte, vorlauf: VORLAUF, ereignisse: { ring: true, pflanzen: true, portale: true, gast: null },
-      belegung: belegungAuslosen(this.einstellungen.champion),
+      belegung: belegungAuslosen(this.einstellungen.champion, this.einstellungen.koennen),
     }));
     const t = this.einstellungen.tasten;
     this.oberflaeche.hinweisZeigen(`Rechtsklick: laufen und angreifen. ${t.q}, ${t.w}, ${t.e}, ${t.r}: Fähigkeiten`, 7);
   }
 
+  /** Übungsmodus mit zwei Puppen. Ohne Angabe gelten die zuletzt gewählten Gegner. */
+  ueben(wahl?: Uebungswahl): void {
+    const { champion } = this.einstellungen;
+    const alt = this.letzteUebung;
+    this.uebungZeigen(wahl ?? (alt && ![alt.partner, ...alt.gegner].includes(champion) ? alt : uebungVorschlagen(champion)));
+  }
+
+  private uebungZeigen(wahl: Uebungswahl): void {
+    const an = this.simulation?.stand.uebung ?? { ohneWarten: false, wehren: false };
+    this.aufraeumen();
+    this.match = null;
+    this.letzteUebung = wahl;
+    const { champion, koennen } = this.einstellungen;
+    this.kampfZeigen(uebungAufbauen(champion, this.einstellungen.karte || MENUEKARTE, wahl, koennen));
+    for (const was of ['ohneWarten', 'wehren'] as const) if (an[was]) this.befehle.push({ art: 'ueben', einheit: ICH, was, an: true });
+    this.oberflaeche.uebung.aufbauen(champion, wahl, an);
+  }
+
+  /** Die ersten Schritte, auf derselben Wiese wie im Menü. */
+  einfuehren(): void {
+    const { champion, koennen } = this.einstellungen;
+    this.aufraeumen();
+    this.match = null;
+    const wahl = uebungVorschlagen(champion);
+    this.kampfZeigen(uebungAufbauen(champion, MENUEKARTE, wahl, koennen));
+    this.befehle.push({ art: 'ueben', einheit: ICH, was: 'ohneWarten', an: true });
+    this.oberflaeche.uebung.aufbauen(champion, wahl, { ohneWarten: true, wehren: false });
+    this.einfuehrung = new Einfuehrung(this.einstellungen, (b) => this.befehle.push(b));
+    this.welt.szene.add(this.einfuehrung.marke);
+  }
+
+  private einfuehrungBeenden(): void {
+    this.einfuehrung?.entsorgen();
+    this.einfuehrung = null;
+    this.eingefuehrt();
+    this.eingabe.loslassen();
+    this.oberflaeche.uebung.lehren(null);
+    this.oberflaeche.matchErklaeren();
+    this.ton.spielen('sieg', { hoehe: 1, laut: 0.7 });
+  }
+
+  private eingefuehrt(): void {
+    if (this.einstellungen.eingefuehrt) return;
+    this.einstellungen.eingefuehrt = true;
+    einstellungenSpeichern(this.einstellungen);
+  }
+
+  /** Zeichen an den Partner. Ein Gegner unter der Maus zählt vor dem Boden dahinter. */
+  private pingen(was: Pingart): void {
+    const { simulation: sim } = this;
+    if (!sim || this.blick.zuschauen || this.imSaal) return;
+    const gegner = was === 'angriff' ? this.gegnerSuchen() : null;
+    const ziel = gegner !== null ? this.zielbild(gegner)!.ort : this.kamera.bodenpunkt(this.eingabe.maus.x, this.eingabe.maus.y);
+    if (ziel) this.befehle.push({ art: 'ping', einheit: ICH, was, ziel: { x: ziel.x, z: ziel.z } });
+  }
+
   /** `startwert` nur für Tests, sonst ist jedes Match anders. */
   matchStarten(startwert = Math.floor(Math.random() * 2 ** 31)): void {
     this.aufraeumen();
-    const { champion, partner } = this.einstellungen;
-    this.match = Match.neu({ startwert, belegung: matchBelegung(startwert, champion, partner) });
+    const { champion, partner, koennen } = this.einstellungen;
+    this.eingefuehrt();
+    this.match = Match.neu({ startwert, belegung: matchBelegung(startwert, champion, partner, koennen) });
     this.oberflaeche.match.aufbauen(this.match);
     this.vorbereitungZeigen();
   }
@@ -384,13 +459,13 @@ export class Spiel {
     if (!saal) this.kartenbilder.aufbauen(karteNach(sim.stand.karte), sim.stand);
     this.kamera.kamera.clearViewOffset();
     this.kamera.loslassen();
-    this.oberflaeche.kampf.aufbauen(sim.stand, ich.id, this.einstellungen, { zuschauen: !dabei, match: !!this.match });
+    this.oberflaeche.kampf.aufbauen(sim.stand, ich.id, this.einstellungen, { zuschauen: !dabei, match: !!this.match || !!sim.stand.uebung });
     this.figur.wurzel.visible = false;
     this.einstellungenAnwenden();
     // Schattierer jetzt übersetzen, damit der erste Zauber nicht ruckelt
     this.renderer.compile(this.welt.szene, this.kamera.kamera);
     this.kamera.zentrieren(ich);
-    this.oberflaeche.zeige(saal ? 'wahl' : 'spiel', !dabei);
+    this.oberflaeche.zeige(saal ? 'wahl' : sim.stand.uebung ? 'uebung' : 'spiel', !dabei);
     (document.activeElement as HTMLElement | null)?.blur();
     this.eingabe.aktiv = true;
   }
@@ -406,6 +481,10 @@ export class Spiel {
     this.kartenbilder.leeren();
     this.saal.leeren();
     this.ausrufe.leeren();
+    this.pings.leeren();
+    this.einfuehrung?.entsorgen();
+    this.einfuehrung = null;
+    this.oberflaeche.uebung.lehren(null);
     this.reaktionen.length = 0;
     this.verstummtBis.clear();
     this.rauchuhr.clear();
@@ -548,9 +627,20 @@ export class Spiel {
     if (this.match?.stand.wahl && this.simulation) this.oberflaeche.wahl.aktualisieren(this.match, this.kamera.kamera, this.saal.entschieden);
     if (this.match) this.oberflaeche.match.aktualisieren(this.match, this.kampfNr, this.blick.zuschauen);
     this.ton.aufraeumen();
+    this.musikWaehlen();
     this.renderer.render(this.welt.szene, this.kamera.kamera);
     this.programme.pruefen();
     this.messen(beginn);
+  }
+
+  /** Ruhig im Menü, geschwungen beim Einkaufen, treibend im Kampf. Im Ring kommen Instrumente dazu. */
+  private musikWaehlen(): void {
+    const { musik } = this.ton;
+    const stand = this.simulation?.stand;
+    if (!stand) musik.spielen(this.match ? 'laden' : 'menue');
+    else if (stand.kampf.phase === 'frei') musik.spielen('festzelt');
+    else if (stand.uebung && !stand.uebung.wehren) musik.spielen('laden');
+    else musik.spielen('kampf', stand.kampf.phase !== 'laeuft' ? 0 : stand.ring ? 2 : 1);
   }
 
   /** Rechnet Match oder Kampf so viele Takte weiter, wie Zeit vergangen ist. */
@@ -563,7 +653,11 @@ export class Spiel {
       const befehle = this.befehle.splice(0);
       if (sim) for (const e of sim.stand.einheiten) this.darsteller.get(e.id)!.merken(e);
       if (!this.match) {
-        if (sim) this.ereignisseZeigen(sim, sim.schritt(befehle.filter((b) => 'einheit' in b)));
+        if (sim) {
+          const ereignisse = sim.schritt(befehle.filter((b) => 'einheit' in b));
+          this.einfuehrung?.melden(ereignisse);
+          this.ereignisseZeigen(sim, ereignisse);
+        }
         continue;
       }
       const m = this.match.schritt(befehle);
@@ -701,6 +795,8 @@ export class Spiel {
     } else this.zielanzeige.verbergen();
     this.effekte.aktualisieren(stand, team, anteil, dt, (id) => this.darsteller.get(id)!.ort);
     this.ueberkopf.aktualisieren(dt, stand.einheiten, this.darsteller, this.kamera.kamera);
+    this.pings.aktualisieren(dt, this.kamera.kamera);
+    if (stand.uebung) this.uebungsbild(sim, dt);
     this.ueberkopf.attrappenZeigen(stand, (id) => this.attrappen.bild(id), this.kamera.kamera);
     if (this.imSaal) this.saal.aktualisieren(this.match!, dt, (platz) => this.darsteller.get(platz)?.ort);
     else this.kartenbilder.aktualisieren(stand, dt, anteil, zuschauen ? null : ich, this.kartenziel);
@@ -727,6 +823,16 @@ export class Spiel {
       this.eingabe.loslassen();
       this.oberflaeche.ergebnisZeigen(stand, ICH);
     }
+  }
+
+  /** Schadensmessung und, solange sie läuft, die Einführung. */
+  private uebungsbild(sim: Simulation, dt: number): void {
+    const { uebung } = this.oberflaeche;
+    uebung.messen(sim.stand, ICH);
+    if (!this.einfuehrung || dt <= 0) return;
+    const fertig = this.einfuehrung.aktualisieren(dt, sim, () => this.ton.spielen('bereit', { hoehe: 1, laut: 1.4 }));
+    if (fertig) this.einfuehrungBeenden();
+    else uebung.lehren(this.einfuehrung);
   }
 
   /** Kleine Rauchwölkchen, solange eine Figur raucht. */
@@ -1381,6 +1487,21 @@ export class Spiel {
           this.ton.spielen('belebt', { ort: e! });
           this.ausrufe.sagen(d!, e!.champion, 'belebt');
           break;
+        case 'zurueck':
+          wellen.zeigen(e!, 1.6, 0xfff0c0, 0.5);
+          this.ton.spielen('belebt', { ort: e!, laut: 0.5 });
+          break;
+        case 'ping': {
+          // Zeichen sieht nur das eigene Team
+          if (this.blick.zuschauen || e!.team !== this.blick.team) break;
+          const gemeint = x.gegner === KEINER ? null : sim.einheit(x.gegner)!;
+          this.pings.zeigen(x.was, () => (gemeint && lebt(gemeint) && this.darsteller.get(gemeint.id)?.sichtbar ? this.darsteller.get(gemeint.id)!.ort : x));
+          wellen.zeigen(x, 1.6, x.was === 'angriff' ? 0xff8a4a : 0x6ac8ff, 0.6);
+          this.ton.spielen(x.was === 'angriff' ? 'pingangriff' : 'pingrueckzug', { hoehe: 1 });
+          const partner = stand.einheiten.find((u) => u.team === e!.team && u.id !== e!.id);
+          if (partner && partner.steuerung === 'computer' && lebt(partner)) this.reaktionen.push({ d: this.darsteller.get(partner.id)!, text: x.was === 'angriff' ? 'Bin dabei!' : 'Komme zurück!', rest: 0.45 });
+          break;
+        }
         case 'versetzt':
           this.versetztZeigen(d!, x, sichtbarFuer(stand, this.blick.team, e!) || this.blick.zuschauen);
           break;

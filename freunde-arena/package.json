@@ -14,6 +14,7 @@
     "klicktest": "node werkzeuge/klicktest.mjs",
     "fehlersuche": "node werkzeuge/fehlersuche.mjs",
     "matches": "node werkzeuge/matchmessung.mjs",
+    "messen": "node werkzeuge/kampfmessung.mjs",
     "passwort": "node werkzeuge/passwort.mjs",
     "check": "tsc --noEmit && tsc --noEmit -p src/regeln/tsconfig.json",
     "modelle": "node werkzeuge/modelle-bauen.mjs"
