@@ -67,7 +67,10 @@ Seit Etappe 6 dazu:
 - [x] Okay für `main` mit dem Stand nach Etappe 6, nach Fehlersuche und Angleichung (Nutzer, 24.12.2026)
 - [x] Alle Freunde etwa gleich stark gemacht (Wunsch vom 24.12.2026), Messungen unter „Angleichung in Etappe 6“
 - [ ] Konter zwischen Klassen: Der Vorteil von 55 bis 65 % aus dem Auftrag ist nicht erreicht, siehe „Angleichung in Etappe 6“
-- [ ] „Nur ein Kampf“ läuft ohne Items. Abgestimmt sind die Freunde auf das Match, deshalb sind die Unterschiede dort größer
+- [x] Betäubungen und Fähigkeiten wirken stärker, Abklingzeiten sind länger (Wunsch vom 24.12.2026)
+- [x] Freunde noch enger angeglichen, mit 1000 ganzen Matches bestätigt (Wunsch vom 24.12.2026)
+- [ ] Okay des Nutzers für den neuen Stand auf `main` (Webseite)
+- [ ] „Nur ein Kampf“ läuft ohne Items. Dort sind die Unterschiede etwas größer als im Match, siehe „Stärkere Fähigkeiten und zweite Angleichung“
 - [ ] Musik und Klänge anhören (kann nur der Nutzer)
 - [ ] Edge und Firefox sind nicht getestet, nur Chromium (Grundlage von Chrome und Edge)
 - [ ] Partnerinnen als Gaststars kommen erst später (Nutzer, 23.12.2026)
@@ -284,6 +287,105 @@ Dazu kauft Heiko als Computer nach einem eigenen Zettel ein, und die Stufe Mitte
 - Konter: In gemischten Teams gewinnt die Klasse, die im Vorteil sein soll, im Schnitt nur 50 % statt der gewünschten 55 bis 65 %. Der Partner gleicht den Vorteil meistens aus. Bestehen beide Teams nur aus einer Klasse (gemessen auf Mittel), stimmt die Richtung bei Tank gegen Assassine (70 %) und Magier (79 %), bei Kämpfer gegen Support (63 %) und bei Magier gegen Support (56 %). Assassine gegen Schütze ist ausgeglichen (51 %). Bei den übrigen sieben Paaren stimmt sie nicht, am deutlichsten verlieren Schützen gegen Tanks (27 %) und Support gegen Schützen (20 %). Mit Zahlen allein ließe sich das nur auf Kosten der gleichen Stärke aller Freunde ändern, dafür bräuchte es andere Fähigkeiten.
 - „Nur ein Kampf“ hat keine Items. Dort gewinnen Janik, Adi Hü und Janko 55 bis 68 % der Kämpfe, Tim 34 % und Cedi 40 %.
 
+### Stärkere Fähigkeiten und zweite Angleichung (24.12.2026)
+
+Wunsch des Nutzers: Betäubungen und Fähigkeiten sollen mehr wirken, dafür längere Abklingzeiten wie im Vorbild, und die Freunde sollen noch enger beieinander liegen.
+
+Als Richtschnur dienten Werte des Vorbilds: Betäubungen und Fesseln einzelner Fähigkeiten dauern dort meist 1 bis 2 Sekunden bei rund 10 bis 14 Sekunden Abklingzeit, große Ultimates kommen alle 100 bis 130 Sekunden. Übernommen wurden nur die Größenordnungen, keine Fähigkeiten.
+
+- Wer jemanden außer Gefecht setzt, tut das jetzt 1,25 bis 2 Sekunden lang (vorher 0,65 bis 2). Solche Fähigkeiten haben mindestens 11,5 Sekunden Abklingzeit. Ein Regeltest achtet darauf.
+- Grundfähigkeiten haben 4,5 bis 22,5 Sekunden Abklingzeit (vorher 3 bis 15), Ultimates 80 bis 125 (vorher 45 bis 60).
+- Der Schaden je Einsatz ist bei Grundfähigkeiten meist 1,6- bis 1,9-mal so hoch, bei Ultimates 1,3- bis 2,9-mal. Verlangsamungen, Schilde und Heilungen wurden ebenfalls angehoben, das Leben bei den meisten auch.
+- Eine Betäubung zeigt jetzt einen Balken über der Figur, der herunterläuft. Trifft sie die eigene Figur, steht groß in der Bildmitte, was los ist und wie lange noch. Dazu ein eigener Ton.
+- Im Tooltip steht unter jeder Fähigkeit eine Zeile mit den Zahlen: Schaden, Dauer der Betäubung, Verlangsamung.
+
+Gemessen in je 40 Matches auf Schwer, Webseite gegen jetzt: Fähigkeiten machen 47 statt 39 % des Schadens aus. Je Champion und Kampf werden 8,4 statt 11,6 Grundfähigkeiten und 1,0 statt 1,3 Ultimates eingesetzt. Außer Gefecht ist jeder im Schnitt 1,55 statt 1,50 Sekunden je Kampf, also etwa gleich lang, aber in weniger und längeren Stücken.
+
+Angeglichen wurde in 12 Durchgängen mit zusammen rund 134.000 Kämpfen, in den letzten fünf dazu 72.000 Kämpfe im Aufbau von „Nur ein Kampf“. Je Freund wurden Leben, Schaden, Abklingzeit, Angriffswert und Ultimate gleichzeitig leicht verstellt und die Wirkung jeder Stellschraube ausgerechnet. Zur Kontrolle dienten danach 1000 ganze Matches mit neuen Zufallszahlen, zur Hälfte Mittel, zur Hälfte Schwer (`npm run matches -- 1000`). Gewonnene Kämpfe in Prozent, vorher ist der Stand der Webseite in ebenfalls 1000 Matches:
+
+| Freund | vorher | jetzt | Runde 1–3 | Runde 4–8 | ab Runde 9 |
+|---|---|---|---|---|---|
+| Heiko | 54,2 | 51,7 | 62,9 → 55,8 | 51,8 → 51,2 | 47,2 → 46,7 |
+| Aron | 47,2 | 51,6 | 47,5 → 50,3 | 47,4 → 52,4 | 46,5 → 51,6 |
+| Tim München Master | 50,6 | 50,7 | 42,6 → 49,5 | 52,5 → 50,7 | 57,9 → 52,2 |
+| Robin | 48,5 | 50,4 | 45,0 → 46,1 | 50,2 → 52,4 | 49,8 → 52,3 |
+| Janik | 51,7 | 50,3 | 55,7 → 53,2 | 50,7 → 48,2 | 47,9 → 50,9 |
+| Chiggi | 49,6 | 50,2 | 52,8 → 52,4 | 48,4 → 49,1 | 47,4 → 49,2 |
+| Kev | 50,3 | 49,9 | 46,2 → 48,2 | 52,7 → 51,5 | 51,0 → 48,6 |
+| Janko | 52,2 | 49,8 | 50,8 → 47,4 | 53,9 → 50,4 | 50,4 → 52,0 |
+| Cedi | 48,2 | 49,7 | 55,3 → 53,9 | 43,9 → 47,6 | 47,6 → 48,1 |
+| Bastü | 51,2 | 49,6 | 43,1 → 44,1 | 53,4 → 50,6 | 58,5 → 56,1 |
+| Adi Hü | 50,1 | 49,4 | 53,0 → 50,2 | 49,9 → 49,2 | 46,0 → 48,4 |
+| Julian | 45,7 | 49,1 | 42,9 → 49,4 | 46,7 → 48,3 | 48,2 → 50,7 |
+| Joel | 49,2 | 48,9 | 46,8 → 48,1 | 49,8 → 50,6 | 51,6 → 46,0 |
+| Kusi | 51,2 | 48,8 | 56,7 → 51,3 | 48,8 → 47,9 | 48,6 → 46,7 |
+
+- Alle 14 liegen zwischen 48,8 und 51,7 % (vorher 45,7 bis 54,2 %).
+- Nach Spielabschnitten bleiben Unterschiede: Heiko und Cedi sind früh stärker, Bastü früh schwach und ab Runde 9 stark. Das ist kleiner als vorher und gewollt, solange es sich über das Match ausgleicht.
+- Matchdauer meist 14,5 bis 21,9 Minuten, Mitte 17,5 (vorher 18,4). Ein Kampf dauert in der Mitte 28 statt 33 Sekunden, weil jeder Treffer mehr zählt.
+- „Nur ein Kampf“ ohne Items, 4000 Kämpfe je Stufe: Mittel 44 bis 58 % (vorher 37 bis 66), Schwer 43 bis 56 % (vorher 35 bis 66).
+
+Alle Werte vorher und jetzt, gerechnet für Stufe 1 ohne Items:
+
+| Freund | Leben | Fähigkeit | Abklingzeit | Wirkung vorher | Wirkung jetzt |
+|---|---|---|---|---|---|
+| Aron | 1640 → 2000 | Vokabelkarte (Q) | 3,6 → 5,5 s | Schaden 200 | Schaden 354 |
+|  |  | Schnorren (W) | 9 → 12 s | Schaden 155 · Bremst 30 % · Schild 220 | Schaden 265 · Bremst 40 % · Schild 385 |
+|  |  | Rote Laterne (E) | 14 → 18 s | Bremst 60 % | Bremst 70 % |
+|  |  | ¡Solo español! (R) | 45 → 80 s | Schaden 5 × 92 · Bremst 50 % · Betäubt ab 1 s | Schaden 5 × 138 · Bremst 50 % · Betäubt ab 1,25 s |
+| Robin | 1670 → 1880 | Olympiaday-Pokal (Q) | 5,5 → 8,5 s | Schaden 83 + 137 · Bremst 25 % | Schaden 142 + 233 · Bremst 35 % |
+|  |  | Pivot-Tabelle (W) | 13 → 17 s | Schaden 80 · Verwirrt 1,25 s | Schaden 148 · Verwirrt 1,75 s |
+|  |  | Vollgas (E) | 12 → 16 s | Schaden 106 · Bremst 30 % | Schaden 195 · Bremst 40 % |
+|  |  | Auf den Arm genommen (R) | 45 → 90 s | Schaden 128 + 146 · Betäubt 0,8 s | Schaden 216 + 260 · Betäubt 1,5 s |
+| Kusi | 1940 → 1870 | Muscle-up (Q) | 7 → 10 s | Schaden 190 · Bremst 30 % | Schaden 363 · Bremst 40 % |
+|  |  | Großputz (W) | 8 → 11 s | Schaden 138 | Schaden 254 |
+|  |  | Homeoffice (E) | 15 → 18,5 s | – | – |
+|  |  | Leonie ruft an: ab nach Hause! (R) | 45 → 95 s | Schaden 253 · Schickt nach Hause 2 s | Schaden 732 · Schickt nach Hause 2 s |
+| Adi Hü | 1810 → 1680 | 20 ab (Q) | 3 → 4,5 s | Schaden 131 | Schaden 255 |
+|  |  | Kostprobe (W) | 11 → 12 s | Schaden 103 · Hält fest 1,3 s | Schaden 190 · Hält fest 2 s |
+|  |  | Raucherpause (E) | 13 → 14,5 s | – | – |
+|  |  | Freitagabend (R) | 50 → 80 s | Schaden 9 × 40 · Bremst 25 % | Schaden 9 × 58 · Bremst 25 % |
+| Bastü | 1720 → 2360 | Schweißausbruch (Q) | 11,5 → 19 s | Schaden 73 + 8 × 16 · Betäubt 0,65 s · Bremst 30 % | Schaden 137 + 8 × 28 · Betäubt 1,25 s · Bremst 40 % |
+|  |  | Überstunden (W) | 12 → 20 s | – | – |
+|  |  | Umbuchen (E) | 13 → 21 s | – | – |
+|  |  | Jahresabschluss (R) | 60 → 125 s | Schaden 147 · Bremst 40 % · Heilt 156 | Schaden 256 · Bremst 50 % · Heilt 269 |
+| Cedi | 1530 → 1490 | Aufschlag (Q) | 7 → 9,5 s | Schaden 136 | Schaden 246 |
+|  |  | Flachwitz (W) | 12 → 15,5 s | Schaden 77 · Hält fest 1,2 s · Bremst 30 % | Schaden 143 · Hält fest 1,75 s · Bremst 40 % |
+|  |  | Pasta-Pause (E) | 14 → 18,5 s | Heilt 167 | Heilt 306 |
+|  |  | Matchball (R) | 55 → 95 s | Schaden 187 · Bremst 40 % | Schaden 492 · Bremst 40 % |
+| Julian | 1730 → 2040 | Squashball (Q) | 4 → 6,25 s | Schaden 210 | Schaden 373 |
+|  |  | Falsch gegeben (W) | 9 → 13,5 s | Schaden 3 × 98 · Bremst 30 % · Betäubt 1,1 s | Schaden 3 × 173 · Bremst 40 % · Betäubt 1,6 s |
+|  |  | Steuererstattung (E) | 13 → 18 s | – | – |
+|  |  | Pflichtworkshop (R) | 48 → 95 s | Schaden 7 × 76 · Verstummt im Bereich · Bremst 40 % | Schaden 7 × 98 · Verstummt im Bereich · Bremst 40 % |
+| Heiko | 1530 → 1600 | Flickflack (Q) | 6 → 9,5 s | Schaden 172 | Schaden 286 |
+|  |  | Auf ex (W) | 8,5 → 13 s | Schaden 114 und 7 % vom Leben des Ziels · Bremst 30 % | Schaden 184 und 16 % vom Leben des Ziels · Bremst 40 % |
+|  |  | Kreuzhang (E) | 12 → 17,5 s | Schaden 206 | Schaden 329 |
+|  |  | Riesenfelge (R) | 50 → 95 s | Schaden 262 · Betäubt 0,9 s | Schaden 604 · Betäubt 1,5 s |
+| Joel | 1620 → 1840 | Klare Ansage (Q) | 5 → 6,75 s | Schaden 136 | Schaden 232 |
+|  |  | Jugendgruppe (W) | 12 → 14,5 s | Schaden 103 · Bremst 40 % | Schaden 176 · Bremst 50 % |
+|  |  | Umsetzen (E) | 13 → 15,5 s | Schaden 149 · Betäubt 0,7 s | Schaden 257 · Betäubt 1,25 s |
+|  |  | Wer raucht hier in der Küche?! (R) | 50 → 90 s | Schaden 6 × 22 + 168 · Bremst 35 % | Schaden 6 × 33 + 249 · Bremst 35 % |
+| Kev | 2460 → 2670 | Bauchlandung (Q) | 9 → 12 s | Schaden 227 · Bremst 40 % | Schaden 379 · Bremst 50 % |
+|  |  | Schnarchen (W) | 11 → 13,5 s | Schaden 3 × 57 · Bremst 30 % | Schaden 3 × 96 · Bremst 40 % |
+|  |  | Fünf Minuten noch (E) | 14 → 17,5 s | – | – |
+|  |  | Tiefschlaf (R) | 58 → 100 s | Schaden 295 · Betäubt 1,2 s · Bremst 25 % | Schaden 388 · Betäubt 1,75 s · Bremst 25 % |
+| Chiggi | 1980 → 2010 | Drehleiter (Q) | 8 → 10,5 s | Schaden 132 · Bremst 25 % | Schaden 231 · Bremst 35 % |
+|  |  | Geld spielt keine Rolle (W) | 15 → 20,5 s | Schaden 84 · Blendet im Bereich · Bremst 20 % | Schaden 150 · Blendet im Bereich · Bremst 35 % |
+|  |  | Einsatzfahne (E) | 13 → 17,5 s | Schaden 89 | Schaden 160 |
+|  |  | Absperrung (R) | 55 → 100 s | Schaden 168 · Bremst 30 % | Schaden 453 · Bremst 50 % |
+| Janik | 1560 → 1500 | Zwischensprint (Q) | 6,5 → 8 s | Schaden 156 | Schaden 293 |
+|  |  | Spiegelglatze (W) | 11 → 12,5 s | Schaden 106 · Blendet 1,5 s | Schaden 192 · Blendet 2 s |
+|  |  | Doppelt oder nichts (E) | 11 → 12,5 s | Schaden 129 | Schaden 234 |
+|  |  | Schlussrunde (R) | 48 → 80 s | Schaden 112 + 250 · Bremst 35 % | Schaden 151 + 332 · Bremst 50 % |
+| Tim München Master | 1640 → 1860 | Übergepäck (Q) | 7,5 → 12,5 s | Schaden 108 und 1,5 % vom Leben des Ziels · Bremst 30 % | Schaden 253 und 1 % vom Leben des Ziels · Bremst 40 % |
+|  |  | Augenzwinkern (W) | 13 → 20 s | Schaden 75 · Betört 1,2 s | Schaden 154 · Betört 1,7 s |
+|  |  | Last Minute (E) | 14 → 22,5 s | – | – |
+|  |  | Bei drei auf dem Baum! (R) | 55 → 120 s | Schaden 3 × 54 + 230 · Bremst 25 % · Betört 1,6 s | Schaden 3 × 110 + 516 · Bremst 35 % · Betört 2 s |
+| Janko | 1400 → 1710 | Selfie mit Blitz (Q) | 8 → 11,5 s | Schaden 132 · Blendet 1,5 s | Schaden 205 · Blendet 2 s |
+|  |  | Filter drauf (W) | 9 → 12,5 s | Schild 220 | Schild 357 |
+|  |  | Guter Riecher (E) | 13 → 17,5 s | – | – |
+|  |  | Gleich wieder weg (R) | 55 → 105 s | Heilt 342 | Heilt 474 |
+
 ### Siegquoten der Computer (Stand vor Etappe 6)
 
 Je 300 bis 400 Kämpfe pro Paarung. Ideal wären überall 50 %.
@@ -304,7 +406,7 @@ Je 300 bis 400 Kämpfe pro Paarung. Ideal wären überall 50 %.
 | Aron und Robin | 52 % | **43 %** | 51 % | 55 % | 35 s |
 | Aron und Robin, Adi statt des Schützen | 53 % | **60 %** | 55 % | 33 % | 31 s |
 
-Die folgenden Tabellen je Freund zeigen den Stand beim Einbau. Was sich in Etappe 6 geändert hat, steht oben unter „Angleichung in Etappe 6“.
+Die folgenden Tabellen je Freund zeigen den Stand beim Einbau. Was sich seitdem geändert hat, steht oben unter „Angleichung in Etappe 6“ und „Stärkere Fähigkeiten und zweite Angleichung“.
 
 ### Aron
 

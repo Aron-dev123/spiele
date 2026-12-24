@@ -1247,7 +1247,7 @@ gruppe('Bastü', async ({ seite, pruefe, warte, bildpunkt, starten, stellen }) =
     await hat(2, 'verlangsamt');
     await warte(() => !window.arena.effekte.pfuetzen.gruppe.children.length);
   });
-  await pruefe('W kostet Bastü Leben, beim Partner laufen die Abklingzeiten anderthalbmal so schnell', async () => {
+  await pruefe('W kostet Bastü Leben, beim Partner laufen die Abklingzeiten 30 Prozent schneller', async () => {
     await stellen(2, 6, -4, frei);
     await stellen(1, -3, 1.5, frei);
     await frisch();
@@ -1267,7 +1267,7 @@ gruppe('Bastü', async ({ seite, pruefe, warte, bildpunkt, starten, stellen }) =
       while (s.stand.takt < von + 40) await new Promise((f) => requestAnimationFrame(f));
       return [s.stand.takt - von, 600 - (e.bereitAb.q - s.stand.takt)];
     });
-    return danach < leben && gewartet >= takte * 1.4 && gewartet <= takte * 1.6 && `−${Math.round(leben - danach)} Leben, in ${takte} Takten sind ${Math.round(gewartet)} vergangen`;
+    return danach < leben && gewartet >= takte * 1.2 && gewartet <= takte * 1.4 && `−${Math.round(leben - danach)} Leben, in ${takte} Takten sind ${Math.round(gewartet)} vergangen`;
   });
   await pruefe('E bucht Schaden am Partner auf Bastü um', async () => {
     await stellen(1, -3, 1.5, frei);
@@ -1465,7 +1465,7 @@ gruppe('Cedi', async ({ seite, pruefe, warte, bildpunkt, starten, stellen }) => 
     const orte = await seite.evaluate(() => window.aufprall);
     const verlust = nachher.map((e, i) => Math.round(vorher[i].leben - e.leben));
     await stellen(3, 14, -10);
-    return Math.abs(orte[1] - orte[0] - 4.2) < 0.3 && Math.abs(orte[2] - orte[1] - 4.2) < 0.3 && verlust.every((v) => v > 120 && v < 400) && `Aufprall bei x ${orte.join(' | ')}, Schaden ${verlust.join(' und ')}`;
+    return Math.abs(orte[1] - orte[0] - 4.2) < 0.3 && Math.abs(orte[2] - orte[1] - 4.2) < 0.3 && verlust.every((v) => v > 250 && v < 600) && `Aufprall bei x ${orte.join(' | ')}, Schaden ${verlust.join(' und ')}`;
   });
 });
 
