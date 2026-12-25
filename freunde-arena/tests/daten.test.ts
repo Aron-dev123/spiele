@@ -84,6 +84,18 @@ describe('Bilder zu den Fähigkeiten', () => {
   });
 });
 
+describe('Passive', () => {
+  it('hat jeder Freund, und jeder eine andere', () => {
+    const passive = CHAMPIONS.map(({ kampf }) => kampf.passive);
+    expect(CHAMPIONS).toHaveLength(14);
+    for (const { name, kampf } of CHAMPIONS) {
+      expect(kampf.passive.name.length, name).toBeGreaterThan(3);
+      expect(kampf.passive.text.length, name).toBeGreaterThan(40);
+    }
+    for (const was of ['art', 'name', 'symbol'] as const) expect(new Set(passive.map((p) => p[was])).size, was).toBe(CHAMPIONS.length);
+  });
+});
+
 describe('Trennung von Regeln und Darstellung', () => {
   it('lädt in Regeln und Daten weder Grafik noch Browser und nutzt keinen fremden Zufall', () => {
     const dateien = ['src/regeln', 'src/daten'].flatMap((o) =>

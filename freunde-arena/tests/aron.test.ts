@@ -22,14 +22,14 @@ const wirke = (s: Simulation, taste: 'q' | 'w' | 'e' | 'r', ziel: Punkt, sekunde
   weiter(s, sekunden, [{ art: 'faehigkeit', einheit: 0, taste, ziel }]);
 
 describe('Aron: Erst mal Pause', () => {
-  it('füllt Mana nach drei Sekunden Ruhe schneller auf und endet mit der nächsten Tat', () => {
+  it('füllt Mana nach zwei Sekunden Ruhe schneller auf und endet mit der nächsten Tat', () => {
     const s = mitAron([['test-tank', 12, 0]]);
     const e = s.einheit(0)!;
     wirke(s, 'q', { x: 0, z: 5 }, 0.5);
     expect(machtPause(s.stand, e)).toBe(false);
     e.mana = 100;
-    weiter(s, 2);
-    expect(e.mana).toBeCloseTo(100 + 2 * daten.werte.manaProSekunde, 0);
+    weiter(s, 1);
+    expect(e.mana).toBeCloseTo(100 + daten.werte.manaProSekunde, 0);
     const meldungen = weiter(s, 1);
     expect(meldungen.filter((m) => m.art === 'pauseBeginnt')).toHaveLength(1);
     expect(machtPause(s.stand, e)).toBe(true);
@@ -37,10 +37,30 @@ describe('Aron: Erst mal Pause', () => {
     weiter(s, 1);
     expect(e.mana - vorher).toBeCloseTo(12 + 45, 0);
     // Laufen stört die Pause nicht, eine Fähigkeit schon
-    weiter(s, daten.faehigkeiten.q.abklingzeit - 4, [{ art: 'bewegen', einheit: 0, ziel: { x: 0, z: 3 } }]);
+    weiter(s, daten.faehigkeiten.q.abklingzeit - 3, [{ art: 'bewegen', einheit: 0, ziel: { x: 0, z: 3 } }]);
     expect(machtPause(s.stand, e)).toBe(true);
     wirke(s, 'q', { x: 0, z: 9 }, 0.1);
     expect(machtPause(s.stand, e)).toBe(false);
+  });
+
+  it('gibt in der Pause Leben zurück, vorher und nach der nächsten Tat nicht', () => {
+    const s = mitAron([['test-tank', 12, 0]]);
+    const e = s.einheit(0)!;
+    if (daten.passive.art !== 'pause') throw new Error('Aron macht keine Pause mehr');
+    wirke(s, 'q', { x: 0, z: 5 }, 0.5);
+    e.leben = 500;
+    // Die Wartezeit läuft ab dem Wurf, ein Stück davon ist schon um
+    weiter(s, daten.passive.nach - 0.6);
+    expect(e.leben).toBe(500);
+    weiter(s, 3);
+    const zurueck = (e.leben - 500) / e.werte.leben / daten.passive.leben;
+    expect(zurueck).toBeGreaterThan(2);
+    expect(zurueck).toBeLessThan(3.1);
+    s.einheit(0)!.bereitAb.q = 0;
+    wirke(s, 'q', { x: 0, z: 9 }, 0.1);
+    const danach = e.leben;
+    weiter(s, 1);
+    expect(e.leben).toBe(danach);
   });
 });
 

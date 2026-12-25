@@ -171,6 +171,7 @@ describe('Items', () => {
   it('Klohäuschen macht unverwundbar, aber handlungsunfähig', () => {
     const s = buehne('aron', { items: ['klohaeuschen'] }, [['test-kaempfer', 1.5, 0]]);
     druecke(s, '1', 0, 0);
+    ich(s).passiv.bis = 1e9; // Sonst heilt er sich in seiner Pause
     expect(hat(ich(s), 'unverwundbar') && hat(ich(s), 'betaeubt')).toBe(true);
     weiter(s, 1.7, [{ art: 'angreifen', einheit: 2, ziel: 0 }]);
     expect(ich(s).leben).toBe(ich(s).werte.leben);
@@ -208,6 +209,7 @@ describe('Items', () => {
 describe('Augments', () => {
   it('Unkaputtbar verhindert den ersten Sturz, den zweiten nicht', () => {
     const s = buehne('aron', { augments: ['unkaputtbar'] }, [['test-kaempfer', 1.5, 0]]);
+    ich(s).passiv.bis = 1e9; // Sonst heilt er sich in seiner Pause
     ich(s).leben = 5;
     const m = weiter(s, 1.2, [{ art: 'angreifen', einheit: 2, ziel: 0 }]);
     expect(m.some((e) => e.art === 'trotzt')).toBe(true);

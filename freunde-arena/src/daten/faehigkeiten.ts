@@ -341,8 +341,8 @@ export type Passive = { name: string; symbol: string; text: string } & (
   | { art: 'beiKontrolle'; abklingzeit: number; wirkungen: Wirkung[] }
   /** Jeder Treffer heilt um einen Anteil des Schadens, für jede sichtbare Figur im Umkreis um `jePerson` mehr. */
   | { art: 'gesellschaft'; radius: number; jePerson: number; hoechstens: number }
-  /** Wer `nach` Sekunden weder angreift noch zaubert, füllt sein Mana schneller auf. */
-  | { art: 'pause'; nach: number; manaProSekunde: number; /** Dabei wird geraucht. */ geraucht?: boolean }
+  /** Wer `nach` Sekunden weder angreift noch zaubert, füllt sein Mana schneller auf und bekommt je Sekunde den Anteil `leben` seines Lebens zurück. */
+  | { art: 'pause'; nach: number; manaProSekunde: number; leben: number; /** Dabei wird geraucht. */ geraucht?: boolean }
   /**
    * Statt Mana gibt es einen Puls von 0 bis `werte.mana`. Fähigkeiten und eingesteckte
    * Treffer treiben ihn hoch. Ab `ab` sind Angriffe stärker, voll rastet die Figur aus.
@@ -488,6 +488,10 @@ export function kampfPruefen(k: KampfDaten): string[] {
     zwischen(`${k.passive.name}: Dauer`, k.passive.dauer, 1, 10);
     zwischen(`${k.passive.name}: Treffer`, k.passive.hoechstens, 2, 10);
     zwischen(`${k.passive.name}: Zuschlag je Treffer`, k.passive.mehr, 0.01, 0.3);
+  }
+  if (k.passive.art === 'pause') {
+    zwischen(`${k.passive.name}: Wartezeit`, k.passive.nach, 1, 6);
+    zwischen(`${k.passive.name}: Leben je Sekunde`, k.passive.leben, 0, 0.1);
   }
   if (k.passive.art === 'ruhe') zwischen(`${k.passive.name}: Abklingzeit`, k.passive.abklingzeit, 3, 60);
   if (k.passive.art === 'stempel') {

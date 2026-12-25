@@ -6,7 +6,7 @@ import { GRUNDAUSSTATTUNG, RIESE, ausloesen, eigenheit, stapelSchritt, werteBere
 import { computerBefehle } from './computer';
 import { type Punkt, abstand } from './geometrie';
 import {
-  AUSHOLANTEIL, BELEBUNG, BETOERT, GESPERRT, angriffAusfuehren, attrappenSchritt, aufTaste, angriffsdauer, ausserGefecht, belebbar, bezahlbar, brandSchritt, enttarnen, faehigkeit, faehigkeitAusfuehren, abschlussSchritt, fleissSchritt, faehrtenSchritt, flaechenSchritt,
+  AUSHOLANTEIL, BELEBUNG, BETOERT, GESPERRT, angriffAusfuehren, attrappenSchritt, aufTaste, angriffsdauer, ausserGefecht, belebbar, bezahlbar, brandSchritt, enttarnen, faehigkeit, faehigkeitAusfuehren, abschlussSchritt, fleissSchritt, heilen, faehrtenSchritt, flaechenSchritt,
   geschosseSchritt, hat, kampfdaten, laufSchritt, laufTempo, lebt, loslassen, machtPause, ortSichtbar, pauseBeenden, portalBetreten, pulsGeben, pulsSchritt, pulsdaten, richtungNach, sichtbarFuer, spaeterSchritt,
   spurSchritt, tragenSchritt, verschiebungSchritt, wartezeit, werfen, kostenJetzt, verstummt, gehilfenSchritt, zaeuneSchritt, rauchMelden, setztAb, stuerzen,
 } from './kampf';
@@ -28,6 +28,8 @@ export const PING = { angriff: 6, rueckzug: 4, pause: 0.5, umkreis: 2.5 };
 const GEDRAENGE = 0.9;
 /** Übungsmodus: So viele Sekunden bleibt jemand liegen (der Partner länger, damit man ihn wiederbeleben kann), danach erholen sich Puppen nach `ruhe` Sekunden ohne Treffer. */
 const UEBUNG = { liegt: 3, partnerLiegt: 15, ruhe: 2.5 };
+/** So oft kommt in einer Pause etwas Leben zurück. */
+const PAUSENTAKT = inTakten(0.5);
 
 /** Steht die Figur gerade still, um eine Fähigkeit auszulösen? */
 const holtAus = (e: Einheit): boolean => e.handlung?.art === 'faehigkeit';
@@ -324,6 +326,8 @@ export class Simulation {
       this.ereignisse.push({ art: 'pauseBeginnt', einheit: e.id });
       if (p.geraucht) rauchMelden(this, e);
     }
+    // In halben Sekunden, damit nicht in jedem Takt eine Zahl aufsteigt
+    if (pause && takt > e.passiv.bis && (takt - e.passiv.bis) % PAUSENTAKT === 0) heilen(this, e, e, e.werte.leben * p.leben * PAUSENTAKT * TAKT);
     if (p.art === 'puls') pulsSchritt(this, e);
     else e.mana = Math.min(e.werte.mana, e.mana + (e.werte.manaProSekunde + (pause ? p.manaProSekunde : 0)) * TAKT);
     spurSchritt(this, e);

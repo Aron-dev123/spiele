@@ -4,7 +4,7 @@
 
 **Etappe 6 (Feinschliff) ist fertig gebaut und geprüft und wartet auf das Okay des Nutzers.** Etappe 1 bis 5 sind abgenommen, alle 14 Freunde sind freigegeben. Auf der Webseite steht der Stand nach Etappe 6, mit Passwort und BETA. Danach kamen am 24.12.2026 stärkere Fähigkeiten mit längeren Abklingzeiten, zwei weitere Angleichungen und der Nebel dazu, am 25.12.2026 neue Bilder für Items, Augments und Fähigkeiten sowie die Ideen 1 bis 6 aus dem Vorbild (siehe unten). Das liegt bisher nur auf dem Arbeitszweig.
 
-Geprüft mit 860 Regel-, Daten- und Klangtests und 337 Prüfungen im Browser (Chromium), darunter ein ganzes Match von der ersten Runde bis zum Endstand.
+Geprüft mit 862 Regel-, Daten- und Klangtests und 337 Prüfungen im Browser (Chromium), darunter ein ganzes Match von der ersten Runde bis zum Endstand.
 
 - Ablauf: Championauswahl, auf Wunsch mit Partner, dann Runden aus Vorbereitung, Kampf und Rundenergebnis, bis ein Team übrig ist. Es laufen immer zwei Kämpfe gleichzeitig. Wer früher fertig ist, schaut beim anderen zu. Bei drei Teams setzt reihum eines aus.
 - Festzelt vor Runde 2 und 8: Drei Gaststars stehen zur Wahl, alle laufen auf eines der drei Felder, dann wird jemand gezogen. Der Gast auf seinem Feld bleibt bis zum Ende des Matchs. Zwanzig Gaststars, alle erfunden. Neun greifen in den Kampf ein, elf ändern eine Regel für alle.
@@ -195,6 +195,38 @@ Nicht gebaut, weiterhin möglich:
 | 9 | Vorstellung vor dem Kampf | Karte mit Gegnern, Items und Augments | drei Sekunden Einblendung mit allen vier Figuren und einem Spruch | klein |
 | 10 | Ruhm | Belohnungen über mehrere Matches | Stufe je Freund mit Titel, gespeichert im Browser | mittel |
 | 11 | Größere Teams | zeitweise 6 Teams zu dritt | großer Umbau der Regeln, Karten und Balance, eher nach dem Online-Modus | sehr groß |
+
+## Prüfung der Ideen 1 bis 6 und der Fähigkeitssymbole (25.12.2026)
+
+- Alle 862 Regeltests und alle 337 Browserprüfungen bestanden, gelaufen mit dem Endstand.
+- 48 ganze Matches mit wahllosen Befehlen: 553 Runden, 854 Spielminuten, 34.261 Fähigkeiten, 1231-mal mittendrin gespeichert und geladen. Alle 409 Inhalte kamen vor. Kein Fehler. Nach der Änderung an Arons Passive noch einmal 20 Matches, ebenfalls ohne Fehler.
+- Klicktest mit Adi Hü, Tim München Master, Bastü und Heiko über 189.246 Bilder: kein Fund. Gelaufen vor der Änderung an Arons Passive.
+- Q, W, E, R und Passive aller 14 Freunde haben neue plastische Bilder, zusammen 72 mit Adis Fähigkeiten während der Ultimate. Angesehen in der Leiste im Kampf und auf der Championseite.
+- Die Spieldatei ist durch die Bilder auf 8,5 MB gewachsen.
+
+## Passive aller Freunde (25.12.2026)
+
+Der Nutzer wollte sicher sein, dass jeder Champion eine Passive hat. Alle 14 haben eine eigene, zu sehen als runder Knopf links in der Leiste und auf der Championseite. Ein Datentest achtet darauf, dass keine fehlt und keine doppelt ist. Gezählt in 80 Matches zwischen Computern:
+
+| Freund | Passive | je Kampf im Schnitt |
+|---|---|---|
+| Aron | Erst mal Pause | 1,2 Pausen |
+| Robin | In Gesellschaft | heilt rund 530 Leben |
+| Kusi | Dickschädel | jeder vierte Schlag ist eine Kopfnuss |
+| Adi Hü | Auf hundertachtzig | rastet 1,1-mal aus |
+| Bastü | Leicht zu überreden | 4,7 verstärkte Fähigkeiten |
+| Cedi | 15, 30, 40, Spiel! | 2,7 Asse |
+| Julian | Ass im Ärmel | 2,2 gezinkte Fähigkeiten |
+| Heiko | Zwei Extreme | 2,7 verstärkte Fähigkeiten |
+| Joel | Kombo | 9,2 verstärkte Treffer |
+| Kev | Die Ruhe selbst | 2,1 abgewehrte Betäubungen oder Bremsen |
+| Chiggi | Fußvolk | 9,0 Mitarbeiter schlagen zu |
+| Janik | Warmgelaufen | 2,8 aufgeladene Schläge |
+| Tim München Master | Reisepass | 2,7 Stempel |
+| Janko | Story läuft | 2,0 Heilungen für beide |
+
+- Zur Probe abgeschaltet, je sieben Freunde auf einmal, 4480 Kämpfe je Messung: Zehn Freunde gewannen ohne Passive 4 bis 10 Prozentpunkte seltener. Bei Kev, Robin und Tim war kein klarer Unterschied zu messen, ausgelöst wird sie trotzdem.
+- Arons Passive war kaum zu merken. Sie füllte nur Mana auf und begann 0,5-mal je Kampf, meist auf dem Weg zum Gegner. Jetzt beginnt die Pause nach 2 statt 3 Sekunden und gibt zusätzlich jede Sekunde 5 % des Lebens zurück.
 
 ## Etappen
 
@@ -529,7 +561,7 @@ Nachgestellt wurde mit eingeschaltetem Nebel: sieben Durchgänge mit je 400 Matc
 
 - „Nur ein Kampf“ ohne Items, 4000 Kämpfe je Stufe: Mittel 46 bis 55 % (vorher 44 bis 58), Schwer 44 bis 54 % (vorher 43 bis 56). „Vorher“ ist hier der Stand der zweiten Angleichung ohne Nebel.
 
-Alle Werte vor und nach der dritten Angleichung, gerechnet für Stufe 1 ohne Items:
+Alle Werte vor und nach der dritten Angleichung, gerechnet für Stufe 1 ohne Items (Leben inzwischen teils anders, siehe „Vierte Angleichung“):
 
 | Freund | Leben | Fähigkeit | Abklingzeit | Wirkung vorher | Wirkung jetzt |
 |---|---|---|---|---|---|
@@ -590,6 +622,49 @@ Alle Werte vor und nach der dritten Angleichung, gerechnet für Stufe 1 ohne Ite
 |  |  | Guter Riecher (E) | 17,5 s | – | – |
 |  |  | Gleich wieder weg (R) | 105 s | Heilt 474 | Heilt 432 |
 
+### Vierte Angleichung mit den Ideen 1 bis 6 (25.12.2026)
+
+Aufwertungen, Aufgaben und Geschenke haben die Freunde auseinandergezogen. Nachgestellt wurde nur das Leben, in drei Schritten. Gemessen wurde in zusammen 8600 ganzen Matches zwischen Computern, halb Mittel, halb Schwer.
+
+| Freund | Leben vorher | Leben jetzt | je Stufe vorher | je Stufe jetzt |
+|---|---|---|---|---|
+| Adi Hü | 1680 | 1645 | 202 | 194 |
+| Aron | 2170 | 2250 | 152 | 180 |
+| Bastü | 2910 | 3040 | 92 | 92 |
+| Chiggi | 1820 | 1820 | 88 | 100 |
+| Heiko | 1600 | 1540 | 88 | 83 |
+| Janik | 1480 | 1450 | 164 | 159 |
+| Janko | 1800 | 1780 | 222 | 219 |
+| Joel | 1850 | 1870 | 190 | 200 |
+| Julian | 2090 | 2150 | 110 | 118 |
+| Kev | 2890 | 2950 | 202 | 202 |
+| Kusi | 1720 | 1710 | 134 | 134 |
+| Tim München Master | 1850 | 1830 | 108 | 104 |
+
+Robin und Cedi sind gleich geblieben. Gewonnene Kämpfe in Prozent, „vorher“ aus 1600 Matches, „jetzt“ aus 5400 (Bastü und Joel aus 3400, sie wurden zuletzt noch einmal verstellt, Aron aus 1600 mit der neuen Passive). Je Freund ist die Zahl auf etwa ±0,5 genau, bei Aron auf ±0,8:
+
+| Freund | vorher | jetzt | Runde 1–3 | Runde 4–8 | ab Runde 9 |
+|---|---|---|---|---|---|
+| Joel | 47,7 | 51,2 | 51,4 | 52,5 | 47,9 |
+| Aron | 48,0 | 50,9 | 52,9 | 50,9 | 47,8 |
+| Tim München Master | 50,4 | 50,5 | 50,7 | 48,9 | 53,5 |
+| Julian | 48,8 | 50,4 | 49,5 | 51,1 | 50,1 |
+| Kev | 50,4 | 50,2 | 46,4 | 52,0 | 51,7 |
+| Janko | 50,9 | 50,1 | 50,0 | 51,1 | 47,7 |
+| Cedi | 49,4 | 50,0 | 53,2 | 47,9 | 50,4 |
+| Bastü | 49,1 | 49,8 | 45,7 | 51,0 | 53,2 |
+| Heiko | 52,6 | 49,8 | 50,8 | 49,0 | 50,1 |
+| Chiggi | 48,8 | 49,7 | 53,6 | 47,8 | 48,6 |
+| Kusi | 50,2 | 49,7 | 49,7 | 49,9 | 49,2 |
+| Robin | 50,0 | 49,4 | 49,0 | 49,5 | 50,1 |
+| Janik | 51,8 | 49,4 | 49,8 | 49,8 | 47,6 |
+| Adi Hü | 51,8 | 49,4 | 48,8 | 49,1 | 51,1 |
+
+- Alle 14 liegen zwischen 49,4 und 51,2 % (vorher 47,7 bis 52,6 %).
+- Ein Match dauert jetzt in der Mitte 18,3 Minuten statt 16,6, weil es mehr auszusuchen gibt. Meist sind es weiterhin 10 bis 13 Runden, ein Kampf dauert in der Mitte 28 s.
+- Aufgaben schaffen die Computer in 59 % (Stammplatz) bis 92 % (Fels in der Brandung) der Fälle. „Abrissbirne“ wurde dafür von 10.000 auf 14.000 Schaden angehoben, „Fels in der Brandung“ von 14.000 auf 18.000.
+- In der Werkstatt nehmen die Computer dreimal so oft den Platz wie den Umbau.
+
 ### Siegquoten der Computer (Stand vor Etappe 6)
 
 Je 300 bis 400 Kämpfe pro Paarung. Ideal wären überall 50 %.
@@ -618,7 +693,7 @@ Leben 1340, Mana 420, Laufen 4,0 m/s, Angriff 52, Zaubermacht 90, Rüstung 24, M
 
 | Fähigkeit | Wirkung | Abklingzeit | Mana |
 |---|---|---|---|
-| Erst mal Pause | nach 3 s Stillstand 45 Mana pro Sekunde zusätzlich | keine | 0 |
+| Erst mal Pause | nach 2 s ohne Angriff und Fähigkeit 45 Mana und 5 % Leben pro Sekunde (bis 25.12.2026: nach 3 s, nur Mana) | keine | 0 |
 | Vokabelkarte (Q) | 135 Schaden, ein Wort je Treffer, höchstens 5 | 3,6 s | 40 |
 | Schnorren (W) | 100 Schaden, klaut 60 Mana, Schild 220 | 9 s | 40 |
 | Rote Laterne (E) | 3 s Kart, Spur verlangsamt um 60 % | 14 s | 50 |
@@ -826,7 +901,7 @@ Gemessen in 72 Matches zwischen Computern: 47 % der Kämpfe gewonnen (Runde 1 un
 | Verkauf | die Hälfte des Preises, bei Schuhen 70 %. In derselben Vorbereitung voller Preis über Zurücknehmen |
 | Preise | kleine Items 500, große 2500, Wertepaket 750, Wundertüte 2250, Überraschung 4000 |
 | Schuhe | je 500 Gold und 8 % Lauftempo, dazu: Nike 16 % Angriffstempo, Adidas 12 % Eile, Autry 18 Zaubermacht, New Balance 12 Magieschutz und 16 % Zähigkeit, Timberland 16 Rüstung, Birkenstock 20 % mehr Heilung und Schilde für den Partner, Crocs 170 Leben. Puma hat stattdessen 15 % Lauftempo |
-| Stufe | gleich der Runde. Je Stufe Leben nach Freund (siehe „Dritte Angleichung“), 3 % Angriff, 4,5 % Zaubermacht und Fähigkeitsschaden, 1,2 Rüstung und Magieschutz |
+| Stufe | gleich der Runde. Je Stufe Leben nach Freund (siehe „Vierte Angleichung“), 3 % Angriff, 4,5 % Zaubermacht und Fähigkeitsschaden, 1,2 Rüstung und Magieschutz |
 | Husch | fehlt nach dem Benutzen eine volle Runde |
 | Ultimate | ab Runde 3, die Wartezeit läuft über die Runden weiter |
 | Ring | kommt nach 35 s, ist nach 78 s eng, nach 110 s ganz zu. Draußen erst 3,5 % Leben pro Sekunde, dann mehr |
