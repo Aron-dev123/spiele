@@ -4,5 +4,5 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const wurzel = path.resolve(import.meta.dirname, '..');
-fs.copyFileSync(path.join(wurzel, 'dist/Freunde-Arena.html'), path.join(wurzel, '../freunde-arena.html'));
+fs.copyFileSync(path.join(wurzel, 'dist/Arena-2.0.html'), path.join(wurzel, '../freunde-arena.html'));
 console.log('Kopiert nach freunde-arena.html im Hauptordner.');

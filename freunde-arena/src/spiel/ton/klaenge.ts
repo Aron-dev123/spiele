@@ -74,10 +74,11 @@ export const REZEPTE = {
   } },
 
   // Joel
-  controllerschlag: { dauer: 0.34, spitze: 0.46, fassungen: 3, bauen: (k, z) => {
-    // Hohles Plastik, die Knöpfe klappern nach
-    k.ton({ lang: 0.09, f: [[0, 620 + z() * 90], [0.02, 330], [0.09, 280]], laut: 0.9, halb: 0.016, teile: [1, 0.5, 0.35] }).rauschen({ lang: 0.05, f: 2100 + z() * 500, laut: 0.9, halb: 0.008 });
-    for (let i = 0; i < 4; i++) k.ton({ ab: 0.04 + z() * 0.18, lang: 0.03, f: 1500 + z() * 1300, laut: 0.4, halb: 0.005 });
+  mausschlag: { dauer: 0.36, spitze: 0.46, fassungen: 3, bauen: (k, z) => {
+    // Hohles Plastik, danach ein Doppelklick
+    k.ton({ lang: 0.09, f: [[0, 680 + z() * 90], [0.02, 360], [0.09, 300]], laut: 0.9, halb: 0.016, teile: [1, 0.5, 0.35] }).rauschen({ lang: 0.05, f: 2100 + z() * 500, laut: 0.9, halb: 0.008 });
+    const hoch = 2300 + z() * 400;
+    for (const ab of [0.13, 0.22]) k.ton({ ab, lang: 0.02, f: hoch, laut: 0.55, halb: 0.004 }).rauschen({ ab, lang: 0.014, f: 4200, laut: 0.6, halb: 0.003 }).ton({ ab: ab + 0.035, lang: 0.016, f: hoch * 0.8, laut: 0.3, halb: 0.004 });
     return k;
   } },
   kombozahl: { dauer: 0.24, spitze: 0.3, bauen: (k) => {

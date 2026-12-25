@@ -95,7 +95,7 @@ export class Oberflaeche {
     }
     this.faehigkeitenseite.append(this.faehigkeiten, this.erklaerung);
     this.menue = el('section', { class: 'menue' },
-      el('header', {}, el('h1', {}, 'Freunde-Arena ', el('span', { class: 'beta' }, 'BETA')),
+      el('header', {}, el('h1', {}, 'Arena 2.0 ', el('span', { class: 'beta' }, 'BETA')),
         el('nav', {}, this.einstieg,
           el('button', { type: 'button', class: 'neben', title: 'Fähigkeiten ausprobieren und Schaden messen', onclick: () => ziele.ueben() }, 'Üben'),
           el('button', { type: 'button', class: 'neben', onclick: () => this.einstellungenZeigen(false) }, 'Einstellungen'))),

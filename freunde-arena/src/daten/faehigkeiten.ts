@@ -257,7 +257,7 @@ export type Bewegung =
   | 'fahnenhieb' | 'scheinklatsche' | 'drehleiter' | 'geldregen' | 'fahnenwurf' | 'absperrung'
   | 'turnfaust' | 'turnkick' | 'prosit' | 'flickflack' | 'aufex' | 'kreuzhang' | 'riesenfelge'
   | 'kissenhieb' | 'kissenwucht' | 'bauchlandung' | 'schnarchen' | 'zudecken' | 'tiefschlaf'
-  | 'controllerhieb' | 'controllerschwung' | 'ansage' | 'losschicken' | 'umsetzen' | 'palme';
+  | 'maushieb' | 'mausschwung' | 'ansage' | 'losschicken' | 'umsetzen' | 'palme';
 
 /**
  * hilfe: heilt dich oder den Partner. notfall: rettet das eigene Leben. sprung: heran, wenn es für einen Kill reicht, sonst zur Flucht.

@@ -57,6 +57,29 @@ export function computerEinkauf(s: Spieler, runde: number, gegner: readonly Gegn
   return { art: 'bereit', platz };
 }
 
+/**
+ * Was sich mit dem Gold von jetzt lohnt, immer genau drei Waren: Items, `tuete`, `ueberraschung` oder `paket`. Erst kommt, was
+ * das Gold hergibt, das Beste zuerst. Reicht es nicht für drei, folgen die Ziele, auf die sich das Sparen lohnt.
+ */
+export function budgettipps(s: Pick<Spieler, 'champion' | 'gold' | 'items' | 'augments' | 'rabatt'>): string[] {
+  const c = championNach(s.champion);
+  const preise: Record<string, number> = { tuete: TUETENPREIS, ueberraschung: UEBERRASCHUNGSPREIS, paket: PAKETPREIS };
+  const reicht = (id: string) => preisFuer(s, preise[id] ?? itemNach(id).preis) <= s.gold;
+  const neu = (id: string) => !s.items.includes(id);
+  const zettel = empfehlungen(c);
+  // Kleine Items sind umso besser, je öfter ihre Werte auch auf dem Einkaufszettel stehen
+  const dabei = zettel.flatMap((id) => Object.keys(itemNach(id).werte ?? {}));
+  const nutzen = (i: ItemDaten) => Object.keys(i.werte ?? {}).reduce((n, k, _, alle) => n + dabei.filter((x) => x === k).length / alle.length, 0);
+  const kleine = SHOP.filter((i) => i.preis < GROSSES_ITEM && !istSchuh(i.id) && passt(i, c) && neu(i.id)).sort((a, b) => nutzen(b) - nutzen(a)).map((i) => i.id);
+  const grosse = zettel.filter(neu);
+  const schuhe = s.items.some(istSchuh) ? [] : [schuhtipp(c)];
+  const weitere = schuhe.length ? SHOP.filter((i) => istSchuh(i.id) && i.id !== schuhe[0] && passt(i, c)).map((i) => i.id) : [];
+  const jetzt = s.items.length >= RUCKSACK ? ['paket', ...grosse]
+    : reicht(grosse[0] ?? 'ueberraschung') ? [...grosse.slice(0, 2), ...schuhe, 'ueberraschung', ...grosse.slice(2), 'paket']
+    : [...schuhe, 'tuete', ...kleine, 'paket', ...weitere];
+  return [...new Set([...jetzt.filter(reicht), ...schuhe, ...grosse, 'ueberraschung', 'tuete', 'paket'])].slice(0, 3);
+}
+
 /** Wie viel ein Augment wert ist, grob nach Seltenheit und Stufe. Eine angefangene Aufgabe zählt erst wenig. */
 export function augmentwert(id: string): number {
   const { seltenheit, stufe, aufgabe } = augmentNach(id);

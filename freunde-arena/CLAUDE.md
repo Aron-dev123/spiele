@@ -1,4 +1,4 @@
-# Freunde-Arena
+# Arena 2.0 (Ordner und Adresse heißen weiter „freunde-arena“)
 
 3D-Arena-Spiel für den Browser. Der vollständige Auftrag steht in `AUFTRAG.md`, der aktuelle Stand in `FORTSCHRITT.md`. Beide zuerst lesen.
 
@@ -28,7 +28,7 @@
 | `npm run klicktest -- joel,kev 7 12` | bedient die gebaute Datei wahllos mit Tasten, Klicks und wechselnden Fenstergrößen (Freunde oder `alle`, Startwert, bis Runde). `joel:4` spielt das Match nach, das Joel an fünfter Stelle der Liste hätte. Von jedem Fund liegt ein Bild in `testbilder/`. Braucht `ARENA_PASSWORT` |
 | `npm run messen -- 200 schwer` | misst Kämpfe 2 gegen 2 unter gleichen Bedingungen (hier 200 Durchgänge zu 28 Kämpfen) und zeigt Siegquoten je Champion, Abschnitt des Matchs und Klasse. Mit `schwer,mittel` spielen zwei Stufen gegeneinander, mit `--rein` nur Teams aus einer Klasse, mit `--duell` 1 gegen 1 mit der Ausrüstung aus laufenden Matches, mit `--ab 5000` andere Startwerte. Zahlen lassen sich zum Ausprobieren verstellen, ohne Dateien zu ändern: `robin.werte.leben*1.1`, `cedi.faehigkeiten.q.abklingzeit=7`, `schwer.rueckzug=0` |
 | `npm run check` | Typprüfung, auch dass die Regeln ohne Browser auskommen |
-| `npm run build` | baut `dist/Freunde-Arena.html`, läuft per Doppelklick |
+| `npm run build` | baut `dist/Arena-2.0.html`, läuft per Doppelklick |
 | `npm run browsertest` | spielt die gebaute Datei im Browser durch, etwa 8 Minuten, immer drei Browser gleichzeitig. Mit `-- kamera` nur eine Gruppe, mit `-- robin,festzelt` mehrere. Braucht das Passwort in der Umgebungsvariable `ARENA_PASSWORT` |
 | `npm run veroeffentlichen` | baut das Spiel und legt es als `freunde-arena.html` in den Hauptordner, von wo die Webseite es ausliefert. Lädt nichts hoch |
 | `npm run passwort -- neuespasswort` | rechnet den Prüfwert für `src/spiel/zugang.ts` aus |

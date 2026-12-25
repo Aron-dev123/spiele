@@ -1,4 +1,4 @@
-// Bedient die fertige Datei dist/Freunde-Arena.html völlig wahllos: alle Tasten, Klicks in die Welt und auf jeden sichtbaren Knopf,
+// Bedient die fertige Datei dist/Arena-2.0.html völlig wahllos: alle Tasten, Klicks in die Welt und auf jeden sichtbaren Knopf,
 // Fenster auf und zu, andere Fenstergrößen, ruckelnde Bildrate. Prüft dabei ständig, ob Bild und Oberfläche noch stimmen.
 // Aufruf:  npm run klicktest                    (alle Freunde, je ein Match bis Runde 5, ein Einzelkampf, Übungsmodus und Einführung)
 //          npm run klicktest -- joel,kev 7 12   (nur diese, Startwert 7, bis Runde 12)
@@ -21,7 +21,7 @@ const ALLE = ['aron', 'robin', 'meggl', 'adi-hue', 'bastue', 'cedi', 'julian', '
 const wer = process.argv[2] && process.argv[2] !== 'alle' ? process.argv[2].split(',') : ALLE;
 const startwert = Number(process.argv[3] ?? 1);
 const runden = Number(process.argv[4] ?? 5);
-const datei = path.resolve(import.meta.dirname, '../dist/Freunde-Arena.html');
+const datei = path.resolve(import.meta.dirname, '../dist/Arena-2.0.html');
 const bilder = path.resolve(import.meta.dirname, '../testbilder');
 fs.mkdirSync(bilder, { recursive: true });
 const FENSTER = [[1024, 600], [1280, 585], [1366, 768], [1920, 950], [1000, 600]];

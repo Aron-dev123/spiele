@@ -37,7 +37,7 @@ export const janko: ChampionDaten = {
       leben: 1780, mana: 0, manaProSekunde: 0, angriff: 59, macht: 60, angriffeProSekunde: 0.8, reichweite: 5.5,
       ruestung: 54, widerstand: 22, tempo: 4.3,
     },
-    lebenJeStufe: 219,
+    lebenJeStufe: 236,
     angriffsbewegungen: ['tippen'],
     angriffsbild: 'reaktion',
     passive: {

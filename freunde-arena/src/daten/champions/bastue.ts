@@ -37,7 +37,7 @@ export const bastue: ChampionDaten = {
       leben: 3040, mana: 0, manaProSekunde: 0, angriff: 63, macht: 60, angriffeProSekunde: 0.78, reichweite: 5,
       ruestung: 56, widerstand: 22, tempo: 4.25,
     },
-    lebenJeStufe: 92,
+    lebenJeStufe: 122,
     angriffsbewegungen: ['buerowurf'],
     angriffsbild: 'buero',
     passive: {

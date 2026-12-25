@@ -366,7 +366,7 @@ Um zu sehen, was jede Fähigkeit im Duell bringt, durfte Robin sie zur Probe nur
 | Joels Kleidung | wie auf dem Gartenbild: ärmelloses schwarzes Schnürhemd, Gürtel mit Tasche, helle kurze Hose, Sandalen, dazu Kette, Uhr und Nasenring. Die Beintattoos sind erfundene Motive in feinen Linien | das auffälligste Outfit auf den Bildern |
 | Kevs Kleidung | weißes T-Shirt wie auf den Bildern, dazu karierte Schlafanzughose und rote Hausschuhe | die Hose war auf den Bildern nicht zu sehen |
 | Kev beim Herumstehen | nach sechs Sekunden nickt er im Stehen kurz ein | reiner Spaß, ohne Wirkung |
-| Joels Waffe | ein Spielecontroller. Beim Herumstehen hält er ihn mit beiden Händen und spielt, beim Schlagen schwingt er ihn, jeden zweiten Schlag am Kabel | er zockt viel, war nicht vorgegeben. Der Controller ist erfunden und trägt kein Zeichen |
+| Joels Waffe | eine Computermaus mit Mauspad. Beim Herumstehen schiebt er sie übers Pad und klickt, beim Schlagen schwingt er sie, jeden zweiten Schlag am Kabel | erst war es ein Controller, seit dem 25.12.2026 auf Wunsch des Nutzers die Maus. Sie ist erfunden und trägt kein Zeichen |
 | Joels Kombo | auch der normale Angriff zählt als eigenes Mittel. Zweimal dasselbe hintereinander zählt nicht hoch | sonst käme die Kombo über drei Fähigkeiten nie auf fünf |
 | Joels E | der Gegner liegt über seinem Kopf quer, mit Hantelscheiben an beiden Enden, und wird von selbst abgesetzt. Früher werfen geht nicht | so erkennt man die Langhantel, und die Fähigkeit bleibt anders als Robins Rausschmiss |
 | Joels Jugendgruppe | drei erfundene Jugendliche in Kapuzenpullis. Sie können nicht getroffen werden und machen keinen Schaden | so freigegeben |

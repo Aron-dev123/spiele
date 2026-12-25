@@ -46,18 +46,18 @@ export interface PaketDaten {
   gross?: boolean;
 }
 const KLEINE: readonly PaketDaten[] = [
-  { id: 'schnaeppchen', symbol: 'wert-leben', name: 'Leben', werte: { leben: 200 } },
+  { id: 'schnaeppchen', symbol: 'wert-leben', name: 'Leben', werte: { leben: 280 } },
   { id: 'angriff', symbol: 'wert-angriff', name: 'Angriff', werte: { angriff: 14 }, klassen: ['kaempfer', 'schuetze', 'assassine'] },
   { id: 'macht', symbol: 'wert-macht', name: 'Zaubermacht', werte: { macht: 24 }, klassen: ['magier', 'unterstuetzer'] },
   { id: 'hektik', symbol: 'wert-angriffstempo', name: 'Angriffstempo', werte: { angriffstempo: 0.18 }, klassen: ['schuetze', 'kaempfer', 'assassine'] },
   { id: 'dickefell', symbol: 'wert-ruestung', name: 'Rüstung und Magieschutz', werte: { ruestung: 14, widerstand: 14 } },
   { id: 'eile', symbol: 'wert-eile', name: 'Eile', werte: { eile: 0.14 } },
-  { id: 'beine', symbol: 'wert-tempo', name: 'Lauftempo', werte: { tempo: 0.06, leben: 80 } },
+  { id: 'beine', symbol: 'wert-tempo', name: 'Lauftempo', werte: { tempo: 0.06, leben: 110 } },
   { id: 'glueck', symbol: 'wert-krit', name: 'Kritische Treffer', werte: { krit: 0.14 }, klassen: ['schuetze', 'assassine'] },
   { id: 'spitze', symbol: 'wert-durchschlag', name: 'Durchschlag', werte: { durchschlag: 0.11 }, klassen: ['schuetze', 'assassine', 'magier', 'kaempfer'] },
   { id: 'durst', symbol: 'wert-lebensraub', name: 'Lebensraub', werte: { lebensraub: 0.08, sog: 0.06 }, klassen: ['schuetze', 'assassine', 'kaempfer', 'magier'] },
-  { id: 'sturkopf', symbol: 'wert-zaehigkeit', name: 'Zähigkeit', werte: { zaehigkeit: 0.12, leben: 100 }, klassen: ['tank', 'kaempfer'] },
-  { id: 'pflege', symbol: 'wert-heilung', name: 'Heilung', werte: { heilplus: 0.12, leben: 90 }, klassen: ['tank', 'unterstuetzer', 'kaempfer'] },
+  { id: 'sturkopf', symbol: 'wert-zaehigkeit', name: 'Zähigkeit', werte: { zaehigkeit: 0.12, leben: 140 }, klassen: ['tank', 'kaempfer'] },
+  { id: 'pflege', symbol: 'wert-heilung', name: 'Heilung', werte: { heilplus: 0.12, leben: 125 }, klassen: ['tank', 'unterstuetzer', 'kaempfer'] },
 ];
 const GROSS = 2.75;
 export const PAKETE: readonly PaketDaten[] = [

@@ -340,33 +340,40 @@ const koerperteile = einmal((modelle: Modelle) => {
   };
 });
 
-// ---------- Controller ----------
+// ---------- Computermaus ----------
 
-/** Erfundener Spielcontroller, liegt flach: oben (+y) die Knöpfe, vorn (+z) kommt das Kabel heraus. */
-export const controller = einmal(() => {
-  const [weiss, grau, dunkel] = [0xf4f3f8, 0xcfd2de, 0x2c2b38];
-  const griff = (s: number) => gefaerbt(new THREE.CapsuleGeometry(0.056, 0.1, 6, 12).rotateX(Math.PI / 2 - 0.12).rotateY(-s * 0.36).translate(s * 0.152, -0.006, -0.082), weiss, 0.74);
-  const knopf = (x: number, z: number, farbe: number, r = 0.021) => gefaerbt(new THREE.CylinderGeometry(r, r, 0.026, 12).translate(x, 0.052, z), farbe, 1);
-  const stick = (x: number, z: number) => [gefaerbt(new THREE.CylinderGeometry(0.043, 0.043, 0.012, 16).translate(x, 0.046, z), dunkel, 1), gefaerbt(new THREE.CylinderGeometry(0.033, 0.024, 0.04, 14).translate(x, 0.07, z), 0x3d3c4c, 0.7)];
+/** Erfundene Zockermaus: hinten der Buckel, vorn (+z) die zwei Tasten mit dem Rad dazwischen und das Kabel. Rundherum läuft ein Leuchtstreifen. */
+export const maus = einmal(() => {
+  const [weiss, dunkel, blau, orange] = [0xf4f3f8, 0x2c2b38, 0x35e0cc, 0xff8a3a];
+  const rumpf = new THREE.SphereGeometry(1, 24, 16);
+  const p = rumpf.getAttribute('position');
+  for (let i = 0; i < p.count; i++) p.setXYZ(i, p.getX(i) * 0.09, Math.max(p.getY(i), -0.28) * 0.088 * (1 - 0.3 * p.getZ(i)), p.getZ(i) * 0.155);
+  rumpf.computeVertexNormals();
   return buendeln([
-    quader(0.33, 0.086, 0.17, 0, 0, 0.02, weiss, 0.04), griff(1), griff(-1),
-    ...[-1, 1].map((s) => quader(0.095, 0.046, 0.05, s * 0.115, 0.012, 0.106, dunkel, 0.018)),
-    quader(0.105, 0.012, 0.06, 0, 0.044, 0.045, grau, 0.005),
-    ...stick(-0.062, -0.038), ...stick(0.062, -0.038),
-    // Steuerkreuz links, vier Knöpfe rechts
-    quader(0.066, 0.022, 0.022, -0.125, 0.05, 0.026, dunkel, 0.005), quader(0.022, 0.022, 0.066, -0.125, 0.05, 0.026, dunkel, 0.005),
-    knopf(0.125, 0.056, 0xff8a3a), knopf(0.125, -0.004, 0x35c4b2), knopf(0.095, 0.026, 0xf2cc3a), knopf(0.155, 0.026, 0xa66ae8),
+    gefaerbt(rumpf, weiss, 0.8),
+    gefaerbt(new THREE.CylinderGeometry(1, 1, 0.017, 28).scale(0.0935, 1, 0.1585).translate(0, -0.008, 0), blau, 1),
+    // Fuge zwischen den Tasten, dahinter die Querfuge
+    quader(0.008, 0.02, 0.13, 0, 0.05, 0.085, dunkel, 0.003, 0.42), quader(0.15, 0.02, 0.008, 0, 0.074, 0.012, dunkel, 0.003),
+    gefaerbt(new THREE.CylinderGeometry(0.029, 0.029, 0.026, 14).rotateZ(Math.PI / 2).translate(0, 0.062, 0.066), blau, 1),
+    quader(0.022, 0.014, 0.03, 0, 0.087, -0.028, orange, 0.005),
+    ...[0.03, -0.028].map((z) => quader(0.014, 0.02, 0.046, 0.086, 0.026, z, dunkel, 0.005)),
+    gefaerbt(new THREE.ConeGeometry(0.02, 0.05, 10).rotateX(Math.PI / 2).translate(0, 0.004, 0.17), dunkel, 1),
   ]);
 });
+/** Mauspad mit buntem Rand. Die linke Hand hält es, mit der rechten schiebt er die Maus. */
+const mauspad = einmal(() => buendeln([
+  quader(0.66, 0.018, 0.48, 0, 0, 0, 0xff8a3a, 0.008), quader(0.62, 0.02, 0.44, 0, 0.004, 0, 0x2c2b38, 0.008),
+  quader(0.2, 0.004, 0.03, 0.16, 0.015, 0.12, 0x35e0cc, 0.001), quader(0.03, 0.004, 0.2, 0.245, 0.015, 0.035, 0x35e0cc, 0.001),
+]));
 /** So lang ist das Kabel beim Zuschlagen. */
 const KABEL = 0.86;
 /** Kabel von der Hand nach vorn, in der Mitte leicht durchgebogen. Ein Ende liegt im Ursprung, das andere bei z = 1. */
 const kabel = einmal(() => gefaerbt(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(0, 0, 0), V(0.02, 0.035, 0.3), V(-0.02, 0.03, 0.65), V(0, 0, 1)]), 20, 0.0175, 6), 0x3b3a4c, 0.9));
 const stecker = einmal(() => buendeln([gefaerbt(new THREE.CapsuleGeometry(0.03, 0.07, 4, 10), 0x2c2b38, 0.8), quader(0.036, 0.05, 0.014, 0, -0.075, 0, SILBER, 0.003)]));
-/** Beim Spielen führt das Kabel vom Controller in den Beutel am Gürtel. */
+/** Beim Spielen führt das Kabel von der Maus über den Rand des Pads in den Beutel am Gürtel. */
 const SPIELORT = V(0, 0.93, 0.56);
 const spielkabel = einmal(() => gefaerbt(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
-  SPIELORT.clone().add(V(0, -0.02, 0.12)), V(0.05, 0.8, 0.76), V(0.24, 0.6, 0.62), V(0.41, 0.56, 0.36), V(0.45, 0.62, 0.08),
+  V(-0.15, 0.93, 0.8), V(-0.08, 0.84, 0.9), V(0.1, 0.7, 0.82), V(0.24, 0.6, 0.62), V(0.41, 0.56, 0.36), V(0.45, 0.62, 0.08),
 ]), 26, 0.0155, 6), 0x3b3a4c, 0.9));
 
 // ---------- Haltungen ----------
@@ -374,7 +381,7 @@ const spielkabel = einmal(() => gefaerbt(new THREE.TubeGeometry(new THREE.Catmul
 const LEER: Haltung = {
   rechts: [[0, -0.2, -0.98], [0, -0.6, 0.12]], links: [[0, -0.2, -0.98], [0, -0.6, 0.12]], schlaeger: [0.3, 0, 0], brust: [0, 0, 0], kopf: [0, 0, 0],
 };
-/** Zockt mit beiden Händen, der Blick geht nach unten auf den Controller. */
+/** Zockt: links das Pad, rechts die Maus, der Blick geht nach unten. */
 const ZOCKEN: Haltung = { ...LEER, rechts: [[0, -0.72, -0.92], [0, -1.18, 0.42]], links: [[0, -0.72, -0.92], [0, -1.18, 0.42]], kopf: [0.12, 0, 0] };
 const LAUFEN: Haltung = { ...LEER, rechts: [[0, -0.15, -0.95], [0, -1.15, 0.2]], links: [[0, -0.15, -0.95], [0, -1.15, 0.2]], schlaeger: [-0.5, 0, 0] };
 const DECKUNG: Haltung = { ...LEER, links: [[0, -0.95, -0.5], [0, -1.35, 0.5]] };
@@ -388,14 +395,14 @@ const SPRUNG: Haltung = { ...LEER, rechts: [[0, -0.7, 0.85], [0, -0.7, 0.75]], l
 const JUBELN: Haltung = { ...LEER, rechts: [[0, -0.3, 0.72], [0, -0.75, 0.85]], links: [[0, -0.3, 0.72], [0, -0.75, 0.85]], brust: [-0.08, 0, 0], kopf: [-0.14, 0, 0], schlaeger: [-1.2, 0, 0] };
 const ABLAUF: Record<string, Ablauf> = {
   // Über den Kopf und von oben drauf
-  controllerhieb: [
+  maushieb: [
     [0, { ...DECKUNG, rechts: [[0, -0.2, 0.3], [0, -0.7, 0.5]], schlaeger: [-1.9, 0, 0] }],
     [0.5, { ...DECKUNG, rechts: [[0, 0.1, 0.72], [0, -0.9, 0.95]], schlaeger: [-2.7, 0.2, 0], brust: [-0.18, -0.4, 0], kopf: [0.08, 0.32, 0] }],
     [1, { ...DECKUNG, rechts: [[0, -1.42, 0.12], [0, -0.1, 0.05]], schlaeger: [0.18, 0, 0], brust: [0.22, 0.28, 0], kopf: [-0.12, -0.22, 0] }],
     [1.4, { ...DECKUNG, rechts: [[0, -1.35, -0.45], [0, -0.1, 0]], schlaeger: [1.15, 0, 0], brust: [0.26, 0.32, 0], kopf: [-0.12, -0.24, 0] }], [2.3, LEER],
   ],
   // Einmal um sich herum, waagerecht
-  controllerschwung: [
+  mausschwung: [
     [0, { ...DECKUNG, rechts: [[0, 0.2, 0.05], [0, -0.3, 0.1]], schlaeger: [0, -1.9, 0] }],
     [0.45, { ...DECKUNG, rechts: [[0, 0.55, 0.05], [0, -0.35, 0.1]], schlaeger: [0, -2.7, 0], brust: [0, -0.62, 0], kopf: [0, 0.5, 0] }],
     [1, { ...DECKUNG, rechts: [[0, -1.35, 0.02], [0, -0.15, 0]], schlaeger: [0.08, 0.1, 0], brust: [0.08, 0.42, 0], kopf: [0, -0.34, 0] }],
@@ -419,7 +426,7 @@ const ABLAUF: Record<string, Ablauf> = {
   palme: [[0, LEER], [1, { ...LEER, rechts: [[0, -0.35, -0.75], [0, -1.7, 0.2]], links: [[0, -0.35, -0.75], [0, -1.7, 0.2]], brust: [-0.18, 0, 0], kopf: [-0.2, 0, 0] }], [2, SCHIMPFEN]],
 };
 const RUFT = new Set(['ansage', 'losschicken', 'umsetzen', 'werfen', 'palme']);
-const SCHLAEGT = new Set(['controllerhieb', 'controllerschwung']);
+const SCHLAEGT = new Set(['maushieb', 'mausschwung']);
 const BEINE = ['upperleg', 'lowerleg'] as const;
 
 function bauen(modelle: Modelle): Koerper {
@@ -468,20 +475,21 @@ function bauen(modelle: Modelle): Koerper {
   const [ruhig, boese, lacht, ruft] = [netz(stirn.ruhig, 'Brauen'), netz(stirn.boese, 'Brauen zusammengezogen'), netz(mund.lacht, 'Grinsen', gesichtsstoff), netz(mund.ruft, 'Mund offen', gesichtsstoff)];
   modell.getObjectByName('head')!.add(netz(gesichtsfest(modelle), '', gesichtsstoff), netz(nasenring(modelle), 'Nasenring', RINGSTOFF), netz(haare(modelle)), ruhig, boese, lacht, ruft);
 
-  // Zum Spielen liegt der Controller vor dem Bauch, sonst hängt er am Kabel in der rechten Hand
+  // Zum Spielen hält er das Mauspad vor dem Bauch, sonst hängt die Maus am Kabel in der rechten Hand
   const spiel = new THREE.Group();
-  spiel.name = 'Controller vor dem Bauch';
-  const spielpad = netz(controller(0));
-  spielpad.position.copy(SPIELORT);
-  spielpad.scale.setScalar(1.2);
-  spiel.add(spielpad, netz(spielkabel(0)));
+  spiel.name = 'Maus auf dem Pad';
+  const [unterlage, spielmaus] = [netz(mauspad(0)), netz(maus(0))];
+  unterlage.position.copy(SPIELORT);
+  spielmaus.scale.setScalar(1.3);
+  unterlage.add(spielmaus);
+  spiel.add(unterlage, netz(spielkabel(0)));
   modell.add(spiel);
   const schleuder = new THREE.Group();
-  schleuder.name = 'Controller am Kabel';
-  const [leine, pad, griff] = [netz(kabel(0)), netz(controller(0)), netz(stecker(0))];
-  pad.scale.setScalar(1.35);
+  schleuder.name = 'Maus am Kabel';
+  const [leine, klopper, griff] = [netz(kabel(0)), netz(maus(0)), netz(stecker(0))];
+  klopper.scale.setScalar(1.75);
   griff.rotation.x = Math.PI / 2;
-  schleuder.add(leine, pad, griff);
+  schleuder.add(leine, klopper, griff);
   modell.getObjectByName('handslotr')!.add(schleuder);
 
   const zusatz = zusatzFuer(modell, skelett);
@@ -493,7 +501,7 @@ function bauen(modelle: Modelle): Koerper {
   let zeit = 0;
   let zorn = 0;
   let hocke = 0;
-  /** Wie weit der Controller aus der Hand am Kabel hängt, 0 bis 1. */
+  /** Wie weit die Maus aus der Hand am Kabel hängt, 0 bis 1. */
   let raus = 0;
   let hebt = 0;
   const stark = { arme: 1, wach: 1 };
@@ -524,11 +532,13 @@ function bauen(modelle: Modelle): Koerper {
       stark.wach = weich(stark.wach, Number(!l.gefallen));
       const arme = stark.arme * stark.wach;
       const lauf = l.laeuft && !handlung ? Math.sin(zeit * 11) : 0;
-      // Oben auf der Palme schüttelt er die Faust, beim Spielen zucken die Daumen
+      // Oben auf der Palme schüttelt er die Faust, beim Spielen klickt er wie wild
       const faust = palme ? Math.sin(zeit * 26) * 0.16 : 0;
       const daumen = spielt ? Math.sin(zeit * 17) * Math.max(0, Math.sin(zeit * 2.3)) * 0.05 : 0;
       const [[ro, ru], [lo, lu]] = [jetzt.rechts, jetzt.links];
-      armR.oben.stellen(armdrehung(-1, [ro[0], ro[1] + lauf * 0.5, ro[2] + faust]), arme);
+      // Mal ruhig zielen, mal ruckartig herumreißen
+      const schub = spielt ? Math.sin(zeit * 2.3) * 0.6 + Math.tanh(Math.sin(zeit * 1.1) * 9) * 0.4 : 0;
+      armR.oben.stellen(armdrehung(-1, [ro[0] + schub * 0.05, ro[1] + lauf * 0.5, ro[2] + faust]), arme);
       armR.unten.stellen(armdrehung(-1, [ru[0], ru[1] + daumen, ru[2] + faust]), arme);
       armL.oben.stellen(armdrehung(1, [lo[0], lo[1] - lauf * 0.5, lo[2]]), arme);
       armL.unten.stellen(armdrehung(1, [lu[0], lu[1] - daumen, lu[2]]), arme);
@@ -544,17 +554,18 @@ function bauen(modelle: Modelle): Koerper {
 
       raus = weich(raus, Number(!!handlung && SCHLAEGT.has(handlung) && fortschritt < 1.7) || Number(l.springt && !palme) * 0.6, handlung && SCHLAEGT.has(handlung) ? 34 : 12);
       if (spielt) {
-        spielpad.rotation.set(0.5 + Math.sin(zeit * 2.1) * 0.03, Math.sin(zeit * 2.3) * 0.07, Math.sin(zeit * 3.1) * 0.09);
-        spielpad.position.y = SPIELORT.y + Math.sin(zeit * 4.6) * 0.008;
+        unterlage.rotation.set(0.34 + Math.sin(zeit * 2.1) * 0.02, 0, Math.sin(zeit * 1.7) * 0.03);
+        spielmaus.position.set(-0.15 + schub * 0.05, 0.04, 0.02 + Math.sin(zeit * 3.1) * 0.025);
+        spielmaus.rotation.y = schub * 0.2;
       } else {
         ausrichten(modell, schleuder, [jetzt.schlaeger[0], jetzt.schlaeger[1], jetzt.schlaeger[2]], arme);
         const lang = KABEL * raus;
         leine.visible = raus > 0.05;
         griff.visible = raus > 0.05;
         leine.scale.set(1, 1, Math.max(0.01, lang));
-        // In der Hand liegt er quer, am Kabel zeigt die Buchse zur Hand
-        pad.rotation.set(0, Math.PI * Math.min(1, raus * 3), raus * Math.sin(zeit * 9) * 0.3);
-        pad.position.set(-0.12 * (1 - raus), 0, 0.02 + lang + 0.14 * raus);
+        // In der Hand zeigt sie nach vorn, am Kabel zeigen die Tasten zur Hand
+        klopper.rotation.set(0, Math.PI * Math.min(1, raus * 3), raus * Math.sin(zeit * 9) * 0.3);
+        klopper.position.set(-0.12 * (1 - raus), 0, 0.02 + lang + 0.14 * raus);
       }
 
       zorn = weich(zorn, Number(wuetend(l, handlung)), 7);

@@ -850,6 +850,7 @@ export class Spiel {
     } else this.zielanzeige.verbergen();
     this.effekte.aktualisieren(stand, team, anteil, dt, (id) => this.darsteller.get(id)!.ort);
     this.ueberkopf.aktualisieren(dt, stand.takt, stand.einheiten, this.darsteller, this.kamera.kamera);
+    this.ueberkopf.pflanzenZeigen(stand, this.kamera.kamera, this.kartenziel?.art === 'pflanze' ? this.kartenziel.id : null);
     this.pings.aktualisieren(dt, this.kamera.kamera);
     if (stand.uebung) this.uebungsbild(sim, dt);
     this.ueberkopf.attrappenZeigen(stand, (id) => this.attrappen.bild(id), this.kamera.kamera);
@@ -1101,9 +1102,9 @@ export class Spiel {
                 this.effekte.papier.platzen(bei, 1.1, DAUNEN, x.verstaerkt ? 9 : 5, 0.7);
                 this.ton.spielen('kissenschlag', { ort: z, laut: 0.9 });
               } else if (spritzer === 'knoepfe') {
-                // Vom Controller fliegen bunte Knöpfe
+                // Klick, klick: bunte Funken von der Maus
                 for (const farbe of [0xff8a3a, 0x35c4b2, 0xf2cc3a, 0xa66ae8]) funken.streuen(bei.x, h, bei.z, x.verstaerkt ? 4 : 2, { ...zu, farbe, leuchten: 0.5, tempo: 4.2, hoch: 2.6 });
-                this.ton.spielen('controllerschlag', { ort: z, laut: 0.8 });
+                this.ton.spielen('mausschlag', { ort: z, laut: 0.8 });
               } else if (spritzer === 'schokolade') funken.streuen(bei.x, h, bei.z, 8, { ...zu, farbe: 0x7a4526, leuchten: 0, tempo: 3.6 });
               else {
                 funken.streuen(bei.x, h, bei.z, 10, { ...zu, farbe: 0xffb52a, leuchten: 0.3, tempo: 4 });

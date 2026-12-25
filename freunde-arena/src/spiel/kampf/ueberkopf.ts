@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { championNach } from '../../daten/champions';
 import type { Zustandsart } from '../../daten/faehigkeiten';
+import { PFLANZEN } from '../../daten/pflanzen';
 import { hat, lebt, pulsdaten, schild } from '../../regeln/kampf';
 import { ATTRAPPE, type Einheit, type Spielstand } from '../../regeln/typen';
 import { el } from '../oberflaeche/dom';
@@ -44,6 +45,7 @@ interface Text { e: HTMLElement; x: number; y: number; z: number; alter: number;
 export class Ueberkopf {
   readonly wurzel = el('div', { class: 'ueberkopf' });
   private readonly balken = new Map<number, Balken>();
+  private readonly pflanzen = new Map<number, HTMLElement>();
   private readonly sprueche = new Map<number, { e: HTMLElement; d: Darsteller; rest: number }>();
   private readonly texte: Text[] = [];
   private geheilt: { wer: number; menge: number; text: Text } | null = null;
@@ -99,9 +101,35 @@ export class Ueberkopf {
     }
   }
 
+  /** Ein dickes Feld je Leben über jeder Pflanze. Was abgeschlagen ist, platzt weg und bleibt als leeres Feld stehen. */
+  pflanzenZeigen(stand: Spielstand, kamera: THREE.Camera, unterMaus: number | null): void {
+    for (const [id, e] of this.pflanzen) {
+      if (stand.pflanzen.some((p) => p.id === id)) continue;
+      // Das letzte Leben darf noch zerplatzen
+      this.pflanzen.delete(id);
+      for (const i of e.children) i.classList.add('weg');
+      e.classList.add('leer');
+      window.setTimeout(() => e.remove(), 450);
+    }
+    for (const p of stand.pflanzen) {
+      let e = this.pflanzen.get(p.id);
+      if (!e) {
+        e = el('div', { class: `pflanzenleben ${p.art}` }, ...Array.from({ length: PFLANZEN[p.art].leben }, () => el('i')));
+        this.wurzel.prepend(e);
+        this.pflanzen.set(p.id, e);
+      }
+      [...e.children].forEach((i, nr) => i.classList.toggle('weg', nr >= p.leben));
+      e.classList.toggle('gemeint', unterMaus === p.id);
+      const o = this.aufBild(p.x, p.art === 'brezelstrauch' ? 2.35 : 1.75, p.z, kamera);
+      e.style.transform = `translate(${o.x.toFixed(1)}px, ${o.y.toFixed(1)}px) translate(-50%, -100%)`;
+    }
+  }
+
   leeren(): void {
     for (const b of this.balken.values()) b.wurzel.remove();
     this.balken.clear();
+    for (const e of this.pflanzen.values()) e.remove();
+    this.pflanzen.clear();
     for (const s of this.sprueche.values()) s.e.remove();
     this.sprueche.clear();
     for (const t of this.texte) {

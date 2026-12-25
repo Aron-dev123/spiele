@@ -1,4 +1,4 @@
-# Auftrag: Freunde-Arena
+# Auftrag: Freunde-Arena (heißt seit dem 25.12.2026 „Arena 2.0“)
 
 Baue mit mir ein 3D-Arena-Spiel für den Browser. Vorbild für Spielablauf, Kamera, Steuerung und Spielgefühl ist der Arena-Modus von League of Legends. Die Champions sind meine Freunde. Zuerst spiele ich allein gegen den Computer, später spielen wir online gegeneinander.
 

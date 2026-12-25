@@ -9,6 +9,7 @@ import { karteNach } from '../../daten/karten';
 import { PAKETE, PAKETPREIS, SHOP, TUETENPREIS, UEBERRASCHUNGSPREIS, empfehlungen, istSchuh, itemNach, paketNach, passt, schuhtipp } from '../../daten/items';
 import { ZAUBER } from '../../daten/zauber';
 import { werteBerechnen } from '../../regeln/ausruestung';
+import { budgettipps } from '../../regeln/einkauf';
 import { AUGMENTRUNDEN, type Angebot, GESCHENKRUNDEN, GOLD, PAKETRUNDEN, type Match, type Matchbefehl, RUCKSACK, type Rundenergebnis, type Spieler, TEAMLEBEN, type Team, WAHLRUNDEN, goldIn, karteIn, preisFuer, verkaufswert, wuerfelbar } from '../../regeln/match';
 import { el } from './dom';
 import { Grundwerte } from './grundwerte';
@@ -35,9 +36,10 @@ const WAREN: readonly Ware[] = [...SHOP.map((i): Ware => ({
   kurz: istSchuh(i.id) ? wertzeilen(i.werte!).join('\n') : undefined,
 })), ...ZUFALLSKAEUFE];
 
+interface Kachel { wurzel: HTMLButtonElement; preis: HTMLElement; ware: Ware }
 type Regal = 'tipp' | Klasse | 'schuhe' | 'alle';
 const REGALE: Record<Regal, string> = {
-  tipp: 'Für dich', kaempfer: KLASSEN.kaempfer, schuetze: KLASSEN.schuetze, assassine: KLASSEN.assassine, magier: KLASSEN.magier,
+  tipp: 'Empfohlen', kaempfer: KLASSEN.kaempfer, schuetze: KLASSEN.schuetze, assassine: KLASSEN.assassine, magier: KLASSEN.magier,
   tank: KLASSEN.tank, unterstuetzer: KLASSEN.unterstuetzer, schuhe: 'Schuhe', alle: 'Alle',
 };
 /** Schuhe stehen nur in ihrem eigenen Regal, auch nicht unter „Alle“. */
@@ -145,7 +147,12 @@ export class Matchanzeige {
   private readonly eigeneWerte = new Grundwerte();
   private readonly bereit = el('button', { type: 'button', class: 'haupt' }, 'Bereit');
   private readonly zurueck = el('button', { type: 'button', class: 'neben' }, 'Zurücknehmen');
-  private readonly kacheln = new Map<string, { wurzel: HTMLButtonElement; preis: HTMLElement; ware: Ware }>();
+  private readonly kacheln = new Map<string, Kachel>();
+  /** Drei Vorschläge zum Gold von jetzt, oben unter „Empfohlen“. */
+  private readonly budget = el('div', { class: 'budget' });
+  private budgetkacheln: Kachel[] = [];
+  private budgetstand = '';
+  private budgetkachel: (id: string) => Kachel = () => { throw new Error('Der Shop ist noch nicht aufgebaut.'); };
   private readonly regal = el('div', { class: 'regal' });
   private readonly regalreiter = el('div', { class: 'warenreiter', role: 'tablist' });
   private readonly schicht = el('div', { class: 'schleier' });
@@ -208,32 +215,48 @@ export class Matchanzeige {
     const c = championNach(s.champion);
     const tipp = [...empfehlungen(c), schuhtipp(c)];
     this.kacheln.clear();
-    const kachel = (w: Ware) => {
+    const kachel = (w: Ware, kurz = w.kurz) => {
       const preis = el('small', {}, String(w.preis));
       // Blass ist nur, was bei diesem Champion gar nichts bringt, etwa Mana ohne Mana. Fremde Klassen dürfen zugreifen
       const gut = !w.daten || passt({ ...w.daten, klassen: undefined }, c);
       const k = el('button', { type: 'button', class: `kachel${gut ? '' : ' unpassend'}`, ariaLabel: `${w.name}, ${w.preis} Gold` },
-        symbolbild(w.symbol, w.art), el('span', {}, w.name, w.kurz && el('i', {}, w.kurz)), preis, tipp.includes(w.id) && el('em', { title: 'Passt besonders gut zu dir' }, '★'));
+        symbolbild(w.symbol, w.art), el('span', {}, w.name, kurz && el('i', {}, kurz)), preis, tipp.includes(w.id) && el('em', { title: 'Passt besonders gut zu dir' }, '★'));
       k.dataset.ware = w.id;
       k.onmouseenter = k.onfocus = () => this.zeigen(w, m);
       k.onclick = () => {
         this.zeigen(w, m);
         this.ziele.befehl(w.id === 'paket' || w.id === 'ueberraschung' || w.id === 'tuete' ? { art: w.id, platz: this.ich } : { art: 'kaufen', platz: this.ich, item: w.id });
       };
-      this.kacheln.set(w.id, { wurzel: k, preis, ware: w });
+      return { wurzel: k, preis, ware: w };
+    };
+    const feste = (w: Ware) => {
+      const k = kachel(w);
+      this.kacheln.set(w.id, k);
+      return k.wurzel;
+    };
+    const zufall = ZUFALLSKAEUFE.map(feste);
+    // Die drei Vorschläge wechseln mit dem Gold. Ein Doppelklick soll nicht gleich den nächsten mitkaufen
+    this.budgetkachel = (id) => {
+      const w = WAREN.find((x) => x.id === id)!;
+      const k = kachel(w, w.kurz && !w.daten ? w.kurz : wertzeilen(w.daten?.werte ?? {}).slice(0, 2).join('\n'));
+      const [kaufen, seit] = [k.wurzel.onclick!, performance.now()];
+      k.wurzel.onclick = (e) => performance.now() - seit > 350 && kaufen.call(k.wurzel, e);
+      delete k.wurzel.dataset.ware;
+      k.wurzel.dataset.tipp = id;
       return k;
     };
-    const zufall = ZUFALLSKAEUFE.map(kachel);
+    this.budgetstand = '';
     // Erst die Tipps in ihrer Reihenfolge, danach von billig nach teuer
     const rang = (w: Ware) => (tipp.includes(w.id) ? tipp.indexOf(w.id) - 100 : 0);
-    const items = WAREN.filter((w) => w.daten).sort((a, b) => rang(a) - rang(b) || a.preis - b.preis).map((ware) => ({ ware, k: kachel(ware) }));
+    const items = WAREN.filter((w) => w.daten).sort((a, b) => rang(a) - rang(b) || a.preis - b.preis).map((ware) => ({ ware, k: feste(ware) }));
     const oeffnen = (r: Regal) => {
       [...this.regalreiter.children].forEach((k, i) => k.setAttribute('aria-selected', String(Object.keys(REGALE)[i] === r)));
-      this.regal.replaceChildren(...items.filter(({ ware: w }) => imRegal(r, w.daten!, c)).map((i) => i.k));
+      const drin = items.filter(({ ware: w }) => imRegal(r, w.daten!, c));
+      this.regal.replaceChildren(...(r === 'tipp' ? [this.budget, el('h4', {}, `Passt zu ${c.name}`)] : []), ...drin.map((i) => i.k));
       this.regal.dataset.regal = r;
       this.regal.scrollTop = 0;
-      const erste = this.regal.firstElementChild as HTMLElement | null;
-      if (erste) this.zeigen(WAREN.find((w) => w.id === erste.dataset.ware)!, m);
+      const erste = r === 'tipp' ? budgettipps(s)[0] : drin[0]?.ware.id;
+      if (erste) this.zeigen(WAREN.find((w) => w.id === erste)!, m);
     };
     this.regalreiter.replaceChildren(...(Object.keys(REGALE) as Regal[]).map((r) => el('button', { type: 'button', role: 'tab', onclick: () => oeffnen(r) }, REGALE[r])));
     oeffnen('tipp');
@@ -344,7 +367,15 @@ export class Matchanzeige {
     if (raus) return;
 
     this.gold.replaceChildren(el('b', {}, String(s.gold)), ' Gold');
-    for (const { wurzel, preis, ware } of this.kacheln.values()) {
+    const tipps = budgettipps(s);
+    const budgetstand = [s.gold, tipps].join('|');
+    if (budgetstand !== this.budgetstand) {
+      this.budgetstand = budgetstand;
+      this.budgetkacheln = tipps.map((id) => this.budgetkachel(id));
+      const reicht = this.budgetkacheln.some((k) => preisFuer(s, k.ware.preis) <= s.gold);
+      this.budget.replaceChildren(el('h4', {}, reicht ? `Für deine ${s.gold} Gold` : 'Darauf lohnt es sich zu sparen'), ...this.budgetkacheln.map((k) => k.wurzel));
+    }
+    for (const { wurzel, preis, ware } of [...this.kacheln.values(), ...this.budgetkacheln]) {
       const kostet = preisFuer(s, ware.preis);
       preis.textContent = String(kostet);
       const da = s.items.includes(ware.id);

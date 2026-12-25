@@ -41,7 +41,7 @@ export const adiHue: ChampionDaten = {
       leben: 1645, mana: 100, manaProSekunde: 0, angriff: 81, macht: 0, angriffeProSekunde: 0.95, reichweite: 1.75,
       ruestung: 34, widerstand: 46, tempo: 4.5,
     },
-    lebenJeStufe: 194,
+    lebenJeStufe: 216,
     angriffsbewegungen: ['schlag', 'stampfen'],
     angriffsbewegungenVerwandelt: ['faustRechts', 'faustLinks', 'haken', 'faustLinks', 'tritt'],
     passive: {

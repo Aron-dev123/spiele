@@ -1,4 +1,4 @@
-// Spielt die fertige Datei dist/Freunde-Arena.html im echten Browser durch, wie nach einem Doppelklick.
+// Spielt die fertige Datei dist/Arena-2.0.html im echten Browser durch, wie nach einem Doppelklick.
 //
 // Aufruf:  npm run browsertest            (vorher: npm run build)
 //          npm run browsertest -- kamera  (nur eine Prüfgruppe)
@@ -16,7 +16,7 @@ try {
   playwright = holen(path.join(execSync('npm root -g').toString().trim(), 'playwright'));
 }
 
-const datei = path.resolve(import.meta.dirname, '../dist/Freunde-Arena.html');
+const datei = path.resolve(import.meta.dirname, '../dist/Arena-2.0.html');
 if (!fs.existsSync(datei)) throw new Error('Erst „npm run build“ ausführen.');
 const bilder = path.resolve(import.meta.dirname, '../testbilder');
 fs.mkdirSync(bilder, { recursive: true });
@@ -2530,7 +2530,7 @@ gruppe('Joel', async ({ seite, pruefe, warte, bildpunkt, starten, stellen }) => 
     const schauen = () => {
       const { arena } = window;
       const { wurzel } = arena.darsteller.get(0).ansicht;
-      for (const n of ['Controller vor dem Bauch', 'Controller am Kabel']) if (wurzel.getObjectByName(n).visible) gesehen.add(n);
+      for (const n of ['Maus auf dem Pad', 'Maus am Kabel']) if (wurzel.getObjectByName(n).visible) gesehen.add(n);
       if (arena.darsteller.get(2).ansicht.wurzel.getObjectByName('Hantel').visible) gesehen.add(arena.darsteller.get(2).ansicht.wurzel.position.y > 2 ? 'Hantel oben' : 'Hantel');
       const palme = arena.welt.szene.getObjectByName('Joels Palme');
       if (palme && wurzel.position.y > 3) gesehen.add('auf der Palme');
@@ -2581,7 +2581,7 @@ gruppe('Joel', async ({ seite, pruefe, warte, bildpunkt, starten, stellen }) => 
   await stellen(1, -9, 7);
   await stellen(3, 11, -9);
   await stellen(2, 3, 0, { leben: 6000, werte: { ...(await figur(2)).werte, leben: 6000 } });
-  await pruefe('schlägt mit dem Controller zu, auch am Kabel. Zweimal dasselbe ist keine Kombo', async () => {
+  await pruefe('zockt mit Maus und Pad und schlägt mit der Maus am Kabel zu. Zweimal dasselbe ist keine Kombo', async () => {
     await stellen(2, 0.2, 0);
     await frisch();
     await merken();
@@ -2594,9 +2594,9 @@ gruppe('Joel', async ({ seite, pruefe, warte, bildpunkt, starten, stellen }) => 
     const vorher = (await figur(2)).leben;
     const p = await bildpunkt(0.2, 0);
     await seite.mouse.click(p.x, p.y, { button: 'right' });
-    await warte(() => window.schlaege.has('controllerhieb') && window.schlaege.has('controllerschwung'));
-    await gespielt('controllerschlag');
-    await gesehen('Controller vor dem Bauch', 'Controller am Kabel');
+    await warte(() => window.schlaege.has('maushieb') && window.schlaege.has('mausschwung'));
+    await gespielt('mausschlag');
+    await gesehen('Maus auf dem Pad', 'Maus am Kabel');
     if (await seite.evaluate(() => window.gesehen.has('.kombo'))) throw new Error('Kombo trotz gleicher Treffer');
     await seite.evaluate(() => window.arena.befehle.push({ art: 'stopp', einheit: 0 }));
     return (await figur(2)).leben < vorher;
@@ -2860,11 +2860,11 @@ gruppe('Match bedienen', async ({ seite, pruefe, warte }) => {
     const regale = {};
     for (const k of await seite.$$('.warenreiter button')) {
       await k.click();
-      regale[await k.textContent()] = await seite.$$eval('.regal .kachel', (l) => l.map((x) => x.dataset.ware));
+      regale[await k.textContent()] = await seite.$$eval('.regal .kachel[data-ware]', (l) => l.map((x) => x.dataset.ware));
     }
     await seite.click('.warenreiter button >> nth=0');
     const { Schuhe: schuhe, Alle: alle, ...rest } = regale;
-    const namen = ['Für dich', 'Kämpfer', 'Schütze', 'Assassine', 'Magier', 'Tank', 'Support'];
+    const namen = ['Empfohlen', 'Kämpfer', 'Schütze', 'Assassine', 'Magier', 'Tank', 'Support'];
     return JSON.stringify(Object.keys(rest)) === JSON.stringify(namen) && schuhe.length === 8 && alle.length >= 75 && Object.values(rest).every((l) => l.length >= 16)
       && ![alle, ...Object.values(rest)].flat().some((id) => schuhe.includes(id)) && Object.entries(regale).map(([n, l]) => `${n} ${l.length}`).join(', ');
   });
@@ -2878,6 +2878,25 @@ gruppe('Match bedienen', async ({ seite, pruefe, warte }) => {
     const s = await ich();
     await seite.click('.warenreiter button >> nth=0');
     return s.items.length === 1 && s.gold === 1000 && (await seite.$$('.gekauft')).length === 0;
+  });
+  await pruefe('Unter „Empfohlen“ stehen immer drei Vorschläge zum Gold von jetzt', async () => {
+    const tipps = () => seite.$$eval('.budget .kachel', (l) => l.map((x) => ({ id: x.dataset.tipp, teuer: x.classList.contains('zu-teuer') })));
+    const mit = async (gold, items) => {
+      await seite.evaluate(([g, i]) => Object.assign(window.arena.match.spieler(0), { gold: g, items: i }), [gold, items]);
+      await warte((g) => document.querySelector('.vorbereitung output.gold b').textContent === String(g), gold);
+      await seite.waitForTimeout(400);
+      return tipps();
+    };
+    const erste = await mit(500, []);
+    if (erste.length !== 3 || erste[0].id !== 'adidas' || erste.some((t) => t.teuer)) throw new Error(JSON.stringify(erste));
+    await seite.click('.budget .kachel >> nth=0');
+    await warte(() => window.arena.match.spieler(0).items.includes('adidas'));
+    // Danach ist das Gold weg: Jetzt steht dort, worauf es sich zu sparen lohnt
+    await warte(() => document.querySelector('.budget h4').textContent.includes('sparen') && document.querySelectorAll('.budget .kachel.zu-teuer').length === 3);
+    const reich = await mit(2500, ['adidas']);
+    if (reich.length !== 3 || reich.some((t) => t.teuer)) throw new Error(JSON.stringify(reich));
+    await mit(1000, ['adidas']);
+    return `${erste.map((t) => t.id).join(', ')}, mit 2500 Gold ${reich.map((t) => t.id).join(', ')}`;
   });
   await pruefe('Rundenplan und Hinweis sagen, wann es wieder Gold gibt', async () => {
     const [plan, frage] = [await seite.$$eval('.rundenplan li', (l) => l.map((x) => x.textContent)), await seite.textContent('.vorbereitung')];
@@ -3349,14 +3368,20 @@ gruppe('Karten und Portale', async ({ seite, pruefe, warte, figur, klick, bildpu
     await seite.waitForTimeout(900);
     return !(await figur()).verschiebung;
   });
-  await pruefe('Brezelstrauch: drei Schläge, jeder heilt und verkürzt die Abklingzeiten', async () => {
+  await pruefe('Brezelstrauch: drei Schläge, jeder heilt, und über ihm verschwindet jedes Mal ein Leben', async () => {
     await vor(15.5);
     const p = await seite.evaluate(() => structuredClone(window.arena.simulation.stand.pflanzen.find((x) => x.art === 'brezelstrauch')));
     if (p?.leben !== 3) throw new Error('kein Strauch mit drei Brezeln da');
     await stellen(0, p.x * 0.85, p.z * 0.85, { leben: 500 });
     const takt = await seite.evaluate(() => (window.arena.simulation.einheit(0).bereitAb.e = window.arena.simulation.stand.takt + 3600));
+    // So viele volle Felder stehen über den Sträuchern, der angegriffene hat als einziger welche verloren
+    const felder = (n) => warte((soll) => [...document.querySelectorAll('.pflanzenleben.brezelstrauch:not(.leer)')].some((e) => e.children.length === 3 && e.querySelectorAll('i:not(.weg)').length === soll), n);
+    await felder(3);
     await klick(p.x, p.z);
-    for (const rest of [2, 1]) await warte(([x, z, n]) => window.arena.simulation.stand.pflanzen.find((q) => q.x === x && q.z === z)?.leben === n, [p.x, p.z, rest]);
+    for (const rest of [2, 1]) {
+      await warte(([x, z, n]) => window.arena.simulation.stand.pflanzen.find((q) => q.x === x && q.z === z)?.leben === n, [p.x, p.z, rest]);
+      await felder(rest);
+    }
     await warte(([x, z]) => !window.arena.simulation.stand.pflanzen.some((q) => q.x === x && q.z === z), [p.x, p.z]);
     const e = await figur();
     const kuerzer = (takt - e.bereitAb.e) / 60;

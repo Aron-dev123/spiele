@@ -53,9 +53,25 @@ const ringwand = (boden: THREE.ShaderMaterial) => new THREE.ShaderMaterial({
   transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
 });
 
+/** Ein Kreis aus so vielen Bögen, wie die Pflanze Leben hat, mit Lücken dazwischen. */
+const BOEGEN = new Map<number, THREE.BufferGeometry[]>();
+function bogenformen(leben: number): THREE.BufferGeometry[] {
+  const luecke = leben > 1 ? 0.24 : 0;
+  const winkel = (Math.PI * 2) / leben;
+  const da = BOEGEN.get(leben) ?? Array.from({ length: leben }, (_, i) =>
+    new THREE.RingGeometry(1.02, 1.2, 40, 1, Math.PI / 2 + i * winkel + luecke / 2, winkel - luecke).rotateX(-Math.PI / 2).translate(0, 0.05, 0));
+  BOEGEN.set(leben, da);
+  return da;
+}
+const bogenstoff = (farbe: number) => new THREE.MeshBasicMaterial({ color: farbe, transparent: true, opacity: 0.9, depthWrite: false, toneMapped: false });
+const BOGENSTOFF = { brezelstrauch: bogenstoff(0x8dff5e), knallerbsen: bogenstoff(0xff8a4a) };
+
 interface Pflanzenbild {
   gruppe: THREE.Group;
   brezeln: THREE.Mesh[];
+  /** Leuchtender Ring am Boden, ein Bogen je Leben. */
+  boegen: THREE.Mesh[];
+  bodenring: THREE.Group;
   alter: number;
   /** Sekunden seit dem letzten Treffer, für das Wackeln. */
   seitTreffer: number;
@@ -247,25 +263,29 @@ export class Kartenbilder {
           const m = teil('brezel');
           m.position.set(x, y, z);
           m.rotation.set(kipp, seite, 0, 'YXZ');
-          m.scale.setScalar(1.2);
+          m.scale.setScalar(1.5);
           return m;
         }) : [];
         const schein = fussfleck();
         (schein.material as THREE.MeshBasicMaterial).color.set(PFLANZEN[p.art].farbe);
         schein.position.y = 0.03;
         schein.scale.setScalar(1.9);
-        gruppe.add(teil(p.art), ...brezeln, schein);
+        const boegen = bogenformen(PFLANZEN[p.art].leben).map((f) => new THREE.Mesh(f, BOGENSTOFF[p.art]));
+        const bodenring = new THREE.Group().add(...boegen);
+        gruppe.add(teil(p.art), ...brezeln, schein, bodenring);
         this.gruppe.add(gruppe);
-        this.pflanzen.set(p.id, (b = { gruppe, brezeln, alter: 0, seitTreffer: 9 }));
+        this.pflanzen.set(p.id, (b = { gruppe, brezeln, boegen, bodenring, alter: 0, seitTreffer: 9 }));
       }
       b.alter += dt;
       b.seitTreffer += dt;
-      b.brezeln.forEach((m, i) => (m.visible = i < p.leben));
+      for (const teile of [b.brezeln, b.boegen]) teile.forEach((m, i) => (m.visible = i < p.leben));
       const t = Math.min(1, b.alter / 0.7);
       // Knallkugeln pulsieren, als könnten sie jeden Moment platzen
       const prall = p.art === 'knallerbsen' ? 0.035 * Math.sin(this.zeit * 5 + p.id) : 0;
       b.gruppe.scale.setScalar(Math.max(0.01, (t < 1 ? 1.12 * Math.sin(t * 1.9) : 1.06 + prall) * (unterMaus === p.id ? 1.12 : 1)));
       b.gruppe.rotation.z = Math.sin(this.zeit * 1.7 + p.id) * 0.04 + Math.sin(b.seitTreffer * 34) * 0.22 * Math.exp(-b.seitTreffer * 7);
+      // Der Strauch wackelt, der Ring bleibt am Boden
+      b.bodenring.rotation.z = -b.gruppe.rotation.z;
       if (Math.random() < dt * 3) this.funken.streuen(p.x, 0.9, p.z, 1, { farbe: PFLANZEN[p.art].farbe, tempo: 0.3, hoch: 0.9, schwere: 0, groesse: 0.2, dauer: 0.9, streuung: 0.5 });
     }
     for (const [id, b] of this.pflanzen) {

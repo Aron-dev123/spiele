@@ -17,7 +17,7 @@ export const joel: ChampionDaten = {
     'Nicht labern, machen.',
   ],
   ausrufe: {
-    start: ['So, Klartext.', 'Controller ist geladen.', 'Jungs, Handys weg!'],
+    start: ['So, Klartext.', 'Maus ist kalibriert.', 'Jungs, Handys weg!'],
     kill: ['Und raus.', 'Nächstes Level.', 'Hab ich doch gesagt.'],
     gefallen: ['Verbindung verloren …', 'Das war Lag!'],
     belebt: ['Weiter geht’s, Continue.', 'Zweites Leben.'],
@@ -40,8 +40,8 @@ export const joel: ChampionDaten = {
       leben: 1870, mana: 0, manaProSekunde: 0, angriff: 72, macht: 0, angriffeProSekunde: 0.92, reichweite: 1.85,
       ruestung: 34, widerstand: 46, tempo: 4.5,
     },
-    lebenJeStufe: 200,
-    angriffsbewegungen: ['controllerhieb', 'controllerschwung'],
+    lebenJeStufe: 182,
+    angriffsbewegungen: ['maushieb', 'mausschwung'],
     passive: {
       art: 'kombo', name: 'Kombo', symbol: 'kombo',
       text: 'Trifft Joel innerhalb von drei Sekunden immer wieder mit etwas anderem, Angriff oder Fähigkeit, zählt die Kombo hoch, höchstens bis fünf. Ab dem zweiten Treffer macht jeder mehr Schaden.',

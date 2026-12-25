@@ -39,7 +39,7 @@ export const j: ChampionDaten = {
       leben: 1450, mana: 0, manaProSekunde: 0, angriff: 80, macht: 0, angriffeProSekunde: 0.95, reichweite: 1.75,
       ruestung: 40, widerstand: 48, tempo: 4.6,
     },
-    lebenJeStufe: 159,
+    lebenJeStufe: 160,
     angriffsbewegungen: ['tritt', 'faustRechts', 'faustLinks'],
     passive: {
       art: 'laufen', name: 'Warmgelaufen', symbol: 'warmgelaufen',
