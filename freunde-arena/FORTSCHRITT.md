@@ -2,9 +2,9 @@
 
 ## Stand
 
-**Etappe 6 (Feinschliff) ist fertig gebaut und geprüft und wartet auf das Okay des Nutzers.** Etappe 1 bis 5 sind abgenommen, alle 14 Freunde sind freigegeben. Auf der Webseite steht der Stand vom 25.12.2026, mit Passwort und BETA. Nach Etappe 6 kamen am 24.12.2026 stärkere Fähigkeiten mit längeren Abklingzeiten, zwei weitere Angleichungen und der Nebel dazu, am 25.12.2026 neue Bilder für Items, Augments und Fähigkeiten sowie die Ideen 1 bis 6 aus dem Vorbild (siehe unten).
+**Etappe 6 (Feinschliff) ist fertig gebaut und geprüft und wartet auf das Okay des Nutzers.** Etappe 1 bis 5 sind abgenommen, alle 14 Freunde sind freigegeben. Auf der Webseite steht der Stand vom 25.12.2026, mit Passwort und BETA. Nach Etappe 6 kamen am 24.12.2026 stärkere Fähigkeiten mit längeren Abklingzeiten, zwei weitere Angleichungen und der Nebel dazu, am 25.12.2026 neue Bilder für Items, Augments und Fähigkeiten sowie die Ideen 1 bis 6 aus dem Vorbild (siehe unten). Seit dem Abend des 25.12.2026 heißt das Spiel „Arena 2.0“. Dieser Stand mit Arons Gelbschein, dem neuen Robin und stärkeren Items liegt auf dem Arbeitszweig und ist noch nicht auf der Webseite.
 
-Geprüft mit 870 Regel-, Daten- und Klangtests und 337 Prüfungen im Browser (Chromium), darunter ein ganzes Match von der ersten Runde bis zum Endstand.
+Geprüft mit 876 Regel-, Daten- und Klangtests und 338 Prüfungen im Browser (Chromium), darunter ein ganzes Match von der ersten Runde bis zum Endstand.
 
 - Ablauf: Championauswahl, auf Wunsch mit Partner, dann Runden aus Vorbereitung, Kampf und Rundenergebnis, bis ein Team übrig ist. Es laufen immer zwei Kämpfe gleichzeitig. Wer früher fertig ist, schaut beim anderen zu. Bei drei Teams setzt reihum eines aus.
 - Festzelt vor Runde 2 und 8: Drei Gaststars stehen zur Wahl, alle laufen auf eines der drei Felder, dann wird jemand gezogen. Der Gast auf seinem Feld bleibt bis zum Ende des Matchs. Zwanzig Gaststars, alle erfunden. Neun greifen in den Kampf ein, elf ändern eine Regel für alle.
@@ -80,7 +80,8 @@ Seit Etappe 6 dazu:
 - [x] Symbole der Fähigkeiten im selben Stil wie Items und Augments (Wunsch vom 25.12.2026)
 - [x] Okay für `main` mit Nebel, stärkeren Fähigkeiten, neuen Bildern, Ideen 1 bis 6 und Arons neuer Passive (Nutzer, 25.12.2026)
 - [x] Arons Q heißt „Gelbschein“, Robin ist Assassine mit neuer Ultimate „Hütchenspiel“ und neuer Passive (Wunsch vom 25.12.2026), siehe „Gelbschein und Hütchenspiel“
-- [ ] Okay für Arons Gelbschein und den neuen Robin, danach auf die Webseite
+- [x] Name „Arena 2.0“, Vorschläge zum Gold, Joels Computermaus, Leben der Pflanzen und stärkere Items (Wunsch vom 25.12.2026), siehe „Arena 2.0“
+- [ ] Okay für Arena 2.0 samt Arons Gelbschein und dem neuen Robin, danach auf die Webseite
 - [ ] Stufe „Leicht“: Soll sie ausgeglichener werden? Sie würde dabei etwas schwerer. Frage an den Nutzer vom 25.12.2026
 - [ ] „Nur ein Kampf“ läuft ohne Items. Dort sind die Unterschiede größer als im Match (44 bis 55 %), siehe „Dritte Angleichung“
 - [ ] Musik und Klänge anhören (kann nur der Nutzer)
@@ -369,6 +370,10 @@ Tabelle, gemessen in 2000 ganzen Matches mit dem fertigen Stand, halb Mittel, ha
 | Tim München Master | 49,7 | 26,0 | 48,5 | 50,7 | 50,8 | 48,2 | 51,7 |
 | Aron | 49,0 | 22,7 | 46,6 | 51,4 | 50,2 | 49,0 | 47,4 |
 | Julian | 48,2 | 22,2 | 46,5 | 49,8 | 47,4 | 48,7 | 48,1 |
+
+- Zwölf der 14 liegen zwischen 49,7 und 51,0 %. Julian und Aron sind auf Mittel schwächer (46,5 und 46,6 %), auf Schwer nicht. Heiko ist umgekehrt auf Mittel stark (54,3 %).
+- Robin gewinnt im Duell mit dem fertigen Stand 63,6 % auf Schwer (546 Duelle) und 70,8 % auf Mittel (644 Duelle). Auf der Webseite waren es auf Schwer 38,8 %. Im Match, also zwei gegen zwei, liegt er trotzdem im Mittelfeld.
+- Endprüfung: 876 von 876 Regeltests und 338 von 338 Browserprüfungen bestanden. Fehlersuche mit 50 Matches (590 Runden, 35.200 Fähigkeiten, 1256-mal mitten im Match gespeichert und geladen) und Klicktest mit Aron, Robin und Joel bis Runde 5 ohne Auffälligkeit.
 
 ## Etappen
 
