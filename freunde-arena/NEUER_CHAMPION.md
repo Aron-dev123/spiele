@@ -46,7 +46,7 @@ Der Datentest nennt alles, was fehlt.
 
 | Was | Wo |
 |---|---|
-| Symbole für Passive, Q, W, E, R | `src/spiel/oberflaeche/symbole.ts` |
+| Symbole für Passive, Q, W, E, R | je ein kleines Modell in `werkzeuge/bilder/skills-c.js` (Köpfe, Figuren und Hände stehen fertig in `leute.js`), dann `npm run bilder` |
 | Geschosse (`bild`, `angriffsbild`) | `STILE` in `src/spiel/kampf/geschosse.ts`, Gegenstände in `kampf/requisiten.ts` |
 | Flächen (`bild`) | `FLAECHENBILDER` und Zeichnung in `src/spiel/kampf/effekte.ts` |
 | Klänge | Rezept in `REZEPTE`, Zuordnung in `GESCHOSSTON` und `FLAECHENTON` (`src/spiel/ton/klaenge.ts`) |

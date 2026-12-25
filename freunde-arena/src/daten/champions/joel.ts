@@ -37,10 +37,10 @@ export const joel: ChampionDaten = {
   kampf: {
     klasse: 'assassine',
     werte: {
-      leben: 1850, mana: 0, manaProSekunde: 0, angriff: 72, macht: 0, angriffeProSekunde: 0.92, reichweite: 1.85,
+      leben: 1870, mana: 0, manaProSekunde: 0, angriff: 72, macht: 0, angriffeProSekunde: 0.92, reichweite: 1.85,
       ruestung: 34, widerstand: 46, tempo: 4.5,
     },
-    lebenJeStufe: 190,
+    lebenJeStufe: 200,
     angriffsbewegungen: ['controllerhieb', 'controllerschwung'],
     passive: {
       art: 'kombo', name: 'Kombo', symbol: 'kombo',

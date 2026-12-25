@@ -2,14 +2,14 @@
 
 ## Stand
 
-**Etappe 6 (Feinschliff) ist fertig gebaut und geprüft und wartet auf das Okay des Nutzers.** Etappe 1 bis 5 sind abgenommen, alle 14 Freunde sind freigegeben. Auf der Webseite steht der Stand nach Etappe 6, mit Passwort und BETA. Danach kamen am 24.12.2026 stärkere Fähigkeiten mit längeren Abklingzeiten, zwei weitere Angleichungen und der Nebel dazu, am 25.12.2026 neue Bilder für Items und Augments. Das liegt bisher nur auf dem Arbeitszweig.
+**Etappe 6 (Feinschliff) ist fertig gebaut und geprüft und wartet auf das Okay des Nutzers.** Etappe 1 bis 5 sind abgenommen, alle 14 Freunde sind freigegeben. Auf der Webseite steht der Stand nach Etappe 6, mit Passwort und BETA. Danach kamen am 24.12.2026 stärkere Fähigkeiten mit längeren Abklingzeiten, zwei weitere Angleichungen und der Nebel dazu, am 25.12.2026 neue Bilder für Items, Augments und Fähigkeiten sowie die Ideen 1 bis 6 aus dem Vorbild (siehe unten). Das liegt bisher nur auf dem Arbeitszweig.
 
-Geprüft mit 830 Regel-, Daten- und Klangtests und 326 Prüfungen im Browser (Chromium), darunter ein ganzes Match von der ersten Runde bis zum Endstand.
+Geprüft mit 860 Regel-, Daten- und Klangtests und 337 Prüfungen im Browser (Chromium), darunter ein ganzes Match von der ersten Runde bis zum Endstand.
 
 - Ablauf: Championauswahl, auf Wunsch mit Partner, dann Runden aus Vorbereitung, Kampf und Rundenergebnis, bis ein Team übrig ist. Es laufen immer zwei Kämpfe gleichzeitig. Wer früher fertig ist, schaut beim anderen zu. Bei drei Teams setzt reihum eines aus.
-- Festzelt vor Runde 2 und 8: Drei Gaststars stehen zur Wahl, alle laufen auf eines der drei Felder, dann wird jemand gezogen. Der Gast auf seinem Feld bleibt bis zum Ende des Matchs. Zwölf Gaststars, alle erfunden. Fünf greifen in den Kampf ein, sieben ändern eine Regel für alle.
+- Festzelt vor Runde 2 und 8: Drei Gaststars stehen zur Wahl, alle laufen auf eines der drei Felder, dann wird jemand gezogen. Der Gast auf seinem Feld bleibt bis zum Ende des Matchs. Zwanzig Gaststars, alle erfunden. Neun greifen in den Kampf ein, elf ändern eine Regel für alle.
 - Geld wie im Vorbild (seit dem 24.12.2026): 500 Gold zum Start, je 2500 in den Runden 4, 6, 9, 11 und 13, dazu 250 für beide Partner, sobald ihr Team in einer Runde das erste Mal jemanden besiegt. Links steht ein Plan mit den nächsten sechs Runden.
-- Augments in den Runden 1, 3, 5, 7, 10 und 12, also immer zwischen den Geldrunden: Silber, Gold und Prismatisch kommen gleich oft, alle Spieler einer Runde haben dieselbe Stufe. 30 Augments, je 10 pro Stufe.
+- Augments in den Runden 1, 3, 5, 7, 10 und 12, also immer zwischen den Geldrunden: Silber, Gold und Prismatisch kommen gleich oft, alle Spieler einer Runde haben dieselbe Seltenheit. 36 Augments, je 12 pro Seltenheit. Jedes lässt sich ab Runde 5 aufwerten, bis Stufe 3.
 - Würfe: Jede der drei Karten lässt sich bei jeder Auswahl einmal neu würfeln. Wertepakete lassen sich nicht würfeln.
 - Shop mit einem Regal je Klasse (Kämpfer, Schütze, Assassine, Magier, Tank, Support), dazu „Für dich“, „Schuhe“ und „Alle“. 77 Items, 66 davon mit eigener Wirkung, 10 lassen sich benutzen. Ein Item kann in mehreren Klassen stehen. Die acht Paar Schuhe gibt es nur unter „Schuhe“, jeder trägt höchstens eines. Außerdem drei Zufallskäufe mit je drei Karten zur Wahl: Wertepaket, Wundertüte (große Items), Überraschung (26 prismatische Items, vorher 8). Mit dem ersten Gaststar bekommt jeder ein prismatisches Item geschenkt, mit dem zweiten ein großes Wertepaket.
 - Fünf Karten mit eigenem Grundriss, Boden, Wetter und Licht: Herbsthof, Frostlichtung, Palmenoase, Glutkammer, Seerosenteich. Jede Runde eine andere. Becken (Wasser, Eisloch, Lava) sperren den Weg, Geschosse fliegen darüber.
@@ -28,6 +28,8 @@ Seit Etappe 6 dazu:
 - Einführung in sechs kurzen Schritten, danach eine Seite „So läuft ein Match“.
 - Vier eigene Musikstücke (Menü, Einkauf, Festzelt, Kampf), im Ring mit mehr Instrumenten, mit eigenem Lautstärkeregler. Gehört hat sie noch niemand.
 - Alle 20 Tasten lassen sich ändern, auch die Einführung nennt dann die neuen.
+- Ideen 1 bis 6 aus dem Vorbild: Augments aufwerten, Werkstatt, Aufgaben, Mutprobe, mehr Geschenke, acht neue Gaststars. Einzelheiten unter „Ideen aus dem Vorbild“.
+- 72 plastische Symbole für Passive, Q, W, E und R aller Freunde, im selben Stil wie Items und Augments, auf der Farbe der Klasse.
 - 159 neue plastische Bilder für alle Items, Augments, Schuhe, Wertepakete und die beiden Zauber. Karten mit Metallrahmen je Seltenheit, der prismatische schillert. Shop mit größeren Bildern, Münzen vor den Preisen und farbigen Rahmen im Rucksack.
 - Figuren sind im Kampf vereinfacht: 5.000 bis 22.000 statt 23.000 bis 49.000 Dreiecke je Figur. Im Menü sieht man die feine Fassung.
 
@@ -74,8 +76,8 @@ Seit Etappe 6 dazu:
 - [x] Freunde noch näher zusammen, mit 4000 ganzen Matches bestätigt (Wunsch vom 24.12.2026), siehe „Dritte Angleichung“
 - [x] Nebel: Man sieht nur, was das eigene Team gerade sehen kann (Wunsch vom 24.12.2026)
 - [x] Bilder der Items und Augments neu gebaut, Karten, Shop und Leiste aufgewertet (Wunsch vom 25.12.2026)
-- [ ] Der Nutzer sucht aus, welche Ideen aus dem Vorbild gebaut werden, siehe „Ideen aus dem Vorbild“
-- [ ] Die Symbole der Fähigkeiten (Q, W, E, R) sind noch flach gezeichnet und könnten denselben Stil bekommen
+- [x] Ideen aus dem Vorbild: Der Nutzer hat am 25.12.2026 Nr. 1 bis 6 ausgesucht, gebaut am selben Tag
+- [x] Symbole der Fähigkeiten im selben Stil wie Items und Augments (Wunsch vom 25.12.2026)
 - [ ] Okay des Nutzers für den neuen Stand auf `main` (Webseite)
 - [ ] „Nur ein Kampf“ läuft ohne Items. Dort sind die Unterschiede größer als im Match (44 bis 55 %), siehe „Dritte Angleichung“
 - [ ] Musik und Klänge anhören (kann nur der Nutzer)
@@ -158,18 +160,36 @@ Kein Fehler: Steht ein menschlicher Partner still und ist kein Gegner zu sehen, 
 - Shop und Kartenwahl in 1600 × 900, 1366 × 657, 1280 × 720 und 1000 × 600 angesehen.
 - Die Spieldatei ist durch die Bilder von 6,3 auf 7,7 MB gewachsen.
 
-## Ideen aus dem Vorbild (25.12.2026, noch nicht freigegeben)
+## Ideen aus dem Vorbild (25.12.2026)
 
-Auf Wunsch des Nutzers nachgesehen, was der Arena-Modus sonst noch hat. Die Webseiten waren nur über Suchauszüge lesbar, Einzelheiten können also abweichen. Gebaut wird erst, was der Nutzer aussucht.
+Auf Wunsch des Nutzers nachgesehen, was der Arena-Modus sonst noch hat. Die Webseiten waren nur über Suchauszüge lesbar, Einzelheiten können also abweichen. Der Nutzer hat Nr. 1 bis 6 ausgesucht („Mache nur 1,2,3,4,5,6“), die sind gebaut:
+
+| Nr. | Idee | So ist es gebaut |
+|---|---|---|
+| 1 | Augments aufwerten | drei Stufen je Augment. Ab Runde 5 ist eine der drei Karten eine Aufwertung für ein eigenes Augment, in prismatischen Runden gleich zwei Stufen. Sterne zeigen die Stufe |
+| 2 | Werkstatt | vor Runde 8 zwei Karten: „Noch ein Platz“ (sofort ein weiteres Augment) oder „Umbau“ (eines abgeben, ein anderes steigt auf Stufe 3) |
+| 3 | Aufgaben | sechs neue Augments mit Aufgabe und Zähler. Sie kommen nur in den Runden 1, 3 und 5 und steigen auf, sobald die Aufgabe geschafft ist |
+| 4 | Mutprobe | Knopf neben „Match starten“: ein zufälliger Freund, dafür in Runde 1 ein Wertepaket nach Wahl und zwei Würfe extra |
+| 5 | Geschenke | großes Wertepaket in Runde 7 und 10. Zum zweiten Gaststar liegen drei von sechs Geschenken zur Wahl, für alle dieselben |
+| 6 | Gaststars | acht neue, alle erfunden |
+
+Die sechs Aufgaben:
+
+| Augment | Seltenheit | Aufgabe | Belohnung |
+|---|---|---|---|
+| Strichliste | Silber | an 5 Kills beteiligt | 16 % mehr Schaden, 8 % Lauftempo |
+| Stammplatz | Silber | 3 Runden gewinnen | 380 Leben, 24 Rüstung und Magieschutz, 20 % Eile |
+| Titelkampf | Gold | an 6 Kills beteiligt | Siegergürtel, ein Item, das es sonst nicht gibt. Ist der Rucksack voll, wartet er |
+| Erste-Hilfe-Kurs | Gold | 3000 Leben heilen | 20 % mehr Heilung für dich, 25 % mehr Heilung und Schilde für den Partner, jede Fähigkeit heilt euch beide |
+| Abrissbirne | Prismatisch | 14.000 Schaden machen | 25 % mehr Schaden, alle 4 s ein Einschlag mit Umkreis |
+| Fels in der Brandung | Prismatisch | 18.000 Schaden einstecken | 25 % mehr Leben und 200 dazu, je 30 Rüstung und Magieschutz, Schild unter halbem Leben |
+
+Die acht Gäste: Postbote Paul wirft Pakete mit Schild ab, Feuerwerkerin Fina lässt Raketen einschlagen, Karussell-Kalle zieht alle in die Kreismitte, und bei Fotograf Flori sieht alle 14 Sekunden kurz jeder jeden. Die übrigen ändern eine Regel: Wirtin Resi gibt 250 Gold je Runde, bei Professor Pfiffig verbessert jeder ein Augment, Trostpreis-Trixi schenkt große Wertepakete unter 60 und unter 30 Teamleben, bei Doktor Pflaster geht Wiederbeleben zweimal je Runde.
+
+Nicht gebaut, weiterhin möglich:
 
 | Nr. | Idee | Vorbild | Bei uns | Aufwand |
 |---|---|---|---|---|
-| 1 | Augments aufwerten | seit Patch 26.9 in mehreren Stufen | Stufe 1 bis 3. In späteren Augmentrunden kann eine der drei Karten ein vorhandenes Augment verbessern | groß |
-| 2 | Bastelrunde | Runde 8: weiterer Augment-Platz oder ein Augment abgeben und ein anderes aufwerten | „Werkstatt“ vor Runde 8, braucht Nr. 1 | mittel |
-| 3 | Aufgaben-Augments | etwa: genug Kills sammeln und dafür ein besonderes Item bekommen | vier bis sechs Augments mit Aufgabe und Fortschrittsanzeige | mittel |
-| 4 | Mutprobe | Zufalls-Champion, dafür Wertepaket und zusätzliche Würfe | Knopf in der Championauswahl | klein |
-| 5 | Geschenke statt Einheitspaket | kostenlose prismatische Werte in Runde 7 und 10 | prismatische Wertepakete in Runde 7 und 10, beim zweiten Gaststar Auswahl aus drei Geschenken | klein |
-| 6 | Mehr Gaststars mit Regeln | über 40 Gäste | acht weitere erfundene Gäste, später auch die Partnerinnen | mittel |
 | 7 | Karte mit rollenden Bomben | eigene Karte mit Minenbomben und großen Mauern | neue Karte „Kegelbahn“ mit rollenden Fässern | groß |
 | 8 | Pflanze in der Kartenmitte | Kraftblume und Schutzblume | umkämpfte Pflanze in der Mitte, abwechselnd Schaden oder Schild | klein |
 | 9 | Vorstellung vor dem Kampf | Karte mit Gegnern, Items und Augments | drei Sekunden Einblendung mit allen vier Figuren und einem Spruch | klein |
@@ -271,7 +291,7 @@ Auf Wunsch des Nutzers nachgesehen, was der Arena-Modus sonst noch hat. Die Webs
 | Wann es keinen Nebel gibt | im Festzelt, beim Zuschauen, nach dem Kampf und wenn das ganze eigene Team gefallen ist | dort gibt es nichts mehr zu verraten, und man will zusehen können |
 | Eigene Geschosse und Flächen im Nebel | bleiben sichtbar, fremde erst, wenn sie ins Helle kommen | man soll wissen, wohin man geschossen hat |
 | Verlorene Ziele | verschwindet das Ziel eines Angriffs im Nebel, läuft die Figur dorthin, wo es zuletzt war | sonst bliebe sie einfach stehen |
-| Bilder der Items und Augments | kleine 3D-Modelle aus Grundformen, vorab berechnet und als zwei Bildtafeln eingebaut | wirkt plastisch wie im Vorbild, bleibt vollständig selbst gemacht und kostet beim Spielen keine Rechenzeit |
+| Bilder der Items und Augments | kleine 3D-Modelle aus Grundformen, vorab berechnet und als drei Bildtafeln eingebaut | wirkt plastisch wie im Vorbild, bleibt vollständig selbst gemacht und kostet beim Spielen keine Rechenzeit |
 | Größter Kameraabstand | 22 statt 26 m | auch ganz herausgezoomt soll nie die ganze Karte im Bild sein |
 
 ## Änderungen auf Wunsch des Nutzers (23.12.2026)
@@ -291,6 +311,8 @@ Auf Wunsch des Nutzers nachgesehen, was der Arena-Modus sonst noch hat. Die Webs
 | Geldrunden, Geld für Kills, Startgold und Itempreise wie im Original (24.12.2026) | 500 Gold zum Start, 2500 in den Geldrunden, 250 für den ersten Kill des Teams je Runde, große Items einheitlich 2500. Alle Werte stehen unten bei „Match“ |
 | nicht die ganze Karte sehen (24.12.2026) | Nebel über allem, was das eigene Team nicht sieht, größter Kameraabstand kleiner |
 | schönere Items und Augments (25.12.2026) | 159 neue Bilder, Karten je Seltenheit mit eigenem Rahmen, Shop, Rucksack und Leiste angepasst |
+| Ideen 1 bis 6 aus dem Vorbild (25.12.2026) | siehe „Ideen aus dem Vorbild“ |
+| Symbole für Q, W, E und R schöner (25.12.2026) | 72 neue Bilder im Stil der Items, dazu ein Hintergrund mit Strahlen in der Farbe der Klasse |
 | Support mit passenden Items | 26 Items, davon neu: Walkie-Talkie, Picknickdecke, Freundschaftsband, Kofferradio, Taktiktafel |
 
 ## Startwerte
@@ -793,8 +815,10 @@ Gemessen in 72 Matches zwischen Computern: 47 % der Kämpfe gewonnen (Runde 1 un
 | Wert | Größe |
 |---|---|
 | Teamleben | 100, Niederlage kostet 15 (Runde 1 bis 4), 20 (5 bis 7), 30 (8 bis 10), 35 (ab 11) |
-| Vorbereitung | 50 s in Runde 1, 40 s in Geldrunden, 35 s mit Augment oder Geschenk, sonst 30 s. Endet früher, wenn alle bereit sind |
-| Rundenplan | 1 Augment und 500 Gold, 2 Gaststar und prismatisches Item, 3 Augment, 4 Gold, 5 Augment, 6 Gold, 7 Augment, 8 Gaststar und großes Wertepaket, 9 Gold, 10 Augment, 11 Gold, 12 Augment, 13 Gold, 14 Augment, danach jede ungerade Runde Gold |
+| Vorbereitung | 50 s in Runde 1, 60 s mit Werkstatt (Runde 8), 45 s bei mehreren Kartenwahlen, 40 s in Geldrunden, 35 s mit einer Kartenwahl, sonst 30 s. Endet früher, wenn alle bereit sind |
+| Rundenplan | 1 Augment und 500 Gold, 2 Gaststar und prismatisches Item, 3 Augment, 4 Gold, 5 Augment, 6 Gold, 7 Augment und großes Wertepaket, 8 Gaststar, Geschenk und Werkstatt, 9 Gold, 10 Augment und großes Wertepaket, 11 Gold, 12 Augment, 13 Gold, 14 Augment, danach jede ungerade Runde Gold |
+| Geschenke zum zweiten Gaststar | drei von sechs: 1250 Gold, großes Wertepaket, großes Item, eine Augmentstufe, 10 Teamleben, zwei Wertepakete mit drei Extrawürfen. Passt etwas nicht, gibt es 1250 Gold |
+| Mutprobe | ein Wertepaket nach Wahl und zwei Extrawürfe |
 | Festzelt | 25 s zum Laufen, 4 s sobald alle stehen, 8 s Ziehung |
 | Vorlauf und Rundenergebnis | 3 s und 8 s |
 | Gold | 500 zum Start, 2500 in jeder Geldrunde, für alle gleich |
@@ -831,8 +855,6 @@ Bis Runde 10 kommen damit 8000 Gold zusammen, dazu bis zu 250 je Runde für Kill
 - Werte prismatischer Items um 30 % angehoben, Durchschlag endet auch hier bei 40 %.
 - Wertepakete geben anderthalbmal so viel, große Pakete das 2,75-Fache eines kleinen (vorher das 3,5-Fache).
 - Besondere Wirkungen (die Sätze unter den Werten) sind gleich geblieben, ebenso kleine Items und Schuhe.
-
-Abweichung vom Vorbild: Zum zweiten Gaststar gibt es weiterhin ein großes Wertepaket statt einer Auswahl verschiedener Geschenke.
 
 Gemessen in 120 Matches zwischen Computern mit den neuen Geldregeln: meist 10 bis 13 Runden, in der Mitte 11, und 14,3 bis 22,7 Minuten, in der Mitte 16,6. Kampfdauer in der Mitte 27 s. Mit den alten Regeln waren es in 90 Matches 12 Runden, 16,5 Minuten und ebenfalls 27 s. Je Match wird 55-mal gepflückt und sechsmal ein Portal benutzt.
 

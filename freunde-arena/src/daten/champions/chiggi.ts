@@ -36,7 +36,7 @@ export const chiggi: ChampionDaten = {
       leben: 1820, mana: 0, manaProSekunde: 0, angriff: 59, macht: 0, angriffeProSekunde: 0.68, reichweite: 2.1,
       ruestung: 34, widerstand: 56, tempo: 4.15,
     },
-    lebenJeStufe: 88,
+    lebenJeStufe: 100,
     angriffsbewegungen: ['fahnenhieb', 'scheinklatsche'],
     passive: {
       art: 'gehilfe', name: 'Fußvolk', symbol: 'fussvolk',

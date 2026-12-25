@@ -90,7 +90,7 @@ export const PRISMA: AugmentDaten[] = [
   {
     id: 'abrissbirne', name: 'Abrissbirne', symbol: 'abrissbirne', seltenheit: 'prismatisch',
     text: 'Erst musst du zeigen, dass du etwas kaputt bekommst.',
-    aufgabe: { zaehlt: 'schaden', ziel: 10000, auftrag: 'Mache zusammen 10.000 Schaden.' }, werte: { angriff: 8, macht: 14 },
+    aufgabe: { zaehlt: 'schaden', ziel: 14000, auftrag: 'Mache zusammen 14.000 Schaden.' }, werte: { angriff: 8, macht: 14 },
     stufen: [{
       neu: 'Ein Viertel mehr Schaden. Alle vier Sekunden kracht dein Treffer mit einer Abrissbirne ins Ziel und alles darum herum.', werte: { angriff: 16, macht: 28 }, eigen: { mehrSchaden: 0.25 },
       ausloeser: (['angriff', 'faehigkeit'] as const).map((wann): Ausloeser => ({
@@ -101,7 +101,7 @@ export const PRISMA: AugmentDaten[] = [
   {
     id: 'fels', name: 'Fels in der Brandung', symbol: 'fels', seltenheit: 'prismatisch',
     text: 'Wer viel einsteckt, wird mit der Zeit zu Stein.',
-    klassen: ['tank', 'kaempfer', 'unterstuetzer'], aufgabe: { zaehlt: 'erlitten', ziel: 14000, auftrag: 'Stecke zusammen 14.000 Schaden ein.' }, werte: { leben: 120 },
+    klassen: ['tank', 'kaempfer', 'unterstuetzer'], aufgabe: { zaehlt: 'erlitten', ziel: 18000, auftrag: 'Stecke zusammen 18.000 Schaden ein.' }, werte: { leben: 120 },
     stufen: [{
       neu: 'Viel mehr Leben und Schutz. Unter der Hälfte deines Lebens bekommst du einen dicken Schild, und Kontrolle wirkt kürzer.',
       werte: { leben: 200, lebenAnteil: 0.25, ruestung: 30, widerstand: 30, zaehigkeit: 0.2 },

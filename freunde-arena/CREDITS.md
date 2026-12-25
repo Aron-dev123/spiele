@@ -39,7 +39,7 @@ Nike, Adidas, Autry, Puma, New Balance, Timberland, Birkenstock und Crocs sind M
 
 ## Selbst gemacht
 
-Boden, Gebüsch, Laub, Effekte, Mauszeiger und Symbole sind im Programm selbst erzeugt, ebenso Eiswände, Schneemänner, Palmen, Kakteen, Sandstein, Basalt, Lava, Teiche, Laternen, Portale und das Festzelt der Karten nach dem Herbsthof. Die Bilder der Items, Augments und Zauber (`src/bilder/`) sind Fotos eigener kleiner 3D-Modelle, die in `werkzeuge/bilder/` aus Grundformen gebaut sind. Die Schuhe tragen keine Logos, Streifen oder anderen Markenzeichen. Auch alle Töne sind selbst erzeugt: Sie werden beim Start berechnet (`src/spiel/ton/`), es gibt keine Tondateien. Die vier Musikstücke sind ebenfalls für dieses Spiel geschrieben. Ihre Noten stehen in `src/spiel/ton/musik.ts`, die Instrumente rechnet der Browser.
+Boden, Gebüsch, Laub, Effekte, Mauszeiger und Symbole sind im Programm selbst erzeugt, ebenso Eiswände, Schneemänner, Palmen, Kakteen, Sandstein, Basalt, Lava, Teiche, Laternen, Portale und das Festzelt der Karten nach dem Herbsthof. Die Bilder der Items, Augments, Zauber und Fähigkeiten (`src/bilder/`) sind Fotos eigener kleiner 3D-Modelle, die in `werkzeuge/bilder/` aus Grundformen gebaut sind. Die Schuhe tragen keine Logos, Streifen oder anderen Markenzeichen. Auch alle Töne sind selbst erzeugt: Sie werden beim Start berechnet (`src/spiel/ton/`), es gibt keine Tondateien. Die vier Musikstücke sind ebenfalls für dieses Spiel geschrieben. Ihre Noten stehen in `src/spiel/ton/musik.ts`, die Instrumente rechnet der Browser.
 
 Arons Haare, Bart, Stirnband, Karate-Anzug, Gürtel, Sandalen, Jonglierbälle, Bücher, Kart, Karteikarte, Hand, Münzen und Leitkegel sind ebenfalls im Programm gebaut oder gezeichnet. Gesicht, Hände und Fußform stammen aus `Knight.glb` und `Barbarian.glb`. Stern und Muster auf Stirnband und Rücken sind erfunden.
 
@@ -67,6 +67,6 @@ Bei Tim München Master sind Locken, Brauen, Schnauzer, Bartstoppeln, Mund, Helm
 
 Bei Adi Hü sind Rumpf, Arme, Haare, Schnurrbart, Brille, Kleidung, Tattoo, Riegel und Spielkarten im Programm gebaut oder gezeichnet. Gesicht, Hände und Beine stammen aus `Knight.glb` und `Barbarian.glb`, die Verpackung der Riegel ist erfunden.
 
-Die zwölf Gaststars sind erfundene Personen. Körper und Köpfe stammen aus `Knight.glb`, `Mage.glb`, `Barbarian.glb`, `Rogue.glb` und `Rogue_Hooded.glb`, umgefärbt. Frisur, Mützen, Brillen, Schürze, Laubbläser, Block, Kopfhörer und Schallplatte sind im Programm gebaut, ebenso Pflanzen, Knödel, Klohäuschen und alle Symbole für Items und Augments.
+Die zwanzig Gaststars sind erfundene Personen. Körper und Köpfe stammen aus `Knight.glb`, `Mage.glb`, `Barbarian.glb`, `Rogue.glb` und `Rogue_Hooded.glb`, umgefärbt. Frisur, Mützen, Brillen, Schürze, Laubbläser, Block, Kopfhörer und Schallplatte sind im Programm gebaut, ebenso Pflanzen, Knödel, Klohäuschen und alle Symbole für Items, Augments und Fähigkeiten.
 
 Bei Robin sind Cap, Haare, Bart, Shirt, Jeans, Arme, Uhr, Bierglas, Pokal, Tabelle, Kassenbon und Kart im Programm gebaut oder gezeichnet. Gesicht, Hände und Schuhe stammen aus `Knight.glb` und `Barbarian.glb`. Etikett, Kartlackierung und die Form des Pokals sind erfunden, die olympischen Ringe kommen nicht vor.

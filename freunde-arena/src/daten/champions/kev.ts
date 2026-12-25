@@ -35,7 +35,7 @@ export const kev: ChampionDaten = {
   kampf: {
     klasse: 'tank',
     werte: {
-      leben: 2890, mana: 0, manaProSekunde: 0, angriff: 77, macht: 0, angriffeProSekunde: 0.64, reichweite: 1.9,
+      leben: 2950, mana: 0, manaProSekunde: 0, angriff: 77, macht: 0, angriffeProSekunde: 0.64, reichweite: 1.9,
       ruestung: 32, widerstand: 54, tempo: 4.1,
     },
     lebenJeStufe: 202,

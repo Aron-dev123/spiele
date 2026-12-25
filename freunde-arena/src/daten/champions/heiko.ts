@@ -34,10 +34,10 @@ export const heiko: ChampionDaten = {
   kampf: {
     klasse: 'kaempfer',
     werte: {
-      leben: 1600, mana: 0, manaProSekunde: 0, angriff: 67, macht: 0, angriffeProSekunde: 0.92, reichweite: 1.8,
+      leben: 1540, mana: 0, manaProSekunde: 0, angriff: 67, macht: 0, angriffeProSekunde: 0.92, reichweite: 1.8,
       ruestung: 34, widerstand: 46, tempo: 4.4,
     },
-    lebenJeStufe: 88,
+    lebenJeStufe: 83,
     angriffsbewegungen: ['turnfaust', 'turnkick'],
     passive: {
       art: 'extreme', name: 'Zwei Extreme', symbol: 'extreme',

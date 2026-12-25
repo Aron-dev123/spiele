@@ -34,10 +34,10 @@ export const julian: ChampionDaten = {
   kampf: {
     klasse: 'magier',
     werte: {
-      leben: 2090, mana: 420, manaProSekunde: 12, angriff: 57, macht: 86, angriffeProSekunde: 0.72, reichweite: 5.3,
+      leben: 2150, mana: 420, manaProSekunde: 12, angriff: 57, macht: 86, angriffeProSekunde: 0.72, reichweite: 5.3,
       ruestung: 20, widerstand: 32, tempo: 4.1,
     },
-    lebenJeStufe: 110,
+    lebenJeStufe: 118,
     angriffsbild: 'squashball',
     angriffsbewegungen: ['squash'],
     passive: {

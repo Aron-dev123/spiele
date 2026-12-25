@@ -34,7 +34,7 @@ export const bastue: ChampionDaten = {
   kampf: {
     klasse: 'unterstuetzer',
     werte: {
-      leben: 2910, mana: 0, manaProSekunde: 0, angriff: 63, macht: 60, angriffeProSekunde: 0.78, reichweite: 5,
+      leben: 3040, mana: 0, manaProSekunde: 0, angriff: 63, macht: 60, angriffeProSekunde: 0.78, reichweite: 5,
       ruestung: 56, widerstand: 22, tempo: 4.25,
     },
     lebenJeStufe: 92,
