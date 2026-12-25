@@ -36,10 +36,10 @@ export const j: ChampionDaten = {
   kampf: {
     klasse: 'assassine',
     werte: {
-      leben: 1440, mana: 0, manaProSekunde: 0, angriff: 80, macht: 0, angriffeProSekunde: 0.95, reichweite: 1.75,
+      leben: 870, mana: 0, manaProSekunde: 0, angriff: 80, macht: 0, angriffeProSekunde: 0.95, reichweite: 1.75,
       ruestung: 40, widerstand: 48, tempo: 4.6,
     },
-    lebenJeStufe: 183,
+    lebenJeStufe: 167,
     angriffsbewegungen: ['tritt', 'faustRechts', 'faustLinks'],
     passive: {
       art: 'laufen', name: 'Warmgelaufen', symbol: 'warmgelaufen',

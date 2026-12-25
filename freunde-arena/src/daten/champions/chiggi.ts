@@ -33,10 +33,10 @@ export const chiggi: ChampionDaten = {
   kampf: {
     klasse: 'tank',
     werte: {
-      leben: 1880, mana: 0, manaProSekunde: 0, angriff: 58, macht: 0, angriffeProSekunde: 0.68, reichweite: 2.1,
+      leben: 910, mana: 0, manaProSekunde: 0, angriff: 58, macht: 0, angriffeProSekunde: 0.68, reichweite: 2.1,
       ruestung: 34, widerstand: 56, tempo: 4.15,
     },
-    lebenJeStufe: 134,
+    lebenJeStufe: 124,
     angriffsbewegungen: ['fahnenhieb', 'scheinklatsche'],
     passive: {
       art: 'gehilfe', name: 'Fußvolk', symbol: 'fussvolk',

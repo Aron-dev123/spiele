@@ -166,6 +166,8 @@ describe('Janko als Computerspieler', () => {
 
   it('rettet einen angeschlagenen Partner mit dem Gruppenbild', () => {
     const s = mitJanko(['test-magier', 2.5, 0], [['test-kaempfer', 3.5, 1.4]], 'computer');
+    // Auf Mittel überlegt er inzwischen länger, darum prüft das der sicherste Computerspieler
+    s.einheit(0)!.koennen = 'schwer';
     s.einheit(1)!.leben = s.einheit(1)!.werte.leben * 0.4;
     const m = weiter(s, 2.5, [schlage(2, 1)]);
     expect(art(m, 'faehigkeitBeginnt').some((e) => e.einheit === 0 && e.taste === 'r')).toBe(true);

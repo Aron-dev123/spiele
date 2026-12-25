@@ -41,10 +41,10 @@ export const cedi: ChampionDaten = {
   kampf: {
     klasse: 'schuetze',
     werte: {
-      leben: 1310, mana: 0, manaProSekunde: 0, angriff: 74, macht: 0, angriffeProSekunde: 0.95, reichweite: 6.1,
+      leben: 825, mana: 0, manaProSekunde: 0, angriff: 74, macht: 0, angriffeProSekunde: 0.95, reichweite: 6.1,
       ruestung: 22, widerstand: 30, tempo: 4.2,
     },
-    lebenJeStufe: 159,
+    lebenJeStufe: 142,
     angriffsbewegungen: ['vorhand', 'rueckhand'],
     angriffsbild: 'tennisball',
     passive: {

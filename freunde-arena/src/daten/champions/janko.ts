@@ -34,10 +34,10 @@ export const janko: ChampionDaten = {
   kampf: {
     klasse: 'unterstuetzer',
     werte: {
-      leben: 1780, mana: 0, manaProSekunde: 0, angriff: 59, macht: 60, angriffeProSekunde: 0.8, reichweite: 5.5,
+      leben: 1140, mana: 0, manaProSekunde: 0, angriff: 59, macht: 60, angriffeProSekunde: 0.8, reichweite: 5.5,
       ruestung: 54, widerstand: 22, tempo: 4.3,
     },
-    lebenJeStufe: 242,
+    lebenJeStufe: 225,
     angriffsbewegungen: ['tippen'],
     angriffsbild: 'reaktion',
     passive: {

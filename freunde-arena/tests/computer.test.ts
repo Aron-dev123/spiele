@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CHAMPIONS } from '../src/daten/champions';
+import { ALLE_TASTEN } from '../src/daten/faehigkeiten';
 import { empfehlungen, itemNach } from '../src/daten/items';
 import { STUFEN } from '../src/regeln/computer';
 import { computerEinkauf } from '../src/regeln/einkauf';
@@ -65,6 +66,29 @@ describe('Stufen', () => {
       if (s.stand.kampf.sieger === gut) siege++;
     }
     expect(siege).toBeGreaterThanOrEqual(17);
+  });
+
+  it('Leicht und Mittel zögern zwischen den Schlägen, Schwer und der Partner eines Menschen nicht', () => {
+    // Zwei stehen sich Schlag auf Schlag gegenüber, der Gegner hält still und stirbt nicht
+    const schlaege = (koennen: Koennen, mitMensch = false) => {
+      const s = aufstellen([[0, 'test-kaempfer', 0, 0], [1, 'test-schuetze', -9, 0], [2, 'test-tank', 1.4, 0]], koennen, 5);
+      s.steuerungSetzen(0, 'computer');
+      s.steuerungSetzen(2, 'mensch');
+      if (mitMensch) s.steuerungSetzen(1, 'mensch');
+      for (const id of [1, 2]) s.einheit(id)!.ruheBis = 1e9;
+      for (const t of ALLE_TASTEN) s.einheit(0)!.bereitAb[t] = 1e9;
+      let n = 0;
+      for (let t = 0; t < 60 * 12; t++) {
+        s.einheit(2)!.leben = s.einheit(2)!.werte.leben;
+        n += s.schritt([]).filter((e) => e.art === 'angriffBeginnt' && e.einheit === 0).length;
+      }
+      return n;
+    };
+    const [leicht, mittel, schwer] = [schlaege('leicht'), schlaege('mittel'), schlaege('schwer')];
+    expect(leicht).toBeLessThan(mittel);
+    expect(mittel).toBeLessThan(schwer);
+    expect(leicht).toBeGreaterThan(schwer * 0.3);
+    expect(schlaege('mittel', true)).toBeGreaterThanOrEqual(schwer - 1);
   });
 
   it('wissen nichts von einem Gegner im Gebüsch, auch nicht auf Schwer', () => {

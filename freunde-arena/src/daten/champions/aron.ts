@@ -42,10 +42,10 @@ export const aron: ChampionDaten = {
   kampf: {
     klasse: 'magier',
     werte: {
-      leben: 1960, mana: 420, manaProSekunde: 12, angriff: 80, macht: 85, angriffeProSekunde: 0.72, reichweite: 5.5,
+      leben: 1280, mana: 420, manaProSekunde: 12, angriff: 80, macht: 85, angriffeProSekunde: 0.72, reichweite: 5.5,
       ruestung: 20, widerstand: 32, tempo: 4.0,
     },
-    lebenJeStufe: 215,
+    lebenJeStufe: 211,
     angriffsbild: 'jonglierball',
     angriffsbewegungen: ['ballwurf'],
     passive: {
@@ -60,7 +60,7 @@ export const aron: ChampionDaten = {
         abklingzeit: 5.5, kosten: 55, reichweite: 9.5, ausholen: 0.2,
         bausteine: [{
           art: 'geschoss', bild: 'gelbschein', tempo: 15, radius: 0.5, reichweite: 9.5,
-          treffer: [{ art: 'schaden', typ: 'magie', grund: 190, macht: 1.4 }, { art: 'sammeln', hoechstens: 5 }],
+          treffer: [{ art: 'schaden', typ: 'magie', grund: 180, macht: 1.32 }, { art: 'sammeln', hoechstens: 5 }],
         }],
         computer: { zweck: 'treffen', weite: 8.5 },
       },

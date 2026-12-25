@@ -20,6 +20,8 @@ export interface Stufendaten {
   reaktion: number;
   /** So oft nutzt er je Entscheidung eine passende Fähigkeit. */
   entschlossen: number;
+  /** So oft lässt er je Entscheidung einen Moment vom Gegner ab, statt pausenlos zuzuschlagen. Gilt nicht für den Partner eines Menschen. */
+  zoegern: number;
   /** So oft weicht er einer Gefahr aus, die er bemerkt hat. Einmal entschieden, bleibt es dabei. */
   ausweichen: { flaeche: number; geschoss: number };
   /** So weit zielt er höchstens daneben, in Metern. */
@@ -50,15 +52,15 @@ export interface Stufendaten {
 
 export const STUFEN: Record<Koennen, Stufendaten> = {
   leicht: {
-    denkpause: { mindestens: 24, dazu: 22 }, reaktion: 40, entschlossen: 0.4, ausweichen: { flaeche: 0.2, geschoss: 0 }, zielfehler: 1.5, vorhalten: { von: 0, bis: 0.2 },
+    denkpause: { mindestens: 30, dazu: 30 }, reaktion: 40, entschlossen: 0.25, zoegern: 0.5, ausweichen: { flaeche: 0.1, geschoss: 0 }, zielfehler: 1.8, vorhalten: { von: 0, bis: 0.2 },
     ultimateMitPlan: false, sieht: false, kombiniert: false, zieltKlug: false, zielwert: { zaeh: 3, weg: 1, partner: 0.5 }, rueckzug: 0, abstandhalten: { wie: 0.15, ab: 0.35 }, wartet: false, brezel: 0.55, ringrand: 0.6,
   },
   mittel: {
-    denkpause: { mindestens: 15, dazu: 14 }, reaktion: 28, entschlossen: 0.5, ausweichen: { flaeche: 0.45, geschoss: 0.12 }, zielfehler: 0.75, vorhalten: { von: 0.2, bis: 1 },
-    ultimateMitPlan: true, sieht: true, kombiniert: true, zieltKlug: true, zielwert: { zaeh: 3.5, weg: 1, partner: 0.5 }, rueckzug: 0.2, abstandhalten: { wie: 0.7, ab: 0.5 }, wartet: false, brezel: 0.3, ringrand: 1.2,
+    denkpause: { mindestens: 22, dazu: 20 }, reaktion: 34, entschlossen: 0.32, zoegern: 0.35, ausweichen: { flaeche: 0.3, geschoss: 0.05 }, zielfehler: 1.15, vorhalten: { von: 0.2, bis: 0.6 },
+    ultimateMitPlan: true, sieht: true, kombiniert: true, zieltKlug: false, zielwert: { zaeh: 3.5, weg: 1, partner: 0.5 }, rueckzug: 0.2, abstandhalten: { wie: 0.7, ab: 0.5 }, wartet: false, brezel: 0.3, ringrand: 1.2,
   },
   schwer: {
-    denkpause: { mindestens: 6, dazu: 5 }, reaktion: 13, entschlossen: 0.85, ausweichen: { flaeche: 0.9, geschoss: 0.6 }, zielfehler: 0.25, vorhalten: { von: 0.85, bis: 1 },
+    denkpause: { mindestens: 6, dazu: 5 }, reaktion: 13, entschlossen: 0.85, zoegern: 0, ausweichen: { flaeche: 0.9, geschoss: 0.6 }, zielfehler: 0.25, vorhalten: { von: 0.85, bis: 1 },
     ultimateMitPlan: true, sieht: true, kombiniert: true, zieltKlug: true, zielwert: { zaeh: 5.5, weg: 0.9, partner: 1 }, rueckzug: 0.12, abstandhalten: { wie: 1, ab: 0.75 }, wartet: true, brezel: 0.25, ringrand: 1.8,
   },
 };
@@ -238,6 +240,8 @@ function denken(l: Lauf & { karte: KartenDaten }, e: Einheit): Befehl | null {
     if (weit(naechster) < grenze && zufall() < s.abstandhalten.wie) return laufen(fluchtpunkt(l, e, s, gegner, null, 2.5));
   }
   if (wartet && e.spur && weit(naechster) < 5 && naechster.werte.reichweite < FERNKAMPF_AB) return laufen(fluchtpunkt(l, e, s, gegner, null, 2.5));
+  // Kein Mensch schlägt pausenlos zu. Darum steht auch er zwischendurch kurz da
+  if (s.zoegern && partner?.steuerung !== 'mensch' && d <= e.werte.reichweite + 0.5 && zufall() < s.zoegern) return { art: 'stopp', einheit: e.id };
   return { art: 'angreifen', einheit: e.id, ziel: ziel.id };
 }
 
