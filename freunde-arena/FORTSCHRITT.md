@@ -2,7 +2,7 @@
 
 ## Stand
 
-**Etappe 6 (Feinschliff) ist fertig gebaut und geprüft und wartet auf das Okay des Nutzers.** Etappe 1 bis 5 sind abgenommen, alle 14 Freunde sind freigegeben. Auf der Webseite steht der Stand nach Etappe 6, mit Passwort und BETA. Danach kamen am 24.12.2026 stärkere Fähigkeiten mit längeren Abklingzeiten, zwei weitere Angleichungen und der Nebel dazu. Das liegt bisher nur auf dem Arbeitszweig.
+**Etappe 6 (Feinschliff) ist fertig gebaut und geprüft und wartet auf das Okay des Nutzers.** Etappe 1 bis 5 sind abgenommen, alle 14 Freunde sind freigegeben. Auf der Webseite steht der Stand nach Etappe 6, mit Passwort und BETA. Danach kamen am 24.12.2026 stärkere Fähigkeiten mit längeren Abklingzeiten, zwei weitere Angleichungen und der Nebel dazu, am 25.12.2026 neue Bilder für Items und Augments. Das liegt bisher nur auf dem Arbeitszweig.
 
 Geprüft mit 830 Regel-, Daten- und Klangtests und 326 Prüfungen im Browser (Chromium), darunter ein ganzes Match von der ersten Runde bis zum Endstand.
 
@@ -28,6 +28,7 @@ Seit Etappe 6 dazu:
 - Einführung in sechs kurzen Schritten, danach eine Seite „So läuft ein Match“.
 - Vier eigene Musikstücke (Menü, Einkauf, Festzelt, Kampf), im Ring mit mehr Instrumenten, mit eigenem Lautstärkeregler. Gehört hat sie noch niemand.
 - Alle 20 Tasten lassen sich ändern, auch die Einführung nennt dann die neuen.
+- 159 neue plastische Bilder für alle Items, Augments, Schuhe, Wertepakete und die beiden Zauber. Karten mit Metallrahmen je Seltenheit, der prismatische schillert. Shop mit größeren Bildern, Münzen vor den Preisen und farbigen Rahmen im Rucksack.
 - Figuren sind im Kampf vereinfacht: 5.000 bis 22.000 statt 23.000 bis 49.000 Dreiecke je Figur. Im Menü sieht man die feine Fassung.
 
 ## Offen
@@ -72,6 +73,9 @@ Seit Etappe 6 dazu:
 - [x] Freunde noch enger angeglichen, mit 1000 ganzen Matches bestätigt (Wunsch vom 24.12.2026)
 - [x] Freunde noch näher zusammen, mit 4000 ganzen Matches bestätigt (Wunsch vom 24.12.2026), siehe „Dritte Angleichung“
 - [x] Nebel: Man sieht nur, was das eigene Team gerade sehen kann (Wunsch vom 24.12.2026)
+- [x] Bilder der Items und Augments neu gebaut, Karten, Shop und Leiste aufgewertet (Wunsch vom 25.12.2026)
+- [ ] Der Nutzer sucht aus, welche Ideen aus dem Vorbild gebaut werden, siehe „Ideen aus dem Vorbild“
+- [ ] Die Symbole der Fähigkeiten (Q, W, E, R) sind noch flach gezeichnet und könnten denselben Stil bekommen
 - [ ] Okay des Nutzers für den neuen Stand auf `main` (Webseite)
 - [ ] „Nur ein Kampf“ läuft ohne Items. Dort sind die Unterschiede größer als im Match (44 bis 55 %), siehe „Dritte Angleichung“
 - [ ] Musik und Klänge anhören (kann nur der Nutzer)
@@ -146,6 +150,24 @@ Behoben, jeweils mit eigener Prüfung:
 Behoben, mit eigenen Tests: Wer zwischen Chiggis Bauzaun und einer Mauer stand oder dort nach einem Sprung landete, wurde jeden Takt zurückgesetzt und kam bis zu 3 s nicht weg. Der Fehler steckte schon vor dem Nebel im Spiel, also auch auf der Webseite. Auf die Ausgeglichenheit wirkt sich das nicht aus: Von 600 gleichen Matches gingen 8 anders aus.
 
 Kein Fehler: Steht ein menschlicher Partner still und ist kein Gegner zu sehen, bleibt auch der Computer bei ihm stehen.
+
+## Ideen aus dem Vorbild (25.12.2026, noch nicht freigegeben)
+
+Auf Wunsch des Nutzers nachgesehen, was der Arena-Modus sonst noch hat. Die Webseiten waren nur über Suchauszüge lesbar, Einzelheiten können also abweichen. Gebaut wird erst, was der Nutzer aussucht.
+
+| Nr. | Idee | Vorbild | Bei uns | Aufwand |
+|---|---|---|---|---|
+| 1 | Augments aufwerten | seit Patch 26.9 in mehreren Stufen | Stufe 1 bis 3. In späteren Augmentrunden kann eine der drei Karten ein vorhandenes Augment verbessern | groß |
+| 2 | Bastelrunde | Runde 8: weiterer Augment-Platz oder ein Augment abgeben und ein anderes aufwerten | „Werkstatt“ vor Runde 8, braucht Nr. 1 | mittel |
+| 3 | Aufgaben-Augments | etwa: genug Kills sammeln und dafür ein besonderes Item bekommen | vier bis sechs Augments mit Aufgabe und Fortschrittsanzeige | mittel |
+| 4 | Mutprobe | Zufalls-Champion, dafür Wertepaket und zusätzliche Würfe | Knopf in der Championauswahl | klein |
+| 5 | Geschenke statt Einheitspaket | kostenlose prismatische Werte in Runde 7 und 10 | prismatische Wertepakete in Runde 7 und 10, beim zweiten Gaststar Auswahl aus drei Geschenken | klein |
+| 6 | Mehr Gaststars mit Regeln | über 40 Gäste | acht weitere erfundene Gäste, später auch die Partnerinnen | mittel |
+| 7 | Karte mit rollenden Bomben | eigene Karte mit Minenbomben und großen Mauern | neue Karte „Kegelbahn“ mit rollenden Fässern | groß |
+| 8 | Pflanze in der Kartenmitte | Kraftblume und Schutzblume | umkämpfte Pflanze in der Mitte, abwechselnd Schaden oder Schild | klein |
+| 9 | Vorstellung vor dem Kampf | Karte mit Gegnern, Items und Augments | drei Sekunden Einblendung mit allen vier Figuren und einem Spruch | klein |
+| 10 | Ruhm | Belohnungen über mehrere Matches | Stufe je Freund mit Titel, gespeichert im Browser | mittel |
+| 11 | Größere Teams | zeitweise 6 Teams zu dritt | großer Umbau der Regeln, Karten und Balance, eher nach dem Online-Modus | sehr groß |
 
 ## Etappen
 
@@ -242,6 +264,7 @@ Kein Fehler: Steht ein menschlicher Partner still und ist kein Gegner zu sehen, 
 | Wann es keinen Nebel gibt | im Festzelt, beim Zuschauen, nach dem Kampf und wenn das ganze eigene Team gefallen ist | dort gibt es nichts mehr zu verraten, und man will zusehen können |
 | Eigene Geschosse und Flächen im Nebel | bleiben sichtbar, fremde erst, wenn sie ins Helle kommen | man soll wissen, wohin man geschossen hat |
 | Verlorene Ziele | verschwindet das Ziel eines Angriffs im Nebel, läuft die Figur dorthin, wo es zuletzt war | sonst bliebe sie einfach stehen |
+| Bilder der Items und Augments | kleine 3D-Modelle aus Grundformen, vorab berechnet und als zwei Bildtafeln eingebaut | wirkt plastisch wie im Vorbild, bleibt vollständig selbst gemacht und kostet beim Spielen keine Rechenzeit |
 | Größter Kameraabstand | 22 statt 26 m | auch ganz herausgezoomt soll nie die ganze Karte im Bild sein |
 
 ## Änderungen auf Wunsch des Nutzers (23.12.2026)
@@ -260,6 +283,7 @@ Kein Fehler: Steht ein menschlicher Partner still und ist kein Gegner zu sehen, 
 | Robins Q als Wurf mit dem Olympiaday-Pokal | Pokal in der linken Hand, solange Q bereit ist. Trifft den Ersten in der Richtung, Text „Über Robin“ beginnt jetzt mit dem Pokal |
 | Geldrunden, Geld für Kills, Startgold und Itempreise wie im Original (24.12.2026) | 500 Gold zum Start, 2500 in den Geldrunden, 250 für den ersten Kill des Teams je Runde, große Items einheitlich 2500. Alle Werte stehen unten bei „Match“ |
 | nicht die ganze Karte sehen (24.12.2026) | Nebel über allem, was das eigene Team nicht sieht, größter Kameraabstand kleiner |
+| schönere Items und Augments (25.12.2026) | 159 neue Bilder, Karten je Seltenheit mit eigenem Rahmen, Shop, Rucksack und Leiste angepasst |
 | Support mit passenden Items | 26 Items, davon neu: Walkie-Talkie, Picknickdecke, Freundschaftsband, Kofferradio, Taktiktafel |
 
 ## Startwerte

@@ -17,6 +17,7 @@
     "messen": "node werkzeuge/kampfmessung.mjs",
     "passwort": "node werkzeuge/passwort.mjs",
     "check": "tsc --noEmit && tsc --noEmit -p src/regeln/tsconfig.json",
+    "bilder": "node werkzeuge/bilder-bauen.mjs",
     "modelle": "node werkzeuge/modelle-bauen.mjs"
   },
   "dependencies": {

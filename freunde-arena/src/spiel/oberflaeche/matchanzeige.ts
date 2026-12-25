@@ -191,7 +191,7 @@ export class Matchanzeige {
       : s.gold < preis ? `Dir fehlen ${preis - s.gold} Gold.`
       : w.daten && !passt(w.daten, c) ? `Für ${KLASSEN[c.kampf.klasse]} eher nicht gedacht.` : istSchuh(w.id) ? 'Klicken zum Kaufen. Jeder trägt nur ein Paar.' : 'Klicken zum Kaufen.';
     this.erklaerung.replaceChildren(symbolbild(w.symbol, w.art), el('div', {},
-      el('strong', {}, w.name, el('i', {}, `${preis} Gold`)), ...(w.daten ? beschreibungVon(w.daten) : [el('p', {}, w.text)]), el('p', { class: 'leise' }, hinweis)));
+      el('strong', {}, w.name, el('i', { class: 'preis' }, `${preis} Gold`)), ...(w.daten ? beschreibungVon(w.daten) : [el('p', {}, w.text)]), el('p', { class: 'leise' }, hinweis)));
   }
 
   /** Erklärt ein Item im Rucksack. */
@@ -361,7 +361,7 @@ export class Matchanzeige {
       const t = a.art === 'augment' ? augmentNach(id) : a.art === 'item' ? itemNach(id) : null;
       const p = t ? null : paketNach(id);
       const ton = a.art === 'item' ? itemNach(id).gruppe : a.art === 'augment' ? augmentNach(id).seltenheit : a.seltenheit;
-      const karte = el('button', { type: 'button', class: `augmentkarte ${a.art === 'augment' ? augmentNach(id).seltenheit : a.seltenheit}`, onclick: () => this.ziele.befehl({ art: 'nehmen', platz: this.ich, wahl: i }) },
+      const karte = el('button', { type: 'button', class: `augmentkarte ${a.art === 'augment' ? augmentNach(id).seltenheit : a.seltenheit}${p ? ' paket' : ''}`, onclick: () => this.ziele.befehl({ art: 'nehmen', platz: this.ich, wahl: i }) },
         symbolbild((t ?? p!).symbol, ton), el('strong', {}, (t ?? p!).name),
         ...(t ? beschreibungVon(t) : [el('ul', { class: 'werte' }, ...wertzeilen(p!.werte).map((z) => el('li', {}, z)))]));
       if (neu[i]) karte.animate([{ rotate: 'y 80deg', opacity: 0 }, { rotate: 'y 0deg', opacity: 1 }], { duration: 320, delay: this.angebot ? 0 : i * 90, fill: 'backwards', easing: 'cubic-bezier(.2,.8,.3,1)' });

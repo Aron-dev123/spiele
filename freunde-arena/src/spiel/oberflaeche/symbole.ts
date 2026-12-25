@@ -1,5 +1,5 @@
-import { AUSRUESTUNG } from './symbole-ausruestung';
-import { NEUE_ITEMS, WERTZEICHEN } from './symbole-neu';
+import TAFELN from '../../bilder/tafeln.json';
+import { WERTZEICHEN } from './wertzeichen';
 
 /**
  * Selbst gezeichnete Symbole für Fähigkeiten, 48 × 48 Punkte. `H` steht für die
@@ -9,8 +9,6 @@ const STERN = (x: number, y: number, r: number) =>
   `<path fill="H" d="M${x} ${y - r}l${r * 0.28} ${r * 0.72} ${r * 0.72} ${r * 0.28}-${r * 0.72} ${r * 0.28}-${r * 0.28} ${r * 0.72}-${r * 0.28}-${r * 0.72}-${r * 0.72}-${r * 0.28} ${r * 0.72}-${r * 0.28}z"/>`;
 
 const ZEICHNUNGEN: Record<string, string> = {
-  ...AUSRUESTUNG,
-  ...NEUE_ITEMS,
   ...WERTZEICHEN,
   dickschaedel: '<path fill="H" d="M8 22C8 10 15 4 24 4s16 6 16 18c0 7-3 12-7 15l-2 5H17l-2-5C11 34 8 29 8 22z"/><path fill="A" d="M7 19C7 9 14 2 24 2s17 7 17 17c-5-6-11-8-17-8S12 13 7 19z"/><path d="M13 21l8 3M35 21l-8 3" stroke="F" stroke-width="3"/><circle cx="18" cy="27" r="2.200" fill="F"/><circle cx="30" cy="27" r="2.200" fill="F"/><path fill="A" d="M16 34c3-4 13-4 16 0-5 1-11 1-16 0z"/><path d="M3 34l5-2M4 42l5-4M45 34l-5-2M44 42l-5-4" stroke="A" stroke-width="3"/>',
   muscleup: '<path d="M3 9h42" stroke="A" stroke-width="5"/><path d="M7 9v34M41 9v34" stroke="A" stroke-width="3" opacity=".6"/><circle cx="22" cy="19" r="6" fill="H"/><path d="M14 10v10l6 8M31 10v9l-7 9" stroke="H" stroke-width="4"/><path d="M22 26v7l11 1 8 6M22 33l10 5 6 6" stroke="H" stroke-width="5"/>',
@@ -109,24 +107,48 @@ const ZEICHNUNGEN: Record<string, string> = {
 /** Farbton und Sättigung des Hintergrunds je Klasse, Itemgruppe und Seltenheit. */
 const TOENE: Record<string, readonly [number, number]> = {
   magier: [22, 1], kaempfer: [4, 1], schuetze: [146, 1], tank: [42, 1], assassine: [285, 1], unterstuetzer: [200, 1],
-  angriff: [12, 1], macht: [262, 1], schutz: [88, 0.9], support: [186, 1], schuhe: [24, 0.75], silber: [214, 0.4], gold: [43, 1.35], prismatisch: [312, 1.25], zauber: [224, 1.1], shop: [30, 0.7],
+  angriff: [8, 0.9], macht: [256, 0.85], schutz: [96, 0.7], support: [188, 0.9], schuhe: [214, 0.55], silber: [214, 0.4], gold: [38, 1.3], prismatisch: [290, 1], zauber: [224, 1.1], shop: [30, 0.6],
 };
 
-/** `klasse`: Klasse, Itemgruppe oder Seltenheit, sie bestimmt die Farben. */
-export function symbol(name: string, klasse: string): string {
+/**
+ * Items, Augments und Zauber haben fertige Bilder auf zwei Tafeln. `npm run bilder` berechnet sie
+ * aus kleinen 3D-Modellen und schreibt dazu, welches Bild an welcher Stelle liegt.
+ */
+const BILDER = new Map(Object.entries(TAFELN).flatMap(([tafel, namen]) => {
+  const spalten = Math.ceil(Math.sqrt(namen.length));
+  const zeilen = Math.ceil(namen.length / spalten);
+  return namen.map((name, i): [string, { tafel: string; groesse: string; lage: string }] => [name, {
+    tafel, groesse: `${spalten * 100}% ${zeilen * 100}%`, lage: `${((i % spalten) / (spalten - 1)) * 100}% ${(Math.floor(i / spalten) / (zeilen - 1)) * 100}%`,
+  }]);
+}));
+
+/** Malt ein Symbol in das Element. `klasse`: Klasse, Itemgruppe oder Seltenheit, sie bestimmt die Farben. */
+export function symbolMalen(e: HTMLElement, name: string, klasse: string): void {
+  const [ton, satt] = TOENE[klasse] ?? [0, 1];
+  e.className = 'symbol';
+  e.dataset.art = klasse;
+  e.style.setProperty('--ton', String(ton));
+  e.style.setProperty('--satt', String(satt));
+  const b = BILDER.get(name);
+  if (b) {
+    e.classList.add('bild', b.tafel);
+    e.style.setProperty('--groesse', b.groesse);
+    e.style.setProperty('--lage', b.lage);
+    e.replaceChildren();
+    return;
+  }
   const z = ZEICHNUNGEN[name];
   if (!z) throw new Error(`Das Symbol „${name}“ fehlt.`);
-  const [ton, satt] = TOENE[klasse] ?? [0, 1];
   const hsl = (s: number, l: number) => `"hsl(${ton} ${Math.min(100, s * satt)}% ${l}%)"`;
   const innen = z.replace(/"H"/g, '"#fff4de"').replace(/"A"/g, hsl(85, 62)).replace(/"F"/g, hsl(45, 18))
     // Flächen und Linien schließen sich je Form aus: ohne Angabe nichts füllen
     .replace(/<(path|circle|ellipse|rect)(?![^>]*fill=)/g, '<$1 fill="none"');
-  return `<svg viewBox="0 0 48 48" aria-hidden="true" stroke-linecap="round" stroke-linejoin="round"><rect width="48" height="48" fill=${hsl(38, 20)}/><circle cx="24" cy="24" r="21" fill=${hsl(42, 27)}/>${innen}</svg>`;
+  e.innerHTML = `<svg viewBox="0 0 48 48" aria-hidden="true" stroke-linecap="round" stroke-linejoin="round">${innen}</svg>`;
 }
 
 /** Nur die Zeichnung ohne Hintergrund, für kleine Zeichen neben Zahlen. */
 export const zeichen = (name: string): string =>
   `<svg viewBox="0 0 48 48" aria-hidden="true" stroke-linecap="round" stroke-linejoin="round">${ZEICHNUNGEN[name].replace(/"H"/g, '"#fff4de"').replace(/"F"/g, '"#3a3148"')}</svg>`;
 
-/** Für den Test: Zu jedem Namen muss es eine Zeichnung geben. */
-export const SYMBOLNAMEN = Object.keys(ZEICHNUNGEN);
+/** Für den Test: Zu jedem Namen muss es eine Zeichnung oder ein Bild geben. */
+export const SYMBOLNAMEN = [...Object.keys(ZEICHNUNGEN), ...BILDER.keys()];

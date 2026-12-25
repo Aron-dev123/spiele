@@ -39,7 +39,7 @@ Nike, Adidas, Autry, Puma, New Balance, Timberland, Birkenstock und Crocs sind M
 
 ## Selbst gemacht
 
-Boden, Gebüsch, Laub, Effekte, Mauszeiger und Symbole sind im Programm selbst erzeugt, ebenso Eiswände, Schneemänner, Palmen, Kakteen, Sandstein, Basalt, Lava, Teiche, Laternen, Portale und das Festzelt der Karten nach dem Herbsthof. Dasselbe gilt für alle Töne: Sie werden beim Start berechnet (`src/spiel/ton/`), es gibt keine Tondateien. Auch die vier Musikstücke sind für dieses Spiel geschrieben. Ihre Noten stehen in `src/spiel/ton/musik.ts`, die Instrumente rechnet der Browser.
+Boden, Gebüsch, Laub, Effekte, Mauszeiger und Symbole sind im Programm selbst erzeugt, ebenso Eiswände, Schneemänner, Palmen, Kakteen, Sandstein, Basalt, Lava, Teiche, Laternen, Portale und das Festzelt der Karten nach dem Herbsthof. Die Bilder der Items, Augments und Zauber (`src/bilder/`) sind Fotos eigener kleiner 3D-Modelle, die in `werkzeuge/bilder/` aus Grundformen gebaut sind. Die Schuhe tragen keine Logos, Streifen oder anderen Markenzeichen. Auch alle Töne sind selbst erzeugt: Sie werden beim Start berechnet (`src/spiel/ton/`), es gibt keine Tondateien. Die vier Musikstücke sind ebenfalls für dieses Spiel geschrieben. Ihre Noten stehen in `src/spiel/ton/musik.ts`, die Instrumente rechnet der Browser.
 
 Arons Haare, Bart, Stirnband, Karate-Anzug, Gürtel, Sandalen, Jonglierbälle, Bücher, Kart, Karteikarte, Hand, Münzen und Leitkegel sind ebenfalls im Programm gebaut oder gezeichnet. Gesicht, Hände und Fußform stammen aus `Knight.glb` und `Barbarian.glb`. Stern und Muster auf Stirnband und Rücken sind erfunden.
 

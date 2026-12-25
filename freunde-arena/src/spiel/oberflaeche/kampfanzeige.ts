@@ -12,7 +12,7 @@ import { pulsfarbe } from '../kampf/ueberkopf';
 import { el } from './dom';
 import { type AugmentDaten, type ItemDaten, wertzeilen } from '../../daten/ausruestung';
 import { Grundwerte } from './grundwerte';
-import { symbol } from './symbole';
+import { symbolMalen } from './symbole';
 import { wirkungszeile } from './wirkungszeile';
 
 export const zahl = (n: number) => String(Math.round(n * 10) / 10).replace('.', ',');
@@ -28,8 +28,8 @@ export function beschreibung(f: Faehigkeit, puls: boolean): string {
 }
 
 export function symbolbild(name: string, klasse: string): HTMLElement {
-  const s = el('span', { class: 'symbol' });
-  s.innerHTML = symbol(name, klasse);
+  const s = el('span', {});
+  symbolMalen(s, name, klasse);
   return s;
 }
 
@@ -301,7 +301,7 @@ export class Kampfanzeige {
         // Verwandlung: anderes Symbol, anderer Text
         if (k.f) k.wurzel.animate([{ rotate: 'y 90deg', filter: 'brightness(2.4)' }, { rotate: 'y 0deg', filter: 'none' }], { duration: 260, easing: 'ease-out' });
         k.f = f;
-        k.bild.innerHTML = symbol(f.symbol, k.art);
+        symbolMalen(k.bild, f.symbol, k.art);
         const item = (ITEMTASTEN as readonly string[]).includes(t) ? itemNach(e.items[Number(t) - 1]) : null;
         const werte = item ? wertzeilen(item.werte ?? {}).join(', ') : '';
         k.tipp.replaceChildren(el('strong', {}, f.name), el('em', {}, werte && `${werte}. `, beschreibung(f, !!puls)), k.zahlen, el('span', {}, item ? item.text : f.text));
