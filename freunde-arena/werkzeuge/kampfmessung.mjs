@@ -6,6 +6,7 @@
 //          npm run messen -- 200 schwer robin.werte.leben*1.1 cedi.faehigkeiten.q.abklingzeit=7
 //          npm run messen -- 200 schwer --ab 5000 (andere Startwerte)
 //          npm run messen -- 200 schwer --rein    (jedes Team besteht aus zwei Champions derselben Klasse, zeigt die direkten Konter)
+//          npm run messen -- 200 schwer --duell   (1 gegen 1 statt 2 gegen 2, mit derselben Ausrüstung)
 import { spawn } from 'node:child_process';
 import { availableParallelism } from 'node:os';
 import { fileURLToPath } from 'node:url';
@@ -18,8 +19,8 @@ const KONTER = {
 };
 
 if (process.argv[2] === '--teil') {
-  const [datei, ab, bis, stufen, rein, ...stellen] = process.argv.slice(3);
-  await rechnen(datei, Number(ab), Number(bis), stufen.split(','), rein === 'rein', stellen);
+  const [datei, ab, bis, stufen, art, ...stellen] = process.argv.slice(3);
+  await rechnen(datei, Number(ab), Number(bis), stufen.split(','), art, stellen);
   // Erst gehen, wenn alles übergeben ist
   await new Promise((fertig) => process.stdout.write('', fertig));
   process.exit(0);
@@ -28,7 +29,8 @@ if (process.argv[2] === '--teil') {
 const angaben = process.argv.slice(2);
 const bei = angaben.indexOf('--ab');
 const start = bei < 0 ? 0 : Number(angaben.splice(bei, 2)[1]);
-const rein = angaben.includes('--rein') && !!angaben.splice(angaben.indexOf('--rein'), 1);
+const schalter = (name) => angaben.includes(name) && !!angaben.splice(angaben.indexOf(name), 1);
+const art = schalter('--rein') ? 'rein' : schalter('--duell') ? 'duell' : 'gemischt';
 const anzahl = /^\d+$/.test(angaben[0] ?? '') ? Number(angaben.shift()) : 120;
 const stufen = angaben[0] && !angaben[0].includes('.') ? angaben.shift().split(',') : ['schwer'];
 // Für Messreihen, bei denen nebenher weitergebaut wird: eine schon gepackte Fassung der Regeln
@@ -39,7 +41,7 @@ let kaempfe;
 try {
   kaempfe = (await Promise.all(Array.from({ length: PROZESSE }, (_, i) => new Promise((gut, schlecht) => {
     const grenzen = [i, i + 1].map((n) => String(start + Math.round((n * anzahl) / PROZESSE)));
-    const p = spawn(process.execPath, [fileURLToPath(import.meta.url), '--teil', paket.datei, ...grenzen, stufen.join(','), rein ? 'rein' : 'gemischt', ...angaben], { stdio: ['ignore', 'pipe', 'inherit'] });
+    const p = spawn(process.execPath, [fileURLToPath(import.meta.url), '--teil', paket.datei, ...grenzen, stufen.join(','), art, ...angaben], { stdio: ['ignore', 'pipe', 'inherit'] });
     let text = '';
     p.stdout.on('data', (d) => (text += d));
     p.on('close', (code) => (code ? schlecht(new Error(`Teil ${i + 1} ist abgebrochen.`)) : gut(text.split('\n').filter(Boolean).flatMap((z) => JSON.parse(z)))));
@@ -100,10 +102,25 @@ function reineKlassen(champions, belegung, lauf) {
   }
 }
 
-async function rechnen(datei, ab, bis, stufen, rein, stellen) {
+/** Vier Kämpfe 1 gegen 1 zwischen den acht Spielern eines Matchs, mit dem, was sie in dieser Runde bei sich haben. */
+function duelle(Simulation, m, lauf) {
+  const { runde, spieler } = m.stand;
+  const gegen = [[[0, 1], [2, 3]], [[0, 2], [1, 3]], [[0, 3], [1, 2]]][(runde + lauf) % 3];
+  return gegen.flatMap(([a, b]) => [0, 1].map((i) => {
+    const wer = [spieler[a * 2 + i], spieler[b * 2 + ((i + (runde >> 1)) % 2)]];
+    const k = Simulation.neu({
+      startwert: lauf * 6151 + runde * 97 + a * 13 + i, karte: m.kaempfe[0].stand.karte, vorlauf: 1, ereignisse: { ring: true, pflanzen: true, portale: true },
+      belegung: wer.map((s, nr) => ({ platz: nr * 2, champion: s.champion, steuerung: 'computer', koennen: s.koennen, ausstattung: m.ausstattung(s) })),
+    });
+    while (k.stand.kampf.phase !== 'vorbei') k.schritt([]);
+    return k;
+  }));
+}
+
+async function rechnen(datei, ab, bis, stufen, art, stellen) {
   const regeln = await import(datei);
   verstellen(regeln, stellen);
-  const { Match, TEAMLEBEN, championNach, matchBelegung, CHAMPIONS } = regeln;
+  const { Match, Simulation, TEAMLEBEN, championNach, matchBelegung, CHAMPIONS } = regeln;
   for (let i = ab; i < bis; i++) {
     const ich = CHAMPIONS[i % CHAMPIONS.length].id;
     // Bei zwei Stufen wechselt von Durchgang zu Durchgang, welche Teams welche haben. Gleiche Teams spielen so auch mit vertauschten Stufen
@@ -111,7 +128,7 @@ async function rechnen(datei, ab, bis, stufen, rein, stellen) {
     const stufe = (team) => stufen[(team + (i & 1)) % stufen.length];
     const belegung = matchBelegung(lauf * 7919 + 5, stufen.length > 1 ? CHAMPIONS[lauf % CHAMPIONS.length].id : ich, null)
       .map((b) => ({ ...b, steuerung: 'computer', koennen: stufe(b.platz >> 1) }));
-    if (rein) reineKlassen(CHAMPIONS, belegung, lauf);
+    if (art === 'rein') reineKlassen(CHAMPIONS, belegung, lauf);
     const m = Match.neu({ startwert: lauf * 104729 + 3, belegung });
     const liste = [];
     while (m.stand.runde <= RUNDEN) {
@@ -129,7 +146,7 @@ async function rechnen(datei, ab, bis, stufen, rein, stellen) {
         // Niemand scheidet aus
         for (const t of m.stand.teams) t.leben = TEAMLEBEN;
       }
-      m.kaempfe.forEach((k) => {
+      (art === 'duell' ? duelle(Simulation, m, lauf) : m.kaempfe).forEach((k) => {
         const teams = [...new Set(k.stand.einheiten.map((e) => e.team))].map((nr) => {
           const wer = k.stand.einheiten.filter((e) => e.team === nr);
           return {

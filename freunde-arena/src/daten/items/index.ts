@@ -91,7 +91,7 @@ const ZETTEL: Record<Klasse, string[]> = {
 const EIGENE_ZETTEL: Record<string, string[]> = {
   aron: ['mikrofon', 'wunderkerze', 'lavalampe', 'taschenrechner', 'walkie-talkie', 'klohaeuschen'],
   'adi-hue': ['akkuschrauber', 'motorsense', 'schienbeinschoner', 'bierbankbein', 'blitzableiter', 'brecheisen'],
-  robin: ['warnweste', 'kaktus', 'motorsense', 'schubkarre', 'bierbankbein', 'vorschlaghammer'],
+  robin: ['motorsense', 'brecheisen', 'bierbankbein', 'akkuschrauber', 'schienbeinschoner', 'grillzange'],
   meggl: ['presslufthammer', 'warnweste', 'kaktus', 'motorsense', 'schubkarre', 'rostiger-nagel'],
   heiko: ['vorschlaghammer', 'schubkarre', 'motorsense', 'fleischklopfer', 'warnweste', 'kaesereibe'],
   j: ['brecheisen', 'motorsense', 'bierbankbein', 'schienbeinschoner', 'schluesselbund', 'blitzableiter'],

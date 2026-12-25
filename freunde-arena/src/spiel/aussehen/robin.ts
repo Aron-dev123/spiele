@@ -215,6 +215,16 @@ const bier = einmal(() => FUELLUNGEN.map((hoch, nr) => {
   return [gefaerbt(new THREE.LatheGeometry(punkte, 18), 0xf08c08, 0.82).translate(0, -GRIFF, 0), buendeln(schaum).translate(0, -GRIFF, 0)] as const;
 }));
 
+const glasstoff = einmal(() => new THREE.MeshBasicMaterial({ color: 0xdff2fb, transparent: true, opacity: 0.3, depthWrite: false, side: THREE.DoubleSide }));
+/** Ein volles Glas zum Hinstellen, der Boden liegt auf null. Unter dem dritten Hütchen steht so eines. */
+export function bierglas(): THREE.Object3D {
+  const glas = new THREE.Group();
+  glas.name = 'Bier unterm Hütchen';
+  glas.add(...[glasfest(0), ...bier(0)[FUELLUNGEN.length - 1]].map((f) => new THREE.Mesh(f, requisitenstoff)), new THREE.Mesh(glaswand(0), glasstoff(0)));
+  for (const n of glas.children) n.position.y = GRIFF;
+  return new THREE.Group().add(glas);
+}
+
 /** Eigene Kopie wie bei der Tabelle, dazu der Schriftzug auf dem blauen Band rund um den Kelch. */
 const pokalform = einmal(() => requisit('pokal').clone());
 const schriftform = einmal(() => new THREE.CylinderGeometry(0.2085, 0.1995, 0.1, 24, 1, true, -1.35, 2.7).translate(0, 0.505 - POKALGRIFF, 0));
@@ -267,7 +277,7 @@ const SITZ = { y: -0.14, z: 0.1 };
 /** Mit diesen Bewegungen schlägt er mit dem Glas zu. */
 const SCHLAEGE: ReadonlySet<string> = new Set(['krug', 'schlag']);
 /** Dafür braucht er die linke Hand. */
-const BEIDE: ReadonlySet<string> = new Set(['packen', 'werfen', 'vorhalten']);
+const LINKS: ReadonlySet<string> = new Set(['huetchenspiel', 'vorhalten']);
 /** Sekunden nach dem letzten Schlag, bis wieder jemand nachgeschenkt hat. */
 const NACHSCHENKEN = 2.6;
 
@@ -317,7 +327,7 @@ function bauen(modelle: Modelle): Koerper {
   const krug = new THREE.Group();
   krug.name = 'Bierglas';
   const inhalt = bier(0).map(([fluessig, schaum]) => netz(fluessig).add(netz(schaum, requisitenstoff)));
-  const wand = netz(glaswand(0), new THREE.MeshBasicMaterial({ color: 0xdff2fb, transparent: true, opacity: 0.3, depthWrite: false, side: THREE.DoubleSide }));
+  const wand = netz(glaswand(0), glasstoff(0));
   krug.add(netz(glasfest(0)), wand, ...inhalt);
   rechts.add(krug);
   const [pokal, zettel] = [new THREE.Group(), netz(zettelform(0))];
@@ -349,17 +359,17 @@ function bauen(modelle: Modelle): Koerper {
   const drehung = (x: number, y: number, z: number) => d.setFromEuler(new THREE.Euler(x, y, z, 'YXZ'));
   const [hand, rumpf] = [new THREE.Quaternion(), new THREE.Quaternion()];
   let zeit = 0;
-  let [traegt, lenkt, haelt, stemmt] = [0, 0, 1, 1];
+  let [lenkt, haelt, stemmt] = [0, 1, 1];
   let jetzt = TRAGEN;
   let [voll, seit, schlug] = [1, 99, false];
   return {
     modell, stoffe: [...Object.values(stoffe), farbig], texturen: Object.values(texturen),
     wechselteile: [
       { teil: wagen, zeigen: (l) => l.faehrt && !l.gefallen },
-      // Im Kart und wenn er jemanden auf den Arm nimmt, braucht er beide Hände
-      { teil: krug, zeigen: (l, handlung) => !l.faehrt && !l.traegt && !(handlung === 'packen' || handlung === 'werfen') },
+      // Im Kart braucht er beide Hände
+      { teil: krug, zeigen: (l) => !l.faehrt },
       // Nach dem Wurf ist die linke Hand leer, bis er den Pokal wiederhat
-      { teil: pokal, zeigen: (l, handlung, getroffen) => !l.faehrt && !l.traegt && (handlung === 'pokalwurf' ? !getroffen : l.qBereit && !(handlung && BEIDE.has(handlung))) },
+      { teil: pokal, zeigen: (l, handlung, getroffen) => !l.faehrt && (handlung === 'pokalwurf' ? !getroffen : l.qBereit && !(handlung && LINKS.has(handlung))) },
       // Beim Vorhalten fliegt die Tabelle los, danach fehlt sie hier
       { teil: zettel, zeigen: (l, handlung, getroffen) => handlung === 'vorhalten' && !getroffen && !l.gefallen },
       ...inhalt.map((teil, i) => ({ teil, zeigen: () => i === Math.round(voll * (FUELLUNGEN.length - 1)) })),
@@ -374,21 +384,16 @@ function bauen(modelle: Modelle): Koerper {
       if (seit > NACHSCHENKEN) voll = Math.min(1, voll + dt * 2.5);
 
       const weich = 1 - Math.exp(-dt * 18);
-      traegt += (Number(l.traegt && !l.gefallen) - traegt) * weich;
       lenkt += (Number(l.faehrt && !l.gefallen) - lenkt) * (l.faehrt ? 1 : weich);
       const wirft = handlung === 'pokalwurf';
-      const ruhig = (!handlung || wirft) && !l.gefallen && !l.betaeubt && !l.faehrt && !l.traegt && !l.siegt && !l.getragen && l.fliegt === null;
+      const ruhig = (!handlung || wirft) && !l.gefallen && !l.betaeubt && !l.faehrt && !l.siegt && !l.getragen && l.fliegt === null;
       haelt += (Number(ruhig) - haelt) * (1 - Math.exp(-dt * (ruhig ? 9 : 26)));
       const links = (wirft || pokal.visible) && !l.gefallen && !l.betaeubt && !l.getragen && l.fliegt === null;
       stemmt += (Number(links) - stemmt) * (1 - Math.exp(-dt * (links ? 14 : 20)));
       jetzt = mischen(jetzt, wirft ? haltungBei(WURF, fortschritt) : l.siegt ? HOCH : TRAGEN, 1 - Math.exp(-dt * (wirft ? 60 : 9)));
-      brustdreh.drehen(-0.16 * traegt + jetzt.brust[0] * stemmt, jetzt.brust[1] * stemmt, 0);
+      brustdreh.drehen(jetzt.brust[0] * stemmt, jetzt.brust[1] * stemmt, 0);
       for (const a of arme) {
-        // Beide Arme nach vorn, die Unterarme als Ablage
-        if (traegt > 0.01) {
-          a.oben.stellen(drehung(0, a.s * -1.12, a.s * -0.5), traegt);
-          a.unten.stellen(drehung(0, a.s * -0.3, a.s * 0.55), traegt);
-        } else if (lenkt > 0.01) {
+        if (lenkt > 0.01) {
           a.oben.stellen(drehung(0, a.s * -1.25, a.s * -0.85), lenkt);
           a.unten.stellen(drehung(0, a.s * -0.35, a.s * 0.62), lenkt);
         } else if (a.s < 0 && haelt > 0.01) {
@@ -397,7 +402,7 @@ function bauen(modelle: Modelle): Koerper {
           a.unten.stellen(drehung(0, a.s * -1.3, 0), haelt);
         }
       }
-      if (stemmt > 0.01 && traegt < 0.01 && lenkt < 0.01) {
+      if (stemmt > 0.01 && lenkt < 0.01) {
         const [oben, unten] = jetzt.links;
         const wippt = wirft || l.siegt ? 0 : Math.sin(zeit * (l.laeuft ? 15 : 2) + 1.2) * 0.04;
         arme[0].oben.stellen(armdrehung(1, [oben[0] + wippt, oben[1], oben[2]]), stemmt);

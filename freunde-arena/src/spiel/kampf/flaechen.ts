@@ -134,8 +134,7 @@ export class Zielanzeige {
     for (const n of this.weitere) n.visible = false;
   }
 
-  /** `traegt`: Die Figur hält jemanden im Arm, gezeigt wird dann die Wurfweite. */
-  zeigen(f: Faehigkeit, von: Punkt, maus: Punkt, bereit: boolean, traegt: boolean, navigation: Navigation): void {
+  zeigen(f: Faehigkeit, von: Punkt, maus: Punkt, bereit: boolean, navigation: Navigation): void {
     this.verbergen();
     const b = f.bausteine.find((x) => x.art !== 'selbst' && x.art !== 'partner' && x.art !== 'erstattung');
     // Ohne Ziel zählt nur, wie weit es reicht: bis zum Partner, bei Janko bis zum letzten Gegner, den er noch riecht
@@ -151,13 +150,12 @@ export class Zielanzeige {
     this.form.material.uniforms.uFarbe.value.set(farbe);
     this.form.visible = true;
     const flaeche = b.art === 'flaeche' ? b : b.art === 'sprung' ? b.landung : b.art === 'abschluss' ? b.ziel : undefined;
-    if (b.art === 'packen') {
-      if (!traegt) formen(this.form, { art: 'kegel', radius: b.weite, grad: b.grad }, von, r, 0.06);
-      else {
-        formen(this.form, b.wurf.landung.form, begrenzt(von, maus, b.wurf.weite, r), r, 0.06);
-        this.reichweite.visible = true;
-        formen(this.reichweite, { art: 'kreis', radius: b.wurf.weite }, von, r, 0.04);
-      }
+    if (b.art === 'packen') formen(this.form, { art: 'kegel', radius: b.weite, grad: b.grad }, von, r, 0.06);
+    else if (b.art === 'gruppe' || b.art === 'huetchen') {
+      // Es trifft den Gegner, der dem Mauszeiger am nächsten ist. Der kleine Kreis sagt, wo gesucht wird
+      formen(this.form, { art: 'kreis', radius: 0.8 }, begrenzt(von, maus, b.weite, r), r, 0.06);
+      this.reichweite.visible = true;
+      formen(this.reichweite, { art: 'kreis', radius: b.weite }, von, r, 0.04);
     } else if (flaeche) {
       const amZiel = f.reichweite > 0;
       formen(this.form, flaeche.form, amZiel ? begrenzt(von, maus, f.reichweite, r) : von, r, 0.06);

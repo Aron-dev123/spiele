@@ -4,7 +4,7 @@ import { KNALL } from '../daten/pflanzen';
 import { type Punkt, abstand } from './geometrie';
 import type { KartenDaten } from './karte';
 import {
-  BELEBUNG, TREFFER_RADIUS, ZUGWEITE, type Lauf, schild, aufTaste, ausserGefecht, belebbar, bezahlbar, faehigkeit, flaechenDaten, harmlos, hat, inForm, inGriffweite, ortSichtbar, kampfdaten, laufTempo, lebt, pulsdaten, richtungNach, schmutzig, sichtbarFuer, verstummt, wechselt,
+  BELEBUNG, TREFFER_RADIUS, ZUGWEITE, type Lauf, schild, aufTaste, ausserGefecht, belebbar, bezahlbar, faehigkeit, flaechenDaten, harmlos, hat, inForm, huetchenziel, inGriffweite, ortSichtbar, kampfdaten, laufTempo, lebt, pulsdaten, richtungNach, schmutzig, sichtbarFuer, verstummt, wechselt,
 } from './kampf';
 import { type Befehl, type Einheit, type Geschoss, type Koennen, inTakten } from './typen';
 import { ganzeZahl, naechsteZahl } from './zufall';
@@ -104,7 +104,8 @@ function denken(l: Lauf & { karte: KartenDaten }, e: Einheit): Befehl | null {
   }
   const naechster = gegner.reduce<Einheit | null>((a, b) => (!a || weit(b) < weit(a) ? b : a), null);
 
-  if (e.traegt) return tragen(l, e, gegner);
+  // Wer jemanden gestemmt hat, kann nichts tun, als ihn gleich abzusetzen
+  if (e.traegt) return null;
 
   // Aus angekündigten Flächen herauslaufen, wenn die Reaktion reicht, und zu guten hingehen
   for (const f of stand.flaechen) {
@@ -191,7 +192,7 @@ function denken(l: Lauf & { karte: KartenDaten }, e: Einheit): Befehl | null {
     // Mit vollem Puls ausrasten lohnt sich nur, wenn jemand zum Umhauen dasteht
     if (puls && !hat(e, 'verwandelt') && e.mana + f.kosten >= e.werte.mana && d > e.werte.reichweite + 0.6) continue;
     // Beim Beleben nichts benutzen, was aus dem Kreis herausführt
-    if (belebt && f.bausteine.some((b) => b.art === 'sprung' || b.art === 'spur' || b.art === 'versetzen' || b.art === 'gruppe')) continue;
+    if (belebt && f.bausteine.some((b) => b.art === 'sprung' || b.art === 'spur' || b.art === 'versetzen' || b.art === 'gruppe' || b.art === 'huetchen')) continue;
     // Auf der Flucht nur, was dabei hilft
     if (zurueck && f.ausholen > 0.1 && (f.computer.zweck === 'treffen' || f.computer.zweck === 'umsich') && (ping || weit(naechster) < 3)) continue;
     if (zurueck && f.computer.zweck === 'heran') continue;
@@ -364,18 +365,6 @@ function portalWaehlen(l: Lauf, e: Einheit, gegner: Einheit[], partner: Einheit 
   return null;
 }
 
-/** Mit einem Gegner auf dem Arm: zu den anderen laufen und ihn hineinwerfen. Ist keiner da, wirft er ihn einfach weg. */
-function tragen(l: Lauf, e: Einheit, gegner: Einheit[]): Befehl | null {
-  const { ziel, taste, bis } = e.traegt!;
-  const b = faehigkeit(e, taste).bausteine.find((x) => x.art === 'packen')!;
-  if (b.hinter) return null;
-  const andere = gegner.filter((g) => g.id !== ziel).sort((a, c) => abstand(e, a) - abstand(e, c))[0];
-  if (!andere) return { art: 'faehigkeit', einheit: e.id, taste, ziel: { x: e.x + e.blickX * 4, z: e.z + e.blickZ * 4 } };
-  const eilig = bis - l.stand.takt < 24;
-  if (eilig || abstand(e, andere) < b.wurf.weite * 0.8) return { art: 'faehigkeit', einheit: e.id, taste, ziel: { x: andere.x, z: andere.z } };
-  return { art: 'bewegen', einheit: e.id, ziel: { x: andere.x, z: andere.z } };
-}
-
 /**
  * Nah und angeschlagen ist gut. Das bisherige Ziel hat einen kleinen Vorteil, damit niemand hin und her springt.
  * Kluge Spieler rechnen aus, wer am schnellsten fällt, gehen auf dasselbe Ziel wie ihr Partner und helfen ihm, wenn ihm jemand zusetzt.
@@ -421,6 +410,8 @@ function zielpunkt(
     const g = inGriffweite(l, e, griff, richtungNach(e, ziel, { x: e.blickX, z: e.blickZ }));
     return g && { x: g.x, z: g.z };
   }
+  const huetchen = f.bausteine.find((b) => b.art === 'huetchen');
+  if (huetchen && !huetchenziel(l.stand, e, huetchen.weite, ziel)) return null;
   switch (zweck) {
     case 'treffen': {
       if (d > weite) return null;

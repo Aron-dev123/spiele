@@ -482,6 +482,9 @@ export type Ereignis =
   | { art: 'gepackt'; einheit: number; ziel: number }
   | { art: 'insLeere'; einheit: number }
   | { art: 'geworfen'; einheit: number; ziel: number; x: number; z: number }
+  /** Die Hütchen gehen über beide Figuren und wirbeln los. `x` und `z`: Hier steht die Figur, wenn sie gelüftet werden. */
+  | { art: 'huetchenDrauf'; einheit: number; ziel: number; x: number; z: number; dauer: number }
+  | { art: 'huetchenWeg'; einheit: number; ziel: number }
   | { art: 'losgelassen'; einheit: number; ziel: number }
   | { art: 'gefallen'; einheit: number; durch: number }
   | { art: 'belebt'; einheit: number; durch: number }

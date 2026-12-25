@@ -74,7 +74,7 @@ export const joel: ChampionDaten = {
         name: 'Umsetzen', text: 'Greift einen Gegner direkt vor sich wie eine Langhantel, reißt ihn hoch und setzt ihn hinter sich ab. Dort ist er über eine Sekunde lang betäubt.',
         abklingzeit: 16, kosten: 0, reichweite: 2.2, ausholen: 0.15,
         bausteine: [{
-          art: 'packen', weite: 2.2, grad: 130, dauer: 0.55, tempo: 0.4, daneben: 4, hinter: true,
+          art: 'packen', weite: 2.2, grad: 130, dauer: 0.55, tempo: 0.4, daneben: 4,
           wurf: {
             weite: 2.4, tempo: 9,
             treffer: [],

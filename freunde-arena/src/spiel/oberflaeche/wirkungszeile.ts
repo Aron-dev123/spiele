@@ -48,6 +48,7 @@ export function wirkungszeile(f: Faehigkeit, w: Rechenwerte): string {
         if (b.landung) flaeche(b.landung);
         break;
       case 'packen': merken(b.wurf.treffer); flaeche(b.wurf.landung); break;
+      case 'huetchen': merken(b.treffer); merken(b.selbst); break;
       case 'gruppe': merken(b.treffer); merken(b.sprung.treffer); break;
       case 'spur': case 'huepfer': flaeche(b.flaeche); break;
       case 'runde': merken(b.treffer); flaeche(b.ziel); break;

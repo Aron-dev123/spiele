@@ -38,12 +38,15 @@ interface Balken {
   uhr: Kontrolluhr;
 }
 
+interface Text { e: HTMLElement; x: number; y: number; z: number; alter: number; seite: number }
+
 /** Lebensbalken über den Figuren und aufsteigende Zahlen. */
 export class Ueberkopf {
   readonly wurzel = el('div', { class: 'ueberkopf' });
   private readonly balken = new Map<number, Balken>();
   private readonly sprueche = new Map<number, { e: HTMLElement; d: Darsteller; rest: number }>();
-  private readonly texte: { e: HTMLElement; x: number; y: number; z: number; alter: number; seite: number }[] = [];
+  private readonly texte: Text[] = [];
+  private geheilt: { wer: number; menge: number; text: Text } | null = null;
   private naechster = 0;
   private seite: (e: Einheit) => Seite = () => 'feind';
   private readonly v = new THREE.Vector3();
@@ -117,11 +120,12 @@ export class Ueberkopf {
     return this.aufBild(ort.x, 2.75 * wurzel.scale.y + wurzel.position.y * 0.8, ort.z, kamera);
   }
 
-  private schreiben(d: Darsteller, text: string, art: string): void {
+  private schreiben(d: Darsteller, text: string, art: string): Text {
     const t = this.texte[this.naechster++ % this.texte.length];
     Object.assign(t, { x: d.ort.x, y: 1.7, z: d.ort.z, alter: 0, seite: (this.naechster % 2 ? 1 : -1) * (26 + Math.random() * 26) });
     t.e.textContent = text;
     t.e.className = art;
+    return t;
   }
 
   /** Sprechblase, die der Figur folgt. */
@@ -157,7 +161,11 @@ export class Ueberkopf {
   }
 
   heilung(d: Darsteller, menge: number): void {
-    if (d.sichtbar && menge >= 1) this.schreiben(d, `+${Math.round(menge)}`, 'heilung');
+    if (!d.sichtbar || menge < 1) return;
+    // Zwei Heilungen auf einmal stünden genau übereinander. Dann steht dort die Summe
+    const h = this.geheilt;
+    if (h?.wer === d.id && h.text.alter < 0.06 && h.text.e.className === 'heilung') h.text.e.textContent = `+${Math.round((h.menge += menge))}`;
+    else this.geheilt = { wer: d.id, menge, text: this.schreiben(d, `+${Math.round(menge)}`, 'heilung') };
   }
 
   zustand(d: Darsteller, art: Zustandsart): void {
@@ -170,7 +178,7 @@ export class Ueberkopf {
       const b = this.balken.get(e.id);
       const d = darsteller.get(e.id);
       if (!b || !d) continue;
-      const zeigen = d.sichtbar && lebt(e);
+      const zeigen = d.sichtbar && !d.versteckt && lebt(e);
       b.wurzel.hidden = !zeigen;
       b.wurzel.classList.toggle('markiert', hat(e, 'markiert'));
       const s = schild(e);

@@ -177,7 +177,7 @@ button { font: 800 17px/1.1 var(--schrift); color: var(--knochen); border: 0; ba
 .ueberkopf > .wort.husten { font: 800 21px/1 var(--schrift); color: #d6d0d4; }
 .ueberkopf > .wort.quatsch { -webkit-text-stroke: 0; padding: 4px 10px 5px; border-radius: 11px 11px 11px 2px; background: #fff6e4; color: #2a1c30; font: 800 17px/1.1 var(--schrift); }
 .ueberkopf > .wort.opfer { font: 800 19px/1 var(--schrift); color: #ff8a7a; }
-.ueberkopf > .wort.vokabel { font: 800 20px/1 var(--schrift); color: #ffe9b0; }
+.ueberkopf > .wort.schein { font: 800 20px/1 var(--schrift); color: #ffe04a; }
 .ueberkopf > .mana { color: #a9b8ff; font-size: 19px; }
 .spruch { position: absolute; left: 0; top: 0; z-index: 1; width: max-content; max-width: 270px; padding: 6px 13px 8px; border-radius: 13px; background: #fff6e4; color: #2a1c30; font-weight: 800; font-size: 17px; line-height: 1.15; text-align: center; text-wrap: balance; quotes: none; box-shadow: 0 0 0 2.5px #2a1c30; transform-origin: 50% 100%; }
 .spruch::after { content: ''; position: absolute; left: 50%; top: calc(100% - 2px); width: 15px; height: 10px; translate: -50% 0; background: #2a1c30; clip-path: polygon(0 0, 100% 0, 35% 100%); }
@@ -230,8 +230,6 @@ small.marke.zaehlt, .faehigkeit > small.marke.zaehlt { background: #fff6e4; colo
 .faehigkeit.passiv.aktiv .symbol { box-shadow: 0 0 0 3px var(--moos), 0 0 16px var(--moos); }
 .faehigkeit.heiss .symbol { box-shadow: 0 0 0 3px #ff4a3a, 0 0 14px #ff4a3a; }
 .faehigkeit > small { position: absolute; right: -7px; top: -8px; min-width: 24px; height: 24px; padding: 0 5px; display: grid; place-items: center; border-radius: 12px; background: #fff6e4; color: #2a1c30; font-size: 16px; line-height: 1; font-weight: 800; box-shadow: 0 0 0 2px #17101c; }
-.faehigkeit > small.werfen { right: 50%; transform: translateX(50%); top: -15px; background: #d9f26a; font-size: 14px; }
-.faehigkeit.wurf .symbol { box-shadow: 0 0 0 4px #d9f26a, 0 0 18px #d9f26a; }
 .faehigkeit > small.stapel { right: -4px; top: -6px; min-width: 18px; height: 18px; padding: 0 4px 1px; font-size: 13px; border-radius: 9px; }
 .faehigkeit.bereit .symbol { box-shadow: 0 0 0 3px #ffc86a, 0 0 14px #ffc86a; }
 .faehigkeit > small.kasse { right: 50%; transform: translateX(50%); top: -15px; background: #fffdf4; color: #b3231c; font-variant-numeric: tabular-nums; }

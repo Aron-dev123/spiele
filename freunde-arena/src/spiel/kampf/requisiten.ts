@@ -56,11 +56,16 @@ export const POKALGRIFF = 0.24;
 
 /** Kleine Gegenstände, die als Geschoss fliegen oder am Boden stehen. Vorn ist +z. */
 export const REQUISITEN = {
-  /** Liegende Karteikarte mit Kopfzeile und Schreiblinien. */
-  karte: () => buendeln([
-    kasten(0.86, 0.035, 0.6, 0, 0, 0, 0xfff9ea, 0.012),
-    kasten(0.76, 0.02, 0.05, 0, 0.018, -0.19, 0xd23c34, 0.004),
-    ...[-0.05, 0.07, 0.19].map((z, i) => kasten(i === 2 ? 0.44 : 0.72, 0.02, 0.028, i === 2 ? -0.14 : 0, 0.018, z, 0x5a6aa8, 0.004)),
+  /** Arons Krankenschein, liegend. Nur Kästchen und ein roter Stempel, kein Logo und kein Name. */
+  gelbschein: () => buendeln([
+    kasten(0.66, 0.035, 0.88, 0, 0, 0, 0xffd21f, 0.012),
+    // Kopfzeile, Felder zum Ausfüllen und ein Kreuz im Kästchen
+    kasten(0.54, 0.02, 0.075, 0, 0.018, -0.34, 0x6a4a08, 0.004),
+    ...[-0.2, -0.09, 0.02].map((z, i) => kasten(i === 1 ? 0.36 : 0.54, 0.02, 0.05, i === 1 ? -0.09 : 0, 0.018, z, 0xfff6c4, 0.004)),
+    kasten(0.12, 0.02, 0.12, -0.2, 0.018, 0.17, 0xfff6c4, 0.004), ...[-1, 1].map((s) => kasten(0.15, 0.03, 0.03, 0, 0, 0, 0x2a3a8a, 0.004).rotateY((s * Math.PI) / 4).translate(-0.2, 0.022, 0.17)),
+    ...[0.31, 0.37].map((z, i) => kasten(i ? 0.18 : 0.26, 0.02, 0.022, i ? -0.18 : -0.14, 0.018, z, 0x8a6a14, 0.004)),
+    // Der Stempel macht ihn gültig
+    gefaerbt(new THREE.TorusGeometry(0.135, 0.024, 6, 22).rotateX(Math.PI / 2).scale(1, 0.6, 1).translate(0.15, 0.022, 0.24), 0xd8262e, 1), kasten(0.22, 0.03, 0.05, 0, 0, 0, 0xd8262e, 0.004).rotateY(0.35).translate(0.15, 0.024, 0.24),
   ]),
   /** Greifende Hand im karierten Ärmel. */
   hand: () => buendeln([
@@ -256,6 +261,17 @@ export const REQUISITEN = {
     gefaerbt(new THREE.CylinderGeometry(0.095, 0.13, 0.14, 14).translate(0, 0.31, 0), 0xfff4e4, 0.95),
     gefaerbt(new THREE.CylinderGeometry(0.035, 0.095, 0.24, 14).translate(0, 0.5, 0), 0xff6a24, 0.95),
   ]),
+  /** Mannshohes Hütchen von der Kartbahn. Darunter passt eine ganze Figur. */
+  verkehrshut: () => {
+    const r = (y: number) => 0.74 - y * 0.2;
+    const ring = (von: number, bis: number, farbe: number, hell = 0.95, ab = 0) => gefaerbt(new THREE.CylinderGeometry(r(bis) + ab, r(von) + ab, bis - von, 28, 1, true).translate(0, (von + bis) / 2, 0), farbe, hell);
+    return buendeln([
+      kasten(1.62, 0.1, 1.62, 0, 0.05, 0, 0x2b2830, 0.045), kasten(1.5, 0.05, 1.5, 0, 0.115, 0, 0xd8501c, 0.02),
+      ring(0.1, 0.72, 0xff6420), ring(0.72, 1.3, 0xfff6e8, 1, 0.012), ring(1.3, 1.86, 0xff6420), ring(1.86, 2.36, 0xfff6e8, 1, 0.012), ring(2.36, 3, 0xff6420),
+      gefaerbt(new THREE.TorusGeometry(r(3) - 0.012, 0.035, 8, 24).rotateX(Math.PI / 2).translate(0, 3, 0), 0xff7a34, 1),
+      gefaerbt(new THREE.CircleGeometry(r(3) - 0.02, 20).rotateX(-Math.PI / 2).translate(0, 2.98, 0), 0x4a1c10, 1),
+    ]);
+  },
   /** Rolle Klebeband, das Ende steht ab. */
   kleberolle: () => buendeln([
     gefaerbt(new THREE.TorusGeometry(0.2, 0.085, 10, 22).scale(1, 1, 1.5), 0xc6ccd8, 0.75), gefaerbt(new THREE.CylinderGeometry(0.135, 0.135, 0.24, 18, 1, true).rotateX(Math.PI / 2), 0x8a5a34, 1),

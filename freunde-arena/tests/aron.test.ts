@@ -64,8 +64,8 @@ describe('Aron: Erst mal Pause', () => {
   });
 });
 
-describe('Aron: Vokabelkarte und ¡Solo español!', () => {
-  it('lernt je Treffer ein Wort, höchstens fünf, daneben zählt nicht', () => {
+describe('Aron: Gelbschein und ¡Solo español!', () => {
+  it('bringt je Treffer einen freien Tag, höchstens fünf, daneben zählt nicht', () => {
     const s = mitAron([['test-tank', 4, 0]]);
     const e = s.einheit(0)!;
     s.einheit(1)!.leben = s.einheit(1)!.werte.leben = 1e5;
@@ -79,15 +79,15 @@ describe('Aron: Vokabelkarte und ¡Solo español!', () => {
     }
   });
 
-  it('bremst erst und betäubt am Ende, mit gelernten Wörtern länger', () => {
-    const betaeubung = (woerter: number) => {
+  it('bremst erst und betäubt am Ende, mit freien Tagen länger', () => {
+    const betaeubung = (tage: number) => {
       const s = mitAron([['test-tank', 4, 0], ['test-kaempfer', 0, 9]]);
-      s.einheit(0)!.vorrat = woerter;
+      s.einheit(0)!.vorrat = tage;
       wirke(s, 'r', { x: 4, z: 0 }, 1.5);
       expect(s.einheit(0)!.vorrat).toBe(0);
       expect(staerke(s.einheit(1)!, 'verlangsamt')).toBe(0.5);
       expect(hat(s.einheit(1)!, 'betaeubt')).toBe(false);
-      // Neue Wörter nach dem Auslösen zählen erst für die nächste Ultimate
+      // Neue Tage nach dem Auslösen zählen erst für die nächste Ultimate
       s.einheit(0)!.vorrat = 1;
       let takte = 0;
       for (let i = 0; i < 300; i++) {

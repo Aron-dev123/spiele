@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { championNach } from '../src/daten/champions';
 import type { Baustein, Taste } from '../src/daten/faehigkeiten';
 import { type Punkt, abstand } from '../src/regeln/geometrie';
-import { hat, kombostand, schadenZufuegen, setztAb } from '../src/regeln/kampf';
+import { hat, kombostand, schadenZufuegen } from '../src/regeln/kampf';
 import { Simulation } from '../src/regeln/simulation';
 import type { Ereignis, Steuerung } from '../src/regeln/typen';
 import { weiter } from './hilfen';
@@ -138,7 +138,7 @@ describe('Umsetzen', () => {
     const s = mitJoel([[GEGNER, 0, 1.5]]);
     const [e, g] = [s.einheit(0)!, s.einheit(1)!];
     const m = wirke(s, 'e', { x: 0, z: 3 }, 0.4);
-    expect([hat(g, 'getragen'), setztAb(e)]).toEqual([true, true]);
+    expect([hat(g, 'getragen'), e.traegt?.ziel]).toEqual([true, g.id]);
     // Noch einmal drücken wirft ihn nicht vorzeitig
     m.push(...wirke(s, 'e', { x: 0, z: 3 }, 0.05));
     expect(hat(g, 'getragen')).toBe(true);

@@ -4,7 +4,7 @@
 
 **Etappe 6 (Feinschliff) ist fertig gebaut und geprüft und wartet auf das Okay des Nutzers.** Etappe 1 bis 5 sind abgenommen, alle 14 Freunde sind freigegeben. Auf der Webseite steht der Stand vom 25.12.2026, mit Passwort und BETA. Nach Etappe 6 kamen am 24.12.2026 stärkere Fähigkeiten mit längeren Abklingzeiten, zwei weitere Angleichungen und der Nebel dazu, am 25.12.2026 neue Bilder für Items, Augments und Fähigkeiten sowie die Ideen 1 bis 6 aus dem Vorbild (siehe unten).
 
-Geprüft mit 862 Regel-, Daten- und Klangtests und 337 Prüfungen im Browser (Chromium), darunter ein ganzes Match von der ersten Runde bis zum Endstand.
+Geprüft mit 870 Regel-, Daten- und Klangtests und 337 Prüfungen im Browser (Chromium), darunter ein ganzes Match von der ersten Runde bis zum Endstand.
 
 - Ablauf: Championauswahl, auf Wunsch mit Partner, dann Runden aus Vorbereitung, Kampf und Rundenergebnis, bis ein Team übrig ist. Es laufen immer zwei Kämpfe gleichzeitig. Wer früher fertig ist, schaut beim anderen zu. Bei drei Teams setzt reihum eines aus.
 - Festzelt vor Runde 2 und 8: Drei Gaststars stehen zur Wahl, alle laufen auf eines der drei Felder, dann wird jemand gezogen. Der Gast auf seinem Feld bleibt bis zum Ende des Matchs. Zwanzig Gaststars, alle erfunden. Neun greifen in den Kampf ein, elf ändern eine Regel für alle.
@@ -17,7 +17,7 @@ Geprüft mit 862 Regel-, Daten- und Klangtests und 337 Prüfungen im Browser (Ch
 - Husch schlägt mit goldenem Blitz am Start und am Ziel ein.
 - Zwölf Grundwerte stehen im Kampf links in der Leiste und im Shop unter der Figur, Kills, Tode und Vorlagen oben rechts.
 - „Nur ein Kampf“ im Menü startet weiterhin den einzelnen Testkampf ohne Shop. Die Karte lässt sich daneben aussuchen.
-- 195 Klänge. Geprüft sind nur Messwerte, gehört hat sie noch niemand.
+- 207 Klänge. Geprüft sind nur Messwerte, gehört hat sie noch niemand.
 
 Seit Etappe 6 dazu:
 
@@ -79,6 +79,9 @@ Seit Etappe 6 dazu:
 - [x] Ideen aus dem Vorbild: Der Nutzer hat am 25.12.2026 Nr. 1 bis 6 ausgesucht, gebaut am selben Tag
 - [x] Symbole der Fähigkeiten im selben Stil wie Items und Augments (Wunsch vom 25.12.2026)
 - [x] Okay für `main` mit Nebel, stärkeren Fähigkeiten, neuen Bildern, Ideen 1 bis 6 und Arons neuer Passive (Nutzer, 25.12.2026)
+- [x] Arons Q heißt „Gelbschein“, Robin ist Assassine mit neuer Ultimate „Hütchenspiel“ und neuer Passive (Wunsch vom 25.12.2026), siehe „Gelbschein und Hütchenspiel“
+- [ ] Okay für Arons Gelbschein und den neuen Robin, danach auf die Webseite
+- [ ] Stufe „Leicht“: Soll sie ausgeglichener werden? Sie würde dabei etwas schwerer. Frage an den Nutzer vom 25.12.2026
 - [ ] „Nur ein Kampf“ läuft ohne Items. Dort sind die Unterschiede größer als im Match (44 bis 55 %), siehe „Dritte Angleichung“
 - [ ] Musik und Klänge anhören (kann nur der Nutzer)
 - [ ] Edge und Firefox sind nicht getestet, nur Chromium (Grundlage von Chrome und Edge)
@@ -211,7 +214,7 @@ Der Nutzer wollte sicher sein, dass jeder Champion eine Passive hat. Alle 14 hab
 | Freund | Passive | je Kampf im Schnitt |
 |---|---|---|
 | Aron | Erst mal Pause | 1,2 Pausen |
-| Robin | In Gesellschaft | heilt rund 530 Leben |
+| Robin | In Gesellschaft (seit dem Umbau am selben Tag: Zur Brust genommen) | heilt rund 530 Leben |
 | Kusi | Dickschädel | jeder vierte Schlag ist eine Kopfnuss |
 | Adi Hü | Auf hundertachtzig | rastet 1,1-mal aus |
 | Bastü | Leicht zu überreden | 4,7 verstärkte Fähigkeiten |
@@ -260,6 +263,38 @@ Wie gut die Freunde sind, zeigen 4000 neue ganze Matches zwischen Computern, hal
 - Auf Mittel und Schwer zusammen liegen alle zwischen 49,1 und 51,2 %. Einzeln fällt Heiko auf: 53,1 % auf Mittel, 46,1 % auf Schwer.
 - Auf Leicht sind die Unterschiede groß. Dort zaubert der Computer selten, zielt ungenau und benutzt die Ultimate ohne Plan. Das kostet Aron und Julian viel, Heiko und Cedi mit ihren normalen Angriffen kaum etwas. Es betrifft nur Figuren, die der Computer auf Leicht spielt.
 - Ausprobiert für Leicht (je 2800 Kämpfe zwei gegen zwei, mittlere Abweichung von 50 %, vorher 9,8 Punkte): genauer zielen 8,6 · besser vorhalten 9,5 · Ultimate mit Plan 9,4 · öfter zaubern 9,5 · schneller entscheiden 8,7 · planvoller einkaufen 8,7 bis 9,8 · alles davon außer Vorhalten und Einkauf 6,6. Letzteres macht die Stufe Leicht aber stärker. Noch nichts davon ist eingebaut, der Nutzer entscheidet.
+
+## Gelbschein und Hütchenspiel (25.12.2026)
+
+Wunsch des Nutzers: Arons Q soll um einen Gelbschein gehen, Robin eine neue Ultimate bekommen, die auch gegen einen Einzelnen taugt, und als Schütze oder Assassine im Eins gegen eins besser werden. Dazu sollten seine Fähigkeiten geprüft werden.
+
+Aron: Q heißt „Gelbschein“ statt „Vokabelkarte“. Er wirft einen gelben Schein mit rotem Stempel, über dem Getroffenen steht zum Beispiel „1 Tag frei“ oder „Folgeschein“. Jeder Treffer zählt als freier Tag für den Spanischkurs und verlängert wie bisher die Ultimate. Symbol, Bild in der Hand, Geschoss, Ton, Texte und Sprüche sind neu, alle Zahlen gleich geblieben.
+
+Robin ist jetzt Assassine. Damit gibt es vier Assassinen, zwei Kämpfer, zwei Magier, zwei Schützen, zwei Tanks und zwei Supports.
+
+| Was | vorher | jetzt |
+|---|---|---|
+| Klasse | Kämpfer | Assassine |
+| Leben je Stufe | 108 | 165 |
+| Passive | In Gesellschaft: heilt 6,5 % des Schadens je Person im Umkreis von 4,2 m | Zur Brust genommen: heilt 6 % des Schadens. Steht im Umkreis von 5 m nur ein Gegner, heilt er 20 % und macht 12 % mehr Schaden |
+| Olympiaday-Pokal (Q) | 8,5 s | unverändert |
+| Pivot-Tabelle (W) | 100 Schaden + 68 % des Angriffs, 1,75 s verwirrt | 140 + 90 %, 1,75 s verwirrt und dabei halb so schnell, Robin solange 30 % schneller |
+| Vollgas (E) | 16,5 s, 120 Schaden + 100 % des Angriffs | 14 s, 160 + 120 % |
+| Ultimate (R) | Auf den Arm genommen: trägt einen Gegner und wirft ihn | Hütchenspiel: 6 m Reichweite, beide sind 1,4 s unter Hütchen und nicht zu treffen, danach steht Robin hinter ihm. 380 Schaden + 195 % des Angriffs, 1,5 s betäubt, Robin heilt sich um 10 % seines Lebens. Abklingzeit 90 s, ohne Gegner in Reichweite 5 s |
+| Einkaufszettel der Computer | Warnweste, Kaktus im Topf, Motorsense, Schubkarre, Bierbankbein, Vorschlaghammer | Motorsense, Brecheisen, Bierbankbein, Akkuschrauber, Schienbeinschoner, Grillzange |
+
+Neu in der Messung ist das Duell: eins gegen eins, jeder gegen jeden, beide mit der Ausrüstung, die Computer zu diesem Zeitpunkt eines Matchs besitzen (`npm run messen -- 60 schwer --duell`). Robin auf Schwer:
+
+| Stand | gewonnene Duelle |
+|---|---|
+| Webseite, vor dem Umbau | 38,8 % |
+| Assassine mit Hütchenspiel und neuer Passive | 42,4 % |
+| dazu neuer Einkaufszettel | 47,3 % |
+| dazu 165 statt 108 Leben je Stufe | 51,4 % |
+| dazu Passive verstärkt (allein 20 statt 15 % Heilung, 12 statt 8 % mehr Schaden) | 55,1 % |
+| dazu W und E verstärkt | 57,7 % |
+
+Um zu sehen, was jede Fähigkeit im Duell bringt, durfte Robin sie zur Probe nur einmal je Kampf benutzen. Von 55,1 % fiel er ohne Q auf 42,3 %, ohne R auf 49,7 %, ohne E auf 53,1 % und blieb ohne W bei 55,6 %. W hat ihm also gar nicht geholfen: Der Gegner lief verwirrt davon, und Robin kam nicht hinterher. Deshalb schleicht der Gegner jetzt, Robin wird schneller, und W und E machen mehr Schaden. Der Zufall macht bei diesen Messungen etwa ±2,5 Punkte aus.
 
 ## Etappen
 
@@ -727,7 +762,7 @@ Leben 1340, Mana 420, Laufen 4,0 m/s, Angriff 52, Zaubermacht 90, Rüstung 24, M
 | Fähigkeit | Wirkung | Abklingzeit | Mana |
 |---|---|---|---|
 | Erst mal Pause | nach 2 s ohne Angriff und Fähigkeit 45 Mana und 5 % Leben pro Sekunde (bis 25.12.2026: nach 3 s, nur Mana) | keine | 0 |
-| Vokabelkarte (Q) | 135 Schaden, ein Wort je Treffer, höchstens 5 | 3,6 s | 40 |
+| Vokabelkarte (Q, seit dem 25.12.2026 Gelbschein) | 135 Schaden, ein Wort je Treffer, höchstens 5 | 3,6 s | 40 |
 | Schnorren (W) | 100 Schaden, klaut 60 Mana, Schild 220 | 9 s | 40 |
 | Rote Laterne (E) | 3 s Kart, Spur verlangsamt um 60 % | 14 s | 50 |
 | ¡Solo español! (R) | 5 Wellen je 60 Schaden, 50 % langsamer, am Ende 1 s betäubt und 0,2 s je Wort | 45 s | 90 |
@@ -754,11 +789,11 @@ Leben 1620, Laufen 4,4 m/s, Angriff 74, Rüstung 42, Magieschutz 38, Reichweite 
 
 | Fähigkeit | Wirkung | Abklingzeit |
 |---|---|---|
-| In Gesellschaft | jeder Treffer heilt um 6,5 % des Schadens je Person im Umkreis von 4,2 m, höchstens sieben | keine |
+| In Gesellschaft (bis 25.12.2026) | jeder Treffer heilt um 6,5 % des Schadens je Person im Umkreis von 4,2 m, höchstens sieben | keine |
 | Olympiaday-Pokal (Q) | fliegt 6,5 m weit und trifft den Ersten: 82 Schaden, 1 s um 25 % langsamer, nach 1,4 s kommt die Rechnung mit 135 | 5,5 s |
 | Pivot-Tabelle (W) | 80 Schaden, 1,25 s verwirrt | 13 s |
 | Vollgas (E) | bis 10 m im Kart, 104 Schaden, schleudert zur Seite, danach 1,4 s um 30 % langsamer | 12 s |
-| Auf den Arm genommen (R) | trägt bis 2,5 s, Wurf bis 7 m mit 127 Schaden, bei der Landung 144 für alle in 2,4 m und 0,8 s betäubt | 45 s, daneben 5 s |
+| Auf den Arm genommen (R, bis 25.12.2026) | trägt bis 2,5 s, Wurf bis 7 m mit 127 Schaden, bei der Landung 144 für alle in 2,4 m und 0,8 s betäubt | 45 s, daneben 5 s |
 
 Am 23.12.2026 gestärkt, weil er im Match nur noch 42 bis 44 % der Kämpfe gewann: Leben 1540 auf 1620, Rüstung 40 auf 42, Magieschutz 36 auf 38, Heilung je Person 5 auf 6,5 %, Anteil des Angriffs bei Q 35 auf 45 %, bei der Rechnung 65 auf 90 %, bei Vollgas 45 auf 60 %. Dazu ein besserer Einkaufszettel für den Computer.
 

@@ -51,7 +51,7 @@ const HEIMTEMPO = 0.9;
 export const lebt = (e: Einheit): boolean => e.gefallen === null;
 export const kampfdaten = (e: Einheit) => championNach(e.champion).kampf;
 export const hat = (e: Einheit, art: Zustandsart): boolean => e.zustaende.some((z) => z.art === art);
-/** Kein Schaden, kein Stoß, kein Griff: nach einem Beinahe-Sturz oder zwischen zwei Portalen. */
+/** Kein Schaden, kein Stoß, kein Griff: nach einem Beinahe-Sturz, zwischen zwei Portalen oder unter einem Hütchen. */
 export const unantastbar = (e: Einheit): boolean => hat(e, 'unverwundbar') || hat(e, 'entrueckt');
 const istTaste = (t: Ausloesetaste): t is Taste => (TASTEN as readonly string[]).includes(t);
 /** Was auf einer Taste liegt, bei leeren oder wirkungslosen Itemplätzen null. Verwandelte Figuren haben auf manchen Tasten eine andere Fähigkeit. */
@@ -69,8 +69,9 @@ export const wartezeit = (e: Einheit, t: Ausloesetaste, f = faehigkeit(e, t)): n
 const bausteinVon = <A extends Baustein['art']>(e: Einheit, h: { taste: Ausloesetaste | null; nr: number; verwandelt: boolean }) =>
   faehigkeit(e, h.taste!, h.verwandelt).bausteine[h.nr] as Extract<Baustein, { art: A }>;
 
-/** Betäubt, verwirrt, betört, auf dem Heimweg oder auf fremdem Arm: Die Figur kann weder angreifen noch zaubern. */
-export const ausserGefecht = (e: Einheit): boolean => hat(e, 'betaeubt') || hat(e, 'verwirrt') || hat(e, 'heimwaerts') || hat(e, 'betoert') || hat(e, 'getragen');
+const AUSSER_GEFECHT: readonly Zustandsart[] = ['betaeubt', 'verwirrt', 'heimwaerts', 'betoert', 'getragen', 'huetchen'];
+/** Betäubt, verwirrt, betört, auf dem Heimweg, auf fremdem Arm oder unter einem Hütchen: Die Figur kann weder angreifen noch zaubern. */
+export const ausserGefecht = (e: Einheit): boolean => e.zustaende.some((z) => AUSSER_GEFECHT.includes(z.art));
 
 /** Statt Mana ein Puls? Dann kosten Fähigkeiten nichts, sie regen auf. */
 export const pulsdaten = (e: Einheit) => {
@@ -148,7 +149,7 @@ export function laufzuschlag(e: Einheit): number {
 }
 const tragetempo = (e: Einheit): number => (e.traegt ? bausteinVon<'packen'>(e, e.traegt).tempo : 1);
 export const laufTempo = (e: Einheit): number =>
-  hat(e, 'verwurzelt') || hat(e, 'betaeubt') || hat(e, 'getragen') ? 0
+  hat(e, 'verwurzelt') || hat(e, 'betaeubt') || hat(e, 'getragen') || hat(e, 'huetchen') ? 0
     : e.werte.tempo * (1 + staerke(e, 'schneller') + laufzuschlag(e)) * (1 - staerke(e, 'verlangsamt')) * tragetempo(e) * (hat(e, 'verwirrt') ? IRRTEMPO : hat(e, 'heimwaerts') ? HEIMTEMPO : hat(e, 'betoert') ? BETOERT.tempo : 1);
 export function angriffsdauer(e: Einheit): number {
   const p = kampfdaten(e).passive;
@@ -211,7 +212,7 @@ const GEBREMST: readonly Zustandsart[] = ['betaeubt', 'verwurzelt', 'verlangsamt
 /** Um diesen Faktor macht jemand gerade mehr Schaden als sonst. */
 function wucht(stand: Spielstand, von: Einheit, ziel: Einheit): number {
   const p = kampfdaten(von).passive;
-  let faktor = (1 + staerke(von, 'stark')) * (p.art === 'kombo' ? 1 + p.mehr * Math.max(0, kombostand(stand, von) - 1) : 1);
+  let faktor = (1 + staerke(von, 'stark')) * (p.art === 'kombo' ? 1 + p.mehr * Math.max(0, kombostand(stand, von) - 1) : p.art === 'zurBrust' && zurBrust(stand, von) === ziel ? 1 + p.mehr : 1);
   if (!von.items.length && !von.augments.length) return faktor;
   const henker = eigenheit(von, 'henker');
   const auftakt = eigenheit(von, 'auftakt');
@@ -262,7 +263,7 @@ export function schadenZufuegen(l: Lauf, von: Einheit | null, ziel: Einheit, roh
   if (von) {
     const p = kampfdaten(von).passive;
     const angekommen = menge - rest + verloren;
-    if (p.art === 'gesellschaft') heilen(l, von, von, angekommen * p.jePerson * gesellschaft(l.stand, von));
+    if (p.art === 'zurBrust') heilen(l, von, von, angekommen * (zurBrust(l.stand, von) === ziel ? p.allein : p.heilung));
     const raub = quelle === 'angriff' ? von.werte.lebensraub : von.werte.sog;
     if (raub) heilen(l, von, von, angekommen * raub);
   }
@@ -354,11 +355,12 @@ function trotzen(l: Lauf, e: Einheit): boolean {
   return true;
 }
 
-/** So viele andere stehen gerade um die Figur herum, Freunde wie Gegner. Wen ihr Team nicht sieht, der zählt nicht mit. */
-export function gesellschaft(stand: Spielstand, e: Einheit): number {
+/** Der einzige Gegner in der Nähe, den sich Robin gerade zur Brust nimmt. Stehen dort mehrere oder keiner, ist es niemand. Wen sein Team nicht sieht, der zählt nicht mit. */
+export function zurBrust(stand: Spielstand, e: Einheit): Einheit | null {
   const p = kampfdaten(e).passive;
-  if (p.art !== 'gesellschaft') return 0;
-  return Math.min(p.hoechstens, stand.einheiten.filter((u) => u.id !== e.id && lebt(u) && abstand(u, e) <= p.radius && sichtbarFuer(stand, e.team, u)).length);
+  if (p.art !== 'zurBrust') return null;
+  const da = stand.einheiten.filter((g) => g.team !== e.team && lebt(g) && abstand(g, e) <= p.radius && !hat(g, 'entrueckt') && sichtbarFuer(stand, e.team, g));
+  return da.length === 1 ? da[0] : null;
 }
 
 export function stuerzen(l: Lauf, e: Einheit, von: Einheit | null): void {
@@ -538,16 +540,13 @@ function packen(l: Lauf, e: Einheit, her: Herkunft, b: Extract<Baustein, { art: 
   l.ereignisse.push({ art: 'gepackt', einheit: e.id, ziel: ziel.id });
 }
 
-/** Wirft den Gegner vom Arm in Richtung `nach`, höchstens so weit, wie die Fähigkeit erlaubt. Mauern sind dabei kein Hindernis. */
-export function werfen(l: Lauf, e: Einheit, nach: Punkt): void {
-  const { ziel: id, bis: _, ...her } = e.traegt!;
-  const { wurf, hinter } = bausteinVon<'packen'>(e, her);
-  const ziel = l.stand.einheiten.find((u) => u.id === id)!;
-  const r = richtungNach(e, nach, { x: e.blickX, z: e.blickZ });
-  const weite = Math.min(wurf.weite, Math.max(1.6, abstand(e, nach)));
+/** Setzt den Gegner über den Kopf hinweg hinter sich ab, ohne sich umzudrehen. Mauern sind dabei kein Hindernis. */
+function absetzen(l: Lauf, e: Einheit, ziel: Einheit): void {
+  const { ziel: _, bis: __, ...her } = e.traegt!;
+  const { wurf } = bausteinVon<'packen'>(e, her);
+  const r = { x: -e.blickX, z: -e.blickZ };
+  const weite = wurf.weite;
   const ort = l.navigation.naechsterFreierPunkt({ x: e.x + r.x * weite, z: e.z + r.z * weite });
-  // Beim Absetzen nach hinten dreht er sich nicht um
-  if (!hinter) Object.assign(e, { blickX: r.x, blickZ: r.z });
   e.traegt = null;
   e.angriffAb = l.stand.takt + inTakten(0.35);
   ziel.zustaende = ziel.zustaende.filter((z) => z.art !== 'getragen');
@@ -558,19 +557,13 @@ export function werfen(l: Lauf, e: Einheit, nach: Punkt): void {
   l.ereignisse.push({ art: 'geworfen', einheit: e.id, ziel: ziel.id, x: ort.x, z: ort.z });
 }
 
-/** Hat die Figur jemanden in der Hand, den sie gleich von selbst hinter sich absetzt? */
-export const setztAb = (e: Einheit): boolean => !!e.traegt && !!bausteinVon<'packen'>(e, e.traegt).hinter;
-
 /** Hält den Gegner auf dem Arm fest. Wird der Träger selbst außer Gefecht gesetzt, fällt er herunter. */
 export function tragenSchritt(l: Lauf, e: Einheit): void {
   if (!e.traegt) return;
   const ziel = l.stand.einheiten.find((u) => u.id === e.traegt!.ziel)!;
   if (!lebt(ziel) || !hat(ziel, 'getragen')) e.traegt = null;
   else if (ausserGefecht(e)) loslassen(l, e);
-  else if (l.stand.takt >= e.traegt.bis) {
-    const weit = setztAb(e) ? -20 : 20;
-    werfen(l, e, { x: e.x + e.blickX * weit, z: e.z + e.blickZ * weit });
-  }
+  else if (l.stand.takt >= e.traegt.bis) absetzen(l, e, ziel);
   else Object.assign(ziel, { x: e.x, z: e.z, blickX: e.blickX, blickZ: e.blickZ });
 }
 
@@ -1011,10 +1004,10 @@ function gruppendaten(e: Einheit): (Herkunft & { b: Extract<Baustein, { art: 'gr
   return null;
 }
 
-/** Zu wem rennt die Gruppe? Zu dem Gegner in Reichweite, der dem Mauszeiger am nächsten steht. */
-export function gruppenziel(stand: Spielstand, e: Einheit, weite: number, maus: Punkt): Einheit | null {
+/** Wen meint die Figur? Den Gegner in Reichweite, der dem Mauszeiger am nächsten steht. */
+export function gemeinter(stand: Spielstand, e: Einheit, weite: number, maus: Punkt, geht: (g: Einheit) => boolean = () => true): Einheit | null {
   return stand.einheiten
-    .filter((g) => g.team !== e.team && lebt(g) && !unantastbar(g) && abstand(e, g) <= weite && sichtbarFuer(stand, e.team, g))
+    .filter((g) => g.team !== e.team && lebt(g) && !unantastbar(g) && geht(g) && abstand(e, g) <= weite && sichtbarFuer(stand, e.team, g))
     .sort((a, b) => abstand(a, maus) - abstand(b, maus))[0] ?? null;
 }
 
@@ -1033,6 +1026,57 @@ function gruppeDa(l: Lauf, von: Einheit, ziel: Einheit): void {
     // Unterwegs hält ihn niemand auf: Alle anderen gelten schon als getroffen
     getroffen: l.stand.einheiten.filter((u) => u.id !== ziel.id).map((u) => u.id), werfer: null, kraft: 1, hoch: b.sprung.hoch, portal: false,
   };
+}
+
+/** Mit wem lässt sich das Hütchenspiel spielen? Wer unaufhaltsam ist oder schon in fremden Händen, macht nicht mit. */
+export const huetchenziel = (stand: Spielstand, e: Einheit, weite: number, maus: Punkt): Einheit | null =>
+  gemeinter(stand, e, weite, maus, (g) => !hat(g, 'unaufhaltsam') && !hat(g, 'getragen') && (g.verschiebung?.werfer ?? null) === null);
+
+/** Stülpt beiden ein Hütchen über. Für die Figur ist das ein Weg bis hinter den Gegner, an seinem Ende wird gelüftet. */
+function huetchenSpielen(l: Lauf, e: Einheit, her: Herkunft, b: Extract<Baustein, { art: 'huetchen' }>, maus: Punkt, kraft: number): void {
+  const { stand, navigation } = l;
+  const ziel = huetchenziel(stand, e, b.weite, maus);
+  if (!ziel) {
+    e.bereitAb[her.taste] = stand.takt + inTakten(b.daneben);
+    l.ereignisse.push({ art: 'insLeere', einheit: e.id });
+    return;
+  }
+  loslassen(l, ziel);
+  const ende = stand.takt + inTakten(b.dauer);
+  for (const u of [e, ziel]) {
+    u.zustaende = u.zustaende.filter((z) => z.art !== 'getarnt');
+    for (const art of ['entrueckt', 'huetchen'] as const) u.zustaende.push({ art, bis: ende + 2, staerke: 1, von: e.id });
+    Object.assign(u, { handlung: null, vormerkung: null, verschiebung: null, spur: null });
+  }
+  Object.assign(e, { auftrag: 'nichts', auftragsziel: null, angriffsziel: null, weg: [] });
+  // War er mitten im Sprung über eine Mauer, steht er dahinter oder davor, nicht darin
+  Object.assign(ziel, navigation.naechsterFreierPunkt(ziel));
+  // Am liebsten genau dahinter. Steht dort eine Mauer, geht es Stück für Stück zur Seite
+  const rundum = [180, 145, -145, 110, -110, 70, -70, 0].map((grad) => {
+    const [c, s] = [Math.cos((grad * Math.PI) / 180), Math.sin((grad * Math.PI) / 180)];
+    return { x: ziel.x + (ziel.blickX * c + ziel.blickZ * s) * b.abstand, z: ziel.z + (ziel.blickZ * c - ziel.blickX * s) * b.abstand };
+  });
+  const nach = rundum.find((p) => navigation.istFrei(p)) ?? navigation.naechsterFreierPunkt(rundum[0]);
+  const r = richtungNach(nach, ziel, { x: ziel.blickX, z: ziel.blickZ });
+  Object.assign(e, { blickX: r.x, blickZ: r.z });
+  e.verschiebung = {
+    eigen: true, von: { x: e.x, z: e.z }, nach, beginn: stand.takt, ende, ...her, getroffen: [ziel.id], werfer: null, kraft, hoch: 0, portal: false,
+  };
+  l.ereignisse.push({ art: 'huetchenDrauf', einheit: e.id, ziel: ziel.id, x: nach.x, z: nach.z, dauer: b.dauer });
+}
+
+/** Alle drei Hütchen gehen hoch: Die Figur steht hinter dem Gegner und schlägt zu. */
+function huetchenLueften(l: Lauf, e: Einheit, taste: Ausloesetaste, b: Extract<Baustein, { art: 'huetchen' }>, kraft: number): void {
+  const ziel = l.stand.einheiten.find((u) => u !== e && u.zustaende.some((z) => z.art === 'huetchen' && z.von === e.id));
+  for (const u of ziel ? [e, ziel] : [e]) u.zustaende = u.zustaende.filter((z) => z.art !== 'huetchen' && z.art !== 'entrueckt');
+  if (!ziel) return;
+  l.ereignisse.push({ art: 'huetchenWeg', einheit: e.id, ziel: ziel.id });
+  wirken(l, e, e, b.selbst, e, 0, 'faehigkeit', kraft);
+  faehigkeitTrifft(l, e, ziel, b.treffer, e, taste, 0, kraft);
+  if (!lebt(e) || !lebt(ziel)) return;
+  // Gleich weiterschlagen, wenn der Spieler inzwischen nichts anderes befohlen hat
+  e.angriffAb = Math.min(e.angriffAb, l.stand.takt);
+  if (e.auftrag === 'nichts') Object.assign(e, { auftrag: 'angreifen', angriffsziel: ziel.id, auftragsziel: null, weg: [] });
 }
 
 /** Löst alle Bausteine einer Fähigkeit aus. */
@@ -1096,7 +1140,7 @@ function bausteinAusfuehren(l: Lauf, e: Einheit, her: Herkunft, b: Baustein, zie
       packen(l, e, her, b, r);
       return;
     case 'gruppe': {
-      const wen = gruppenziel(stand, e, b.weite, ziel);
+      const wen = gemeinter(stand, e, b.weite, ziel);
       if (!wen) {
         e.bereitAb[her.taste] = stand.takt + inTakten(b.daneben);
         l.ereignisse.push({ art: 'insLeere', einheit: e.id });
@@ -1107,6 +1151,9 @@ function bausteinAusfuehren(l: Lauf, e: Einheit, her: Herkunft, b: Baustein, zie
       l.ereignisse.push({ art: 'gruppeLos', einheit: e.id, ziel: wen.id, dauer, bleiben: b.dauer });
       return;
     }
+    case 'huetchen':
+      huetchenSpielen(l, e, her, b, ziel, kraft);
+      return;
     case 'runde':
       e.runde = { ...her, beginn: stand.takt, bis: stand.takt + inTakten(b.dauer), tempo: b.tempo.von, mal: 0, wieder: {} };
       return;
@@ -1538,6 +1585,7 @@ export function geschosseSchritt(l: Lauf): void {
 function sprungdaten(e: Einheit, her: Herkunft): Pick<Extract<Baustein, { art: 'sprung' }>, 'treffer' | 'oben' | 'durch' | 'landung'> {
   const b = faehigkeit(e, her.taste, her.verwandelt).bausteine[her.nr];
   if (b.art === 'gruppe') return { treffer: b.sprung.treffer };
+  if (b.art === 'huetchen') return {};
   return b.art === 'geschoss' ? { treffer: b.zug!.treffer, durch: true } : (b as Extract<Baustein, { art: 'sprung' }>);
 }
 
@@ -1578,6 +1626,10 @@ export function verschiebungSchritt(l: Lauf, e: Einheit): boolean {
   if (v.portal) {
     e.zustaende = e.zustaende.filter((z) => z.art !== 'entrueckt');
     l.ereignisse.push({ art: 'portalHeraus', einheit: e.id, x: e.x, z: e.z });
+  }
+  if (v.eigen && v.taste) {
+    const h = faehigkeit(e, v.taste, v.verwandelt).bausteine[v.nr];
+    if (h.art === 'huetchen') huetchenLueften(l, e, v.taste, h, v.kraft);
   }
   if (b?.landung) flaecheLegen(l, e, { ...v, taste: v.taste! }, b.landung, e, { x: e.blickX, z: e.blickZ }, 0, v.kraft);
   const werfer = v.werfer === null ? null : stand.einheiten.find((u) => u.id === v.werfer)!;

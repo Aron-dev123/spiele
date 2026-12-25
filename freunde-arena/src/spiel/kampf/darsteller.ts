@@ -3,7 +3,8 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { championNach } from '../../daten/champions';
 import type { Ausloesetaste, Zustandsart } from '../../daten/faehigkeiten';
 import type { Punkt } from '../../regeln/geometrie';
-import { assBereit, faehigkeit, hat, kampfdaten, ladungsdaten, laufTempo, lebt, machtPause, pulsdaten, schild, setztAb } from '../../regeln/kampf';
+import { FALLEN } from './huetchen';
+import { assBereit, faehigkeit, hat, kampfdaten, ladungsdaten, laufTempo, lebt, machtPause, pulsdaten, schild } from '../../regeln/kampf';
 import { type Einheit, NIEMAND, type Spielstand } from '../../regeln/typen';
 import { Standring, fussfleck } from '../effekte';
 import { FigurAnsicht } from '../figur';
@@ -135,6 +136,12 @@ export class Darsteller {
   /** Scheiben an beiden Enden, solange Joel die Figur stemmt. */
   private readonly hantel = new THREE.Mesh(requisit('hantel'), requisitenstoff);
   private gehoben: number | null = null;
+  /** So lange steckt sie schon unter einem von Robins Hütchen. */
+  private unterHut = 0;
+  /** Unter dem Hütchen verschwindet alles, was sie verraten könnte, auch die Lebensleiste. */
+  get versteckt(): boolean {
+    return this.unterHut >= FALLEN * 0.7;
+  }
   /** Aus dieser Höhe beginnt der Flug, wenn sie geworfen wird. */
   private wurfhoehe = ARM.hoch;
 
@@ -215,7 +222,7 @@ export class Darsteller {
     const getragen = hat(e, 'getragen');
     const geworfen = !!v && v.werfer !== null;
     // Joel reißt hoch wie eine Langhantel: vom Boden vor ihm bis über den Kopf
-    const heber = getragen ? stand.einheiten.find((u) => u.traegt?.ziel === e.id && setztAb(u)) : undefined;
+    const heber = getragen ? stand.einheiten.find((u) => u.traegt?.ziel === e.id) : undefined;
     const hub = heber ? THREE.MathUtils.smoothstep(this.zeit - (this.gehoben ??= this.zeit), 0.03, 0.26) : 0;
     if (!heber) this.gehoben = null;
     this.aufArm = getragen ? this.aufArm + (1 - this.aufArm) * (1 - Math.exp(-dt * 20)) : 0;
@@ -232,7 +239,9 @@ export class Darsteller {
     const vorn = (heber ? 1.05 * (1 - hub) : ARM.vorn) * this.aufArm;
     this.ansicht.wurzel.position.set(this.ort.x + e.blickX * vorn, this.hoehe, this.ort.z + e.blickZ * vorn);
     this.hantel.visible = !!heber && this.sichtbar;
-    this.ansicht.wurzel.visible = this.sichtbar;
+    // Sobald das Hütchen über ihr steht, ist von der Figur nichts mehr zu sehen, auch nicht der Ring am Boden
+    this.unterHut = hat(e, 'huetchen') && lebt(e) ? this.unterHut + dt : 0;
+    this.ansicht.wurzel.visible = this.sichtbar && !this.versteckt;
     for (const m of [this.ring.netz, this.fleck]) m.position.y = 0.033 - this.hoehe;
     // Im Portal ist nur ein Lichtball unterwegs, den malt `Spiel`
     const imPortal = !!v?.portal;
@@ -261,7 +270,7 @@ export class Darsteller {
     // Getragen liegt sie quer vor dem anderen
     const seitenwechsel = kampfdaten(e).passive.art === 'extreme' && takt < e.passiv.bis;
     // Im Kreuzhang dreht er sich zur Kamera
-    const blick = haengt ? { x: 0, z: 1 } : heber || (e.traegt && setztAb(e)) ? stemmblick(e) : { x: e.blickX, z: e.blickZ };
+    const blick = haengt ? { x: 0, z: 1 } : heber || e.traegt ? stemmblick(e) : { x: e.blickX, z: e.blickZ };
     this.ansicht.aktualisieren(dt, getragen ? blick.z : blick.x, getragen ? -blick.x : blick.z, {
       laeuft: this.laeuft, tempo: laufTempo(e), imBusch: !!e.busch, gefallen: !lebt(e), betaeubt, ausgerutscht: betaeubung === 'tropfen' && !getragen,
       wirbelt: hat(e, 'unaufhaltsam') && !v, verlangsamt: hat(e, 'verlangsamt'),

@@ -178,11 +178,12 @@ const koerperteile = einmal((modelle: Modelle) => {
 
 // ---------- Gegenstände ----------
 
-/** Drei Karteikarten als Fächer in der Hand. */
+/** Drei Gelbscheine als Fächer in der Hand, jeder mit Stempel. */
 const karten = einmal(() => buendeln([-1, 0, 1].map((i) => {
-  const blatt = quader(0.26, 0.36, 0.014, 0, 0.2, i * 0.018, [0xf4d8a0, 0xfaf4e4, 0xd6e6f4][i + 1], 0.006);
-  const zeilen = [0.28, 0.21, 0.14].map((y, z) => quader(z === 2 ? 0.1 : 0.17, 0.022, 0.018, 0, y, i * 0.018, z ? 0x7a7484 : 0xb83a3a, 0.002));
-  return buendeln([blatt, ...zeilen]).rotateZ(-i * 0.42);
+  const blatt = quader(0.26, 0.36, 0.014, 0, 0.2, i * 0.018, [0xf2bc12, 0xffd21f, 0xffe04e][i + 1], 0.006);
+  const zeilen = [0.32, 0.26, 0.2].map((y, z) => quader(z === 2 ? 0.1 : 0.19, 0.026, 0.018, z === 2 ? -0.045 : 0, y, i * 0.018, z ? 0xfff6c4 : 0x6a4a08, 0.002));
+  const stempel = gefaerbt(new THREE.TorusGeometry(0.042, 0.011, 6, 14).translate(0.05, 0.11, i * 0.018 + 0.006), 0xd8262e, 1);
+  return buendeln([blatt, stempel, ...zeilen]).rotateZ(-i * 0.42);
 })));
 
 const FAHNE = { rot: 0xc8372f, weiss: 0xf4f0e8, blau: 0x2f4f9e };

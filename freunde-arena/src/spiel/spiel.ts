@@ -9,7 +9,7 @@ import { TEAMHERZ, karteFuer } from '../daten/geschenke';
 import { istItem, itemNach, paketNach } from '../daten/items';
 import { pflanzeNach } from '../daten/pflanzen';
 import type { Punkt } from '../regeln/geometrie';
-import { FUSSVOLK, JUGEND, aufgedeckt, ohneNebel, setztAb, aufTaste, bezahlbar, faehigkeit, flaechenDaten, hat, lebt, pulsdaten, verstummt } from '../regeln/kampf';
+import { FUSSVOLK, JUGEND, aufgedeckt, ohneNebel, aufTaste, bezahlbar, faehigkeit, flaechenDaten, hat, lebt, pulsdaten, verstummt } from '../regeln/kampf';
 import { Match, type Matchbefehl, type Matchereignis, karteIn, matchBelegung } from '../regeln/match';
 import { Simulation } from '../regeln/simulation';
 import { ATTRAPPE, type Einheit, type Ereignis, type Koennen, NIEMAND as KEINER, type Pingart, type Platzbelegung, type Spielstand, TAKT } from '../regeln/typen';
@@ -21,6 +21,7 @@ import { SpielKamera } from './kamera';
 import { blickfeld } from './kampf/blickfeld';
 import { Attrappen } from './kampf/attrappen';
 import { Fussvolk } from './kampf/baustelle';
+import { Huetchenspiel } from './kampf/huetchen';
 import { Jugendgruppe } from './kampf/jugend';
 import { Ausrufe } from './kampf/ausrufe';
 import { Darsteller } from './kampf/darsteller';
@@ -97,6 +98,7 @@ export class Spiel {
   private readonly attrappen = new Attrappen();
   private readonly fussvolk = new Fussvolk();
   private readonly jugend = new Jugendgruppe();
+  private readonly huetchen = new Huetchenspiel();
   private readonly effekte = new Kampfeffekte();
   private readonly kartenbilder: Kartenbilder;
   private readonly saal: Saalbild;
@@ -159,7 +161,7 @@ export class Spiel {
     this.kamera = new SpielKamera({ x: 17, z: 13 });
     this.kartenbilder = new Kartenbilder(modelle, this.effekte.funken, this.effekte.wellen);
     this.welt.szene.add(
-      this.marken.gruppe, this.staub.netz, this.weglinie.linie, this.effekte.gruppe, this.attrappen.gruppe, this.fussvolk.gruppe, this.jugend.gruppe, this.kartenbilder.gruppe, this.saal.gruppe, this.zielanzeige.gruppe,
+      this.marken.gruppe, this.staub.netz, this.weglinie.linie, this.effekte.gruppe, this.attrappen.gruppe, this.fussvolk.gruppe, this.jugend.gruppe, this.huetchen.gruppe, this.kartenbilder.gruppe, this.saal.gruppe, this.zielanzeige.gruppe,
     );
     this.oberflaeche = new Oberflaeche(wurzel, einstellungen, portraets, {
       championWaehlen: (id) => this.championWaehlen(id),
@@ -176,7 +178,7 @@ export class Spiel {
         this.effekte.papier.platzen({ x: 0, z: 0.3 }, 1.1, an ? FETZEN : PAPIER, an ? 40 : 16, 0.8);
         this.ton.spielen(an ? 'verwandeln' : 'papier', { hoehe: 1, laut: 0.7 });
       },
-      tonProbe: () => this.ton.spielen('vokabel'),
+      tonProbe: () => this.ton.spielen('stempel'),
       uebung: {
         aufstellen: (wahl) => this.uebungZeigen(wahl),
         schalter: (was, an) => this.befehle.push({ art: 'ueben', einheit: ICH, was, an }),
@@ -462,6 +464,7 @@ export class Spiel {
     this.attrappen.aufbauen(this.modelle, sim.stand.einheiten, seite);
     this.fussvolk.aufbauen(this.modelle, sim.stand.einheiten);
     this.jugend.aufbauen(this.modelle, sim.stand.einheiten);
+    this.huetchen.aufbauen(sim.stand.einheiten);
     this.effekte.geschosse.aufschriften.clear();
     for (const u of sim.stand.einheiten) this.effekte.geschosse.aufschriften.set(u.id, championNach(u.champion).ansagen ?? []);
     this.ueberkopf.aufbauen(sim.stand.einheiten, seite);
@@ -489,6 +492,7 @@ export class Spiel {
     this.attrappen.leeren();
     this.fussvolk.leeren();
     this.jugend.leeren();
+    this.huetchen.leeren();
     this.effekte.leeren();
     this.kartenbilder.leeren();
     this.saal.leeren();
@@ -798,7 +802,7 @@ export class Spiel {
       if (e.verschiebung?.eigen && !d.rast && d.sichtbar && dt > 0 && this.fliegtTim(e)) {
         // Kondensstreifen hinter beiden Flügeln
         for (const s of [-0.95, 0.95]) this.effekte.funken.streuen(d.ort.x + e.blickZ * s, d.ansicht.wurzel.position.y + 0.75, d.ort.z - e.blickX * s, 2, { farbe: 0xffffff, leuchten: 0.2, tempo: 0.12, schwere: 0, groesse: 0.4, dauer: 0.75, streuung: 0.06 });
-      } else if (e.verschiebung?.eigen && !d.rast && d.sichtbar && dt > 0) {
+      } else if (e.verschiebung?.eigen && !d.rast && d.sichtbar && !hat(e, 'huetchen') && dt > 0) {
         this.effekte.funken.streuen(d.ort.x, d.ansicht.wurzel.position.y + 0.8, d.ort.z, 2, {
           farbe: 0xe8c890, leuchten: 0.6, tempo: 0.4, schwere: 0, groesse: 0.45, dauer: 0.28, streuung: 0.35,
         });
@@ -822,6 +826,10 @@ export class Spiel {
     this.attrappen.aktualisieren(dt, stand, umriss);
     this.fussvolk.aktualisieren(dt, stand, anteil, umriss, (id) => this.darsteller.get(id)!.ort, (id) => this.darsteller.get(id)!.sichtbar, this.effekte.funken);
     this.jugend.aktualisieren(dt, stand, anteil, umriss, (id) => this.darsteller.get(id)!.ort, (id) => this.darsteller.get(id)!.sichtbar, this.effekte.funken, (o, text) => this.ueberkopf.wort(o.x, 1.9, o.z, text, 'wort quatsch'));
+    this.huetchen.aktualisieren(dt, stand, anteil, (id) => this.darsteller.get(id)!.sichtbar, (p) => sim.navigation.istFrei(p), (o) => {
+      this.ton.spielen('huetchenschub', { ort: o });
+      this.staub.aufwirbeln({ x: o.x, z: o.z }, { x: 0, z: 0 }, 4, 1.2);
+    });
     const ichOrt = this.darsteller.get(ich.id)!.ort;
     this.weglinie.zeichnen(ichOrt, this.einstellungen.laufweg && !zuschauen ? ich.weg : []);
     this.kameraFuehren(sim, dt);
@@ -838,7 +846,7 @@ export class Spiel {
     const zielt = lebt(ich) && !zuschauen ? this.eingabe.zielt : null;
     if (zielt && maus) {
       const f = faehigkeit(ich, zielt);
-      this.zielanzeige.zeigen(f, ichOrt, maus, stand.takt >= ich.bereitAb[zielt] && bezahlbar(ich, f) && !hat(ich, 'ausgerastet') && !verstummt(ich, zielt), !!ich.traegt, sim.navigation);
+      this.zielanzeige.zeigen(f, ichOrt, maus, stand.takt >= ich.bereitAb[zielt] && bezahlbar(ich, f) && !hat(ich, 'ausgerastet') && !verstummt(ich, zielt), sim.navigation);
     } else this.zielanzeige.verbergen();
     this.effekte.aktualisieren(stand, team, anteil, dt, (id) => this.darsteller.get(id)!.ort);
     this.ueberkopf.aktualisieren(dt, stand.takt, stand.einheiten, this.darsteller, this.kamera.kamera);
@@ -1296,7 +1304,7 @@ export class Spiel {
           break;
         case 'gesammelt': {
           const w = championNach(e!.champion).woerter?.gesammelt;
-          if (w && ziel!.sichtbar) this.ueberkopf.wort(ziel!.ort.x, 3.5, ziel!.ort.z, w[Math.floor(Math.random() * w.length)], 'wort vokabel');
+          if (w && ziel!.sichtbar) this.ueberkopf.wort(ziel!.ort.x, 3.5, ziel!.ort.z, w[Math.floor(Math.random() * w.length)], 'wort schein');
           const voll = faehigkeit(e!, 'q').bausteine.some((b) => b.art === 'geschoss' && b.treffer.some((t) => t.art === 'sammeln' && t.hoechstens === x.vorrat));
           this.ausrufe.sagen(d!, e!.champion, voll ? 'voll' : 'q');
           break;
@@ -1484,9 +1492,24 @@ export class Spiel {
           wellen.zeigen(ziel!.ort, 1.4, 0xfff0c0, 0.3, { hoehe: 0.6 });
           this.staub.aufwirbeln(e!, { x: 0, z: 0 }, 5, 1);
           if (d!.sichtbar) this.ton.spielen('hauruck', { ort: e!, hoehe: 1 });
-          if (ziel!.sichtbar) this.ueberkopf.hinweis(ziel!, setztAb(e!) ? 'Hochgestemmt' : 'Auf dem Arm');
-          if (setztAb(e!)) this.ausrufe.sagen(d!, e!.champion, 'e');
+          if (ziel!.sichtbar) this.ueberkopf.hinweis(ziel!, 'Hochgestemmt');
+          this.ausrufe.sagen(d!, e!.champion, 'e');
           break;
+        case 'huetchenDrauf':
+          for (const u of [d!, ziel!]) {
+            if (!u.sichtbar) continue;
+            this.staub.aufwirbeln(u.ort, { x: 0, z: 0 }, 8, 1.3);
+            wellen.zeigen(u.ort, 1.5, 0xffa050, 0.32);
+          }
+          if (d!.sichtbar || ziel!.sichtbar) this.ton.spielen('huetchenplopp', { ort: ziel!.ort });
+          if (x.ziel === ICH) this.oberflaeche.kampf.melden('Du steckst unter einem Hütchen. Gleich steht Robin hinter dir', 1.6);
+          break;
+        case 'huetchenWeg': {
+          this.huetchenLueften(d!, ziel!, e!);
+          this.ausrufe.sagen(d!, e!.champion, 'gelueftet');
+          if (x.einheit === ICH || x.ziel === ICH) this.kamera.wackeln(0.22);
+          break;
+        }
         case 'insLeere':
           if (!d!.sichtbar) break;
           this.ton.spielen('schwung', { ort: e!, laut: 0.8 });
@@ -1496,7 +1519,6 @@ export class Spiel {
           d!.ansicht.ausholen('werfen', 0.05);
           wellen.zeigen(e!, 1.6, 0xffe6c0, 0.25, { hoehe: 1, hiebGrad: 150, richtung: { x: e!.blickX, z: e!.blickZ } });
           this.ton.spielen('abflug', { ort: e!, hoehe: 1 });
-          this.ausrufe.sagen(d!, e!.champion, 'wurf');
           break;
         case 'attrappeSteht':
           // Der echte Kusi ist weg, aber hier leuchtet ein Bildschirm auf
@@ -1648,6 +1670,17 @@ export class Spiel {
     const hoch = 0.8 + Math.sin(t * Math.PI) * 3.2;
     this.effekte.funken.streuen(d.ort.x, hoch, d.ort.z, 2, { farbe: PORTALFARBE, tempo: 0.5, schwere: 0, groesse: 0.75, dauer: 0.45, streuung: 0.12 });
     this.effekte.funken.streuen(d.ort.x, hoch, d.ort.z, 1, { farbe: d.ansicht.farbe.getHex(), tempo: 0.3, schwere: 0, groesse: 0.95, dauer: 0.22 });
+  }
+
+  /** Die Hütchen fliegen hoch, das Bier unter dem dritten schwappt zu Robin hinüber. */
+  private huetchenLueften(d: Darsteller, ziel: Darsteller, e: Einheit): void {
+    if (!d.sichtbar && !ziel.sichtbar) return;
+    const { funken, wellen } = this.effekte;
+    this.ton.spielen('huetchenauf', { ort: ziel.ort });
+    wellen.zeigen(e, 1.7, 0xffb060, 0.35, { hoehe: 1, hiebGrad: 150, richtung: { x: e.blickX, z: e.blickZ } });
+    funken.streuen(ziel.ort.x, 1.1, ziel.ort.z, 26, { farbe: 0xffa040, leuchten: 0.4, tempo: 5.5, hoch: 2.6, schwere: 7, groesse: 0.36, dauer: 0.5 });
+    const bier = this.huetchen.bierplatz(e.id);
+    if (bier) funken.streuen(bier.x, 1.1, bier.z, 14, { farbe: 0xffc040, leuchten: 0.2, tempo: 1.6, hoch: 3, schwere: 8, groesse: 0.26, dauer: 0.6, streuung: 0.2 });
   }
 
   /** Husch: ein goldener Blitz am alten Ort, eine gezackte Spur und ein zweiter Blitz am neuen. */

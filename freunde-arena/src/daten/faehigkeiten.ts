@@ -32,7 +32,8 @@ export type Schadensart = 'koerper' | 'magie';
  * verwandelt: Es gelten die Fähigkeiten aus `verwandelt` in den Kampfdaten.
  * verwirrt: läuft genau entgegengesetzt zum eigenen Ziel, kann weder angreifen noch zaubern.
  * getragen: Ein Gegner hält die Figur auf dem Arm, sie kann nichts tun.
- * stark: macht mehr Schaden. unverwundbar: nimmt keinen Schaden. entrueckt: zwischen zwei Portalen, nichts und niemand erreicht die Figur.
+ * huetchen: steckt unter einem Verkehrshütchen und kann nichts tun. Kommt immer zusammen mit entrueckt.
+ * stark: macht mehr Schaden. unverwundbar: nimmt keinen Schaden. entrueckt: zwischen zwei Portalen oder unter einem Hütchen, nichts und niemand erreicht die Figur.
  * wund: Heilung wirkt schwächer. brennt: verliert ständig Leben. zerlegt: Rüstung und Magieschutz zählen weniger.
  * abgeschirmt: Die nächste gegnerische Fähigkeit prallt ab.
  * heimwaerts: läuft zum eigenen Startplatz und kann weder angreifen noch zaubern. Endet, sobald die Figur dort ist.
@@ -47,7 +48,7 @@ export const ZUSTAENDE = [
   'betaeubt', 'verwurzelt', 'verlangsamt', 'schneller', 'schild', 'abwehr', 'unaufhaltsam', 'angriffstempo', 'markiert',
   'geblendet', 'getarnt', 'ausgerastet', 'verwandelt', 'verwirrt', 'getragen', 'stark', 'unverwundbar', 'entrueckt',
   'wund', 'brennt', 'zerlegt', 'abgeschirmt', 'heimwaerts', 'gewittert',
-  'fleissig', 'umgebucht', 'angezaehlt', 'stumm', 'betoert',
+  'fleissig', 'umgebucht', 'angezaehlt', 'stumm', 'betoert', 'huetchen',
 ] as const;
 export type Zustandsart = (typeof ZUSTAENDE)[number];
 
@@ -175,8 +176,7 @@ export type Baustein =
     landung?: FlaechenDaten;
   }
   /**
-   * Hebt den nächsten Gegner in Blickrichtung auf den Arm und trägt ihn höchstens `dauer` Sekunden.
-   * Dieselbe Taste noch einmal wirft ihn, sonst fliegt er am Ende der Zeit von selbst.
+   * Reißt den nächsten Gegner in Blickrichtung hoch, hält ihn `dauer` Sekunden und setzt ihn dann hinter sich ab.
    */
   | {
     art: 'packen'; weite: number; grad: number; dauer: number;
@@ -184,11 +184,15 @@ export type Baustein =
     tempo: number;
     /** Greift die Figur ins Leere, dauert die Abklingzeit nur so viele Sekunden. */
     daneben: number;
-    /** `treffer` gilt nur für den Geworfenen, `landung` für alle, die dort stehen. */
+    /** `treffer` gilt nur für den Abgesetzten, `landung` für alle, die dort stehen. */
     wurf: { weite: number; tempo: number; treffer: Wirkung[]; landung: FlaechenDaten };
-    /** Reißt ihn nur hoch und setzt ihn am Ende der Zeit hinter sich ab. Früher werfen geht dann nicht. */
-    hinter?: boolean;
   }
+  /**
+   * Hütchenspiel mit dem Gegner in Reichweite, der dem Mauszeiger am nächsten ist: Er und die Figur verschwinden für `dauer` Sekunden
+   * unter Verkehrshütchen, solange erreicht sie niemand. Danach steht die Figur `abstand` Meter hinter ihm, ihn trifft `treffer`, sie
+   * selbst bekommt `selbst`. Ist niemand in Reichweite, dauert die Abklingzeit nur `daneben` Sekunden.
+   */
+  | { art: 'huetchen'; weite: number; dauer: number; abstand: number; daneben: number; treffer: Wirkung[]; selbst: Wirkung[] }
   /**
    * Schickt drei Jugendliche los, zu dem Gegner in Reichweite, der dem Mauszeiger am nächsten ist. Sie rennen mit `tempo` Metern je
    * Sekunde hin und reden `dauer` Sekunden auf ihn ein, dabei wirkt `treffer`. Sobald sie da sind, springt die Figur hinterher, auch über
@@ -244,7 +248,7 @@ export type Baustein =
 export type Bewegung =
   | 'schlag' | 'hieb' | 'wuchthieb' | 'armbrust' | 'zauber' | 'heben' | 'ritual' | 'wurf' | 'stampfen' | 'block' | 'rolle' | 'sprung' | 'wirbel'
   | 'karte' | 'ballwurf' | 'griff' | 'rede' | 'faustRechts' | 'faustLinks' | 'haken' | 'tritt' | 'arme'
-  | 'pokalwurf' | 'vorhalten' | 'packen' | 'werfen' | 'krug' | 'klimmzug' | 'wischen' | 'aufklappen' | 'telefonieren' | 'kopfnuss'
+  | 'pokalwurf' | 'vorhalten' | 'huetchenspiel' | 'packen' | 'werfen' | 'krug' | 'klimmzug' | 'wischen' | 'aufklappen' | 'telefonieren' | 'kopfnuss'
   | 'sprint' | 'verneigen' | 'startschuss' | 'tippen' | 'selfie' | 'filtern' | 'schnuppern' | 'gruppenbild'
   | 'buerowurf' | 'abwischen' | 'ueberstunden' | 'umbuchen' | 'abschluss'
   | 'vorhand' | 'rueckhand' | 'aufschlag' | 'flachwitz' | 'pasta' | 'matchball'
@@ -339,8 +343,8 @@ export type Passive = { name: string; symbol: string; text: string } & (
   | { art: 'kombo'; dauer: number; hoechstens: number; mehr: number }
   /** Wer einen Gegner betäubt, festhält oder zieht, bekommt eine Wirkung. */
   | { art: 'beiKontrolle'; abklingzeit: number; wirkungen: Wirkung[] }
-  /** Jeder Treffer heilt um einen Anteil des Schadens, für jede sichtbare Figur im Umkreis um `jePerson` mehr. */
-  | { art: 'gesellschaft'; radius: number; jePerson: number; hoechstens: number }
+  /** Jeder Treffer heilt um den Anteil `heilung` des Schadens. Steht im Umkreis nur ein Gegner, heilt es an ihm um `allein` und trifft ihn um `mehr` härter. */
+  | { art: 'zurBrust'; radius: number; heilung: number; allein: number; mehr: number }
   /** Wer `nach` Sekunden weder angreift noch zaubert, füllt sein Mana schneller auf und bekommt je Sekunde den Anteil `leben` seines Lebens zurück. */
   | { art: 'pause'; nach: number; manaProSekunde: number; leben: number; /** Dabei wird geraucht. */ geraucht?: boolean }
   /**
@@ -489,6 +493,12 @@ export function kampfPruefen(k: KampfDaten): string[] {
     zwischen(`${k.passive.name}: Treffer`, k.passive.hoechstens, 2, 10);
     zwischen(`${k.passive.name}: Zuschlag je Treffer`, k.passive.mehr, 0.01, 0.3);
   }
+  if (k.passive.art === 'zurBrust') {
+    zwischen(`${k.passive.name}: Umkreis`, k.passive.radius, 2, 12);
+    zwischen(`${k.passive.name}: Heilung`, k.passive.heilung, 0, 0.5);
+    zwischen(`${k.passive.name}: Heilung bei nur einem Gegner`, k.passive.allein, k.passive.heilung, 0.6);
+    zwischen(`${k.passive.name}: Zuschlag bei nur einem Gegner`, k.passive.mehr, 0, 0.3);
+  }
   if (k.passive.art === 'pause') {
     zwischen(`${k.passive.name}: Wartezeit`, k.passive.nach, 1, 6);
     zwischen(`${k.passive.name}: Leben je Sekunde`, k.passive.leben, 0, 0.1);
@@ -583,6 +593,12 @@ export function kampfPruefen(k: KampfDaten): string[] {
         wirkungen(ort, [...b.wurf.treffer, ...b.wurf.landung.treffer]);
         zwischen(`${ort}: Tragen`, b.dauer, 0.5, 4);
         zwischen(`${ort}: Wurfweite`, b.wurf.weite, 1, 10);
+      }
+      if (b.art === 'huetchen') {
+        wirkungen(ort, [...b.treffer, ...b.selbst]);
+        zwischen(`${ort}: Reichweite`, b.weite, 2, 12);
+        zwischen(`${ort}: Dauer unter den Hütchen`, b.dauer, 0.6, 3);
+        zwischen(`${ort}: Abstand danach`, b.abstand, 0.9, 2);
       }
       if (b.art === 'gruppe') {
         wirkungen(ort, [...b.treffer, ...b.sprung.treffer]);

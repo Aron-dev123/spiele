@@ -450,7 +450,12 @@ export const REZEPTE = {
       return k.rauschen({ lang: 0.05, f: 4200, laut: 0.8, halb: 0.008 }).rauschen({ ab: 0.02, lang: 0.38, f: [[0, 2600], [0.38, 1700]], guete: 0.9, laut: 0.7, form: (t) => huelle(t, 0.02, 0.09) * (0.35 + 0.65 * Math.abs(Math.sin(Math.PI * takt * t))) });
     },
   },
-  vokabel: { dauer: 0.6, spitze: 0.5, fassungen: 3, bauen: (k, z) => k.rauschen({ lang: 0.09, f: 1900 + z() * 500, laut: 1, halb: 0.012, guete: 0.8 }).ton({ lang: 0.1, f: [[0, 210], [0.05, 120]], laut: 0.7, halb: 0.02 }).metall({ ab: 0.05, lang: 0.5, f: note(15 + Math.floor(z() * 3) * 2), laut: 0.42, halb: 0.09, verhaeltnis: [1, 2, 3.01] }).hall(0.2) },
+  stempel: { dauer: 0.6, spitze: 0.56, fassungen: 3, bauen: (k, z) => {
+    // Der Zettel klatscht hin, dann kommt der Stempel: erst das Kissen, dann das Papier
+    k.rauschen({ lang: 0.09, f: 1900 + z() * 500, laut: 0.9, halb: 0.012, guete: 0.8 });
+    for (const [ab, laut] of [[0.09, 0.5], [0.21, 1]]) k.ton({ ab, lang: 0.13, f: [[0, 240 + z() * 30], [0.05, 105]], laut, halb: 0.026, teile: [1, 0.3] }).rauschen({ ab, lang: 0.05, f: 1100, laut: laut * 0.8, halb: 0.01 });
+    return k.metall({ ab: 0.24, lang: 0.34, f: note(19 + Math.floor(z() * 3) * 2), laut: 0.24, halb: 0.07, verhaeltnis: [1, 2, 3.01] }).hall(0.12);
+  } },
   griff: { dauer: 0.34, spitze: 0.4, fassungen: 2, bauen: (k, z) => k.ton({ lang: 0.3, f: [[0, 190], [0.12, 460 + z() * 60], [0.3, 330]], laut: 0.5, an: 0.01, halb: 0.08, teile: [1, 0.6, 0.3, 0.15] }).rauschen({ lang: 0.26, f: [[0, 700], [0.12, 2100], [0.26, 900]], laut: 0.6, an: 0.03, halb: 0.06 }) },
   muenzen: { dauer: 0.95, spitze: 0.34, fassungen: 3, bauen: (k, z) => { for (let i = 0; i < 9; i++) muenze(k, 0.02 + i * 0.058 + z() * 0.03, 2300 + z() * 1700, 0.55 - i * 0.025); return k.hall(0.15); } },
   leer: { dauer: 0.5, spitze: 0.34, bauen: (k) => muenze(k, 0, 1500, 0.4).ton({ ab: 0.12, lang: 0.34, f: [[0, 240], [0.3, 150]], laut: 0.8, an: 0.02, halb: 0.12, teile: [1, 0.7, 0.5, 0.3] }) },
@@ -595,6 +600,18 @@ export const REZEPTE = {
     },
   },
   rempler: { dauer: 0.6, spitze: 0.68, fassungen: 2, bauen: (k, z) => { aufschlag(k, 74 + z() * 12, 1.2); for (let i = 0; i < 4; i++) k.metall({ ab: 0.01 + i * 0.05, lang: 0.3, f: 420 + z() * 500, laut: 0.4 - i * 0.07, halb: 0.05 }); return k.ton({ ab: 0.08, lang: 0.4, f: [[0, 260], [0.16, 640]], laut: 0.35, an: 0.02, halb: 0.09, teile: [1, 0.3] }).saettigen(2); } },
+  huetchenplopp: { dauer: 0.42, spitze: 0.62, fassungen: 2, bauen: (k, z) => aufschlag(k, 96 + z() * 12, 0.9).ton({ lang: 0.22, f: [[0, 430 + z() * 40], [0.05, 210], [0.22, 150]], laut: 0.9, halb: 0.05, teile: [1, 0.35, 0.2] }).rauschen({ lang: 0.07, f: 1300, laut: 0.7, halb: 0.014 }) },
+  huetchenschub: { dauer: 0.34, spitze: 0.42, fassungen: 3, bauen: (k, z) => {
+    // Hohles Plastik rutscht über den Boden, am Ende stößt es an
+    k.rauschen({ lang: 0.26, f: [[0, 700 + z() * 200], [0.12, 1700 + z() * 300], [0.26, 800]], guete: 0.9, laut: 0.9, an: 0.04, halb: 0.12 });
+    return k.ton({ ab: 0.2, lang: 0.1, f: [[0, 320 + z() * 60], [0.08, 210]], laut: 0.7, halb: 0.02, teile: [1, 0.4, 0.2] });
+  } },
+  huetchenauf: { dauer: 0.7, spitze: 0.5, fassungen: 2, bauen: (k, z) => {
+    // Der Korken macht „plopp“, danach ein kleines „Tadaa“
+    k.ton({ lang: 0.1, f: [[0, 260 + z() * 30], [0.07, 880]], laut: 1, an: 0.004, halb: 0.04, teile: [1, 0.2] });
+    [[0.1, 7], [0.2, 12]].forEach(([ab, h]) => k.ton({ ab, lang: ab > 0.15 ? 0.4 : 0.1, f: note(h), laut: 0.55, an: 0.008, halb: ab > 0.15 ? 0.13 : 0.06, teile: [1, 0.6, 0.45, 0.3, 0.15] }));
+    return wischen(k, 500, 1900, 0.3, 0.6).hall(0.15);
+  } },
   hauruck: { dauer: 0.75, spitze: 0.6, bauen: (k) => { const hoehe: Verlauf = [[0, 120], [0.16, 175], [0.3, 160], [0.42, 240], [0.7, 190]]; return wischen(k.stimme({ laute: lautfolge('oooop aaaa'), hoehe, laut: 1.1, tempo: 1.1 }).saettigen(1.6), 300, 1100, 0.4, 0.5).hall(0.2); } },
   abflug: { dauer: 0.95, spitze: 0.46, bauen: (k, z) => { wischen(k, 500, 2200 + z() * 300, 0.4, 1.1); return k.ton({ ab: 0.04, lang: 0.8, f: [[0, 760], [0.16, 1240], [0.8, 420]], laut: 0.5, an: 0.03, halb: 0.36, teile: [1, 0.12, 0.05], zittern: 0.012 }).stimme({ ab: 0.02, laute: lautfolge('uaaaaaaaa'), hoehe: [[0, 280], [0.2, 420], [0.75, 230]], laut: 0.5 }).hall(0.2); } },
   bauchlandung: { dauer: 1.1, spitze: 0.84, bauen: (k, z) => { aufschlag(k, 46, 1.5).rauschen({ lang: 0.1, f: 1300, laut: 1.1, halb: 0.02, guete: 0.7 }); for (let i = 0; i < 9; i++) k.rauschen({ ab: 0.06 + z() * 0.5, lang: 0.09, f: 400 + z() * 900, laut: 0.4, halb: 0.018 }); return k.ton({ lang: 0.7, f: [[0, 120], [0.12, 42], [0.7, 30]], laut: 1.3, halb: 0.18 }).metall({ ab: 0.05, lang: 0.7, f: 1050, laut: 0.25, halb: 0.11 }).saettigen(2.4).hall(0.3); } },
@@ -682,7 +699,7 @@ export const istSchleife = (name: Klangname): boolean => !!(REZEPTE[name] as Rez
 /** Start und Einschlag je Geschossbild. */
 export const GESCHOSSTON: Record<string, readonly [Klangname, Klangname]> = {
   funke: ['zauber', 'zischen'], reaktion: ['tippen', 'plopp'], feuerball: ['feuer', 'explosion'], frost: ['frost', 'frost'], bolzen: ['sehne', 'treffer'], 'bolzen-gross': ['sehne', 'wucht'],
-  buero: ['kuli', 'klacken'], splitter: ['sehne', 'treffer'], tennisball: ['ballschlag', 'balltreffer'], ass: ['ass', 'asstreffer'], aufschlag: ['aufschlagen', 'asstreffer'], ramme: ['wucht', 'wucht'], kette: ['kette', 'treffer'], jonglierball: ['ballwurf', 'ballklaps'], vokabelkarte: ['karte', 'vokabel'], hand: ['griff', 'treffer'],
+  buero: ['kuli', 'klacken'], splitter: ['sehne', 'treffer'], tennisball: ['ballschlag', 'balltreffer'], ass: ['ass', 'asstreffer'], aufschlag: ['aufschlagen', 'asstreffer'], ramme: ['wucht', 'wucht'], kette: ['kette', 'treffer'], jonglierball: ['ballwurf', 'ballklaps'], gelbschein: ['karte', 'stempel'], hand: ['griff', 'treffer'],
   pokal: ['pokalwurf', 'pokaltreffer'], kussmund: ['kusswurf', 'kusstreffer'], koffer: ['kofferwurf', 'kofferplatz'], sprechblase: ['ansagen', 'ansagetreffer'], zwinkerherz: ['zwinkern', 'kusstreffer'], squashball: ['squashschlag', 'balltreffer'], bandenball: ['squashschlag', 'squashtreffer'], 'spielkarte-20ab': ['austeilen', 'kartenklatsch'],
   spielkarte: ['kartenwurf', 'kartentreffer'], herzbube: ['herzwurf', 'herztreffer'], wettkarte: ['kartenwurf', 'pokern'], riegel: ['papier', 'kleben'], tabelle: ['tabelle', 'fehlerton'], seil: ['lasso', 'griff'], klebeband: ['klebeband', 'kleben'], leiter: ['leiter', 'leitertreffer'],
 };

@@ -15,7 +15,7 @@ export const ANLAESSE = {
   start: 'Kampf beginnt', kill: 'Gegner besiegt', gefallen: 'selbst am Boden', belebt: 'wiederbelebt', sieg: 'gewonnen',
   q: 'Q', w: 'W', e: 'E', r: 'Ultimate', pause: 'Pause beginnt', leer: 'nichts zu holen', voll: 'Vorrat voll',
   rastet: 'rastet aus', trumpf: 'Trumpf trifft', daneben: 'Trumpf daneben', strobo: 'W verwandelt', tanz: 'E verwandelt',
-  wurf: 'wirft einen Gegner', rechnung: 'Rechnung wird fällig', kopfnuss: 'verstärkter Schlag', enttarnt: 'Doppelgänger geplatzt',
+  gelueftet: 'lüftet die Hütchen', rechnung: 'Rechnung wird fällig', kopfnuss: 'verstärkter Schlag', enttarnt: 'Doppelgänger geplatzt',
   story: 'Story voll', gefunden: 'Versteckten Gegner gewittert',
   ass: 'vierter Ball trifft', witz: 'erzählt einen Witz', gezinkt: 'gezinkte Fähigkeit',
   ueberredet: 'Partner hat gezaubert', abschluss: 'Endabrechnung',

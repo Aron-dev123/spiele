@@ -44,6 +44,8 @@ const BEWEGUNGEN: Record<Bewegung, { clip: string; ab: number; kontakt: number }
   krug: { clip: '1H_Melee_Attack_Chop', ab: 0.1, kontakt: 0.62 },
   vorhalten: { clip: 'Punch_A_gespiegelt', ab: 0.28, kontakt: 0.49 },
   packen: { clip: 'Interact', ab: 0.1, kontakt: 0.5 },
+  // Beide Arme gehen hoch, dann klatscht Robin die Hütchen auf den Boden
+  huetchenspiel: { clip: 'Spellcast_Raise', ab: 0, kontakt: 0.3 },
   werfen: { clip: '2H_Melee_Attack_Chop', ab: 0.6, kontakt: 0.83 },
   klimmzug: { clip: 'Jump_Full_Short', ab: 0.1, kontakt: 0.4 },
   wischen: { clip: '2H_Melee_Attack_Spinning', ab: 0, kontakt: 0.12 },

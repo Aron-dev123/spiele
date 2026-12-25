@@ -7,7 +7,7 @@ export const aron: ChampionDaten = {
   titel: 'Magier auf Pump',
   geschichte:
     'Aron wollte nie Magier werden. Er wollte eigentlich gar nichts werden, jedenfalls nicht vor Mittag. '
-    + 'Dann fiel ihm ein altes Wörterbuch in die Hände, und seitdem haben Vokabeln bei ihm Gewicht. '
+    + 'Dann bekam er seinen ersten Gelbschein, und seitdem reicht er einen nach dem anderen ein. Die freien Tage steckt er in seinen Spanischkurs. '
     + 'Sein Geldbeutel ist weiterhin leer, aber irgendwer in der Arena hat immer Kleingeld.',
   sprueche: [
     'Haste mal ’nen Euro?',
@@ -22,17 +22,17 @@ export const aron: ChampionDaten = {
     gefallen: ['Ich mach kurz Siesta …', 'Weckt mich zum Essen.'],
     belebt: ['Fünf Minuten noch.', 'Wer hat mich geweckt?'],
     sieg: ['Feierabend! Wer gibt einen aus?', '¡Salud!'],
+    q: ['Ist abgestempelt!', 'Ich reich das mal ein.', 'Montag? Eher nicht.'],
     w: ['Ich zahl’s dir zurück. Wirklich.', 'Nur geliehen!', 'Haste mal ’nen Euro?'],
     e: ['Überholen verboten!', 'Ich hab halt länger was vom Kart.', 'Schneller geht’s nicht.'],
     r: ['¡Solo español!'],
     pause: ['Mañana, mañana.', 'Erst mal eine drehen.', 'Pause steht mir zu.'],
     leer: ['Du hast ja selber nix.', 'Auch pleite?'],
-    voll: ['Ich kann jetzt Spanisch. Fast.'],
+    voll: ['Die ganze Woche frei!', 'Ich kann jetzt Spanisch. Fast.'],
   },
   woerter: {
     gesammelt: [
-      'mañana = morgen', 'cerveza = Bier', 'trabajo = Arbeit', 'dinero = Geld', 'esposa = Ehefrau', 'lento = langsam',
-      'fuego = Feuer', 'al tiro = sofort', 'la cuenta = die Rechnung', '¿cachai? = verstehste?', 'sueño = müde', 'gratis = gratis',
+      'Krankgeschrieben!', '1 Tag frei', 'Bis Freitag!', 'Folgeschein', 'Mit Stempel!', 'Gute Besserung!', 'Rückwirkend!', 'Verlängert!', 'Durchschlag für dich', 'Bettruhe',
     ],
     flaeche: ['¿Qué?', '¡Vamos!', 'mañana', '¿Cachai?', 'cerveza', '¡Salud!', 'al tiro', 'la cuenta', '¡Oye!', 'dinero', 'trabajo', 'más lento'],
   },
@@ -55,11 +55,11 @@ export const aron: ChampionDaten = {
     },
     faehigkeiten: {
       q: {
-        symbol: 'karteikarte', bewegung: 'karte',
-        name: 'Vokabelkarte', text: 'Wirft eine Karteikarte auf den ersten Gegner in der Richtung. Jeder Treffer ist ein gelerntes Wort und verlängert die nächste Ultimate, bis zu fünfmal.',
+        symbol: 'gelbschein', bewegung: 'karte',
+        name: 'Gelbschein', text: 'Reicht seinen Krankenschein ein: Der gelbe Zettel fliegt auf den ersten Gegner in der Richtung. Jeder Treffer bringt Aron einen freien Tag, an dem er Spanisch lernt. Das verlängert die nächste Ultimate, bis zu fünfmal.',
         abklingzeit: 5.5, kosten: 55, reichweite: 9.5, ausholen: 0.2,
         bausteine: [{
-          art: 'geschoss', bild: 'vokabelkarte', tempo: 15, radius: 0.35, reichweite: 9.5,
+          art: 'geschoss', bild: 'gelbschein', tempo: 15, radius: 0.35, reichweite: 9.5,
           treffer: [{ art: 'schaden', typ: 'magie', grund: 265, macht: 1.05 }, { art: 'sammeln', hoechstens: 5 }],
         }],
         computer: { zweck: 'treffen', weite: 8.5 },
@@ -97,7 +97,7 @@ export const aron: ChampionDaten = {
       },
       r: {
         symbol: 'spanisch', bewegung: 'rede',
-        name: '¡Solo español!', text: 'In einem großen Kreis redet Aron nur noch Spanisch. Gegner verstehen kein Wort und werden langsamer. Am Ende sind sie betäubt, für jedes gelernte Wort etwas länger.',
+        name: '¡Solo español!', text: 'In einem großen Kreis redet Aron nur noch Spanisch. Gegner verstehen kein Wort und werden langsamer. Am Ende sind sie betäubt, für jeden freien Tag aus den Gelbscheinen etwas länger.',
         abklingzeit: 80, kosten: 90, reichweite: 7.5, ausholen: 0.4, verbrauchtVorrat: true,
         bausteine: [{
           art: 'flaeche', ort: 'ziel', bild: 'spanisch', form: { art: 'kreis', radius: 3.6 }, verzoegerung: 0.6, wellen: 5, abstand: 0.4,

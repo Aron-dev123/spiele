@@ -30,7 +30,7 @@ Alle 14 Freunde sind eingebaut. Für einen weiteren eine neue Datei mit einem vo
 | `kampf.faehigkeiten` | Q, W, E, R als Listen aus Bausteinen |
 | `figur` | Grundfigur und Farbton. Der Farbton färbt auch den Hintergrund des Porträts |
 
-Die Bausteine stehen mit Erklärung in `src/daten/faehigkeiten.ts`: `geschoss`, `flaeche`, `sprung`, `packen`, `spur`, `versetzen`, `attrappe`, `runde`, `wittern`, `abschluss`, `huepfer`, `erstattung`, `schlag`, `selbst` und `partner`. Ihre Wirkungen sind Schaden, Zustand, Brand, Zerlegen, Sammeln, Manaraub, Heilung, Abkühlen, Reinigen, Puls, Stoß, Später, Wette und Opfern. Flächen können auch dem eigenen Team helfen (`freunde`), als Haltepunkt dienen (`anker`, dazu `zug` beim Geschoss) oder einen Zaun hinterlassen (`zaun`).
+Die Bausteine stehen mit Erklärung in `src/daten/faehigkeiten.ts`: `geschoss`, `flaeche`, `sprung`, `packen`, `huetchen`, `spur`, `versetzen`, `attrappe`, `runde`, `wittern`, `abschluss`, `huepfer`, `erstattung`, `schlag`, `selbst` und `partner`. Ihre Wirkungen sind Schaden, Zustand, Brand, Zerlegen, Sammeln, Manaraub, Heilung, Abkühlen, Reinigen, Puls, Stoß, Später, Wette und Opfern. Flächen können auch dem eigenen Team helfen (`freunde`), als Haltepunkt dienen (`anker`, dazu `zug` beim Geschoss) oder einen Zaun hinterlassen (`zaun`).
 
 `computer` nicht vergessen: `zweck` und `weite` sagen dem Computer, wann er die Fähigkeit benutzt.
 

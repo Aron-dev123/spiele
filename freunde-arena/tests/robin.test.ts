@@ -2,14 +2,14 @@ import { describe, expect, it } from 'vitest';
 import { championNach } from '../src/daten/champions';
 import type { Baustein, Taste } from '../src/daten/faehigkeiten';
 import { type Punkt, abstand } from '../src/regeln/geometrie';
-import { gesellschaft, hat } from '../src/regeln/kampf';
+import { hat, staerke, unantastbar, zurBrust } from '../src/regeln/kampf';
 import { Simulation } from '../src/regeln/simulation';
 import { inTakten } from '../src/regeln/typen';
 import { weiter } from './hilfen';
 
 const daten = championNach('robin').kampf;
-if (daten.passive.art !== 'gesellschaft') throw new Error('Robin braucht Gesellschaft.');
-const { jePerson, radius } = daten.passive;
+if (daten.passive.art !== 'zurBrust') throw new Error('Robin nimmt sich jemanden zur Brust.');
+const { heilung, allein, mehr, radius } = daten.passive;
 const baustein = <A extends Baustein['art']>(t: Taste, art: A) => daten.faehigkeiten[t].bausteine.find((b) => b.art === art) as Extract<Baustein, { art: A }>;
 
 /** Einzelne Figur, auch als dritter Gegner, für den es auf der Karte keinen Startplatz gibt. */
@@ -28,28 +28,36 @@ const wirke = (s: Simulation, taste: Taste, ziel: Punkt, sekunden: number) =>
   weiter(s, sekunden, [{ art: 'faehigkeit', einheit: 0, taste, ziel }]);
 const VORN = { x: 0, z: 5 };
 
-describe('Robin: In Gesellschaft', () => {
-  it('zählt Freunde und Gegner in der Nähe, aber keine Gefallenen und niemanden, den sein Team nicht sieht', () => {
+describe('Robin: Zur Brust genommen', () => {
+  it('meint den einzigen Gegner in der Nähe, bei zweien niemanden', () => {
     const s = mitRobin([['test-tank', 0, 1.5], ['test-schuetze', 2, 0], ['test-tank-2', 0, radius + 1]], ['aron', -1.5, 0]);
     const robin = s.einheit(0)!;
-    expect(gesellschaft(s.stand, robin)).toBe(3);
+    expect(zurBrust(s.stand, robin)).toBeNull();
+    // Wen sein Team nicht sieht oder wer schon liegt, der zählt nicht mit
     s.einheit(3)!.zustaende.push({ art: 'getarnt', bis: 1e9, staerke: 1, von: 3 });
-    expect(gesellschaft(s.stand, robin)).toBe(2);
-    s.einheit(1)!.gefallen = 0;
-    expect(gesellschaft(s.stand, robin)).toBe(1);
+    expect(zurBrust(s.stand, robin)?.id).toBe(2);
+    s.einheit(3)!.zustaende = [];
+    s.einheit(2)!.gefallen = 0;
+    expect(zurBrust(s.stand, robin)?.id).toBe(3);
+    s.einheit(3)!.gefallen = 0;
+    expect(zurBrust(s.stand, robin)).toBeNull();
   });
 
-  it('heilt bei jedem Treffer, im Gedränge mehr', () => {
-    const heilung = (mehr: [string, number, number][]) => {
-      const s = mitRobin([['test-tank', 0, 1.4], ...mehr]);
+  it('heilt bei jedem Treffer, unter vier Augen viel mehr, und schlägt dort härter zu', () => {
+    const messen = (dazu: [string, number, number][]) => {
+      const s = mitRobin([['test-tank', 0, 1.4], ...dazu]);
       s.einheit(0)!.leben = 500;
       const m = weiter(s, 0.6, [{ art: 'angreifen', einheit: 0, ziel: 1 }]);
       const treffer = m.find((e) => e.art === 'schaden')!;
       const heil = m.find((e) => e.art === 'heilung')!;
-      return heil.art === 'heilung' && treffer.art === 'schaden' ? heil.menge / treffer.menge : 0;
+      if (heil.art !== 'heilung' || treffer.art !== 'schaden') throw new Error('Kein Treffer.');
+      return { schaden: treffer.menge, teil: heil.menge / treffer.menge };
     };
-    expect(heilung([])).toBeCloseTo(jePerson, 5);
-    expect(heilung([['test-schuetze', 2, 0], ['test-tank-2', -2, 0]])).toBeCloseTo(3 * jePerson, 5);
+    const [duell, gedraenge] = [messen([]), messen([['test-schuetze', 2, 0]])];
+    expect(duell.teil).toBeCloseTo(allein, 5);
+    expect(gedraenge.teil).toBeCloseTo(heilung, 5);
+    expect(duell.schaden / gedraenge.schaden).toBeCloseTo(1 + mehr, 5);
+    expect(allein).toBeGreaterThan(heilung * 2);
   });
 });
 
@@ -104,7 +112,10 @@ describe('Robin: Pivot-Tabelle (W)', () => {
     expect(m.some((e) => e.art === 'zustand' && e.zustand === 'verwirrt')).toBe(true);
     const beginn = s.einheit(1)!.z;
     weiter(s, 0.8);
-    expect(s.einheit(1)!.z).toBeGreaterThan(beginn + 1.5);
+    expect(s.einheit(1)!.z).toBeGreaterThan(beginn + 0.7);
+    // Dabei schleicht er nur, und Robin ist schneller als er
+    expect(staerke(s.einheit(1)!, 'verlangsamt')).toBeGreaterThan(0.3);
+    expect(hat(s.einheit(0)!, 'schneller')).toBe(true);
     expect(beginn).toBeLessThan(vorher);
     // Danach findet er seinen Weg wieder
     weiter(s, 1.2);
@@ -122,7 +133,7 @@ describe('Robin: Pivot-Tabelle (W)', () => {
     const z = s.einheit(1)!.z;
     const m = weiter(s, 0.6, [{ art: 'faehigkeit', einheit: 1, taste: 'q', ziel: { x: 0, z: 0 } }]);
     expect(m.find((e) => e.art === 'abgelehnt')).toMatchObject({ grund: 'verwirrt' });
-    expect(s.einheit(1)!.z).toBeLessThan(z - 1);
+    expect(s.einheit(1)!.z).toBeLessThan(z - 0.4);
     const angriff = weiter(s, 0.3, [{ art: 'angreifen', einheit: 1, ziel: 0 }]);
     expect(angriff.some((e) => e.art === 'angriffBeginnt')).toBe(false);
   });
@@ -160,75 +171,86 @@ describe('Robin: Vollgas (E)', () => {
   });
 });
 
-describe('Robin: Auf den Arm genommen (R)', () => {
-  const { dauer, wurf } = baustein('r', 'packen');
+describe('Robin: Hütchenspiel (R)', () => {
+  const spiel = baustein('r', 'huetchen');
+  const DAUER = spiel.dauer;
 
-  it('trägt den Gegner mit und wirft ihn auf Tastendruck in die anderen', () => {
-    const s = mitRobin([['test-tank', 0, 1.8], ['test-schuetze', 5, 0.5]]);
-    const [robin, tim, joel] = [0, 1, 2].map((i) => s.einheit(i)!);
-    const m = wirke(s, 'r', VORN, 0.4);
-    expect(m.some((e) => e.art === 'gepackt')).toBe(true);
-    expect(robin.traegt?.ziel).toBe(1);
-    // Er läuft mit ihm los, der andere kann nichts tun
-    const kein = weiter(s, 0.5, [{ art: 'bewegen', einheit: 0, ziel: { x: 2, z: 0 } }, { art: 'faehigkeit', einheit: 1, taste: 'q', ziel: { x: 0, z: 0 } }]);
-    expect(kein.some((e) => e.art === 'faehigkeitWirkt' && e.einheit === 1)).toBe(false);
-    expect(robin.x).toBeGreaterThan(1.2);
-    expect(abstand(robin, tim)).toBeLessThan(0.1);
-    const w = wirke(s, 'r', joel, 0.9);
-    expect(w.some((e) => e.art === 'geworfen')).toBe(true);
-    expect(w.some((e) => e.art === 'welle')).toBe(true);
-    expect(robin.traegt).toBeNull();
-    expect(abstand(tim, joel)).toBeLessThan(1.2);
-    for (const e of [tim, joel]) expect(hat(e, 'betaeubt')).toBe(true);
-    expect(tim.werte.leben - tim.leben).toBeGreaterThan(wurf.landung.treffer[0].art === 'schaden' ? wurf.landung.treffer[0].grund : 0);
-    expect(joel.leben).toBeLessThan(joel.werte.leben);
+  it('verschwindet mit dem Gegner, taucht hinter ihm auf und betäubt ihn', () => {
+    const s = mitRobin([['test-tank', 0, 4], ['test-schuetze', 4, 2]]);
+    const [robin, tank, schuetze] = [0, 1, 2].map((i) => s.einheit(i)!);
+    // Der Tank schaut zu Robin, hinter ihm ist also weiter weg
+    Object.assign(tank, { blickX: 0, blickZ: -1 });
+    robin.leben = 900;
+    const m = wirke(s, 'r', tank, 0.5);
+    expect(m.find((e) => e.art === 'huetchenDrauf')).toMatchObject({ einheit: 0, ziel: 1 });
+    for (const e of [robin, tank]) expect(unantastbar(e) && hat(e, 'huetchen')).toBe(true);
+    expect(hat(schuetze, 'huetchen')).toBe(false);
+    expect(tank.leben).toBe(tank.werte.leben);
+    const danach = weiter(s, DAUER);
+    expect(danach.filter((e) => e.art === 'huetchenWeg')).toHaveLength(1);
+    for (const e of [robin, tank]) expect(unantastbar(e) || hat(e, 'huetchen')).toBe(false);
+    expect(robin.z).toBeGreaterThan(tank.z + 0.8);
+    expect(hat(tank, 'betaeubt')).toBe(true);
+    expect(tank.werte.leben - tank.leben).toBeGreaterThan(150);
+    expect(danach.some((e) => e.art === 'heilung' && e.ziel === 0 && e.menge >= robin.werte.leben * 0.09)).toBe(true);
+    // Er bleibt dran, ohne dass man noch einmal klicken muss
+    expect([...danach, ...weiter(s, 0.8)].some((e) => e.art === 'angriffBeginnt' && e.einheit === 0 && e.ziel === 1)).toBe(true);
   });
 
-  it('wirft am Ende der Zeit von selbst und fliegt dabei über Mauern', () => {
-    const s = mitRobin([['test-tank', 0, 1.8]]);
-    wirke(s, 'r', VORN, 0.4);
-    const m = weiter(s, dauer);
-    expect(m.some((e) => e.art === 'geworfen')).toBe(true);
-    expect(s.einheit(0)!.traegt).toBeNull();
-    weiter(s, 1);
-    expect(s.navigation.istFrei(s.einheit(1)!)).toBe(true);
-    expect(s.einheit(1)!.z).toBeGreaterThan(3);
-  });
-
-  it('lässt los, wenn Robin betäubt wird oder umfällt', () => {
-    for (const was of ['betaeubt', 'tot'] as const) {
-      const s = mitRobin([['test-tank', 0, 1.8], ['test-schuetze', 6, 0]]);
-      wirke(s, 'r', VORN, 0.4);
-      if (was === 'betaeubt') s.einheit(0)!.zustaende.push({ art: 'betaeubt', bis: s.stand.takt + 60, staerke: 1, von: 2 });
-      else {
-        s.einheit(0)!.leben = 1;
-        s.stand.spaeter.push({ id: 99, von: 2, ziel: 0, zeichen: 'rechnung', beginn: 0, faellig: s.stand.takt, wirkungen: [{ art: 'schaden', typ: 'koerper', grund: 500 }], gewinn: null });
-        // Ohne lebenden Partner wäre der Kampf hier vorbei
-        s.stand.einheiten.push({ ...structuredClone(s.einheit(2)!), id: 3, platz: 1, team: 0, x: 15, z: 0 });
-      }
-      const m = weiter(s, 0.1);
-      expect(m.some((e) => e.art === 'losgelassen')).toBe(true);
-      expect(hat(s.einheit(1)!, 'getragen')).toBe(false);
-      expect(abstand(s.einheit(0)!, s.einheit(1)!)).toBeGreaterThan(0.5);
-    }
-  });
-
-  it('greift er ins Leere, ist die Fähigkeit schnell wieder da, und solange er trägt, geht sonst nichts', () => {
-    const s = mitRobin([['test-tank', 0, 6]]);
-    const m = wirke(s, 'r', VORN, 0.4);
+  it('nimmt den, der dem Mauszeiger am nächsten ist, und niemanden außer Reichweite', () => {
+    const s = mitRobin([['test-tank', 0, 3], ['test-schuetze', 3, 0], ['test-tank-2', 0, -spiel.weite - 1]]);
+    expect(wirke(s, 'r', { x: 4, z: 1 }, 0.4).find((e) => e.art === 'huetchenDrauf')).toMatchObject({ ziel: 2 });
+    const t = mitRobin([['test-tank', 0, spiel.weite + 1]]);
+    const m = wirke(t, 'r', VORN, 0.4);
     expect(m.some((e) => e.art === 'insLeere')).toBe(true);
-    expect(s.einheit(0)!.bereitAb.r - s.stand.takt).toBeLessThan(inTakten(6));
-    const t = mitRobin([['test-tank', 0, 1.8]]);
-    wirke(t, 'r', VORN, 0.4);
-    expect(wirke(t, 'q', VORN, 0.1).find((e) => e.art === 'abgelehnt')).toMatchObject({ grund: 'haendeVoll' });
-    expect(weiter(t, 0.8, [{ art: 'angreifen', einheit: 0, ziel: 1 }]).some((e) => e.art === 'angriffBeginnt')).toBe(false);
+    expect(hat(t.einheit(0)!, 'huetchen')).toBe(false);
+    expect(t.einheit(0)!.bereitAb.r - t.stand.takt).toBeLessThan(inTakten(6));
+  });
+
+  it('schützt beide, solange die Hütchen stehen, und lässt beide nichts tun', () => {
+    const s = mitRobin([['test-tank', 0, 3], ['test-schuetze', 3, 3]]);
+    wirke(s, 'r', VORN, 0.4);
+    const [robin, tank] = [s.einheit(0)!, s.einheit(1)!];
+    const [a, b] = [robin.leben, tank.leben];
+    s.stand.spaeter.push({ id: 99, von: 2, ziel: 0, zeichen: 'rechnung', beginn: 0, faellig: s.stand.takt, wirkungen: [{ art: 'schaden', typ: 'koerper', grund: 500 }], gewinn: null });
+    const m = weiter(s, 0.6, [
+      { art: 'bewegen', einheit: 1, ziel: { x: 0, z: 9 } }, { art: 'faehigkeit', einheit: 1, taste: 'q', ziel: { x: 0, z: 0 } }, { art: 'faehigkeit', einheit: 0, taste: 'q', ziel: VORN }, { art: 'angreifen', einheit: 2, ziel: 0 },
+    ]);
+    expect(m.some((e) => (e.art === 'faehigkeitWirkt' || e.art === 'angriffBeginnt') && e.einheit < 2)).toBe(false);
+    expect([robin.leben, tank.leben]).toEqual([a, b]);
+    expect(tank.z).toBeCloseTo(3, 1);
+  });
+
+  it('landet nie in einer Mauer und bleibt nirgends hängen', () => {
+    let gespielt = 0;
+    for (let i = 0; i < 24; i++) {
+      const s = mitRobin([['test-tank', 0, 3]]);
+      const [robin, tank] = [s.einheit(0)!, s.einheit(1)!];
+      const wo = s.navigation.naechsterFreierPunkt({ x: Math.cos(i) * (3 + (i % 5) * 3), z: Math.sin(i) * (3 + (i % 5) * 3) });
+      Object.assign(tank, wo, { blickX: Math.sin(i * 2), blickZ: Math.cos(i * 2) });
+      Object.assign(robin, s.navigation.naechsterFreierPunkt({ x: wo.x + 2, z: wo.z + 1 }));
+      // Steht der Tank im Gebüsch oder hinter einem Felsen, sieht Robin ihn nicht
+      if (!wirke(s, 'r', tank, 0.4).some((e) => e.art === 'huetchenDrauf')) continue;
+      gespielt++;
+      weiter(s, DAUER);
+      expect(s.navigation.istFrei(robin)).toBe(true);
+      expect(abstand(robin, tank)).toBeLessThan(1.8);
+      expect(hat(robin, 'huetchen') || hat(tank, 'huetchen')).toBe(false);
+    }
+    expect(gespielt).toBeGreaterThan(18);
+  });
+
+  it('lässt sich mit einem unaufhaltsamen Gegner nicht spielen', () => {
+    const s = mitRobin([['test-tank', 0, 3]]);
+    s.einheit(1)!.zustaende.push({ art: 'unaufhaltsam', bis: 1e9, staerke: 1, von: 1 });
+    expect(wirke(s, 'r', VORN, 0.4).some((e) => e.art === 'insLeere')).toBe(true);
   });
 });
 
 describe('Robin im ganzen Kampf', () => {
-  it('nutzt als Computerspieler alle vier Fähigkeiten und wirft Gegner', () => {
+  it('nutzt als Computerspieler alle vier Fähigkeiten und lüftet jedes Hütchen wieder', () => {
     const benutzt = new Set<string>();
-    let geworfen = 0;
+    let [drauf, weg] = [0, 0];
     for (let i = 1; i <= 8; i++) {
       const s = Simulation.neu({
         startwert: i * 31, karte: 'herbsthof',
@@ -237,25 +259,28 @@ describe('Robin im ganzen Kampf', () => {
       while (s.stand.kampf.phase !== 'vorbei' && s.stand.takt < 60 * 120) {
         for (const e of s.schritt([])) {
           if (e.art === 'faehigkeitWirkt' && e.einheit === 0) benutzt.add(e.taste);
-          if (e.art === 'geworfen') geworfen++;
+          if (e.art === 'huetchenDrauf') drauf++;
+          if (e.art === 'huetchenWeg') weg++;
         }
-        const r = s.einheit(0)!;
-        // Getragen wird nur, wen jemand trägt
-        for (const e of s.stand.einheiten) if (hat(e, 'getragen') && s.stand.kampf.phase === 'laeuft') expect(r.traegt?.ziel).toBe(e.id);
+        // Unter Hütchen stecken immer genau zwei: Robin und einer von drüben
+        const unter = s.stand.einheiten.filter((e) => hat(e, 'huetchen'));
+        if (s.stand.kampf.phase === 'laeuft' && unter.length) expect(unter.map((e) => e.team)).toEqual([0, 1]);
       }
       expect(s.stand.kampf.phase).toBe('vorbei');
     }
     expect([...benutzt].sort()).toEqual(expect.arrayContaining(['e', 'q', 'r', 'w']));
-    expect(geworfen).toBeGreaterThan(4);
+    expect(drauf).toBeGreaterThan(4);
+    expect(weg).toBe(drauf);
   });
 
   it('läuft nach Speichern und Laden genauso weiter', () => {
     const s = mitRobin([['test-tank', 0, 1.8], ['test-schuetze', 5, 0]]);
     wirke(s, 'q', VORN, 0.5);
     wirke(s, 'r', VORN, 0.4);
+    expect(hat(s.einheit(1)!, 'huetchen')).toBe(true);
     const t = Simulation.laden(s.speichern());
-    wirke(s, 'r', { x: 5, z: 0 }, 2);
-    wirke(t, 'r', { x: 5, z: 0 }, 2);
+    wirke(s, 'q', { x: 5, z: 0 }, 2);
+    wirke(t, 'q', { x: 5, z: 0 }, 2);
     expect(t.speichern()).toBe(s.speichern());
   });
 });

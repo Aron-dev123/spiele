@@ -609,12 +609,12 @@ gruppe('Aron', async ({ seite, pruefe, warte, figur, bildpunkt, klick, starten, 
     await seite.keyboard.press('s');
     return (await fehlte) && (await leben()) < vorher;
   });
-  await pruefe('Q trifft, der Gegner bekommt eine Vokabel und Aron merkt sich ein Wort', async () => {
+  await pruefe('Q trifft mit dem Gelbschein, darüber steht ein Stempelwort und Aron hat einen Tag frei', async () => {
     await auf('q', 2, 0);
     await warte(() => window.arena.simulation.einheit(0).vorrat === 1);
-    await warte(() => document.querySelector('.ueberkopf .vokabel')?.textContent.includes('='));
+    await warte(() => document.querySelector('.ueberkopf .schein')?.textContent.length > 3);
     await warte(() => [...document.querySelectorAll('.faehigkeit > small')].some((x) => !x.hidden && x.textContent === '1'));
-    await gespielt('vokabel');
+    await gespielt('stempel');
   });
   await pruefe('W klaut Mana und gibt einen Schild', async () => {
     await seite.evaluate(() => { window.arena.simulation.einheit(0).mana = 200; });
@@ -800,8 +800,8 @@ gruppe('Robin', async ({ seite, pruefe, warte, figur, bildpunkt, starten, stelle
       await k.hover();
       namen.push(await seite.textContent('.erklaerung strong'));
     }
-    return (await seite.textContent('.vorstellung .titel')) === 'Kämpfer auf deine Rechnung'
-      && namen.join() === 'In Gesellschaft,Olympiaday-Pokal,Pivot-Tabelle,Vollgas,Auf den Arm genommen';
+    return (await seite.textContent('.vorstellung .titel')) === 'Assassine auf deine Rechnung'
+      && namen.join() === 'Zur Brust genommen,Olympiaday-Pokal,Pivot-Tabelle,Vollgas,Hütchenspiel';
   });
   await pruefe('mehrfaches Wechseln lässt keinen Grafikspeicher liegen', async () => {
     const wechseln = () => seite.evaluate(async () => {
@@ -828,11 +828,19 @@ gruppe('Robin', async ({ seite, pruefe, warte, figur, bildpunkt, starten, stelle
     await gespielt('glasschlag');
     await seite.keyboard.press('s');
   });
-  await pruefe('in Gesellschaft heilen seine Treffer', async () => {
+  await pruefe('seine Treffer heilen ihn, unter vier Augen steht 1:1 an der Passive', async () => {
     await stellen(0, -1.5, 0, { leben: 700 });
     await angreifen();
     await warte(() => window.arena.simulation.einheit(0).leben > 700);
     await seite.keyboard.press('s');
+    const steht = (text) => warte((soll) => {
+      const p = document.querySelector('.leiste .passiv');
+      return p.querySelector('b').textContent === soll && p.classList.contains('aktiv') === !!soll;
+    }, text);
+    await stellen(3, 0, 2);
+    await steht('');
+    await stellen(3, 11, 0);
+    await steht('1:1');
   });
   await pruefe('Q wirft den Pokal aus der Hand, kurz danach kommt die Rechnung', async () => {
     await frisch(-3);
@@ -859,7 +867,7 @@ gruppe('Robin', async ({ seite, pruefe, warte, figur, bildpunkt, starten, stelle
     await gespielt('fehlerton');
     await warte(() => {
       const e = window.arena.simulation.einheit(2);
-      return Math.hypot(e.x - 1, e.z) > 0.8;
+      return Math.hypot(e.x - 1, e.z) > 0.5;
     });
     await warte(() => !window.arena.simulation.einheit(2).zustaende.some((z) => z.art === 'verwirrt'));
   });
@@ -885,20 +893,44 @@ gruppe('Robin', async ({ seite, pruefe, warte, figur, bildpunkt, starten, stelle
     await zeigt('Bierglas', true);
     return (await gegner()) < vorher && Math.abs((await figur()).x - 3.5) < 0.6;
   });
-  await pruefe('R hebt den Gegner hoch, noch einmal R wirft ihn, bei der Landung ist er betäubt', async () => {
-    await stellen(2, 0, 0);
+  await pruefe('R stülpt beiden ein Hütchen über, danach steht Robin hinter dem betäubten Gegner', async () => {
+    await stellen(2, 0, 0, { blickX: -1, blickZ: 0, zustaende: [] });
     await frisch();
-    await auf('r', 0, 0);
-    await hat(2, 'getragen');
-    await zeigt('Bierglas', false);
-    await warte(() => document.querySelector('.leiste .faehigkeit.wurf'));
+    await seite.evaluate(() => { window.arena.simulation.einheit(0).leben = 900; });
     const vorher = await gegner();
-    await auf('r', 4, 0);
+    // Die Hütchen wirbeln keine anderthalb Sekunden. Mitschreiben, was dabei zu sehen war
+    const sah = seite.evaluate(async () => {
+      const { arena } = window;
+      const hut = (n) => arena.welt.szene.getObjectByName(`Hütchen ${n}`);
+      const da = { huetchen: 0, figur: 0, bewegt: false, bier: false };
+      let start = null;
+      for (let i = 0; i < 900; i++) {
+        await new Promise((f) => requestAnimationFrame(f));
+        const alle = ['gegner', 'robin', 'leer'].map(hut);
+        const laeuft = arena.simulation.einheit(2).zustaende.some((z) => z.art === 'huetchen');
+        if (laeuft && alle.every((h) => h.visible)) {
+          da.huetchen++;
+          start ??= alle[0].position.clone();
+          const { x, z } = alle[0].position;
+          if (Math.hypot(x - start.x, z - start.z) > 1) da.bewegt = true;
+          if (da.huetchen > 25 && [0, 2].some((id) => arena.darsteller.get(id).ansicht.wurzel.visible)) da.figur++;
+        }
+        const bier = arena.welt.szene.getObjectByName('Bier unterm Hütchen');
+        if (bier.parent.visible) da.bier = true;
+        if (da.huetchen && !laeuft && da.bier && !bier.parent.visible) break;
+      }
+      return da;
+    });
+    await auf('r', 0, 0);
+    await hat(2, 'huetchen');
+    await gespielt('huetchenplopp');
+    await gespielt('huetchenschub');
     await hat(2, 'betaeubt');
-    await gespielt('bauchlandung');
-    await zeigt('Bierglas', true);
-    const x = await seite.evaluate(() => window.arena.simulation.einheit(2).x);
-    return x > 2 && (await gegner()) < vorher && `${Math.round(vorher - (await gegner()))} Schaden`;
+    await gespielt('huetchenauf');
+    const { x, leben } = await seite.evaluate(() => window.arena.simulation.einheit(0));
+    const da = await sah;
+    if (da.huetchen < 10 || da.figur || !da.bewegt || !da.bier) throw new Error(JSON.stringify(da));
+    return x > 0.8 && leben > 900 && (await gegner()) < vorher && `${Math.round(vorher - (await gegner()))} Schaden`;
   });
   await pruefe('endet eine Bewegung im selben Bild, in dem die nächste beginnt, läuft die nächste trotzdem zu Ende', async () => {
     await frisch();
@@ -908,10 +940,10 @@ gruppe('Robin', async ({ seite, pruefe, warte, figur, bildpunkt, starten, stelle
       const weiter = (dt) => d.aktualisieren(dt, e, 0, arena.simulation.stand);
       let falsch = 0;
       for (const rest of [0.01, 0.03, 0.05, 0.07, 0.09]) {
-        d.ansicht.ausholen('packen', 0.2);
+        d.ansicht.ausholen('huetchenspiel', 0.2);
         const { aktion } = d.ansicht.bewegung;
         while (aktion.time < aktion.getClip().duration - rest) weiter(0.01);
-        d.ansicht.ausholen('werfen', 0.05);
+        d.ansicht.ausholen('pokalwurf', 0.05);
         const zweite = d.ansicht.bewegung.aktion;
         // Zehn Bilder je Sekunde
         weiter(0.1);

@@ -53,7 +53,7 @@ describe('Zahlen im Tooltip', () => {
     const zahl = (angriff: number, stufe: number) => Number(/Schaden (\d+)/.exec(wirkungszeile(f, { angriff, macht: 0, leben: 2000, stufe }))![1]);
     expect(zahl(100, 1)).toBeGreaterThan(zahl(50, 1));
     expect(zahl(100, 10)).toBeGreaterThan(zahl(100, 1));
-    expect(wirkungszeile(f, { angriff: 100, macht: 0, leben: 2000, stufe: 1 })).toMatch(/Verwirrt 1,75 s$/);
+    expect(wirkungszeile(f, { angriff: 100, macht: 0, leben: 2000, stufe: 1 })).toMatch(/Verwirrt 1,75 s/);
   });
 });
 

@@ -8,7 +8,7 @@ import { type Punkt, abstand } from './geometrie';
 import {
   AUSHOLANTEIL, BELEBUNG, BETOERT, GESPERRT, angriffAusfuehren, attrappenSchritt, aufTaste, angriffsdauer, ausserGefecht, belebbar, bezahlbar, brandSchritt, enttarnen, faehigkeit, faehigkeitAusfuehren, abschlussSchritt, fleissSchritt, heilen, faehrtenSchritt, flaechenSchritt,
   geschosseSchritt, hat, kampfdaten, laufSchritt, laufTempo, lebt, loslassen, machtPause, ortSichtbar, pauseBeenden, portalBetreten, pulsGeben, pulsSchritt, pulsdaten, richtungNach, sichtbarFuer, spaeterSchritt,
-  spurSchritt, tragenSchritt, verschiebungSchritt, wartezeit, werfen, kostenJetzt, verstummt, gehilfenSchritt, zaeuneSchritt, rauchMelden, setztAb, stuerzen,
+  spurSchritt, tragenSchritt, verschiebungSchritt, wartezeit, kostenJetzt, verstummt, gehilfenSchritt, zaeuneSchritt, rauchMelden, stuerzen,
 } from './kampf';
 import { gastSchritt, pflanzenSchritt, portaleZiehen, ringSchritt } from './kartenereignisse';
 import { type KartenDaten, inBusch } from './karte';
@@ -261,11 +261,6 @@ export class Simulation {
     const f = faehigkeit(e, taste, verwandelt);
     const puls = !!pulsdaten(e);
     const warten = e.bereitAb[taste] - takt;
-    // Wer jemanden trägt, kann ihn nur werfen
-    if (e.traegt?.taste === taste && !ausserGefecht(e) && !setztAb(e)) {
-      werfen(this, e, ziel);
-      return true;
-    }
     const ablehnen = (grund: Ablehnung) => {
       if (melden) this.ereignisse.push({ art: 'abgelehnt', einheit: e.id, taste, grund });
       return false;
@@ -537,7 +532,7 @@ export class Simulation {
   }
 
   private auseinanderSchieben(): void {
-    const da = this.stand.einheiten.filter((e) => lebt(e) && !e.verschiebung && !hat(e, 'getragen'));
+    const da = this.stand.einheiten.filter((e) => lebt(e) && !e.verschiebung && !hat(e, 'getragen') && !hat(e, 'huetchen'));
     for (const e of da) {
       // Nach einem abgebrochenen Sprung kann eine Figur in einer Mauer hängen
       if (!this.navigation.istFrei(e)) Object.assign(e, this.navigation.naechsterFreierPunkt(e));
