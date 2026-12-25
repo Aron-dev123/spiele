@@ -34,10 +34,10 @@ export const tim: ChampionDaten = {
   kampf: {
     klasse: 'schuetze',
     werte: {
-      leben: 1830, mana: 0, manaProSekunde: 0, angriff: 94, macht: 0, angriffeProSekunde: 0.95, reichweite: 5.9,
+      leben: 1880, mana: 0, manaProSekunde: 0, angriff: 94, macht: 0, angriffeProSekunde: 0.95, reichweite: 5.9,
       ruestung: 22, widerstand: 30, tempo: 4.2,
     },
-    lebenJeStufe: 124,
+    lebenJeStufe: 125,
     angriffsbewegungen: ['kusshand', 'kussschwung'],
     angriffsbild: 'kussmund',
     passive: {

@@ -33,10 +33,10 @@ export const chiggi: ChampionDaten = {
   kampf: {
     klasse: 'tank',
     werte: {
-      leben: 1820, mana: 0, manaProSekunde: 0, angriff: 59, macht: 0, angriffeProSekunde: 0.68, reichweite: 2.1,
+      leben: 1930, mana: 0, manaProSekunde: 0, angriff: 58, macht: 0, angriffeProSekunde: 0.68, reichweite: 2.1,
       ruestung: 34, widerstand: 56, tempo: 4.15,
     },
-    lebenJeStufe: 87,
+    lebenJeStufe: 137,
     angriffsbewegungen: ['fahnenhieb', 'scheinklatsche'],
     passive: {
       art: 'gehilfe', name: 'Fußvolk', symbol: 'fussvolk',
@@ -52,13 +52,13 @@ export const chiggi: ChampionDaten = {
         bausteine: [{
           art: 'geschoss', bild: 'leiter', tempo: 22, radius: 0.55, reichweite: 7.5, durchschlag: true,
           treffer: [
-            { art: 'schaden', typ: 'koerper', grund: 210, angriff: 1 },
+            { art: 'schaden', typ: 'koerper', grund: 200, angriff: 1.05 },
             { art: 'zustand', zustand: 'verlangsamt', dauer: 1.5, staerke: 0.35 },
           ],
           zug: {
             tempo: 16,
             treffer: [
-              { art: 'schaden', typ: 'koerper', grund: 90, angriff: 0.29 },
+              { art: 'schaden', typ: 'koerper', grund: 83, angriff: 0.29 },
               { art: 'stoss', richtung: 'seite', weite: 1.8, dauer: 0.5, hoch: 0.9 },
             ],
           },
@@ -75,7 +75,7 @@ export const chiggi: ChampionDaten = {
             { art: 'zustand', zustand: 'geblendet', dauer: 0.9 },
             { art: 'zustand', zustand: 'verlangsamt', dauer: 0.6, staerke: 0.35 },
           ],
-          einmal: [{ art: 'schaden', typ: 'koerper', grund: 145, angriff: 0.56 }],
+          einmal: [{ art: 'schaden', typ: 'koerper', grund: 134, angriff: 0.56 }],
         }],
         computer: { zweck: 'umsich', weite: 2.9 },
       },
@@ -86,7 +86,7 @@ export const chiggi: ChampionDaten = {
         bausteine: [
           {
             art: 'flaeche', ort: 'ziel', bild: 'fahnenspitze', form: { art: 'kreis', radius: 1.6 }, verzoegerung: 0.35,
-            treffer: [{ art: 'schaden', typ: 'koerper', grund: 155, angriff: 0.56 }],
+            treffer: [{ art: 'schaden', typ: 'koerper', grund: 143, angriff: 0.56 }],
           },
           {
             art: 'flaeche', ort: 'ziel', bild: 'fahne', form: { art: 'kreis', radius: 3.6 }, verzoegerung: 0.35, wellen: 17, abstand: 0.5,

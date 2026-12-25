@@ -37,14 +37,14 @@ export const janko: ChampionDaten = {
       leben: 1780, mana: 0, manaProSekunde: 0, angriff: 59, macht: 60, angriffeProSekunde: 0.8, reichweite: 5.5,
       ruestung: 54, widerstand: 22, tempo: 4.3,
     },
-    lebenJeStufe: 235,
+    lebenJeStufe: 242,
     angriffsbewegungen: ['tippen'],
     angriffsbild: 'reaktion',
     passive: {
       art: 'mitfilmen', name: 'Story läuft', symbol: 'story',
       text: 'Janko filmt seinen Partner. Jeder Treffer des Partners bringt ein Herz, und bei zehn Herzen werden beide geheilt. Danach zählt er wieder von vorn.',
       n: 10, pause: 0.35,
-      wirkungen: [{ art: 'heilung', menge: 80, macht: 0.5, anteil: 0.039 }],
+      wirkungen: [{ art: 'heilung', menge: 80, macht: 0.55, anteil: 0.042 }],
     },
     faehigkeiten: {
       q: {
@@ -54,7 +54,7 @@ export const janko: ChampionDaten = {
         bausteine: [{
           art: 'flaeche', ort: 'selbst', bild: 'blitzlicht', form: { art: 'kegel', radius: 5.5, grad: 60 }, verzoegerung: 0,
           treffer: [
-            { art: 'schaden', typ: 'magie', grund: 145, macht: 0.96 },
+            { art: 'schaden', typ: 'magie', grund: 145, macht: 1.1 },
             { art: 'zustand', zustand: 'geblendet', dauer: 2 },
           ],
         }],
@@ -66,7 +66,7 @@ export const janko: ChampionDaten = {
         abklingzeit: 12.5, kosten: 0, reichweite: 0, ausholen: 0,
         bausteine: [{
           art: 'partner', radius: 9, sonstSelbst: true, wirkungen: [
-            { art: 'zustand', zustand: 'schild', dauer: 3, staerke: 275, macht: 1.4 },
+            { art: 'zustand', zustand: 'schild', dauer: 3, staerke: 275, macht: 1.5 },
             { art: 'zustand', zustand: 'schneller', dauer: 2.5, staerke: 0.25 },
           ],
         }],

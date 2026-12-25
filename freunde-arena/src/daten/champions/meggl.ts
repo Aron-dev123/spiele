@@ -37,7 +37,7 @@ export const meggl: ChampionDaten = {
     klasse: 'kaempfer',
     ragtHeraus: true,
     werte: {
-      leben: 1710, mana: 0, manaProSekunde: 0, angriff: 89, macht: 0, angriffeProSekunde: 0.92, reichweite: 1.8,
+      leben: 1735, mana: 0, manaProSekunde: 0, angriff: 89, macht: 0, angriffeProSekunde: 0.92, reichweite: 1.8,
       ruestung: 34, widerstand: 46, tempo: 4.4,
     },
     lebenJeStufe: 113,

@@ -42,10 +42,10 @@ export const aron: ChampionDaten = {
   kampf: {
     klasse: 'magier',
     werte: {
-      leben: 2250, mana: 420, manaProSekunde: 12, angriff: 55, macht: 85, angriffeProSekunde: 0.72, reichweite: 5.5,
+      leben: 1960, mana: 420, manaProSekunde: 12, angriff: 80, macht: 85, angriffeProSekunde: 0.72, reichweite: 5.5,
       ruestung: 20, widerstand: 32, tempo: 4.0,
     },
-    lebenJeStufe: 196,
+    lebenJeStufe: 215,
     angriffsbild: 'jonglierball',
     angriffsbewegungen: ['ballwurf'],
     passive: {
@@ -59,8 +59,8 @@ export const aron: ChampionDaten = {
         name: 'Gelbschein', text: 'Reicht seinen Krankenschein ein: Der gelbe Zettel fliegt auf den ersten Gegner in der Richtung. Jeder Treffer bringt Aron einen freien Tag, an dem er Spanisch lernt. Das verlängert die nächste Ultimate, bis zu fünfmal.',
         abklingzeit: 5.5, kosten: 55, reichweite: 9.5, ausholen: 0.2,
         bausteine: [{
-          art: 'geschoss', bild: 'gelbschein', tempo: 15, radius: 0.35, reichweite: 9.5,
-          treffer: [{ art: 'schaden', typ: 'magie', grund: 265, macht: 1.05 }, { art: 'sammeln', hoechstens: 5 }],
+          art: 'geschoss', bild: 'gelbschein', tempo: 15, radius: 0.5, reichweite: 9.5,
+          treffer: [{ art: 'schaden', typ: 'magie', grund: 190, macht: 1.4 }, { art: 'sammeln', hoechstens: 5 }],
         }],
         computer: { zweck: 'treffen', weite: 8.5 },
       },
@@ -69,9 +69,9 @@ export const aron: ChampionDaten = {
         name: 'Schnorren', text: 'Greift dem ersten Gegner in die Tasche und klaut ihm Mana und Tempo. Aron wird schneller und bekommt einen Schild.',
         abklingzeit: 12, kosten: 50, reichweite: 5.5, ausholen: 0.18,
         bausteine: [{
-          art: 'geschoss', bild: 'hand', tempo: 16, radius: 0.4, reichweite: 5.5,
+          art: 'geschoss', bild: 'hand', tempo: 16, radius: 0.5, reichweite: 5.5,
           treffer: [
-            { art: 'schaden', typ: 'magie', grund: 180, macht: 1 },
+            { art: 'schaden', typ: 'magie', grund: 140, macht: 1.1 },
             { art: 'manaraub', menge: 80 },
             { art: 'zustand', zustand: 'verlangsamt', dauer: 2, staerke: 0.4 },
           ],
@@ -102,7 +102,7 @@ export const aron: ChampionDaten = {
         bausteine: [{
           art: 'flaeche', ort: 'ziel', bild: 'spanisch', form: { art: 'kreis', radius: 3.6 }, verzoegerung: 0.6, wellen: 5, abstand: 0.4,
           treffer: [
-            { art: 'schaden', typ: 'magie', grund: 90, macht: 0.32 },
+            { art: 'schaden', typ: 'magie', grund: 75, macht: 0.47 },
             { art: 'zustand', zustand: 'verlangsamt', dauer: 0.6, staerke: 0.5 },
           ],
           zuletzt: [{ art: 'zustand', zustand: 'betaeubt', dauer: 1.25, jeVorrat: 0.25 }],

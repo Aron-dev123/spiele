@@ -36,16 +36,16 @@ export const j: ChampionDaten = {
   kampf: {
     klasse: 'assassine',
     werte: {
-      leben: 1450, mana: 0, manaProSekunde: 0, angriff: 80, macht: 0, angriffeProSekunde: 0.95, reichweite: 1.75,
+      leben: 1440, mana: 0, manaProSekunde: 0, angriff: 80, macht: 0, angriffeProSekunde: 0.95, reichweite: 1.75,
       ruestung: 40, widerstand: 48, tempo: 4.6,
     },
-    lebenJeStufe: 169,
+    lebenJeStufe: 179,
     angriffsbewegungen: ['tritt', 'faustRechts', 'faustLinks'],
     passive: {
       art: 'laufen', name: 'Warmgelaufen', symbol: 'warmgelaufen',
       text: 'Jeder gelaufene Meter macht Janik ein bisschen schneller. Nach zehn Metern ist er warm, und sein nächster Schlag macht deutlich mehr Schaden. Danach zählt er wieder von vorn.',
       meter: 10, tempo: 0.15,
-      bonus: [{ art: 'schaden', typ: 'koerper', grund: 50, angriff: 1.95 }],
+      bonus: [{ art: 'schaden', typ: 'koerper', grund: 50, angriff: 2 }],
     },
     faehigkeiten: {
       q: {
@@ -54,7 +54,7 @@ export const j: ChampionDaten = {
         abklingzeit: 9, kosten: 0, reichweite: 4.8, ausholen: 0,
         bausteine: [{
           art: 'sprung', weite: 4.8, tempo: 15, durch: true, hoch: 0,
-          treffer: [{ art: 'schaden', typ: 'koerper', grund: 80, angriff: 2.9 }],
+          treffer: [{ art: 'schaden', typ: 'koerper', grund: 80, angriff: 2.95 }],
         }],
         computer: { zweck: 'treffen', weite: 4.2 },
       },

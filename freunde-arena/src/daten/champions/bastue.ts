@@ -34,10 +34,10 @@ export const bastue: ChampionDaten = {
   kampf: {
     klasse: 'unterstuetzer',
     werte: {
-      leben: 3230, mana: 0, manaProSekunde: 0, angriff: 63, macht: 60, angriffeProSekunde: 0.78, reichweite: 5,
+      leben: 3540, mana: 0, manaProSekunde: 0, angriff: 63, macht: 60, angriffeProSekunde: 0.78, reichweite: 5,
       ruestung: 56, widerstand: 22, tempo: 4.25,
     },
-    lebenJeStufe: 111,
+    lebenJeStufe: 52,
     angriffsbewegungen: ['buerowurf'],
     angriffsbild: 'buero',
     passive: {
@@ -53,11 +53,11 @@ export const bastue: ChampionDaten = {
         bausteine: [{
           art: 'flaeche', ort: 'ziel', bild: 'schweisspfuetze', form: { art: 'kreis', radius: 2.2 }, verzoegerung: 0.35, wellen: 8, abstand: 0.5,
           treffer: [
-            { art: 'schaden', typ: 'magie', grund: 18, macht: 0.16 },
+            { art: 'schaden', typ: 'magie', grund: 21, macht: 0.15 },
             { art: 'zustand', zustand: 'verlangsamt', dauer: 0.6, staerke: 0.4 },
           ],
           einmal: [
-            { art: 'schaden', typ: 'magie', grund: 90, macht: 0.78 },
+            { art: 'schaden', typ: 'magie', grund: 105, macht: 0.72 },
             { art: 'zustand', zustand: 'betaeubt', dauer: 1.25 },
             { art: 'stoss', richtung: 'weiter', weite: 1.3, dauer: 0.3 },
           ],
@@ -95,11 +95,11 @@ export const bastue: ChampionDaten = {
         abklingzeit: 130, kosten: 0, reichweite: 0, ausholen: 0.25,
         bausteine: [{
           art: 'abschluss', dauer: 5, hoechstens: 1600, radius: 12,
-          heilung: [{ art: 'heilung', menge: 145, macht: 0.86, jeVorrat: 0.07 }],
+          heilung: [{ art: 'heilung', menge: 165, macht: 0.8, jeVorrat: 0.07 }],
           ziel: {
             bild: 'bilanz', form: { art: 'kreis', radius: 5 }, verzoegerung: 0,
             treffer: [
-              { art: 'schaden', typ: 'magie', grund: 145, macht: 0.64, jeVorrat: 0.07 },
+              { art: 'schaden', typ: 'magie', grund: 165, macht: 0.59, jeVorrat: 0.07 },
               { art: 'zustand', zustand: 'verlangsamt', dauer: 2, staerke: 0.5 },
             ],
           },

@@ -34,10 +34,10 @@ export const julian: ChampionDaten = {
   kampf: {
     klasse: 'magier',
     werte: {
-      leben: 2150, mana: 420, manaProSekunde: 12, angriff: 57, macht: 86, angriffeProSekunde: 0.72, reichweite: 5.3,
+      leben: 2090, mana: 420, manaProSekunde: 12, angriff: 72, macht: 86, angriffeProSekunde: 0.72, reichweite: 5.3,
       ruestung: 20, widerstand: 32, tempo: 4.1,
     },
-    lebenJeStufe: 170,
+    lebenJeStufe: 168,
     angriffsbild: 'squashball',
     angriffsbewegungen: ['squash'],
     passive: {
@@ -51,9 +51,9 @@ export const julian: ChampionDaten = {
         name: 'Squashball', text: 'Schlägt den Ball geradeaus auf den ersten Gegner. Von Mauern springt er bis zu dreimal ab, fliegt weiter und macht jedes Mal mehr Schaden.',
         abklingzeit: 6, kosten: 60, reichweite: 9, ausholen: 0.22,
         bausteine: [{
-          art: 'geschoss', bild: 'bandenball', tempo: 15, radius: 0.32, reichweite: 9,
+          art: 'geschoss', bild: 'bandenball', tempo: 15, radius: 0.46, reichweite: 9,
           prallt: { mal: 3, mehr: 0.35, weite: 7 },
-          treffer: [{ art: 'schaden', typ: 'magie', grund: 240, macht: 1.3 }],
+          treffer: [{ art: 'schaden', typ: 'magie', grund: 220, macht: 1.3 }],
         }],
         computer: { zweck: 'treffen', weite: 8 },
       },
@@ -62,9 +62,9 @@ export const julian: ChampionDaten = {
         name: 'Falsch gegeben', text: 'Teilt drei Karten im Fächer aus. Jede bremst, wen sie trifft. Bekommt ein Gegner alle drei ab, ist er betäubt.',
         abklingzeit: 12.5, kosten: 70, reichweite: 6.5, ausholen: 0.2,
         bausteine: [{
-          art: 'geschoss', bild: 'spielkarte-20ab', tempo: 15, radius: 0.32, reichweite: 6.5, anzahl: 3, faecher: 26,
+          art: 'geschoss', bild: 'spielkarte-20ab', tempo: 15, radius: 0.42, reichweite: 6.5, anzahl: 3, faecher: 26,
           treffer: [
-            { art: 'schaden', typ: 'magie', grund: 110, macht: 0.62 },
+            { art: 'schaden', typ: 'magie', grund: 100, macht: 0.62 },
             { art: 'zustand', zustand: 'verlangsamt', dauer: 1.75, staerke: 0.4 },
           ],
           alleAufEinen: [{ art: 'zustand', zustand: 'betaeubt', dauer: 1.6 }],

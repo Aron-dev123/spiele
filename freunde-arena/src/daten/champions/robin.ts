@@ -37,10 +37,10 @@ export const robin: ChampionDaten = {
   kampf: {
     klasse: 'assassine',
     werte: {
-      leben: 1840, mana: 0, manaProSekunde: 0, angriff: 77, macht: 0, angriffeProSekunde: 0.85, reichweite: 1.8,
+      leben: 1850, mana: 0, manaProSekunde: 0, angriff: 73, macht: 0, angriffeProSekunde: 0.85, reichweite: 1.8,
       ruestung: 34, widerstand: 46, tempo: 4.4,
     },
-    lebenJeStufe: 142,
+    lebenJeStufe: 154,
     angriffsbewegungen: ['krug', 'schlag'],
     passive: {
       art: 'zurBrust', name: 'Zur Brust genommen', symbol: 'zurbrust',

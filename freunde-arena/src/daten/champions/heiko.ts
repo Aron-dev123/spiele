@@ -34,10 +34,10 @@ export const heiko: ChampionDaten = {
   kampf: {
     klasse: 'kaempfer',
     werte: {
-      leben: 1525, mana: 0, manaProSekunde: 0, angriff: 67, macht: 0, angriffeProSekunde: 0.92, reichweite: 1.8,
-      ruestung: 34, widerstand: 46, tempo: 4.4,
+      leben: 1760, mana: 0, manaProSekunde: 0, angriff: 60, macht: 0, angriffeProSekunde: 0.92, reichweite: 1.8,
+      ruestung: 34, widerstand: 46, tempo: 4.5,
     },
-    lebenJeStufe: 57,
+    lebenJeStufe: 88,
     angriffsbewegungen: ['turnfaust', 'turnkick'],
     passive: {
       art: 'extreme', name: 'Zwei Extreme', symbol: 'extreme',
@@ -51,7 +51,7 @@ export const heiko: ChampionDaten = {
         abklingzeit: 12.5, kosten: 0, reichweite: 5, ausholen: 0.1,
         bausteine: [{
           art: 'sprung', weite: 5, tempo: 11, durch: true, hoch: 0.7,
-          treffer: [{ art: 'schaden', typ: 'koerper', grund: 19, angriff: 4.7 }],
+          treffer: [{ art: 'schaden', typ: 'koerper', grund: 19, angriff: 4.4 }],
         }],
         computer: { zweck: 'treffen', weite: 4.6 },
       },
@@ -64,8 +64,8 @@ export const heiko: ChampionDaten = {
           {
             art: 'schlag', dauer: 5, bewegung: 'prosit',
             bonus: [
-              { art: 'schaden', typ: 'koerper', grund: 10, angriff: 3.1, zielleben: 0.195 },
-              { art: 'zustand', zustand: 'verlangsamt', dauer: 1.75, staerke: 0.4 },
+              { art: 'schaden', typ: 'koerper', grund: 10, angriff: 2.9, zielleben: 0.18 },
+              { art: 'zustand', zustand: 'verlangsamt', dauer: 2.25, staerke: 0.5 },
             ],
           },
         ],
@@ -82,7 +82,7 @@ export const heiko: ChampionDaten = {
             landung: {
               bild: 'ringstoss', form: { art: 'kreis', radius: 3.2 }, verzoegerung: 0,
               treffer: [
-                { art: 'schaden', typ: 'koerper', grund: 27, angriff: 5.3 },
+                { art: 'schaden', typ: 'koerper', grund: 27, angriff: 4.95 },
                 { art: 'stoss', richtung: 'weg', weite: 2.6, dauer: 0.6, hoch: 1.3 },
               ],
             },
@@ -99,7 +99,7 @@ export const heiko: ChampionDaten = {
           landung: {
             bild: 'abgang', form: { art: 'kreis', radius: 3 }, verzoegerung: 0,
             treffer: [
-              { art: 'schaden', typ: 'koerper', grund: 215, angriff: 9.75 },
+              { art: 'schaden', typ: 'koerper', grund: 215, angriff: 9.1 },
               { art: 'zustand', zustand: 'betaeubt', dauer: 1.5 },
             ],
           },
