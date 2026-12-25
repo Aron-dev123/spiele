@@ -1,17 +1,18 @@
-import { augmentNach } from '../../daten/augments';
-import { type AugmentDaten, type ItemDaten, SELTENHEITEN, wertzeilen } from '../../daten/ausruestung';
+import { HOECHSTSTUFE, augmentNach } from '../../daten/augments';
+import { type ItemDaten, SELTENHEITEN, wertzeilen } from '../../daten/ausruestung';
 import { championNach } from '../../daten/champions';
 import type { ChampionDaten } from '../../daten/champions/typen';
 import { KLASSEN, type Klasse } from '../../daten/faehigkeiten';
 import { gastNach } from '../../daten/gaeste';
+import { karteFuer } from '../../daten/geschenke';
 import { karteNach } from '../../daten/karten';
 import { PAKETE, PAKETPREIS, SHOP, TUETENPREIS, UEBERRASCHUNGSPREIS, empfehlungen, istSchuh, itemNach, paketNach, passt, schuhtipp } from '../../daten/items';
 import { ZAUBER } from '../../daten/zauber';
 import { werteBerechnen } from '../../regeln/ausruestung';
-import { AUGMENTRUNDEN, type Angebot, GESCHENKRUNDEN, GOLD, type Match, type Matchbefehl, RUCKSACK, type Rundenergebnis, type Spieler, TEAMLEBEN, type Team, WAHLRUNDEN, goldIn, karteIn, preisFuer, verkaufswert } from '../../regeln/match';
+import { AUGMENTRUNDEN, type Angebot, GESCHENKRUNDEN, GOLD, PAKETRUNDEN, type Match, type Matchbefehl, RUCKSACK, type Rundenergebnis, type Spieler, TEAMLEBEN, type Team, WAHLRUNDEN, goldIn, karteIn, preisFuer, verkaufswert, wuerfelbar } from '../../regeln/match';
 import { el } from './dom';
 import { Grundwerte } from './grundwerte';
-import { symbolbild, zahl } from './kampfanzeige';
+import { aufgabeOffen, augmentbild, sterne, symbolbild, zahl } from './kampfanzeige';
 
 export interface MatchZiele {
   befehl(b: Matchbefehl): void;
@@ -50,21 +51,78 @@ const namen = (m: Match, team: number): string => m.stand.spieler.filter((s) => 
 /** Was es in dieser Runde für alle gibt, für den Rundenplan am linken Rand. */
 function rundeBringt(runde: number): { art: 'gold' | 'augment' | 'gast'; text: string } {
   const gold = goldIn(runde);
-  if (WAHLRUNDEN.includes(runde)) return { art: 'gast', text: runde === GESCHENKRUNDEN.item ? 'Gaststar und Item' : 'Gaststar und Paket' };
+  if (WAHLRUNDEN.includes(runde)) return { art: 'gast', text: runde === GESCHENKRUNDEN.item ? 'Gaststar und Item' : 'Gaststar, Geschenk und Werkstatt' };
+  if (PAKETRUNDEN.includes(runde)) return { art: 'augment', text: 'Augment und Paket' };
   if (AUGMENTRUNDEN.includes(runde)) return { art: 'augment', text: gold ? `Augment, ${gold} Gold` : 'Augment' };
   return { art: 'gold', text: gold ? `${gold} Gold` : 'Nur einkaufen' };
 }
 
 /** Beschreibung eines Items oder Augments mit allen Zeilen. */
-function beschreibungVon(t: ItemDaten | AugmentDaten): HTMLElement[] {
+function beschreibungVon(t: ItemDaten | ReturnType<typeof augmentNach>): HTMLElement[] {
   const zeilen: HTMLElement[] = [];
   if (t.werte) zeilen.push(el('ul', { class: 'werte' }, ...wertzeilen(t.werte).map((z) => el('li', {}, z))));
   if (t.text) zeilen.push(el('p', {}, t.text));
   if ('aktiv' in t && t.aktiv) zeilen.push(el('p', { class: 'leise' }, `Abklingzeit ${zahl(t.aktiv.abklingzeit)} Sekunden, Taste je nach Platz im Rucksack.`));
+  if ('stufen' in t) {
+    const lohn = t.aufgabe?.item;
+    if (aufgabeOffen(t)) zeilen.push(el('p', { class: 'auftrag' }, el('b', {}, 'Aufgabe'), t.aufgabe!.auftrag), el('p', { class: 'neu' }, el('b', {}, 'Dafür'), lohn ? `${wertzeilen(itemNach(lohn).werte!).join(', ')}` : t.stufen[0].neu));
+    else if (t.neu) zeilen.push(el('p', { class: 'neu' }, el('b', {}, t.aufgabe ? 'Geschafft' : `Stufe ${t.stufe}`), t.neu));
+  }
   if (t.eigen?.ersetztF) zeilen.push(el('p', { class: 'leise' }, `Abklingzeit ${ZAUBER[t.eigen.ersetztF].abklingzeit} Sekunden.`));
   return zeilen;
 }
-const kurztext = (t: ItemDaten | AugmentDaten): string => [t.name, ...wertzeilen(t.werte ?? {}), t.text].filter(Boolean).join('\n');
+const kurztext = (t: ItemDaten): string => [t.name, ...wertzeilen(t.werte ?? {}), t.text].filter(Boolean).join('\n');
+
+/** Was auf einer Karte steht, egal ob Augment, Item, Wertepaket oder Geschenk. */
+function karteninhalt(a: Angebot, id: string): { klasse: string; symbol: string; ton: string; name: string; marke?: HTMLElement | false; zeilen: HTMLElement[] } {
+  if (a.art === 'paket') {
+    const p = paketNach(id);
+    return { klasse: `${a.seltenheit} paket`, symbol: p.symbol, ton: a.seltenheit, name: p.name, zeilen: [el('ul', { class: 'werte' }, ...wertzeilen(p.werte).map((z) => el('li', {}, z)))] };
+  }
+  if (a.art === 'item') {
+    const t = itemNach(id);
+    return { klasse: a.seltenheit, symbol: t.symbol, ton: t.gruppe, name: t.name, zeilen: beschreibungVon(t) };
+  }
+  if (a.art === 'geschenk' || a.art === 'werkstatt') {
+    const k = karteFuer(id);
+    return { klasse: `${a.seltenheit} geschenk`, symbol: k.symbol, ton: a.seltenheit, name: k.name, zeilen: [el('p', {}, k.text), ...(id === 'platz' ? [el('p', { class: 'neu' }, el('b', {}, 'Diesmal'), SELTENHEITEN[a.seltenheit])] : [])] };
+  }
+  const t = augmentNach(id);
+  const steigt = t.stufe > 1 && a.art !== 'abgeben';
+  return { klasse: `${t.seltenheit}${steigt ? ' steigt' : ''}`, symbol: t.symbol, ton: t.seltenheit, name: t.name, marke: !t.aufgabe && sterne(t.stufe), zeilen: beschreibungVon(t) };
+}
+
+/** Überschrift und Erklärung über den Karten. */
+function kartentitel(s: Spieler, a: Angebot): [string, string] {
+  const steigt = a.art === 'augment' && a.ids.some((id) => augmentNach(id).stufe > 1);
+  switch (a.art) {
+    case 'augment':
+      if (s.mutprobe && !s.augments.length) return [`Mutprobe: Du spielst ${championNach(s.champion).name}`, 'Dafür hast du zwei Extrawürfe, und nach dem ersten Augment bekommst du ein Wertepaket.'];
+      return [SELTENHEITEN[a.seltenheit], steigt
+        ? `Nimm ein neues Augment oder verbessere eines, das du schon hast${a.seltenheit === 'prismatisch' ? ', diesmal um zwei Stufen' : ''}. Jede Karte lässt sich einmal neu würfeln.`
+        : 'Alle bekommen diesmal Augments dieser Seltenheit. Was du nimmst, bleibt bis zum Ende des Matchs. Jede Karte lässt sich einmal neu würfeln.'];
+    case 'paket':
+      return [a.seltenheit === 'silber' ? 'Wertepaket' : 'Großes Wertepaket', 'Der Zuschlag bleibt bis zum Ende des Matchs und braucht keinen Platz im Rucksack.'];
+    case 'item':
+      return [a.seltenheit === 'gold' ? 'Großes Item' : 'Prismatisches Item', `${s.kaeufe.at(-1)?.offen ? '' : 'Das gibt es geschenkt. '}Such dir eines aus. Jede Karte lässt sich einmal neu würfeln.`];
+    case 'geschenk':
+      return ['Geschenke', 'Zum zweiten Gaststar bekommt jeder ein Geschenk. Such dir eines aus.'];
+    case 'werkstatt':
+      return ['Werkstatt', a.ids.length > 1 ? 'Einmal im Match darfst du an deinen Augments schrauben: eines dazu oder eines ganz nach oben.' : 'Einmal im Match bekommst du hier ein Augment zusätzlich.'];
+    case 'abgeben':
+      return ['Umbau: Welches gibst du her?', `Dafür steigt gleich ein anderes auf Stufe ${HOECHSTSTUFE}. Mit „Zurücknehmen“ geht es zurück an die Werkbank.`];
+    case 'aufwerten':
+      return a.weg ? [`Umbau: Welches steigt auf Stufe ${HOECHSTSTUFE}?`, `Dafür gibst du „${augmentNach(a.weg).name}“ her. Mit „Zurücknehmen“ geht es zurück an die Werkbank.`]
+        : ['Aufwertung', 'Eines deiner Augments steigt eine Stufe. Welches?'];
+  }
+}
+
+/** Sagt neben der Uhr, wie viele Kartenrunden noch kommen. */
+function kartenhinweis(s: Spieler): string {
+  const danach = s.wartend.length;
+  const zahlwort = ['', 'eine Auswahl', 'zwei', 'drei', 'vier'][danach] ?? String(danach);
+  return `${s.angebot!.ids.length > 1 ? 'Such dir eine Karte aus' : 'Nimm die Karte'}${danach ? `, danach ${danach > 1 ? 'kommen' : 'kommt'} noch ${zahlwort}` : ''}.`;
+}
 
 /** Alles, was zu einem ganzen Match gehört: Teamleben, Shop, Augmentwahl, Rundenergebnis und Endstand. */
 export class Matchanzeige {
@@ -98,6 +156,8 @@ export class Matchanzeige {
   private angebot = '';
   /** Karten, die zuletzt auf dem Tisch lagen. Neue drehen sich herein. */
   private karten: string[] = [];
+  /** Geschaffte Aufgaben, die noch ins Rundenergebnis sollen. */
+  private readonly geschaffte: { id: string; item: string | null }[] = [];
   private letzteZahl = 0;
   private gezeigt: Ware | null = null;
   /** Läuft der Countdown in die letzten Sekunden? */
@@ -128,6 +188,7 @@ export class Matchanzeige {
     const mein = m.spieler(this.ich).team;
     this.zeilen.length = 0;
     this.stand = this.angebot = '';
+    this.geschaffte.length = 0;
     this.gezeigt = null;
     // Das eigene Team steht immer oben
     const teams = [...m.stand.teams].sort((a, b) => Number(b.nr === mein) - Number(a.nr === mein) || a.nr - b.nr);
@@ -204,7 +265,7 @@ export class Matchanzeige {
 
   private kaputt(m: Match): string {
     const s = m.spieler(this.ich);
-    return [m.stand.phase, m.stand.runde, s.gold, s.items, s.pakete, s.augments, s.bereit, s.kaeufe.length, s.angebot?.ids, s.angebot?.gewuerfelt, s.wuerfe, s.wartend.length].join('|');
+    return [m.stand.phase, m.stand.runde, s.gold, s.items, s.pakete, s.augments, s.bereit, s.kaeufe.length, s.angebot?.art, s.angebot?.ids, s.angebot?.gewuerfelt, s.wuerfe, s.wartend.length, s.nachschub, m.stand.teams.map((t) => t.leben)].join('|');
   }
 
   /** Je Bild aufrufen. `kampfNr`: der gezeigte Kampf, `zuschauen`: nicht der eigene. */
@@ -240,7 +301,8 @@ export class Matchanzeige {
       const z = this.zeilen[t.nr];
       const raus = t.platzierung !== null && t.leben <= 0;
       z.leben.textContent = raus ? `Platz ${t.platzierung}` : String(t.leben);
-      z.balken.style.transform = `scaleX(${t.leben / TEAMLEBEN})`;
+      // Ein Geschenk kann das Team über das volle Leben bringen
+      z.balken.style.transform = `scaleX(${Math.min(1, t.leben / TEAMLEBEN)})`;
       z.wurzel.classList.toggle('raus', raus);
       const gegen = t.nr !== mein && !!meins?.includes(t.nr) && (stand.phase === 'vorbereitung' || stand.phase === 'kampf');
       z.wurzel.classList.toggle('dran', gegen);
@@ -261,14 +323,15 @@ export class Matchanzeige {
     const c = championNach(s.champion);
     this.vorbereitung.classList.toggle('zuschauend', raus);
     this.runde.replaceChildren(`Runde ${stand.runde}`, el('small', {}, karteNach(karteIn(stand, stand.runde)).name));
-    this.aufgabe.textContent = raus ? 'Die anderen kaufen ein, gleich geht es weiter.' : s.angebot ? 'Nimm eine der drei Karten.' : s.bereit ? 'Gleich geht es los.' : this.geldhinweis(stand.runde);
+    this.aufgabe.textContent = raus ? 'Die anderen kaufen ein, gleich geht es weiter.' : s.angebot ? kartenhinweis(s) : s.bereit ? 'Gleich geht es los.'
+      : s.nachschub.length ? `${itemNach(s.nachschub[0]).name} wartet: Verkauf ein Item, dann kommt er in den Rucksack.` : this.geldhinweis(stand.runde);
     this.plan.replaceChildren(...Array.from({ length: 6 }, (_, i) => {
       const { art, text } = rundeBringt(stand.runde + i);
       return el('li', { class: `${art}${i ? '' : ' jetzt'}` }, el('b', {}, String(stand.runde + i)), text);
     }));
     this.gegnerZeigen(m, s.team);
     this.gaesteZeigen(m);
-    const kennung = s.angebot ? [stand.runde, s.angebot.art, s.angebot.ids, s.angebot.gewuerfelt, s.wuerfe].join('|') : '';
+    const kennung = s.angebot ? [stand.runde, s.angebot.art, s.angebot.ids, s.angebot.weg, s.angebot.gewuerfelt, s.wuerfe].join('|') : '';
     this.shop.hidden = !!s.angebot || raus;
     this.wahl.hidden = !s.angebot && !raus;
     if (raus) {
@@ -300,17 +363,15 @@ export class Matchanzeige {
       return k;
     });
     this.rucksack.replaceChildren(...faecher);
-    this.augments.replaceChildren(...s.augments.map((id) => {
-      const a = augmentNach(id);
-      return el('span', { title: kurztext(a), class: a.seltenheit }, symbolbild(a.symbol, a.seltenheit));
-    }), ...PAKETE.flatMap((p) => {
+    this.augments.replaceChildren(...s.augments.map((id) => augmentbild(id, s.stapel[id])), ...PAKETE.flatMap((p) => {
       const n = s.pakete.filter((x) => x === p.id).length;
       if (!n) return [];
       const b = symbolbild(p.symbol, p.gross ? 'prismatisch' : 'shop');
       return [el('span', { class: 'paketzahl', title: [`${p.name}${p.gross ? ', groß' : ''}`, ...wertzeilen(paketNach(p.id).werte)].join('\n') }, b, n > 1 && `${n}×`)];
     }));
     this.eigeneWerte.zeigen(werteBerechnen(c, m.ausstattung(s)));
-    this.zurueck.disabled = !s.kaeufe.length || s.bereit || (!!s.angebot && !s.kaeufe.at(-1)!.offen);
+    // Mitten im Umbau geht es zurück an die Werkbank
+    this.zurueck.disabled = !(s.angebot?.art === 'abgeben' || s.angebot?.weg) && (!s.kaeufe.length || s.bereit || (!!s.angebot && !s.kaeufe.at(-1)!.offen));
     this.bereit.disabled = !!s.angebot || s.bereit;
     this.bereit.textContent = s.bereit ? 'Du bist bereit' : 'Bereit';
   }
@@ -358,23 +419,36 @@ export class Matchanzeige {
     const neu = a.ids.map((id) => !this.karten.includes(id));
     this.karten = [...a.ids];
     const karten = a.ids.map((id, i) => {
-      const t = a.art === 'augment' ? augmentNach(id) : a.art === 'item' ? itemNach(id) : null;
-      const p = t ? null : paketNach(id);
-      const ton = a.art === 'item' ? itemNach(id).gruppe : a.art === 'augment' ? augmentNach(id).seltenheit : a.seltenheit;
-      const karte = el('button', { type: 'button', class: `augmentkarte ${a.art === 'augment' ? augmentNach(id).seltenheit : a.seltenheit}${p ? ' paket' : ''}`, onclick: () => this.ziele.befehl({ art: 'nehmen', platz: this.ich, wahl: i }) },
-        symbolbild((t ?? p!).symbol, ton), el('strong', {}, (t ?? p!).name),
-        ...(t ? beschreibungVon(t) : [el('ul', { class: 'werte' }, ...wertzeilen(p!.werte).map((z) => el('li', {}, z)))]));
+      const { klasse, symbol, ton, name, marke, zeilen } = karteninhalt(a, id);
+      // Bei vielen Karten steht auf jeder nur das Nötigste
+      const ganz = a.ids.length > 3 ? augmentbild(id, s.stapel[id]).title : '';
+      const karte = el('button', { type: 'button', class: `augmentkarte ${klasse}`, title: ganz, onclick: () => this.ziele.befehl({ art: 'nehmen', platz: this.ich, wahl: i }) },
+        symbolbild(symbol, ton), el('strong', {}, name), marke, ...zeilen);
       if (neu[i]) karte.animate([{ rotate: 'y 80deg', opacity: 0 }, { rotate: 'y 0deg', opacity: 1 }], { duration: 320, delay: this.angebot ? 0 : i * 90, fill: 'backwards', easing: 'cubic-bezier(.2,.8,.3,1)' });
-      if (a.art === 'paket') return el('div', {}, karte);
+      if (!wuerfelbar(a)) return el('div', {}, karte);
       const extra = a.gewuerfelt[i] && s.wuerfe > 0;
       return el('div', {}, karte, el('button', { type: 'button', class: 'neben wuerfel', disabled: a.gewuerfelt[i] && !extra, onclick: () => this.ziele.befehl({ art: 'neuWuerfeln', platz: this.ich, karte: i }) },
         extra ? `Extrawurf (noch ${s.wuerfe})` : a.gewuerfelt[i] ? 'Schon gewürfelt' : 'Neu würfeln'));
     });
-    const [titel, text] = a.art === 'augment' ? [SELTENHEITEN[a.seltenheit], 'Alle bekommen diesmal Augments dieser Seltenheit. Was du nimmst, bleibt bis zum Ende des Matchs. Jede Karte lässt sich einmal neu würfeln.']
-      : a.art === 'paket' ? [a.seltenheit === 'silber' ? 'Wertepaket' : 'Großes Wertepaket', 'Der Zuschlag bleibt bis zum Ende des Matchs und braucht keinen Platz im Rucksack.']
-      : [a.seltenheit === 'gold' ? 'Wundertüte' : 'Prismatisches Item', `${s.kaeufe.at(-1)?.offen ? '' : 'Das gibt es für alle geschenkt. '}Such dir eines aus. Jede Karte lässt sich einmal neu würfeln.`];
+    const [titel, text] = kartentitel(s, a);
     this.wahl.className = 'augmentwahl';
-    this.wahl.replaceChildren(el('div', { class: `titelzeile ${a.seltenheit}` }, el('h3', {}, titel), el('p', {}, text)), el('div', { class: 'karten' }, ...karten));
+    this.wahl.dataset.art = a.art;
+    this.wahl.replaceChildren(el('div', { class: `titelzeile ${a.seltenheit}` }, el('h3', {}, titel), el('p', {}, text)), el('div', { class: `karten${karten.length > 3 ? ' viele' : ''}` }, ...karten));
+  }
+
+  /** Geschaffte Aufgaben gehören ins Rundenergebnis. Die Meldung kommt schon, wenn der Kampf endet. */
+  geschafft(id: string, item: string | null): void {
+    this.geschaffte.push({ id, item });
+    this.geschaffteZeigen();
+  }
+
+  private geschaffteZeigen(): void {
+    const titel = this.schicht.querySelector('.rundenergebnis h2');
+    if (!titel) return;
+    for (const { id, item } of this.geschaffte.splice(0).reverse()) {
+      const a = augmentNach(id);
+      titel.after(el('div', { class: 'geschafft' }, augmentbild(id), el('p', {}, el('strong', {}, `Aufgabe geschafft: ${a.name}`), a.neu!), item && symbolbild(itemNach(item).symbol, itemNach(item).gruppe)));
+    }
   }
 
   schliessen(): void {
@@ -397,9 +471,9 @@ export class Matchanzeige {
     const titel = geradeRaus ? `Ausgeschieden, Platz ${mein.platzierung}` : !mein2 ? `Runde ${v.runde} ist vorbei` : mein2.sieger === mein.nr ? 'Runde gewonnen' : 'Runde verloren';
     const verlust = (t: Team) => v.kaempfe.find((k) => k.teams.includes(t.nr) && k.sieger !== t.nr)?.verlust ?? 0;
     const zeilen = [...stand.teams].filter((t) => t.platzierung === null || t.ausIn === v.runde).sort((a, b) => b.leben - a.leben || (a.platzierung ?? 0) - (b.platzierung ?? 0)).map((t) => {
-      const balken = el('i', { style: `transform: scaleX(${t.leben / TEAMLEBEN})` });
+      const balken = el('i', { style: `transform: scaleX(${Math.min(1, t.leben / TEAMLEBEN)})` });
       const weg = verlust(t);
-      balken.animate([{ transform: `scaleX(${Math.min(TEAMLEBEN, t.leben + weg) / TEAMLEBEN})` }, { transform: `scaleX(${t.leben / TEAMLEBEN})` }], { duration: 900, delay: 350, fill: 'backwards', easing: 'cubic-bezier(.3,0,.2,1)' });
+      balken.animate([{ transform: `scaleX(${Math.min(TEAMLEBEN, t.leben + weg) / TEAMLEBEN})` }, { transform: `scaleX(${Math.min(1, t.leben / TEAMLEBEN)})` }], { duration: 900, delay: 350, fill: 'backwards', easing: 'cubic-bezier(.3,0,.2,1)' });
       return el('div', { class: `teamzeile${t.nr === mein.nr ? ' mein' : ''}${t.platzierung !== null ? ' raus' : ''}` },
         ...stand.spieler.filter((s) => s.team === t.nr).map((s) => this.bild(s.champion)), el('strong', {}, namen(m, t.nr), el('small', {}, v.freilos === t.nr ? 'Hat ausgesetzt' : `${weg ? 'Verloren' : 'Gewonnen'}${stand.kopfgeld.includes(t.nr) ? `, ${GOLD.kopfgeld} Gold Kopfgeld` : ''}`)),
         el('u', {}, balken), el('em', {}, weg ? `−${weg}` : ''), el('b', {}, t.platzierung !== null ? `Platz ${t.platzierung}` : String(t.leben)));
@@ -411,6 +485,7 @@ export class Matchanzeige {
     this.schicht.replaceChildren(el('div', { class: 'fenster rundenergebnis', role: 'dialog', ariaLabel: 'Rundenergebnis' },
       el('h2', { class: mein2?.sieger === mein.nr ? 'sieg' : 'niederlage' }, titel), el('div', {}, ...zeilen),
       el('div', { class: 'knoepfe' }, raus && el('button', { type: 'button', class: 'haupt', onclick: () => this.ziele.zumEndstand() }, 'Zum Endstand'), weiter)));
+    this.geschaffteZeigen();
     this.schicht.classList.add('offen');
     this.schicht.querySelector<HTMLButtonElement>('.haupt')!.focus({ preventScroll: true });
   }
@@ -431,12 +506,7 @@ export class Matchanzeige {
             i === 0 && el('td', { class: 'platz', rowSpan: 2 }, t.platzierung !== null ? `${t.platzierung}.` : String(t.leben), t.platzierung === null && el('small', {}, 'Leben')),
             el('th', { scope: 'row' }, this.bild(s.champion), el('span', {}, c.name, el('small', {}, KLASSEN[c.kampf.klasse]))),
             el('td', {}, this.kleineItems(s)),
-            el('td', {}, el('span', { class: 'kleinkram' }, ...s.augments.map((id) => {
-              const a = augmentNach(id);
-              const e = symbolbild(a.symbol, a.seltenheit);
-              e.title = kurztext(a);
-              return e;
-            }))),
+            el('td', {}, el('span', { class: 'kleinkram' }, ...s.augments.map((id) => augmentbild(id, s.stapel[id])))),
             el('td', {}, el('span', { class: 'anteil', style: `--a: ${(q.schaden / hoechster) * 100}%` }, String(Math.round(q.schaden)))),
             el('td', {}, String(Math.round(q.erlitten))), el('td', {}, String(Math.round(q.heilung))), el('td', {}, `${q.kills} / ${q.tode} / ${q.vorlagen}`));
         }))));

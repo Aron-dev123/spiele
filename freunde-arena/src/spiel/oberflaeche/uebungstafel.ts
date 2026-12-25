@@ -122,7 +122,7 @@ export function matcherklaerung(knoepfe: HTMLElement[]): HTMLElement {
     el('h2', {}, 'So läuft ein Match'),
     el('dl', {},
       punkt('Vier Teams', 'Je zwei Champions spielen zusammen. In jeder Runde treffen zwei Teams aufeinander. Wer verliert, büßt Teamleben ein, in späteren Runden immer mehr. Das letzte Team mit Teamleben gewinnt.'),
-      punkt('Einkaufen', 'Vor jedem Kampf gibt es Zeit für Items. Gold bekommst du in bestimmten Runden und für den ersten Kill deines Teams. In einigen Runden wählst du dazu eine von drei Verstärkungen für den Rest des Matchs.'),
+      punkt('Einkaufen', 'Vor jedem Kampf gibt es Zeit für Items. Gold bekommst du in bestimmten Runden und für den ersten Kill deines Teams. In einigen Runden wählst du dazu ein Augment, das ist eine Verstärkung für den Rest des Matchs. Ab Runde 5 lassen sich Augments auch verbessern.'),
       punkt('Der Ring', 'Nach einer Weile wird es eng. Wer außerhalb des Rings steht, verliert Leben.'),
       punkt('Pflanzen und Portale', 'Schlag dreimal auf einen Brezelstrauch, das heilt und verkürzt Abklingzeiten. Knallerbsen schleudern alle weg, die danebenstehen. Durch ein Portal kommst du auf die andere Seite der Karte.'),
       punkt('Nebel und Gebüsch', 'Du siehst nur, was du oder dein Partner gerade sehen könnt. Mauern und Felsen verdecken die Sicht, der Rest der Karte liegt im Dunkeln. Wer im Gebüsch steht, ist von draußen nicht zu sehen.')),

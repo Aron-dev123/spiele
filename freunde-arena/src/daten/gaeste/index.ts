@@ -189,7 +189,7 @@ export const GAESTE: readonly GastDaten[] = [
   {
     id: 'karussell-kalle', name: 'Karussell-Kalle', titel: 'Noch eine Runde', figur: { grundfigur: 'barbar', zubehoer: [], farbton: 305 },
     kurz: 'Zieht alle in die Mitte des Kreises',
-    regel: 'Sein Karussell dreht sich los und zieht jeden im großen Kreis in die Mitte. Danach ist euch kurz schwindlig, und ihr lauft langsamer.',
+    regel: 'Sein Karussell dreht sich los und zieht jeden im großen Kreis in die Mitte. Danach lauft ihr kurz langsamer.',
     sprueche: ['Und noch eine Runde!', 'Nicht aussteigen, solange es sich dreht!', 'Wer hat noch keinen Chip?', 'Festhalten!'],
     auftritt: {
       erst: 9, alle: 11, ort: 'treffpunkt', gut: false,

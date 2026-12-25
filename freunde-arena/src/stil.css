@@ -96,6 +96,7 @@ button { font: 800 17px/1.1 var(--schrift); color: var(--knochen); border: 0; ba
 .erklaerung strong { font-size: 21px; line-height: 1.2; }
 .erklaerung em, .tipp em { font-style: normal; color: var(--moos); font-size: 15px; font-weight: 800; }
 .vorstellung .knoepfe { margin-top: 14px; }
+.mutprobe { box-shadow: inset 0 0 0 2px var(--glut); }
 /* Hintergrund in der Farbe der Gruppe, darauf eine Zeichnung (Fähigkeiten) oder ein fertiges Bild (Items, Augments, Zauber) */
 .symbol { position: relative; display: block; overflow: hidden; aspect-ratio: 1;
   background: radial-gradient(circle at 50% 30%, hsl(var(--ton) calc(58% * var(--satt)) 48%), hsl(var(--ton) calc(56% * var(--satt)) 17%) 82%); }
@@ -209,6 +210,12 @@ button { font: 800 17px/1.1 var(--schrift); color: var(--knochen); border: 0; ba
 .faehigkeit.augment .symbol { border-radius: 50%; }
 .faehigkeit.augment .symbol:is([data-art='silber']) { box-shadow: 0 0 0 2px #dbe6f5; }
 .faehigkeit.augment .symbol:is([data-art='gold']) { box-shadow: 0 0 0 2px #ffd976; }
+.faehigkeit.augment > small.marke { inset: auto auto -7px 50%; translate: -50%; }
+/* Stufe oder Zählerstand am unteren Rand eines Augments */
+.augmentbild { position: relative; display: block; }
+small.marke, .faehigkeit > small.marke { position: absolute; left: 50%; bottom: -5px; translate: -50%; display: block; width: max-content; min-width: 0; height: auto; padding: 0 4px 1px; border-radius: 6px; background: #17101c; box-shadow: none; color: #ffd36a; font: 800 10px/1.25 var(--schrift); font-variant-numeric: tabular-nums; }
+small.marke.zaehlt, .faehigkeit > small.marke.zaehlt { background: #fff6e4; color: #2a1c30; font-size: 11px; }
+.tipp .neu { margin-top: 5px; color: #ffd36a; }
 .faehigkeit.zu .symbol { filter: grayscale(1) brightness(0.5); }
 .faehigkeit.zu::before { content: ''; position: absolute; z-index: 1; left: 50%; top: 50%; width: 46%; height: 46%; translate: -50% -50%; background: var(--knochen); clip-path: path(evenodd, 'M4 10V8a6 6 0 0 1 12 0v2h2v11H2V10zM7 10h6V8a3 3 0 0 0-6 0z'); width: 20px; height: 22px; }
 .faehigkeit.passiv.aktiv .symbol { box-shadow: 0 0 0 3px var(--moos), 0 0 16px var(--moos); }
@@ -465,12 +472,32 @@ button { font: 800 17px/1.1 var(--schrift); color: var(--knochen); border: 0; ba
 .augmentkarte strong::after { content: ''; display: block; width: 74px; height: 3px; margin: 9px auto 0; border-radius: 2px; background: var(--art); }
 /* Wertepakete haben keinen Text */
 .augmentkarte.paket { min-height: 0; padding-bottom: 28px; }
+.sterne { font: 800 21px/1 var(--schrift); letter-spacing: 3px; color: #ffd84a; text-shadow: 0 1px 3px #17101c; }
+.sterne i { font-style: normal; color: rgb(15 9 22 / 0.55); text-shadow: none; }
+.augmentkarte .neu, .augmentkarte .auftrag { width: 100%; padding: 6px 11px 8px; border-radius: 10px; background: rgb(15 9 22 / 0.5); }
+.augmentkarte :is(.neu, .auftrag) b { display: block; font: 800 13px/1.25 var(--schrift); color: var(--art); }
+/* Eine Aufwertung trägt ein Band quer über der Ecke */
+.augmentkarte.steigt::after { content: 'Aufwertung'; position: absolute; right: -37px; top: 25px; width: 156px; rotate: 45deg; padding: 4px 0 6px; background: #d9f26a; color: #1d1226; font: 800 15px/1 var(--schrift); text-align: center; box-shadow: 0 2px 7px rgb(0 0 0 / 0.45); }
 .augmentkarte p { font: 500 17px/1.3 var(--schrift); text-wrap: pretty; }
 .augmentkarte .leise { font-size: 15px; }
 .augmentkarte .werte { justify-content: center; gap: 5px; }
 .augmentkarte .werte li { padding: 2px 9px 3px; border-radius: 7px; background: rgb(15 9 22 / 0.45); }
 .augmentkarte:hover { transform: translateY(-7px); box-shadow: 0 0 0 2px #17101c, 0 0 34px var(--schein), 0 18px 34px rgb(0 0 0 / 0.5); }
 .augmentkarte:hover .symbol { transform: scale(1.09) rotate(-2deg); }
+.augmentkarte.geschenk { min-height: 0; padding-bottom: 28px; }
+/* Mehr als drei Karten gibt es nur bei den eigenen Augments. Dann liegen Bild und Name nebeneinander */
+.viele .augmentkarte { grid-template: none / 64px minmax(0, 1fr); justify-items: start; align-items: center; gap: 5px 11px; min-height: 0; padding: 10px 13px 13px; border-width: 4px; border-radius: 15px; text-align: left; }
+.viele .augmentkarte::before { left: 43px; top: 43px; width: 104px; }
+.viele .augmentkarte .symbol { grid-row: 1 / 3; width: 64px; }
+.viele .augmentkarte strong { align-self: end; font-size: 21px; }
+.viele .augmentkarte strong::after { display: none; }
+.viele .augmentkarte .sterne { grid-column: 2; align-self: start; font-size: 16px; }
+.viele .augmentkarte > :not(.symbol, strong, .sterne) { grid-column: 1 / -1; align-self: start; }
+.viele .augmentkarte :is(p, .werte) { font-size: 15px; line-height: 1.22; }
+.viele .augmentkarte .werte { justify-content: start; }
+.viele .augmentkarte.steigt::after { display: none; }
+/* Die eigenen Augments kennt man schon, hier zählt nur, was die Stufe bringt. Alles steht beim Darüberfahren */
+.viele .augmentkarte:has(.neu) p:not(.neu, .auftrag), .viele .leise { display: none; }
 .augmentwahl.aus h2 { font-size: 80px; }
 
 .vorbereitung aside { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; min-height: 0; }
@@ -550,6 +577,11 @@ button:disabled { opacity: 0.45; cursor: default; }
 .rundenergebnis h2, .endstand h2 { font-size: 64px; margin-bottom: 12px; }
 .fenster h2.sieg { color: #ffd36a; }
 .fenster h2.niederlage { color: #c9b9c9; }
+.geschafft { display: grid; grid-template-columns: 46px 1fr auto; align-items: center; gap: 13px; margin-bottom: 10px; padding: 8px 14px 9px 9px; border-radius: 10px; background: linear-gradient(100deg, #7a5a1c, #3b2643); }
+.geschafft .symbol { width: 46px; border-radius: 50%; }
+.geschafft > .symbol { border-radius: 9px; }
+.geschafft strong { display: block; }
+.geschafft p { font-size: 16px; line-height: 1.25; }
 .teamzeile { display: grid; grid-template-columns: 46px 46px minmax(0, 1fr) 130px 44px 74px; align-items: center; gap: 8px; padding: 8px 0; border-top: 1px solid rgb(244 234 216 / 0.12); }
 .teamzeile img { width: 46px; height: 46px; border-radius: 7px; object-fit: cover; object-position: 50% 22%; }
 .teamzeile strong { padding-left: 6px; line-height: 1.1; }
@@ -664,11 +696,11 @@ fieldset.zeile legend { float: left; padding: 0; }
   .vorbereitung .paketzahl .symbol { width: 21px; }
 }
 /* Niedrige Fenster, etwa kleine Laptops mit Browserleiste */
-@media (max-height: 700px) {
+@media (max-height: 800px) {
   .augmentwahl { gap: 12px; }
   .vorbereitung .titelzeile h3 { font-size: 30px; margin-bottom: 0; }
   .augmentwahl .karten { gap: 10px; }
-  .augmentkarte { grid-template: auto auto 1fr / 60px minmax(0, 1fr); justify-items: start; align-items: center; gap: 5px 9px; padding: 9px 10px 12px; min-height: 0; border-width: 4px; border-radius: 15px; text-align: left; }
+  .augmentkarte { grid-template: none / 60px minmax(0, 1fr); justify-items: start; align-items: center; gap: 5px 9px; padding: 9px 10px 12px; min-height: 0; border-width: 4px; border-radius: 15px; text-align: left; }
   .augmentkarte::before { left: 40px; top: 39px; width: 96px; }
   .augmentkarte .symbol { width: 60px; }
   .augmentkarte strong { font-size: 20px; text-wrap: wrap; hyphens: auto; hyphenate-limit-chars: 12 5 5; }
@@ -676,6 +708,17 @@ fieldset.zeile legend { float: left; padding: 0; }
   .augmentkarte .werte { justify-content: start; }
   .augmentkarte > :not(.symbol, strong) { grid-column: 1 / -1; }
   .augmentkarte p, .augmentkarte .werte { grid-column: 1 / -1; align-self: start; font-size: 15px; line-height: 1.22; }
+  .augmentkarte .sterne { font-size: 18px; }
+  /* Das Band würde hier den Namen verdecken, also steht das Wort neben den Sternen */
+  .augmentkarte.steigt::after { display: none; }
+  .augmentkarte.steigt .sterne::after { content: 'Aufwertung'; margin-left: 7px; padding: 1px 7px 3px; border-radius: 6px; background: #d9f26a; color: #1d1226; font-size: 13px; letter-spacing: 0; text-shadow: none; vertical-align: 1px; }
+  .viele .augmentkarte { gap: 4px 9px; padding: 7px 9px 9px; }
+  .viele .augmentkarte .sterne::after { display: none; }
+  .viele .augmentkarte :is(p, .werte) { font-size: 14px; line-height: 1.18; }
+  .viele .augmentkarte .werte li { padding: 1px 6px 2px; }
+  .viele .augmentkarte :is(.neu, .auftrag) { padding: 3px 8px 5px; }
+  .viele .augmentkarte :is(.neu, .auftrag) b { display: inline; margin-right: 6px; }
+  .viele .augmentkarte p { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 }
 @media (max-width: 1000px) {
   .vorstellung h2 { font-size: 56px; }
@@ -726,6 +769,18 @@ fieldset.zeile legend { float: left; padding: 0; }
   .riege { padding: 12px 0 9px; }
 }
 @media (max-height: 610px) {
+  .augmentwahl { gap: 7px; padding-block: 2px; }
+  .vorbereitung .titelzeile h3 { font-size: 26px; }
+  .titelzeile p { max-width: none; font-size: 15px; line-height: 1.2; }
+  .augmentkarte { gap: 3px 9px; padding: 7px 9px 9px; }
+  .augmentkarte .symbol { width: 54px; }
+  .augmentkarte p, .augmentkarte .werte { font-size: 14px; line-height: 1.18; }
+  .augmentkarte :is(.neu, .auftrag) { padding: 3px 9px 5px; }
+  .augmentkarte :is(.neu, .auftrag) b { display: inline; margin-right: 6px; }
+  .augmentwahl .karten > div { gap: 6px; }
+  .augmentwahl .wuerfel { padding: 5px 14px 7px; font-size: 15px; }
+  .viele .werte { display: none; }
+  .viele .augmentkarte p { -webkit-line-clamp: 2; }
   .vorbereitung header { min-height: 50px; }
   .vorbereitung time { height: 50px; font-size: 32px; }
   .vorbereitung aside > :is(.oben, .unten) { padding: 7px 13px 8px; }

@@ -3,7 +3,9 @@ import { CHAMPIONS, championNach } from '../daten/champions';
 import { KARTEN, karteNach } from '../daten/karten';
 import { festzelt } from '../daten/karten/festzelt';
 import type { Ausloesetaste, Zustandsart } from '../daten/faehigkeiten';
+import { augmentNach } from '../daten/augments';
 import { gastNach, gastflaeche } from '../daten/gaeste';
+import { TEAMHERZ, karteFuer } from '../daten/geschenke';
 import { istItem, itemNach, paketNach } from '../daten/items';
 import { pflanzeNach } from '../daten/pflanzen';
 import type { Punkt } from '../regeln/geometrie';
@@ -107,6 +109,7 @@ export class Spiel {
   private readonly programme: Programmhalter;
   private spruch = { nr: 0, rest: 0 };
   /** Zeigt das Menü die Figur gerade so, wie sie in der Ultimate aussieht? */
+  private figurId = '';
   private menueVerwandelt = false;
   private herzuhr = 0;
   /** Läuft durch die Wörter der Ultimate, damit keines doppelt zu sehen ist. */
@@ -160,7 +163,7 @@ export class Spiel {
     );
     this.oberflaeche = new Oberflaeche(wurzel, einstellungen, portraets, {
       championWaehlen: (id) => this.championWaehlen(id),
-      matchStarten: () => this.matchStarten(),
+      matchStarten: (mutprobe) => this.matchStarten(undefined, mutprobe),
       starten: () => this.starten(),
       ueben: () => this.ueben(),
       einfuehren: () => this.einfuehren(),
@@ -185,7 +188,8 @@ export class Spiel {
       },
       match: {
         befehl: (b) => this.befehle.push(b),
-        neuesMatch: () => this.matchStarten(),
+        // Wer die Mutprobe gemacht hat, bekommt danach wieder jemand Neues
+        neuesMatch: () => this.matchStarten(undefined, this.match?.spieler(ICH).mutprobe),
         hauptmenue: () => this.beenden(),
         zumEndstand: () => this.zumEndstand(),
       },
@@ -271,7 +275,10 @@ export class Spiel {
     this.groesseAnpassen();
   }
 
+  /** Die große Figur im Menü und beim Einkaufen. Bei der Mutprobe ist sie jemand anderes als im Menü gewählt. */
   private figurWechseln(id: string): void {
+    if (this.figur && this.figurId === id) return;
+    this.figurId = id;
     if (this.figur) this.rauchuhr.delete(this.figur);
     this.figur?.entsorgen();
     this.figur = new FigurAnsicht(this.modelle, championNach(id), true);
@@ -287,8 +294,8 @@ export class Spiel {
     if (id !== this.einstellungen.champion) {
       this.einstellungen.champion = id;
       einstellungenSpeichern(this.einstellungen);
-      this.figurWechseln(id);
     }
+    this.figurWechseln(id);
     this.oberflaeche.championZeigen(id);
     this.figur.jubeln();
     this.spruch = { nr: this.spruch.nr + 1, rest: SPRUCHZEIT };
@@ -366,11 +373,13 @@ export class Spiel {
   }
 
   /** `startwert` nur für Tests, sonst ist jedes Match anders. */
-  matchStarten(startwert = Math.floor(Math.random() * 2 ** 31)): void {
+  matchStarten(startwert = Math.floor(Math.random() * 2 ** 31), mutprobe = false): void {
     this.aufraeumen();
     const { champion, partner, koennen } = this.einstellungen;
     this.eingefuehrt();
-    this.match = Match.neu({ startwert, belegung: matchBelegung(startwert, champion, partner, koennen) });
+    this.match = Match.neu({ startwert, belegung: matchBelegung(startwert, mutprobe ? null : champion, partner, koennen) });
+    const wer = this.match.spieler(ICH).champion;
+    this.figurWechseln(wer);
     this.oberflaeche.match.aufbauen(this.match);
     this.vorbereitungZeigen();
   }
@@ -513,6 +522,7 @@ export class Spiel {
     this.oberflaeche.match.schliessen();
     this.kamera.kamera.clearViewOffset();
     this.welt.karteZeigen(karteNach(MENUEKARTE));
+    this.figurWechseln(this.einstellungen.champion);
     this.oberflaeche.championZeigen(this.einstellungen.champion);
     this.figur.wurzel.visible = true;
     this.oberflaeche.zeige('menue');
@@ -680,7 +690,8 @@ export class Spiel {
   /** Seitenwechsel und Klänge zum Ablauf des Matchs. */
   private matchereignisseZeigen(m: Match, ereignisse: Matchereignis[]): void {
     const zeige = this.oberflaeche.match;
-    for (const x of ereignisse) {
+    // Ein Seitenwechsel räumt Hinweise weg, also kommt er zuerst
+    for (const x of [...ereignisse].sort((a, b) => Number(b.art === 'phase') - Number(a.art === 'phase'))) {
       if ('platz' in x && x.platz !== ICH && x.art !== 'gezogen') continue;
       switch (x.art) {
         case 'phase':
@@ -732,9 +743,29 @@ export class Spiel {
         case 'gewuerfelt':
           this.ton.spielen('wuerfeln', { hoehe: 1 });
           break;
-        case 'augment':
+        case 'augment': {
+          const a = augmentNach(x.was);
+          if (a.stufe > 1) this.oberflaeche.hinweisZeigen(`${a.name} ist jetzt auf Stufe ${a.stufe}.`, 3);
           this.ton.spielen('augment', { hoehe: 1 });
           this.figur.jubeln();
+          break;
+        }
+        case 'aufgabeErfuellt':
+          zeige.geschafft(x.was, x.item);
+          this.ton.spielen('augment', { hoehe: 1, verzug: 0.6 });
+          break;
+        case 'geschenkGenommen': {
+          const text = x.was === 'teamherz' ? `Euer Team hat jetzt ${TEAMHERZ} Teamleben mehr.` : x.was === 'krimskrams' ? 'Zwei Wertepakete und drei Extrawürfe für dich.'
+            : x.was === 'itempost' ? `Dein Rucksack ist voll, dafür gibt es ${x.gold} Gold.` : x.was === 'feinschliff' ? `Keines deiner Augments kann steigen, dafür gibt es ${x.gold} Gold.` : `${karteFuer(x.was).name}: ${x.gold} Gold für dich.`;
+          this.oberflaeche.hinweisZeigen(text, 3.5);
+          this.ton.spielen(x.gold ? 'muenzen' : 'los', { hoehe: 1 });
+          if (x.gold) this.figur.jubeln();
+          break;
+        }
+        case 'trost':
+          if (x.team !== m.spieler(ICH).team) break;
+          this.oberflaeche.hinweisZeigen('Trostpreis: Ihr bekommt beide ein großes Wertepaket.', 4);
+          this.ton.spielen('los', { hoehe: 1 });
           break;
         case 'kaufAbgelehnt':
           this.ton.spielen('abgelehnt');
@@ -2132,7 +2163,7 @@ export class Spiel {
 
   private menuebild(dt: number): void {
     this.menueZeit += dt;
-    const macht = championNach(this.einstellungen.champion).kampf.passive.art === 'pause';
+    const macht = championNach(this.figurId).kampf.passive.art === 'pause';
     this.figur.aktualisieren(dt, -0.12, 1, { ...RUHE, pause: macht, verwandelt: this.menueVerwandelt });
     this.rauchen(this.figur, dt);
     this.effekte.funken.aktualisieren(dt);

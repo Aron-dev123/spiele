@@ -16,8 +16,8 @@ import { Wahlanzeige } from './wahlanzeige';
 
 export interface OberflaechenZiele {
   championWaehlen(id: string): void;
-  /** Ganzes Match mit vier Teams. */
-  matchStarten(): void;
+  /** Ganzes Match mit vier Teams, bei der Mutprobe mit einem zufälligen Freund. */
+  matchStarten(mutprobe?: boolean): void;
   /** Ein einzelner Kampf ohne Einkauf. */
   starten(): void;
   /** Übungsmodus mit Puppen. */
@@ -103,6 +103,7 @@ export class Oberflaeche {
         this.name, this.titel, this.klasse, this.reiter, this.faehigkeitenseite, this.personenseite,
         el('div', { class: 'knoepfe' },
           el('button', { type: 'button', class: 'haupt', onclick: () => ziele.matchStarten() }, 'Match starten'),
+          el('button', { type: 'button', class: 'neben mutprobe', title: 'Du bekommst einen zufälligen Freund. Dafür gibt es vor der ersten Runde ein Wertepaket und zwei Extrawürfe.', onclick: () => ziele.matchStarten(true) }, 'Mutprobe'),
           el('label', { class: 'partnerwahl' }, 'Partner', this.partner),
           el('label', { class: 'partnerwahl' }, 'Stufe', this.stufe),
           el('button', { type: 'button', class: 'neben', title: 'Zwei gegen zwei, ohne Shop und Runden', onclick: () => ziele.starten() }, 'Nur ein Kampf'),

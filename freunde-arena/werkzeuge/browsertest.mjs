@@ -2734,15 +2734,15 @@ gruppe('Match bedienen', async ({ seite, pruefe, warte }) => {
         const { match, oberflaeche } = window.arena;
         const { stand } = match;
         const s = match.spieler(0);
-        const echt = [stand.gaeste, stand.paarungen, s.bereit, s.pakete];
+        const echt = [stand.gaeste, stand.paarungen, s.bereit, s.pakete, s.augments];
         let tief = 0;
-        for (const gaeste of [['frau-streng', 'dj-bassbert'], ['hausmeister-schorsch', 'frau-streng'], ['trainer-torsten', 'opa-alfons']]) for (const bereit of [false, true]) {
+        for (const gaeste of [['frau-streng', 'dj-bassbert'], ['hausmeister-schorsch', 'frau-streng'], ['trainer-torsten', 'opa-alfons'], ['feuerwerkerin-fina', 'karussell-kalle'], ['fotograf-flori', 'postbote-paul']]) for (const bereit of [false, true]) {
           Object.assign(stand, { gaeste, paarungen: [[s.team, (s.team + 1) % 4]] });
-          Object.assign(s, { bereit, pakete: ['angriff', 'macht', 'hektik', 'eile', 'beine', 'durst', 'pflege', 'macht-gross', 'beine-gross'] });
+          Object.assign(s, { bereit, augments: ['dickkopf+2', 'linke-klebe+3', 'strichliste', 'titelkampf+2', 'fels', 'nachschlag', 'erste-hilfe'], pakete: ['angriff', 'macht', 'hektik', 'eile', 'beine', 'durst', 'pflege', 'macht-gross', 'beine-gross'] });
           oberflaeche.match.vorbereitungAuffrischen(match, s, false);
           for (const k of document.querySelectorAll('.vorbereitung aside button')) tief = Math.max(tief, k.getBoundingClientRect().bottom - innerHeight);
         }
-        [stand.gaeste, stand.paarungen, s.bereit, s.pakete] = echt;
+        [stand.gaeste, stand.paarungen, s.bereit, s.pakete, s.augments] = echt;
         oberflaeche.match.vorbereitungAuffrischen(match, s, false);
         return Math.ceil(tief);
       });
@@ -2963,6 +2963,159 @@ gruppe('Match bedienen', async ({ seite, pruefe, warte }) => {
     // Das Menü blendet sich ein, das dauert einen Moment
     await seite.waitForSelector('text=Match starten', { state: 'visible', timeout: 12000 });
     return (await seite.$$('.riege button')).length === 14;
+  });
+});
+gruppe('Aufwerten, Werkstatt und Geschenke', async ({ seite, pruefe, warte }) => {
+  const ich = () => seite.evaluate(() => structuredClone(window.arena.match.spieler(0)));
+  /** Legt Karten vor und wartet, bis sie zu sehen sind. */
+  const vorlegen = async (angebot, werte = {}) => {
+    await seite.evaluate(([a, w]) => Object.assign(window.arena.match.spieler(0), w, { bereit: false, wartend: [], kaeufe: [], angebot: a && { seltenheit: 'gold', gewuerfelt: a.ids.map(() => false), gesehen: [], ...a } }), [angebot, werte]);
+    await warte((art) => (art ? document.querySelector('.augmentwahl')?.dataset.art === art && document.querySelector('.augmentkarte')?.checkVisibility() : !document.querySelector('.augmentkarte')?.checkVisibility()), angebot?.art);
+  };
+  const karte = (name) => seite.click(`.augmentkarte:has-text("${name}")`);
+  const hinweis = (text) => warte((t) => document.querySelector('.hinweis.offen')?.textContent.includes(t), text);
+  await seite.click('.riege button:has-text("Aron")');
+  await pruefe('Mutprobe: ein zufälliger Freund steht da, zwei Extrawürfe, danach ein Wertepaket', async () => {
+    const gezogen = new Set();
+    for (let i = 0; i < 5; i++) {
+      await seite.click('.mutprobe');
+      await warte(() => window.arena.match && document.querySelector('.titelzeile h3')?.checkVisibility());
+      const s = await ich();
+      gezogen.add(s.champion);
+      const [titel, figur] = await seite.evaluate(() => [document.querySelector('.titelzeile h3').textContent, window.arena.figurId]);
+      if (figur !== s.champion || !titel.startsWith('Mutprobe: Du spielst ') || s.wuerfe !== 2 || !s.mutprobe) throw new Error(`${titel}, Figur ${figur}, ${s.wuerfe} Würfe`);
+      await seite.evaluate(() => (window.arena.match.stand.bis += 3600 * 60));
+      if (i === 4) {
+        await seite.click('.augmentkarte >> nth=0');
+        await warte(() => window.arena.match.spieler(0).angebot?.art === 'paket');
+        await seite.click('.augmentkarte >> nth=0');
+        await warte(() => window.arena.match.spieler(0).pakete.length === 1);
+      }
+      await seite.evaluate(() => window.arena.beenden());
+      await warte(() => !window.arena.match);
+      await seite.waitForSelector('.mutprobe', { state: 'visible' });
+      if ((await seite.evaluate(() => [window.arena.figurId, window.arena.einstellungen.champion].join())) !== 'aron,aron') throw new Error('Im Menü steht danach jemand anderes');
+    }
+    return gezogen.size > 1 && `${gezogen.size} verschiedene in 5 Versuchen`;
+  });
+  await seite.click('text=Match starten');
+  await warte(() => window.arena.match);
+  await seite.evaluate(() => { window.arena.match.stand.bis += 3600 * 60; window.arena.match.stand.runde = 7; });
+  await pruefe('jede Kartenwahl passt in jedes Fenster, auch der Umbau mit sechs Augments', async () => {
+    const viele = ['dickkopf+2', 'linke-klebe', 'strichliste', 'nachschlag', 'abrissbirne', 'nachtmensch+3'];
+    const wahlen = [
+      { art: 'augment', seltenheit: 'gold', ids: ['titelkampf', 'erste-hilfe', 'linke-klebe+2'] }, { art: 'augment', seltenheit: 'prismatisch', ids: ['fels', 'abrissbirne', 'nachtmensch+3'] },
+      { art: 'geschenk', ids: ['itempost', 'feinschliff', 'krimskrams'] }, { art: 'werkstatt', seltenheit: 'prismatisch', ids: ['platz', 'umbau'] }, { art: 'abgeben', ids: viele },
+      { art: 'aufwerten', weg: 'strichliste', ids: ['dickkopf+3', 'linke-klebe+3', 'nachschlag+3', 'bienenschwarm+3', 'kurze-zuendschnur+3'] },
+    ];
+    const falsch = [];
+    for (const [width, height] of [[1000, 600], [1093, 526], [1280, 585], [1280, 720], [1366, 768], [1440, 789], [1536, 864], [1920, 950]]) {
+      await seite.setViewportSize({ width, height });
+      for (const w of wahlen) {
+        await vorlegen(w, { augments: viele });
+        await warte((n) => document.querySelectorAll('.augmentkarte').length === n, w.ids.length);
+        const raus = await seite.evaluate(() => {
+          const aus = [];
+          for (const k of document.querySelectorAll('.augmentkarte, .augmentwahl .wuerfel, .vorbereitung .unten button')) {
+            const r = k.getBoundingClientRect();
+            if (r.top < 0 || r.bottom > innerHeight + 0.5) aus.push(`${k.textContent.slice(0, 14)} ${Math.round(r.bottom - innerHeight)} px`);
+            // Kein Text darf über den Rand seiner Karte ragen
+            if (k.scrollWidth > k.clientWidth + 1 && !k.classList.contains('steigt')) aus.push(`${k.textContent.slice(0, 14)} zu breit`);
+          }
+          return aus.join(', ');
+        });
+        if (raus) falsch.push(`${width} × ${height} ${w.art}: ${raus}`);
+      }
+    }
+    await seite.setViewportSize({ width: 1000, height: 600 });
+    if (falsch.length) throw new Error(falsch.join('; '));
+  });
+  await pruefe('eine Aufwertungskarte hebt das eigene Augment, die Sterne stehen im Rucksack', async () => {
+    await vorlegen({ art: 'augment', ids: ['linke-klebe+2', 'rausschmeisser', 'titelkampf'] }, { augments: ['linke-klebe'] });
+    if (!(await seite.$('.augmentkarte.steigt .sterne'))) throw new Error('Die Karte zeigt nicht, dass sie eine Aufwertung ist');
+    await karte('Linke Klebe');
+    await hinweis('Linke Klebe ist jetzt auf Stufe 2');
+    await warte(() => document.querySelector('.vorbereitung .augmentbild .marke')?.textContent === '★★');
+    return (await ich()).augments.join() === 'linke-klebe+2';
+  });
+  await pruefe('Werkstatt: Umbau, zurück an die Werkbank, dann ein Augment gegen Stufe 3', async () => {
+    await vorlegen({ art: 'werkstatt', ids: ['platz', 'umbau'] }, { augments: ['linke-klebe', 'dickkopf', 'strichliste'] });
+    await karte('Umbau');
+    await warte(() => document.querySelector('.augmentwahl').dataset.art === 'abgeben');
+    await karte('Strichliste');
+    await warte(() => document.querySelector('.augmentwahl').dataset.art === 'aufwerten');
+    if (!(await seite.textContent('.titelzeile')).includes('„Strichliste“')) throw new Error('sagt nicht, was weggeht');
+    await seite.click('button:text-is("Zurücknehmen")');
+    await warte(() => document.querySelector('.augmentwahl').dataset.art === 'werkstatt');
+    if ((await ich()).augments.length !== 3) throw new Error('Nach dem Zurücknehmen fehlt etwas');
+    await karte('Umbau');
+    await warte(() => document.querySelector('.augmentwahl').dataset.art === 'abgeben');
+    await karte('Strichliste');
+    await warte(() => document.querySelector('.augmentwahl').dataset.art === 'aufwerten');
+    await karte('Dickkopf');
+    await warte(() => !window.arena.match.spieler(0).angebot);
+    return (await ich()).augments.join() === 'linke-klebe,dickkopf+3';
+  });
+  await pruefe('Werkstatt: „Noch ein Platz“ bringt drei weitere Augments zur Wahl', async () => {
+    await vorlegen({ art: 'werkstatt', ids: ['platz', 'umbau'] }, { augments: ['linke-klebe', 'dickkopf'] });
+    await karte('Noch ein Platz');
+    await warte(() => window.arena.match.spieler(0).angebot?.art === 'augment' && document.querySelectorAll('.augmentkarte').length === 3);
+    await seite.click('.augmentkarte >> nth=0');
+    await warte(() => !window.arena.match.spieler(0).angebot);
+    return (await ich()).augments.length >= 2;
+  });
+  await pruefe('Geschenke: Geldsack, Herz fürs Team und Krimskrams kommen an', async () => {
+    await vorlegen({ art: 'geschenk', ids: ['geldsack', 'teamherz', 'krimskrams'] }, { gold: 100, augments: ['linke-klebe'] });
+    await karte('Geldsack');
+    await hinweis('1250 Gold');
+    if ((await ich()).gold !== 1350) throw new Error(`${(await ich()).gold} Gold statt 1350`);
+    await vorlegen({ art: 'geschenk', ids: ['geldsack', 'teamherz', 'krimskrams'] });
+    await karte('Herz fürs Team');
+    await warte(() => document.querySelector('.tafel .mein b').textContent === '110');
+    const [balken, platz] = await seite.evaluate(() => ['i', 'u'].map((x) => document.querySelector(`.tafel .mein ${x}`).getBoundingClientRect().width));
+    if (balken > platz + 1) throw new Error('Der Balken ragt über sein Feld hinaus');
+    const vorher = await ich();
+    await vorlegen({ art: 'geschenk', ids: ['geldsack', 'teamherz', 'krimskrams'] });
+    await karte('Krimskrams');
+    await warte((n) => window.arena.match.spieler(0).pakete.length === n + 2, vorher.pakete.length);
+    return (await ich()).wuerfe === vorher.wuerfe + 3;
+  });
+  await pruefe('Wartet der Siegergürtel, sagt es die Kopfzeile, und Verkaufen macht Platz', async () => {
+    await vorlegen(null, { items: ['adidas', 'gartenzwerg', 'brecheisen', 'boxhandschuhe', 'kreissaege', 'lupe'], nachschub: ['siegerguertel'] });
+    await warte(() => document.querySelector('.vorbereitung header p').textContent.startsWith('Siegergürtel wartet'));
+    await seite.click('.rucksack button >> nth=1');
+    await warte(() => window.arena.match.spieler(0).items.includes('siegerguertel'));
+    return (await ich()).items.length === 6 && !(await ich()).nachschub.length;
+  });
+  await pruefe('Der Rundenplan kündigt Pakete, Geschenke und Werkstatt an', async () => {
+    const plan = await seite.$$eval('.rundenplan li', (l) => l.map((x) => x.textContent));
+    return plan[0] === '7Augment und Paket' && plan[1] === '8Gaststar, Geschenk und Werkstatt' && plan[3] === '10Augment und Paket';
+  });
+  await pruefe('Im Kampf zählt die Aufgabe mit, im Rundenergebnis steht, was geschafft ist', async () => {
+    await seite.evaluate(() => {
+      const m = window.arena.match;
+      for (const s of m.stand.spieler) Object.assign(s, { angebot: null, wartend: [], bereit: true });
+      Object.assign(m.spieler(0), { items: [], augments: ['strichliste', 'titelkampf', 'dickkopf+2'], stapel: { strichliste: 3, titelkampf: 5 } });
+    });
+    await warte(() => window.arena.simulation?.stand.kampf.phase === 'laeuft', null, 40000);
+    const marken = () => seite.$$eval('.faehigkeit .marke', (l) => l.map((x) => x.textContent).join());
+    if ((await marken()) !== '3/5,5/6,★★') throw new Error(await marken());
+    await seite.evaluate(() => { const e = window.arena.simulation.einheit(0); e.statistik.kills += 2; });
+    await warte(() => document.querySelector('.faehigkeit .marke').textContent === '5/5');
+    // Runde schnell beenden: Die Gegner stehen mit einem Hauch Leben da
+    await seite.evaluate(() => {
+      window.enden = setInterval(() => {
+        const { arena } = window;
+        for (const k of arena.match?.kaempfe ?? []) for (const e of k.stand.einheiten) e.leben = e.team === k.stand.einheiten[0].team ? Math.max(e.leben, 900) : Math.min(e.leben, 0.01);
+      }, 100);
+    });
+    await seite.waitForSelector('.rundenergebnis .geschafft', { timeout: 90000 });
+    await seite.evaluate(() => clearInterval(window.enden));
+    const zeilen = await seite.$$eval('.geschafft', (l) => l.map((x) => x.textContent));
+    await seite.screenshot({ path: path.join(bilder, 'aufgabe-geschafft.png') });
+    const s = await ich();
+    if (s.augments.slice(0, 2).join() !== 'strichliste+2,titelkampf+2') throw new Error(s.augments.join());
+    return zeilen.length === 2 && zeilen.every((z) => z.includes('Aufgabe geschafft'));
   });
 });
 gruppe('Ganzes Match', async ({ seite, pruefe }) => {

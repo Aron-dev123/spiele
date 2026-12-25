@@ -1,10 +1,10 @@
 import type { GastDaten } from '../../daten/gaeste';
-import { augmentNach } from '../../daten/augments';
+import { HOECHSTSTUFE, augmentNach } from '../../daten/augments';
 import { championNach } from '../../daten/champions';
 import { type Ausloesetaste, type Faehigkeit, ITEMTASTEN, KLASSEN, TASTEN, ZAUBERTASTEN } from '../../daten/faehigkeiten';
 import { itemNach } from '../../daten/items';
 import { kombostand, setztAb, GESPERRT, assBereit, aufTaste, belebbar, bezahlbar, gesellschaft, hat, lebt, machtPause, pulsdaten, punktestand, schild, sichtbarFuer, ueberredet, verstummt, wartezeit, wechselt } from '../../regeln/kampf';
-import { RUCKSACK } from '../../regeln/match';
+import { RUCKSACK, aufgabenstand } from '../../regeln/match';
 import type { Ablehnung, Einheit, Spielstand } from '../../regeln/typen';
 import type { Einstellungen } from '../einstellungen';
 import { Kontrolluhr } from '../kampf/kontrolle';
@@ -31,6 +31,27 @@ export function symbolbild(name: string, klasse: string): HTMLElement {
   const s = el('span', {});
   symbolMalen(s, name, klasse);
   return s;
+}
+
+/** Die Aufgabe eines Augments ist noch nicht geschafft. */
+export const aufgabeOffen = (a: AugmentDaten & { stufe: number }): boolean => !!a.aufgabe && a.stufe === 1;
+/** Kurzer Zählerstand einer Aufgabe: kleine Ziele als „3/5“, große in Prozent. */
+const zaehlerstand = (n: number, ziel: number) => (ziel <= 20 ? `${n}/${ziel}` : `${Math.floor((n / ziel) * 100)} %`);
+/** Was unten am Bild eines Augments steht: seine Stufe als Sterne, bei Aufgaben der Zählerstand. */
+function stufenmarke(a: AugmentDaten & { stufe: number }, bisher: number): HTMLElement | false {
+  if (aufgabeOffen(a)) return el('small', { class: 'marke zaehlt' }, zaehlerstand(bisher, a.aufgabe!.ziel));
+  return a.stufe > 1 && el('small', { class: 'marke' }, a.aufgabe ? '✓' : '★'.repeat(a.stufe));
+}
+export const sterne = (stufe: number): HTMLElement =>
+  el('span', { class: 'sterne', ariaLabel: `Stufe ${stufe} von ${HOECHSTSTUFE}`, title: `Stufe ${stufe} von ${HOECHSTSTUFE}` }, '★'.repeat(stufe), el('i', {}, '★'.repeat(HOECHSTSTUFE - stufe)));
+/** Bild eines Augments mit seiner Stufe und der ganzen Erklärung beim Darüberfahren. `bisher` ist der Stand der Aufgabe. */
+export function augmentbild(id: string, bisher = 0): HTMLElement {
+  const a = augmentNach(id);
+  const zeilen = [
+    a.stufe > 1 && !a.aufgabe ? `${a.name}, Stufe ${a.stufe}` : a.name, ...wertzeilen(a.werte ?? {}), a.text,
+    aufgabeOffen(a) ? `Aufgabe: ${a.aufgabe!.auftrag} Bisher ${bisher.toLocaleString('de-DE')} von ${a.aufgabe!.ziel.toLocaleString('de-DE')}.` : a.neu,
+  ];
+  return el('span', { class: `augmentbild ${a.seltenheit}`, title: zeilen.filter(Boolean).join('\n') }, symbolbild(a.symbol, a.seltenheit), stufenmarke(a, bisher));
 }
 
 const GRUND: Record<Ablehnung, string> = {
@@ -62,6 +83,8 @@ export class Kampfanzeige {
   private readonly grundwerte = new Grundwerte();
   /** Wie viele Stapel ein Item oder Augment gerade hat. */
   private readonly stapel = new Map<string, HTMLElement>();
+  /** Zähler der offenen Aufgaben in der Augmentzeile. */
+  private readonly aufgaben = new Map<string, HTMLElement>();
   private readonly karten = new Map<number, { wurzel: HTMLElement; leben: HTMLElement }>();
   private readonly leben = el('i');
   private readonly schildbalken = el('i', { class: 'schild' });
@@ -105,6 +128,7 @@ export class Kampfanzeige {
     const puls = pulsdaten(e);
     this.knoepfe.clear();
     this.stapel.clear();
+    this.aufgaben.clear();
     const stapelzahl = (t: ItemDaten | AugmentDaten) => {
       if (!t.stapel) return false;
       const s = el('small', { class: 'stapel', hidden: true });
@@ -134,8 +158,11 @@ export class Kampfanzeige {
     });
     const augments = e.augments.map((id) => {
       const a = augmentNach(id);
-      return el('div', { class: 'faehigkeit augment', tabIndex: 0 }, symbolbild(a.symbol, a.seltenheit), stapelzahl(a),
-        el('div', { class: 'tipp' }, el('strong', {}, a.name), el('em', {}, wertzeilen(a.werte ?? {}).join(', ')), el('span', {}, a.text)));
+      const marke = stufenmarke(a, 0);
+      if (marke && aufgabeOffen(a)) this.aufgaben.set(id, marke);
+      return el('div', { class: 'faehigkeit augment', tabIndex: 0 }, symbolbild(a.symbol, a.seltenheit), stapelzahl(a), marke,
+        el('div', { class: 'tipp' }, el('strong', {}, a.stufe > 1 && !a.aufgabe ? `${a.name}, Stufe ${a.stufe}` : a.name), el('em', {}, wertzeilen(a.werte ?? {}).join(', ')), el('span', {}, a.text),
+          aufgabeOffen(a) ? el('span', { class: 'neu' }, `Aufgabe: ${a.aufgabe!.auftrag}`) : a.neu && el('span', { class: 'neu' }, a.neu)));
     });
     this.leiste.replaceChildren(...[
       this.grundwerte.wurzel,
@@ -251,6 +278,11 @@ export class Kampfanzeige {
       if (s.textContent === String(n)) continue;
       s.textContent = String(n);
       s.hidden = !n;
+    }
+    for (const [id, s] of this.aufgaben) {
+      const a = augmentNach(id);
+      const text = zaehlerstand(aufgabenstand(a, e.stapel[id]?.n ?? 0, e.statistik), a.aufgabe!.ziel);
+      if (s.textContent !== text) s.textContent = text;
     }
     const voll = Math.max(e.werte.leben, e.leben + schild(e));
     this.leben.style.transform = `scaleX(${e.leben / voll})`;
