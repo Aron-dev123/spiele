@@ -79,7 +79,7 @@ Bezeichner und Kommentare sind deutsch. Maße in Metern, x nach rechts, z zur Ka
 
 - Wer Champions angleicht, misst immer auf Schwer und auf Mittel. Tanks sind gegen schwächere Computerspieler viel stärker, weil die sie zuerst angreifen.
 - Champions sind auf das Match mit Items abgestimmt. Nach jeder Änderung an Werten mehrere Runden mit neuen Startwerten messen (`npm run messen -- 150 mittel --ab …`), eine Runde allein schwankt um etwa zwei Punkte. Schaden mit `zielleben` wächst mit dem Leben des Gegners, `grund` zählt vor allem früh, `angriff` und `macht` spät.
-- Einkaufszettel stehen in `items/index.ts`, für jeden Freund ein eigener. Sie gelten für die Computer und für „Für dich“ im Shop. Geschätzt wird dabei nichts: Unpassende Items kosteten einzelne Freunde bis zu neun Punkte.
+- Einkaufszettel stehen in `items/index.ts`, für jeden Freund ein eigener. Sie gelten für die Computer und für „Empfohlen“ im Shop. Die drei Vorschläge zum Gold von jetzt rechnet `budgettipps` in `einkauf.ts` aus. Geschätzt wird dabei nichts: Unpassende Items kosteten einzelne Freunde bis zu neun Punkte.
 - Messungen zur Stärke schwanken: Bei 1000 Matches sind es je Freund rund ±0,8 Prozentpunkte, bei 4000 rund ±0,4. Kleinere Unterschiede sind Zufall. Ob eine Änderung etwas gebracht hat, zeigt erst eine zweite Messung mit anderen Startwerten (`--ab`). Vorher prüfen, dass wirklich die geänderte Fassung gemessen wird.
 - `lebenJeStufe` verschiebt, wer früh und wer spät im Match stark ist. Leben auf Stufe 1 und `lebenJeStufe` deshalb immer zusammen anfassen.
 - Playwright kann keine Umlaute drücken. Die Gruppe „Alle Tasten“ schickt sie deshalb selbst an die Seite.

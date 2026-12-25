@@ -1621,7 +1621,7 @@ export class Spiel {
           if (!d!.sichtbar) break;
           wellen.zeigen(e!, 1.2, 0x8affa0, 0.4);
           funken.streuen(e!.x, 0.3, e!.z, 14, { farbe: 0x9affa8, tempo: 1, hoch: 3.6, schwere: 3, groesse: 0.28, dauer: 0.7, streuung: 0.6 });
-          this.ueberkopf.hinweis(d!, x.rest ? 'Mahlzeit!' : 'Alles aufgegessen');
+          this.ueberkopf.wort(x.x, 3, x.z, x.rest ? 'Mahlzeit!' : 'Alles aufgegessen', 'zustand');
           break;
         }
         case 'portalHinein':
