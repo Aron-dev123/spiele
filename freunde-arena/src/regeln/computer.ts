@@ -11,7 +11,8 @@ import { ganzeZahl, naechsteZahl } from './zufall';
 
 /**
  * Computerspieler in drei Stufen. Sie schicken dieselben Befehle wie ein Mensch, sehen keine Gegner im Gebüsch
- * und haben keine Bonuswerte. Die Stufen unterscheiden sich nur darin, wie schnell und wie klug sie entscheiden.
+ * und haben keine Bonuswerte. Die Stufen unterscheiden sich nur darin, wie schnell und wie klug sie entscheiden. Wie schwer sie für Menschen
+ * sind, misst `npm run mensch`.
  */
 export interface Stufendaten {
   /** Takte zwischen zwei Entscheidungen, dazu kommt ein zufälliger Teil. */

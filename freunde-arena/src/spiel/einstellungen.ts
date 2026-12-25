@@ -35,8 +35,8 @@ export type Grafikstufe = keyof typeof GRAFIKSTUFEN;
 
 /** Name und Erklärung der Schwierigkeitsstufen. */
 export const STUFENTEXT: Record<Koennen, { name: string; text: string }> = {
-  leicht: { name: 'Leicht', text: 'Reagiert langsam, zielt ungenau, zögert oft und weicht selten aus.' },
-  mittel: { name: 'Mittel', text: 'Kennt einfache Kombinationen, kauft sinnvoll ein und zieht sich zurück, wenn es eng wird. Zwischendurch zögert er wie ein Mensch.' },
+  leicht: { name: 'Leicht', text: 'Reagiert langsam, zielt ungenau und weicht selten aus. Gegner zögern oft.' },
+  mittel: { name: 'Mittel', text: 'Kennt einfache Kombinationen, kauft sinnvoll ein und zieht sich zurück, wenn es eng wird. Gegner zögern zwischendurch.' },
   schwer: { name: 'Schwer', text: 'Zielt voraus, weicht aus, stimmt sich mit dem Partner ab und kauft passend zu dir ein.' },
 };
 

@@ -2,9 +2,9 @@
 
 ## Stand
 
-**Etappe 6 (Feinschliff) ist fertig gebaut und geprüft und wartet auf das Okay des Nutzers.** Etappe 1 bis 5 sind abgenommen, alle 14 Freunde sind freigegeben. Auf der Webseite steht der Stand vom 25.12.2026, mit Passwort und BETA. Nach Etappe 6 kamen am 24.12.2026 stärkere Fähigkeiten mit längeren Abklingzeiten, zwei weitere Angleichungen und der Nebel dazu, am 25.12.2026 neue Bilder für Items, Augments und Fähigkeiten sowie die Ideen 1 bis 6 aus dem Vorbild (siehe unten). Seit dem Abend des 25.12.2026 heißt das Spiel „Arena 2.0“. Dieser Stand mit Arons Gelbschein, dem neuen Robin, stärkeren Items und der sechsten Angleichung steht auf Wunsch des Nutzers seit demselben Abend auf der Webseite.
+**Etappe 6 (Feinschliff) ist fertig gebaut und geprüft und wartet auf das Okay des Nutzers.** Etappe 1 bis 5 sind abgenommen, alle 14 Freunde sind freigegeben. Auf der Webseite steht der Stand vom 25.12.2026, mit Passwort und BETA. Nach Etappe 6 kamen am 24.12.2026 stärkere Fähigkeiten mit längeren Abklingzeiten, zwei weitere Angleichungen und der Nebel dazu, am 25.12.2026 neue Bilder für Items, Augments und Fähigkeiten sowie die Ideen 1 bis 6 aus dem Vorbild (siehe unten). Seit dem Abend des 25.12.2026 heißt das Spiel „Arena 2.0“. Dieser Stand mit Arons Gelbschein, dem neuen Robin, stärkeren Items und der sechsten Angleichung steht auf Wunsch des Nutzers seit demselben Abend auf der Webseite. Danach kam auf dem Arbeitszweig eine leichtere Fassung mit weniger Leben und schwächeren Computern auf Leicht und Mittel dazu (siehe „Schwierigkeit und Schaden“). Sie ist noch nicht auf der Webseite.
 
-Geprüft mit 876 Regel-, Daten- und Klangtests und 338 Prüfungen im Browser (Chromium), darunter ein ganzes Match von der ersten Runde bis zum Endstand.
+Geprüft mit 878 Regel-, Daten- und Klangtests und 338 Prüfungen im Browser (Chromium), darunter ein ganzes Match von der ersten Runde bis zum Endstand.
 
 - Ablauf: Championauswahl, auf Wunsch mit Partner, dann Runden aus Vorbereitung, Kampf und Rundenergebnis, bis ein Team übrig ist. Es laufen immer zwei Kämpfe gleichzeitig. Wer früher fertig ist, schaut beim anderen zu. Bei drei Teams setzt reihum eines aus.
 - Festzelt vor Runde 2 und 8: Drei Gaststars stehen zur Wahl, alle laufen auf eines der drei Felder, dann wird jemand gezogen. Der Gast auf seinem Feld bleibt bis zum Ende des Matchs. Zwanzig Gaststars, alle erfunden. Neun greifen in den Kampf ein, elf ändern eine Regel für alle.
@@ -22,7 +22,7 @@ Geprüft mit 876 Regel-, Daten- und Klangtests und 338 Prüfungen im Browser (Ch
 Seit Etappe 6 dazu:
 
 - Nebel: Man sieht nur, was man selbst oder der Partner sieht, bis 11 m weit. Mauern und Felsen verdecken, der Rest der Karte liegt im Dunkeln. Computer halten sich daran.
-- Drei Schwierigkeitsstufen im Menü: Leicht, Mittel, Schwer. Sie unterscheiden sich nur im Können (Reaktion, Zielen, Ausweichen, Zielwahl, Einkauf). Extra-Werte bekommt niemand, und Verstecktes sieht der Computer auf keiner Stufe.
+- Drei Schwierigkeitsstufen im Menü: Leicht, Mittel, Schwer. Sie unterscheiden sich nur im Können (Reaktion, Zielen, Ausweichen, Zielwahl, Einkauf, Leicht und Mittel zögern auch zwischendurch). Extra-Werte bekommt niemand, und Verstecktes sieht der Computer auf keiner Stufe.
 - Zeichen an den Partner: G heißt „hier angreifen“, V heißt „zurück“. Computerpartner richten sich ein paar Sekunden danach.
 - Übungsmodus mit zwei Puppen und Partner: Gegner, Stärke und Items einstellbar, auf Wunsch ohne Abklingzeiten oder mit Gegnern, die sich wehren. Zeigt den Schaden je Sekunde.
 - Einführung in sechs kurzen Schritten, danach eine Seite „So läuft ein Match“.
@@ -83,7 +83,9 @@ Seit Etappe 6 dazu:
 - [x] Name „Arena 2.0“, Vorschläge zum Gold, Joels Computermaus, Leben der Pflanzen und stärkere Items (Wunsch vom 25.12.2026), siehe „Arena 2.0“
 - [x] Freunde noch einmal angeglichen (Wunsch vom 25.12.2026), siehe „Sechste Angleichung“
 - [x] Okay für `main` mit Arena 2.0 nach der sechsten Angleichung (Nutzer, 25.12.2026)
-- [ ] Stufe „Leicht“: Soll sie ausgeglichener werden? Sie würde dabei etwas schwerer. Frage an den Nutzer vom 25.12.2026
+- [x] Stufe „Leicht“ ausgeglichener machen: hat sich erledigt, der Nutzer möchte die Stufen leichter statt schwerer
+- [x] Mittel zu schwer, eigener Schaden zu klein (Rückmeldung vom 25.12.2026), siehe „Schwierigkeit und Schaden“
+- [ ] Okay des Nutzers, die leichtere Fassung auf die Webseite zu stellen
 - [ ] „Nur ein Kampf“ läuft ohne Items. Dort sind die Unterschiede größer als im Match (44 bis 55 %), siehe „Dritte Angleichung“
 - [ ] Musik und Klänge anhören (kann nur der Nutzer)
 - [ ] Edge und Firefox sind nicht getestet, nur Chromium (Grundlage von Chrome und Edge)
@@ -435,6 +437,85 @@ Tabelle, gemessen in 2000 ganzen Matches mit dem fertigen Stand, halb Mittel, ha
 - Robin gewinnt im Duell jetzt 66,0 % auf Schwer und 70,5 % auf Mittel (je 630 Duelle).
 - Endprüfung: 876 von 876 Regeltests und 338 von 338 Browserprüfungen bestanden. Fehlersuche mit 40 Matches (456 Runden, 27.900 Fähigkeiten, 935-mal mitten im Match gespeichert und geladen) und Klicktest mit Aron, Julian und Heiko bis Runde 4 ohne Auffälligkeit.
 
+## Schwierigkeit und Schaden (25.12.2026)
+
+Rückmeldung des Nutzers nach der Veröffentlichung von Arena 2.0: Selbst auf Mittel hat man kaum eine Chance, und der eigene Schaden ist nicht zu spüren.
+
+Alle Messungen bis dahin ließen nur Computer gegeneinander spielen. Neu ist `npm run mensch`: Ein simulierter Durchschnittsmensch überlegt gut dreimal so lange wie Schwer, zielt bis zu 1,1 m daneben, weicht nicht aus, klickt jedes vierte Mal daneben und kauft, was unter „Empfohlen“ steht. Er bekommt reihum alle 14 Freunde. Echte Spieler sind besser oder schlechter als er, für Vergleiche zwischen zwei Fassungen taugt er trotzdem. Das Gefühl des Nutzers hat er bestätigt:
+
+| | Leicht vorher | Leicht jetzt | Mittel vorher | Mittel jetzt | Schwer vorher | Schwer jetzt |
+|---|---|---|---|---|---|---|
+| gewonnene Kämpfe | 43 % | 67 % | 28 % | 49 % | 20 % | 25 % |
+| Matches auf Platz 1 | 20 % | 50 % | 4 % | 23 % | 1 % | 4 % |
+| Matches auf Platz 4 | 40 % | 9 % | 65 % | 27 % | 78 % | 71 % |
+| Runde 1–3: vom ersten Treffer bis zum Tod | 18,9 s | 14,9 s | 18,8 s | 14,4 s | 18,3 s | 12,1 s |
+
+Gemessen in 840 Matches auf Mittel und je 280 auf Leicht und Schwer, vorher (`348b5cb`) und jetzt mit denselben Startwerten. Einmal Q, W, E und drei Schläge nehmen einem Gegner mit mittlerem Leben jetzt im Schnitt 37 % statt 26 % des Lebens.
+
+Zwei Dinge sind geändert:
+
+- Alle Freunde haben weniger Leben, in Runde 1 im Schnitt gut ein Drittel, in Runde 12 etwa ein Fünftel weniger. Schaden, Heilung und Schilde sind gleich geblieben, bis auf Arons Q (Grundschaden 190 auf 180, Anteil der Zaubermacht 140 auf 132 %).
+- Computer auf Leicht und Mittel spielen schwächer und zögern zwischendurch. Extra-Werte bekommt weiterhin niemand. Der Partner eines Menschen zögert nicht. Schwer ist unverändert.
+
+| Stufe | Leicht vorher | Leicht jetzt | Mittel vorher | Mittel jetzt |
+|---|---|---|---|---|
+| Pause zwischen zwei Entscheidungen | 0,4–0,75 s | 0,5–1 s | 0,25–0,5 s | 0,35–0,7 s |
+| Reaktion auf Geschosse und Flächen | 0,67 s | 0,67 s | 0,47 s | 0,57 s |
+| nutzt eine passende Fähigkeit je Entscheidung | 40 % | 25 % | 50 % | 32 % |
+| zögert je Entscheidung (neu) | – | 50 % | – | 35 % |
+| weicht Flächen / Geschossen aus | 20 / 0 % | 10 / 0 % | 45 / 12 % | 30 / 5 % |
+| zielt höchstens daneben | 1,5 m | 1,8 m | 0,75 m | 1,15 m |
+| hält vor, höchstens | 20 % | 20 % | 100 % | 60 % |
+| wählt das Ziel, das am schnellsten fällt | nein | nein | ja | nein |
+
+Nur weniger Leben hätte an der Siegquote nichts geändert, nur schwächere Computer hätten auf Mittel 36 % ergeben.
+
+### Siebte Angleichung
+
+Mit weniger Leben und anderen Computern waren die Freunde nicht mehr gleich stark (auf Mittel 42 bis 58 %). Leben vorher und jetzt:
+
+| Freund | Leben Runde 1 | je Runde | Leben Runde 12 ohne Items |
+|---|---|---|---|
+| Adi Hü | 1680 → 1270 | 213 → 218 | 4023 → 3668 |
+| Aron | 1960 → 1280 | 215 → 211 | 4325 → 3601 |
+| Bastü | 3540 → 1920 | 52 → 90 | 4112 → 2910 |
+| Cedi | 1310 → 825 | 159 → 142 | 3059 → 2387 |
+| Chiggi | 1880 → 910 | 134 → 124 | 3354 → 2274 |
+| Heiko | 1760 → 1045 | 79 → 89 | 2629 → 2024 |
+| Janik | 1440 → 870 | 183 → 167 | 3453 → 2707 |
+| Janko | 1780 → 1140 | 242 → 225 | 4442 → 3615 |
+| Joel | 1850 → 1245 | 190 → 219 | 3940 → 3654 |
+| Julian | 2090 → 1285 | 173 → 177 | 3993 → 3232 |
+| Kev | 3290 → 1960 | 145 → 134 | 4885 → 3434 |
+| Kusi | 1735 → 1225 | 113 → 129 | 2978 → 2644 |
+| Robin | 1850 → 1290 | 160 → 189 | 3610 → 3369 |
+| Tim München Master | 1880 → 1230 | 125 → 131 | 3255 → 2671 |
+
+Computer gegen Computer in 2000 ganzen Matches, halb Mittel, halb Schwer (Zufall etwa ±0,6), Leicht in 800 Matches (Zufall etwa ±1). Rechts, wie viele Kämpfe der simulierte Mensch mit dem Freund auf Mittel gewinnt (840 Matches, Zufall etwa ±2):
+
+| Freund | gewonnene Kämpfe | gewonnene Matches | Mittel | Schwer | Runde 1–3 | Runde 4–8 | ab Runde 9 | Leicht | Mensch auf Mittel |
+|---|---|---|---|---|---|---|---|---|---|
+| Kev | 51,5 | 28,8 | 54,7 | 48,0 | 49,8 | 51,6 | 53,6 | 50,2 | 59 |
+| Chiggi | 51,0 | 28,5 | 51,8 | 50,0 | 50,2 | 50,7 | 52,7 | 52,2 | 56 |
+| Kusi | 50,8 | 25,7 | 49,7 | 52,0 | 51,9 | 50,8 | 49,1 | 53,0 | 58 |
+| Tim München Master | 50,5 | 28,3 | 49,5 | 51,4 | 51,8 | 48,8 | 52,6 | 49,0 | 41 |
+| Joel | 50,5 | 22,5 | 49,1 | 51,8 | 51,2 | 51,4 | 47,2 | 52,5 | 54 |
+| Julian | 50,4 | 26,5 | 48,7 | 52,0 | 48,8 | 51,5 | 50,0 | 43,2 | 52 |
+| Aron | 50,2 | 24,0 | 47,2 | 53,0 | 49,7 | 51,1 | 48,8 | 42,0 | 41 |
+| Cedi | 50,1 | 26,3 | 51,2 | 48,9 | 50,3 | 49,4 | 51,5 | 52,0 | 37 |
+| Robin | 49,9 | 24,4 | 50,8 | 49,1 | 51,1 | 49,3 | 49,6 | 45,2 | 53 |
+| Janko | 49,5 | 22,3 | 49,1 | 50,0 | 47,0 | 52,5 | 46,4 | 51,5 | 40 |
+| Bastü | 49,4 | 22,8 | 48,3 | 50,5 | 52,4 | 48,0 | 48,3 | 45,2 | 45 |
+| Adi Hü | 49,4 | 23,5 | 47,0 | 51,8 | 50,0 | 49,0 | 49,2 | 52,9 | 44 |
+| Janik | 48,6 | 24,2 | 49,5 | 47,7 | 47,6 | 48,8 | 49,8 | 51,8 | 50 |
+| Heiko | 48,2 | 22,5 | 53,3 | 43,4 | 48,2 | 47,2 | 50,8 | 57,3 | 53 |
+
+- In Menschenhand sind Kev, Kusi und Chiggi am leichtesten, Cedi, Janko, Aron und Tim am schwersten. Vermutlich liegt das daran, wie der simulierte Mensch spielt: Er hält keinen Abstand und weicht nicht aus, das schadet Fernkämpfern am meisten.
+- Robin gewinnt weiter die meisten Einzelkämpfe: 67,6 % auf Schwer und 71,6 % auf Mittel (je 686 Duelle).
+- Der Abstand der Stufen untereinander: Schwer gewinnt 88 % gegen Mittel, Mittel 83 % gegen Leicht (je 1132 Kämpfe).
+- Beim Prüfen gefunden und behoben: Chiggi kam mit der höchsten Stufe des Augments „XXL“ auf genau 3,0 m Reichweite. Ab da galt er als Fernkämpfer und warf Geschosse ohne Bild. Nahkämpfer enden jetzt bei 2,9 m. Der Fehler steckte auch schon in `348b5cb`.
+- Endprüfung: 878 von 878 Regeltests und 338 von 338 Browserprüfungen bestanden. Fehlersuche mit der behobenen Fassung: 29 Matches ohne Auffälligkeit. Klicktest mit Robin, Kev und Cedi bis Runde 4 ohne Auffälligkeit, kurz vor der Korrektur bei Chiggi.
+
 ## Etappen
 
 1. Grundlage: abgenommen
@@ -551,6 +632,7 @@ Tabelle, gemessen in 2000 ganzen Matches mit dem fertigen Stand, halb Mittel, ha
 | nicht die ganze Karte sehen (24.12.2026) | Nebel über allem, was das eigene Team nicht sieht, größter Kameraabstand kleiner |
 | schönere Items und Augments (25.12.2026) | 159 neue Bilder, Karten je Seltenheit mit eigenem Rahmen, Shop, Rucksack und Leiste angepasst |
 | Ideen 1 bis 6 aus dem Vorbild (25.12.2026) | siehe „Ideen aus dem Vorbild“ |
+| auf Mittel eine Chance haben, mehr Schaden spüren (25.12.2026) | weniger Leben für alle, Computer auf Leicht und Mittel schwächer, siehe „Schwierigkeit und Schaden“ |
 | Symbole für Q, W, E und R schöner (25.12.2026) | 72 neue Bilder im Stil der Items, dazu ein Hintergrund mit Strahlen in der Farbe der Klasse |
 | Support mit passenden Items | 26 Items, davon neu: Walkie-Talkie, Picknickdecke, Freundschaftsband, Kofferradio, Taktiktafel |
 

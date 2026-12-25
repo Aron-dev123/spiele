@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { AUGMENTS, alleAugmentsPruefen } from '../src/daten/augments';
 import { SELTENHEITEN, teilPruefen, wertzeilen } from '../src/daten/ausruestung';
 import { CHAMPIONS, championNach } from '../src/daten/champions';
-import { KLASSEN, type Klasse } from '../src/daten/faehigkeiten';
+import { FERNKAMPF_AB, KLASSEN, type Klasse } from '../src/daten/faehigkeiten';
 import { GROSSES_ITEM, ITEMS, KLEINES_ITEM, PAKETE, PRISMATISCH, SCHUHE, SHOP, alleItemsPruefen, empfehlungen, istSchuh, itemNach, paketNach, passt, schuhtipp } from '../src/daten/items';
 import { GRUNDAUSSTATTUNG, werteBerechnen } from '../src/regeln/ausruestung';
 import { hat, heilen, schadenZufuegen, schild, staerke, wartezeit } from '../src/regeln/kampf';
@@ -113,6 +113,14 @@ describe('Werte', () => {
     const hoch = werteBerechnen(c, { ...GRUNDAUSSTATTUNG, stufe: 6 });
     expect(hoch.leben).toBeGreaterThan(g.leben * 1.2);
     expect(hoch.angriff).toBeGreaterThan(g.angriff);
+  });
+
+  it('Nahkämpfer bleiben auch mit den längsten Armen Nahkämpfer', () => {
+    for (const c of CHAMPIONS.filter((x) => x.kampf.werte.reichweite < FERNKAMPF_AB)) {
+      const lang = werteBerechnen(c, { ...GRUNDAUSSTATTUNG, augments: ['xxl+3'] }).reichweite;
+      expect(lang, c.id).toBeGreaterThan(c.kampf.werte.reichweite + 0.7);
+      expect(lang, c.id).toBeLessThan(FERNKAMPF_AB);
+    }
   });
 
   it('Mana-Boni bekommt nur, wer Mana hat', () => {

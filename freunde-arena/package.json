@@ -15,6 +15,7 @@
     "fehlersuche": "node werkzeuge/fehlersuche.mjs",
     "matches": "node werkzeuge/matchmessung.mjs",
     "messen": "node werkzeuge/kampfmessung.mjs",
+    "mensch": "node werkzeuge/menschmessung.mjs",
     "passwort": "node werkzeuge/passwort.mjs",
     "check": "tsc --noEmit && tsc --noEmit -p src/regeln/tsconfig.json",
     "bilder": "node werkzeuge/bilder-bauen.mjs",

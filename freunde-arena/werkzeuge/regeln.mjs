@@ -15,7 +15,7 @@ export async function regelnPacken() {
     plugins: [{
       name: 'eingang',
       resolveId: (id) => (id === 'regeln-eingang' ? eingang : null),
-      load: (id) => (id === eingang ? ['regeln/match', 'regeln/simulation', 'regeln/ausruestung', 'regeln/computer', 'daten/champions/index', 'daten/items/index', 'daten/augments/index', 'daten/karten/index', 'daten/ausruestung', 'daten/zauber']
+      load: (id) => (id === eingang ? ['regeln/match', 'regeln/simulation', 'regeln/ausruestung', 'regeln/computer', 'regeln/kampf', 'daten/champions/index', 'daten/items/index', 'daten/augments/index', 'daten/karten/index', 'daten/ausruestung', 'daten/zauber']
         .map((d) => `export * from '/src/${d}.ts';`).join('\n') : null),
     }],
     build: { ssr: true, outDir: ordner, emptyOutDir: true, minify: false, target: 'es2023', rolldownOptions: { input: 'regeln-eingang', output: { entryFileNames: 'regeln.mjs' } } },

@@ -66,7 +66,8 @@ export function werteBerechnen(c: ChampionDaten, a: Wertquelle): Kampfwerte {
     angriff: g.angriff * (1 + STUFE.angriff * s) + b.angriff + leben * b.lebenZuAngriff,
     macht: (g.macht * (1 + STUFE.macht * s) + b.macht + leben * b.lebenZuMacht + (manaChampion ? mana * b.manaZuMacht : 0)) * (1 + b.machtAnteil),
     angriffeProSekunde: Math.min(2.2, g.angriffeProSekunde * (1 + b.angriffstempo)),
-    reichweite: g.reichweite + (g.reichweite >= FERNKAMPF_AB ? b.reichweite : b.armlaenge),
+    // Auch mit den längsten Armen bleibt ein Nahkämpfer ein Nahkämpfer, sonst würfe er Geschosse ohne Bild
+    reichweite: g.reichweite >= FERNKAMPF_AB ? g.reichweite + b.reichweite : Math.min(FERNKAMPF_AB - 0.1, g.reichweite + b.armlaenge),
     ruestung: g.ruestung + STUFE.abwehr * s + b.ruestung,
     widerstand: g.widerstand + STUFE.abwehr * s + b.widerstand,
     tempo: Math.min(6.2, g.tempo * (1 + b.tempo)),

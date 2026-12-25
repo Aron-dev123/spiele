@@ -141,7 +141,7 @@ export class Oberflaeche {
   }
 
   private stufeErklaeren(): void {
-    this.stufe.parentElement!.title = `${STUFENTEXT[this.einstellungen.koennen].text} Das gilt für Gegner und Partner.`;
+    this.stufe.parentElement!.title = `${STUFENTEXT[this.einstellungen.koennen].text} Dein Partner spielt auf derselben Stufe.`;
   }
 
   zeige(teil: 'menue' | 'vorbereitung' | 'wahl' | 'spiel' | 'uebung', zuschauen = false): void {
