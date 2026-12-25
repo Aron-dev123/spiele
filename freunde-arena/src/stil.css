@@ -97,7 +97,7 @@ button { font: 800 17px/1.1 var(--schrift); color: var(--knochen); border: 0; ba
 .erklaerung em, .tipp em { font-style: normal; color: var(--moos); font-size: 15px; font-weight: 800; }
 .vorstellung .knoepfe { margin-top: 14px; }
 .mutprobe { box-shadow: inset 0 0 0 2px var(--glut); }
-/* Hintergrund in der Farbe der Gruppe, darauf eine Zeichnung (Fähigkeiten) oder ein fertiges Bild (Items, Augments, Zauber) */
+/* Hintergrund in der Farbe der Gruppe, darauf ein fertiges Bild oder (Testklassen) eine Zeichnung */
 .symbol { position: relative; display: block; overflow: hidden; aspect-ratio: 1;
   background: radial-gradient(circle at 50% 30%, hsl(var(--ton) calc(58% * var(--satt)) 48%), hsl(var(--ton) calc(56% * var(--satt)) 17%) 82%); }
 .symbol[data-art='silber'] { background: radial-gradient(circle at 50% 28%, #a9bad2, #3c4a63 78%); }
@@ -108,6 +108,12 @@ button { font: 800 17px/1.1 var(--schrift); color: var(--knochen); border: 0; ba
 .symbol.bild::before { content: ''; position: absolute; inset: 0; background: no-repeat var(--lage) / var(--groesse); }
 .symbol.items::before { background-image: url('./bilder/items.webp'); }
 .symbol.grossbilder::before { background-image: url('./bilder/grossbilder.webp'); }
+.symbol.skills::before { background-image: url('./bilder/skills.webp'); }
+/* Fähigkeiten: heller Kern und feine Strahlen in der Farbe der Klasse */
+.symbol.skills { background:
+  radial-gradient(circle at 50% 44%, hsl(var(--ton) 95% 74% / 0.85), hsl(var(--ton) 88% 52% / 0.55) 34%, transparent 70%),
+  repeating-conic-gradient(from 7deg at 50% 46%, hsl(var(--ton) 80% 60% / 0.24) 0 11deg, transparent 0 30deg),
+  radial-gradient(circle at 50% 44%, hsl(var(--ton) 66% 40%), hsl(var(--ton) 62% 13%) 88%); }
 
 /* Anzeige im Spiel */
 .anzeige { position: absolute; inset: 0; opacity: 0; visibility: hidden; transition: opacity 0.3s; }
@@ -192,6 +198,9 @@ button { font: 800 17px/1.1 var(--schrift); color: var(--knochen); border: 0; ba
 .faehigkeit .symbol[data-art='prismatisch'] { box-shadow: 0 0 0 2px #ffb4ee, 0 0 9px rgb(255 130 225 / 0.65); }
 .faehigkeit.passiv { width: 44px; height: 44px; align-self: end; }
 .faehigkeit.passiv .symbol { border-radius: 50%; }
+/* Bild etwas höher, damit das Tastenschild wenig verdeckt, und im Kreis etwas kleiner */
+:is(.faehigkeit, .faehigkeiten) .symbol.skills::before { inset: 0 4% 8%; }
+.faehigkeit.passiv .symbol.skills::before { inset: 7%; }
 .faehigkeit.ultimate .symbol { box-shadow: 0 0 0 3px var(--glut); }
 .faehigkeit u { position: absolute; inset: 0; border-radius: 8px; background: conic-gradient(transparent calc(360deg - var(--rest, 0deg)), rgb(20 13 26 / 0.78) 0); }
 .faehigkeit > b { position: absolute; inset: 0; display: grid; place-items: center; font-size: 25px; font-variant-numeric: tabular-nums; -webkit-text-stroke: 4px #17101c; paint-order: stroke fill; }

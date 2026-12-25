@@ -1,4 +1,4 @@
-// Berechnet die Bilder aller Items, Augments und Wertepakete aus den kleinen Modellen in werkzeuge/bilder/.
+// Berechnet die Bilder aller Items, Augments, Wertepakete und Fähigkeiten aus den kleinen Modellen in werkzeuge/bilder/.
 // Aufruf:  npm run bilder                          (alle, schreibt src/bilder/)
 //          npm run bilder -- probe.png lupe,kaktus  (nur ein Probebogen mit diesen Bildern)
 //          npm run bilder -- probe.png angriff      (Probebogen mit einer ganzen Datei)
@@ -10,10 +10,12 @@ import path from 'node:path';
 import { build } from 'vite';
 
 const WURZEL = path.resolve(import.meta.dirname, '..');
-const DATEIEN = ['angriff', 'macht', 'schutz', 'support', 'prismatisch', 'schuhe', 'werte', 'zauber', 'wertbilder', 'augments', 'geschenke'].filter((d) => fs.existsSync(`${import.meta.dirname}/bilder/${d}.js`));
+const DATEIEN = ['angriff', 'macht', 'schutz', 'support', 'prismatisch', 'schuhe', 'werte', 'zauber', 'wertbilder', 'augments', 'geschenke', 'skills-a', 'skills-b', 'skills-c'].filter((d) => fs.existsSync(`${import.meta.dirname}/bilder/${d}.js`));
 // Was groß auf den Karten steht, bekommt mehr Punkte als das Regal
-const SEITE = { items: 176, grossbilder: 256 };
-const GROSS = ['prismatisch', 'wertbilder', 'augments'];
+const SEITE = { items: 176, grossbilder: 256, skills: 176 };
+const GROSS = ['prismatisch', 'wertbilder', 'augments', 'geschenke'];
+/** Auf welche Tafel eine Datei gehört */
+const tafelVon = (d) => (GROSS.includes(d) ? 'grossbilder' : d.startsWith('skills') ? 'skills' : 'items');
 /** Fertige Bilder bleiben liegen, bis sich ihr Modell oder das Studio ändert. */
 const LAGER = `${WURZEL}/node_modules/.bilder`;
 const [probe, wer] = process.argv.slice(2);
@@ -40,7 +42,9 @@ const { output } = await build({
   build: { write: false, minify: false, target: 'es2023', rolldownOptions: { input: 'bilder-eingang', output: { format: 'iife', entryFileNames: 'bilder.js' } } },
 });
 const programm = output[0].code;
-const stand = ['formen', 'studio'].map((d) => fs.readFileSync(`${import.meta.dirname}/bilder/${d}.js`)).join('');
+const lesen = (...dateien) => dateien.map((d) => fs.readFileSync(`${import.meta.dirname}/bilder/${d}.js`)).join('');
+const stand = lesen('formen', 'studio');
+const standSkills = lesen('formen', 'studio', 'leute');
 /** Eine Seite mit eigenem Studio: je größer das Foto, desto glatter das verkleinerte Bild. */
 async function studio(foto) {
   // Eigener Browser je Studio: Alle Seiten eines Browsers rechnen auf nur einem Kern
@@ -57,12 +61,12 @@ const blatt = await studio(64);
 const namen = await blatt.evaluate(() => Object.fromEntries(Object.entries(window.dateien).map(([d, x]) => [d, Object.keys(x)])));
 
 /** Rechnet alle Bilder, verteilt auf drei Browser. */
-async function rechnen(liste, seite) {
+async function rechnen(liste, seite, grund = stand) {
   const bilder = new Map();
   const offen = [];
   for (const n of liste) {
     const quelle = await blatt.evaluate((x) => window.quelle(x), n);
-    const datei = `${LAGER}/${n}-${createHash('sha1').update(`${quelle}${stand}${seite}`).digest('hex').slice(0, 12)}.png`;
+    const datei = `${LAGER}/${n}-${createHash('sha1').update(`${quelle}${grund}${seite}`).digest('hex').slice(0, 12)}.png`;
     if (!probe && fs.existsSync(datei)) bilder.set(n, `data:image/png;base64,${fs.readFileSync(datei, 'base64')}`);
     else offen.push([n, datei]);
   }
@@ -94,10 +98,10 @@ if (probe) {
 } else {
   const ziel = `${WURZEL}/src/bilder`;
   for (const o of [ziel, LAGER]) fs.mkdirSync(o, { recursive: true });
-  const tafeln = { items: DATEIEN.filter((d) => !GROSS.includes(d)).flatMap((d) => namen[d]), grossbilder: GROSS.flatMap((d) => namen[d]) };
+  const tafeln = Object.fromEntries(Object.keys(SEITE).map((t) => [t, DATEIEN.filter((d) => tafelVon(d) === t).flatMap((d) => namen[d])]));
   for (const [name, liste] of Object.entries(tafeln)) {
     const seite = SEITE[name];
-    const bilder = await rechnen(liste, seite);
+    const bilder = await rechnen(liste, seite, name === 'skills' ? standSkills : stand);
     if (bilder.size !== liste.length) throw new Error('Es fehlen Bilder.');
     const spalten = Math.ceil(Math.sqrt(liste.length));
     const url = await blatt.evaluate(async ([alle, seite, spalten]) => {
