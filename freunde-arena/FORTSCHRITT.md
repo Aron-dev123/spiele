@@ -2,7 +2,7 @@
 
 ## Stand
 
-**Etappe 6 (Feinschliff) ist fertig gebaut und geprüft und wartet auf das Okay des Nutzers.** Etappe 1 bis 5 sind abgenommen, alle 14 Freunde sind freigegeben. Auf der Webseite steht der Stand nach Etappe 6, mit Passwort und BETA. Danach kamen am 24.12.2026 stärkere Fähigkeiten mit längeren Abklingzeiten, zwei weitere Angleichungen und der Nebel dazu, am 25.12.2026 neue Bilder für Items, Augments und Fähigkeiten sowie die Ideen 1 bis 6 aus dem Vorbild (siehe unten). Das liegt bisher nur auf dem Arbeitszweig.
+**Etappe 6 (Feinschliff) ist fertig gebaut und geprüft und wartet auf das Okay des Nutzers.** Etappe 1 bis 5 sind abgenommen, alle 14 Freunde sind freigegeben. Auf der Webseite steht der Stand vom 25.12.2026, mit Passwort und BETA. Nach Etappe 6 kamen am 24.12.2026 stärkere Fähigkeiten mit längeren Abklingzeiten, zwei weitere Angleichungen und der Nebel dazu, am 25.12.2026 neue Bilder für Items, Augments und Fähigkeiten sowie die Ideen 1 bis 6 aus dem Vorbild (siehe unten).
 
 Geprüft mit 862 Regel-, Daten- und Klangtests und 337 Prüfungen im Browser (Chromium), darunter ein ganzes Match von der ersten Runde bis zum Endstand.
 
@@ -78,7 +78,7 @@ Seit Etappe 6 dazu:
 - [x] Bilder der Items und Augments neu gebaut, Karten, Shop und Leiste aufgewertet (Wunsch vom 25.12.2026)
 - [x] Ideen aus dem Vorbild: Der Nutzer hat am 25.12.2026 Nr. 1 bis 6 ausgesucht, gebaut am selben Tag
 - [x] Symbole der Fähigkeiten im selben Stil wie Items und Augments (Wunsch vom 25.12.2026)
-- [ ] Okay des Nutzers für den neuen Stand auf `main` (Webseite)
+- [x] Okay für `main` mit Nebel, stärkeren Fähigkeiten, neuen Bildern, Ideen 1 bis 6 und Arons neuer Passive (Nutzer, 25.12.2026)
 - [ ] „Nur ein Kampf“ läuft ohne Items. Dort sind die Unterschiede größer als im Match (44 bis 55 %), siehe „Dritte Angleichung“
 - [ ] Musik und Klänge anhören (kann nur der Nutzer)
 - [ ] Edge und Firefox sind nicht getestet, nur Chromium (Grundlage von Chrome und Edge)
