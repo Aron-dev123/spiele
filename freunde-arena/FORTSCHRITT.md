@@ -296,6 +296,80 @@ Neu in der Messung ist das Duell: eins gegen eins, jeder gegen jeden, beide mit 
 
 Um zu sehen, was jede Fähigkeit im Duell bringt, durfte Robin sie zur Probe nur einmal je Kampf benutzen. Von 55,1 % fiel er ohne Q auf 42,3 %, ohne R auf 49,7 %, ohne E auf 53,1 % und blieb ohne W bei 55,6 %. W hat ihm also gar nicht geholfen: Der Gegner lief verwirrt davon, und Robin kam nicht hinterher. Deshalb schleicht der Gegner jetzt, Robin wird schneller, und W und E machen mehr Schaden. Der Zufall macht bei diesen Messungen etwa ±2,5 Punkte aus.
 
+## Arena 2.0 (25.12.2026)
+
+Wünsche des Nutzers: Das Spiel heißt „Arena 2.0“, unter „Empfohlen“ stehen immer drei Vorschläge zum aktuellen Gold, Joel schlägt mit einer Computermaus zu, bei den Pflanzen sieht man deutlich, wie viel Leben sie haben (höchstens drei), alles soll näher am Vorbild sein, und alle Freunde sollen ähnlich stark sein. Dazu die Frage, ob die Steigerung durch Items vergleichbar ist.
+
+- Name: Titel, Menü und die Karte auf der Übersichtsseite heißen „Arena 2.0“, die gebaute Datei `dist/Arena-2.0.html`. Ordner und Adresse (`freunde-arena.html`) sind gleich geblieben, damit alte Links weiter gehen.
+- Vorschläge: `budgettipps` in `src/regeln/einkauf.ts`. Mit 500 Gold kommen zuerst die passenden Schuhe, dann kleine Items, deren Werte auch auf dem Einkaufszettel vorkommen. Ab 2500 Gold kommen die großen Items vom Einkaufszettel. Reicht das Gold für nichts, heißt der Kasten „Darauf lohnt es sich zu sparen“. Bei vollem Rucksack steht das Wertepaket vorn. Was man schon hat, wird nie vorgeschlagen.
+- Joel: Maus mit Rad, Tasten und leuchtender Kante, dazu ein Mauspad. Im Stehen schiebt und klickt er, beim Angriff schlägt er abwechselnd mit der Maus in der Hand und mit der Maus am Kabel.
+- Pflanzen: Über jeder Pflanze steht ein Feld je Leben (Brezelstrauch drei grüne, Knallerbsen ein orangefarbenes). Verlorene platzen weiß auf und bleiben dunkel stehen. Am Boden zeigt ein Ring aus Bögen dasselbe, die Brezeln sind größer. Die Regeln der Pflanzen sind gleich geblieben.
+
+### Steigerung durch Items
+
+Verglichen wurde mit dem Attentäter Zed aus dem Vorbild (654 Leben und 99 je Stufe, 63 Angriff und 3,4 je Stufe, aus dem Wiki). Die Werte einzelner Items im Vorbild (große Angriffsitems etwa 50 bis 65 Angriff) sind aus dem Gedächtnis, nicht nachgeschlagen. Der Vergleich ist deshalb nur grob.
+
+| Was | Vorbild | vorher | jetzt |
+|---|---|---|---|
+| Gold je Runde, Itempreise, Wertepaket, Wundertüte | 500, dann 2500 je Geldrunde, 750, 2250 | gleich | gleich |
+| ein großes Angriffsitem in Runde 4 | etwa +65 % Angriff | bis +48 % | bis +62 % |
+| Angriff Robin, Runde 1 bis 13 mit sechs Items | etwa ×5,5 | ×2,7 | ×3,1 |
+| Zaubermacht Aron, Runde 1 bis 13 | – | ×5,2 | ×5,7 |
+| Leben Kev, Runde 1 bis 13 | – | ×2,4 | ×2,6 |
+
+Geändert sind 96 von 111 Items, Preise und Wirkungen nicht:
+
+| Wert | vorher im Schnitt | jetzt im Schnitt |
+|---|---|---|
+| Leben auf großen Items | 311 | 467 |
+| Leben auf prismatischen Items | 297 | 445 |
+| Angriff auf großen Items | 30 | 39 |
+| Angriff auf prismatischen Items | 28 | 37 |
+| Zaubermacht auf großen Items | 59 | 66 |
+| Zaubermacht auf prismatischen Items | 52 | 58 |
+
+Das Leben in Wertepaketen ist im selben Maß gestiegen (200 auf 280, in gemischten Paketen 80 auf 110, 100 auf 140, 90 auf 125). Schuhe, Rüstung, Magieschutz, Tempo, Eile und kritische Treffer sind gleich, die waren schon vergleichbar. Flacher als im Vorbild bleibt, was ein Champion ohne Items je Stufe dazubekommt. Das ist nicht angefasst. Ein Kampf dauert in der Mitte weiter 27 s.
+
+### Fünfte Angleichung
+
+Die stärkeren Items haben die Freunde auseinandergezogen (47,1 bis 54,1 % der Kämpfe). Heiko profitierte am meisten, Julian, Bastü und Aron am wenigsten. Nachgestellt wurde nur das Leben:
+
+| Freund | Leben vorher | Leben jetzt | je Stufe vorher | je Stufe jetzt |
+|---|---|---|---|---|
+| Adi Hü | 1645 | 1645 | 194 | 226 |
+| Aron | 2250 | 2250 | 180 | 196 |
+| Bastü | 3040 | 3230 | 92 | 111 |
+| Cedi | 1350 | 1350 | 120 | 148 |
+| Chiggi | 1820 | 1820 | 100 | 87 |
+| Heiko | 1540 | 1525 | 83 | 57 |
+| Janik | 1450 | 1450 | 159 | 169 |
+| Janko | 1780 | 1780 | 219 | 235 |
+| Joel | 1870 | 1870 | 200 | 176 |
+| Julian | 2150 | 2150 | 118 | 170 |
+| Kev | 2950 | 3050 | 202 | 176 |
+| Kusi | 1710 | 1710 | 134 | 113 |
+| Robin | 1870 | 1840 | 165 | 142 |
+| Tim München Master | 1830 | 1830 | 104 | 124 |
+
+Tabelle, gemessen in 2000 ganzen Matches mit dem fertigen Stand, halb Mittel, halb Schwer (Zufall etwa ±0,6):
+
+| Freund | gewonnene Kämpfe | gewonnene Matches | Mittel | Schwer | Runde 1–3 | Runde 4–8 | ab Runde 9 |
+|---|---|---|---|---|---|---|---|
+| Robin | 51,0 | 26,3 | 52,9 | 49,2 | 51,9 | 50,9 | 50,0 |
+| Heiko | 50,9 | 26,2 | 54,3 | 47,3 | 51,2 | 50,2 | 52,0 |
+| Bastü | 50,8 | 27,7 | 50,4 | 51,2 | 46,9 | 52,1 | 53,3 |
+| Janko | 50,2 | 24,5 | 50,1 | 50,3 | 49,6 | 51,0 | 49,4 |
+| Kev | 50,2 | 25,7 | 50,2 | 50,2 | 46,0 | 53,0 | 50,1 |
+| Chiggi | 50,2 | 25,6 | 51,0 | 49,4 | 54,9 | 47,4 | 50,0 |
+| Janik | 50,1 | 26,4 | 51,3 | 49,0 | 49,5 | 50,0 | 51,5 |
+| Adi Hü | 50,0 | 28,0 | 50,2 | 49,7 | 47,7 | 50,5 | 52,5 |
+| Kusi | 49,9 | 25,0 | 49,1 | 50,7 | 50,7 | 49,6 | 49,5 |
+| Joel | 49,9 | 22,0 | 49,2 | 50,5 | 51,0 | 50,7 | 46,0 |
+| Cedi | 49,9 | 22,5 | 49,5 | 50,0 | 52,3 | 48,8 | 48,6 |
+| Tim München Master | 49,7 | 26,0 | 48,5 | 50,7 | 50,8 | 48,2 | 51,7 |
+| Aron | 49,0 | 22,7 | 46,6 | 51,4 | 50,2 | 49,0 | 47,4 |
+| Julian | 48,2 | 22,2 | 46,5 | 49,8 | 47,4 | 48,7 | 48,1 |
+
 ## Etappen
 
 1. Grundlage: abgenommen

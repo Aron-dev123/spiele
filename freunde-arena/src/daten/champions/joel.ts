@@ -40,7 +40,7 @@ export const joel: ChampionDaten = {
       leben: 1870, mana: 0, manaProSekunde: 0, angriff: 72, macht: 0, angriffeProSekunde: 0.92, reichweite: 1.85,
       ruestung: 34, widerstand: 46, tempo: 4.5,
     },
-    lebenJeStufe: 179,
+    lebenJeStufe: 176,
     angriffsbewegungen: ['maushieb', 'mausschwung'],
     passive: {
       art: 'kombo', name: 'Kombo', symbol: 'kombo',

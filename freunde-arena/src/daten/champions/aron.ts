@@ -45,7 +45,7 @@ export const aron: ChampionDaten = {
       leben: 2250, mana: 420, manaProSekunde: 12, angriff: 55, macht: 85, angriffeProSekunde: 0.72, reichweite: 5.5,
       ruestung: 20, widerstand: 32, tempo: 4.0,
     },
-    lebenJeStufe: 192,
+    lebenJeStufe: 196,
     angriffsbild: 'jonglierball',
     angriffsbewegungen: ['ballwurf'],
     passive: {
