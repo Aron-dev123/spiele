@@ -36,6 +36,14 @@ export interface Matchregel {
   riesen?: boolean;
   /** Der Sprung auf D geht im Kampf nach so vielen Sekunden wieder. */
   huschPause?: number;
+  /** Jeder wertet sofort eines seiner Augments um eine Stufe auf. */
+  aufwerten?: boolean;
+  /** So viel Gold bekommt jeder vor jeder Runde. */
+  goldJeRunde?: number;
+  /** Teams mit wenig Teamleben bekommen große Wertepakete, siehe `TROST`. */
+  trost?: boolean;
+  /** Wiederbeleben geht zweimal je Runde. */
+  zweiteHilfe?: boolean;
 }
 
 /**
@@ -157,6 +165,73 @@ export const GAESTE: readonly GastDaten[] = [
     regel: 'Husch ist in jeder Runde bereit und kommt im Kampf alle 15 Sekunden wieder.',
     sprueche: ['Hopp, hopp, hopp!', 'Und eins, und zwei!', 'Wer rastet, der rostet!'],
     matchregel: { huschPause: 15 },
+  },
+  {
+    id: 'postbote-paul', name: 'Postbote Paul', titel: 'Klingelt immer zweimal', figur: { grundfigur: 'schurke', zubehoer: [], farbton: 212 },
+    kurz: 'Pakete mit Schild vom Himmel',
+    regel: 'Er wirft Pakete ab. Wer im Kreis steht, wenn eines landet, bekommt sechs Sekunden lang einen dicken Schild.',
+    sprueche: ['Post ist da!', 'Einmal hier unterschreiben!', 'Niemand zu Hause? Dann über den Zaun!', 'Vorsicht, zerbrechlich!'],
+    auftritt: {
+      erst: 8, alle: 10, ort: 'verstreut', anzahl: 2, gut: true,
+      flaeche: wellen([{ art: 'zustand', zustand: 'schild', dauer: 6, staerke: 80, anteil: 0.12 }], { art: 'kreis', radius: 1.7 }, 'postpaket', 1.7),
+    },
+  },
+  {
+    id: 'feuerwerkerin-fina', name: 'Feuerwerkerin Fina', titel: 'Bitte zurücktreten', figur: { grundfigur: 'schurke', zubehoer: [], farbton: 12 },
+    kurz: 'Raketen schlagen überall ein',
+    regel: 'Sie hat noch Raketen übrig, und die kommen wieder herunter. Wer im Kreis stehen bleibt, bekommt Schaden und sieht kurz Sterne.',
+    sprueche: ['Bitte zurücktreten!', 'Ohren zu!', 'Das war erst die Vorspeise!', 'Lunte brennt!'],
+    auftritt: {
+      erst: 7, alle: 8, ort: 'verstreut', anzahl: 3, gut: false,
+      flaeche: wellen([{ art: 'schaden', typ: 'magie', grund: 0, zielleben: 0.1 }, { art: 'zustand', zustand: 'betaeubt', dauer: 0.7 }], { art: 'kreis', radius: 1.9 }, 'feuerwerk', 1.4),
+    },
+  },
+  {
+    id: 'karussell-kalle', name: 'Karussell-Kalle', titel: 'Noch eine Runde', figur: { grundfigur: 'barbar', zubehoer: [], farbton: 305 },
+    kurz: 'Zieht alle in die Mitte des Kreises',
+    regel: 'Sein Karussell dreht sich los und zieht jeden im großen Kreis in die Mitte. Danach ist euch kurz schwindlig, und ihr lauft langsamer.',
+    sprueche: ['Und noch eine Runde!', 'Nicht aussteigen, solange es sich dreht!', 'Wer hat noch keinen Chip?', 'Festhalten!'],
+    auftritt: {
+      erst: 9, alle: 11, ort: 'treffpunkt', gut: false,
+      flaeche: wellen([
+        { art: 'schaden', typ: 'magie', grund: 0, zielleben: 0.04 }, { art: 'stoss', richtung: 'her', weite: 5.5, dauer: 0.55, hoch: 0.9 }, { art: 'zustand', zustand: 'verlangsamt', dauer: 2, staerke: 0.35 },
+      ], { art: 'kreis', radius: 5.2 }, 'karussell', 1.9),
+    },
+  },
+  {
+    id: 'fotograf-flori', name: 'Fotograf Flori', titel: 'Bitte recht freundlich', figur: { grundfigur: 'schurke', zubehoer: [], farbton: 185 },
+    kurz: 'Beim Blitz sieht jeder jeden',
+    regel: 'Alle 14 Sekunden blitzt es. Danach sieht vier Sekunden lang jeder jeden, auch im Gebüsch und durch den Nebel.',
+    sprueche: ['Bitte recht freundlich!', 'Und jetzt alle mal lächeln!', 'Da war einer mit geschlossenen Augen!', 'Noch eins zur Sicherheit!'],
+    auftritt: { erst: 8, alle: 14, ort: 'alle', zustaende: [{ zustand: 'gewittert', dauer: 4 }] },
+  },
+  {
+    id: 'wirtin-resi', name: 'Wirtin Resi', titel: 'Das geht aufs Haus', figur: { grundfigur: 'magier', zubehoer: [], farbton: 350 },
+    kurz: 'Jede Runde 250 Gold extra',
+    regel: 'Vor jeder Runde gibt sie einen aus: Jeder bekommt 250 Gold extra.',
+    sprueche: ['Das geht aufs Haus!', 'Wer hat noch nichts?', 'Setzt euch, es ist genug da!'],
+    matchregel: { goldJeRunde: 250 },
+  },
+  {
+    id: 'professor-pfiffig', name: 'Professor Pfiffig', titel: 'Theoretisch müsste es halten', figur: { grundfigur: 'magier', zubehoer: [], farbton: 150 },
+    kurz: 'Jeder verbessert ein Augment',
+    regel: 'Er schraubt an allem herum: Jeder verbessert sofort eines seiner Augments um eine Stufe.',
+    sprueche: ['Theoretisch müsste es halten!', 'Heureka, es qualmt nur ein bisschen!', 'Kurz stillhalten, bitte!'],
+    matchregel: { aufwerten: true },
+  },
+  {
+    id: 'trostpreis-trixi', name: 'Trostpreis-Trixi', titel: 'Jeder Verlierer gewinnt', figur: { grundfigur: 'schurke', zubehoer: [], farbton: 325 },
+    kurz: 'Große Pakete bei wenig Teamleben',
+    regel: 'Fällt ein Team unter 60 Teamleben, bekommen beide ein großes Wertepaket, unter 30 noch eines.',
+    sprueche: ['Kopf hoch, es gibt noch Preise!', 'Jedes Los gewinnt!', 'Nieten gibt es bei mir nicht!'],
+    matchregel: { trost: true },
+  },
+  {
+    id: 'doktor-pflaster', name: 'Doktor Pflaster', titel: 'Tut gar nicht weh', figur: { grundfigur: 'ritter', zubehoer: [], farbton: 175 },
+    kurz: 'Wiederbeleben geht zweimal je Runde',
+    regel: 'Bei ihm ist immer Sprechstunde: Jeder kann in jeder Runde zweimal wiederbelebt werden statt nur einmal.',
+    sprueche: ['Tut gar nicht weh!', 'Der Nächste, bitte!', 'Einmal pusten, dann geht es wieder!'],
+    matchregel: { zweiteHilfe: true },
   },
 ];
 

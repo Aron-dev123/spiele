@@ -207,8 +207,31 @@ export interface ItemDaten extends Teil {
 export const SELTENHEITEN = { silber: 'Silber', gold: 'Gold', prismatisch: 'Prismatisch' } as const;
 export type Seltenheit = keyof typeof SELTENHEITEN;
 
+/** Was sich durch eine Aufwertung ändert. Was hier fehlt, bleibt wie auf Stufe 1. */
+export interface Augmentstufe extends Pick<Teil, 'werte' | 'ausloeser' | 'eigen'> {
+  /** Was im Vergleich zu Stufe 1 anders ist, in einem oder zwei kurzen Sätzen. */
+  neu: string;
+}
+
+/** Was für ein Augment zu tun ist, bevor es wirkt. Gezählt wird über alle Kämpfe hinweg, ausgewertet nach jeder Runde. */
+export interface Aufgabe {
+  /** `beteiligt` sind Kills und Vorlagen, `siege` gewonnene Runden, der Rest kommt aus der Statistik des Kampfes. */
+  zaehlt: 'kills' | 'beteiligt' | 'siege' | 'schaden' | 'erlitten' | 'heilung';
+  ziel: number;
+  /** Der Auftrag, etwa „Besiege fünf Gegner“. */
+  auftrag: string;
+  /** Kommt in den Rucksack, sobald die Aufgabe erfüllt ist. */
+  item?: string;
+}
+
 export interface AugmentDaten extends Teil {
   seltenheit: Seltenheit;
+  /** Stufe 2 und 3. Bei einer Aufgabe ist Stufe 2 die Belohnung, höher geht es dann nicht. */
+  stufen: readonly [Augmentstufe, Augmentstufe] | readonly [Augmentstufe];
+  aufgabe?: Aufgabe;
+  /** Setzt `augmentNach`: 1 bis 3, und was diese Stufe ändert. */
+  stufe?: number;
+  neu?: string;
 }
 
 export type ZauberId = 'husch' | 'fersengeld' | 'runde' | 'tuersteher' | 'nachschlag';
@@ -219,18 +242,19 @@ export function teilPruefen(t: ItemDaten | AugmentDaten): string[] {
   const sagen = (s: string) => fehler.push(`${t.id || '(ohne Id)'}: ${s}`);
   if (!/^[a-z][a-z0-9-]*$/.test(t.id)) sagen('Die Id darf nur Kleinbuchstaben, Ziffern und Bindestriche enthalten.');
   if (!t.name.trim() || !t.symbol) sagen('Name oder Symbol fehlt.');
-  const wirkt = !!t.ausloeser?.length || !!t.eigen || !!t.stapel || ('aktiv' in t && !!t.aktiv);
+  const wirkt = !!t.ausloeser?.length || !!t.eigen || !!t.stapel || ('aktiv' in t && !!t.aktiv) || ('aufgabe' in t && !!t.aufgabe);
   if (wirkt && !t.text.trim()) sagen('Der Text zur Wirkung fehlt.');
   if (!wirkt && !t.werte) sagen('Bewirkt nichts.');
   for (const [k, v] of Object.entries(t.werte ?? {})) {
     if (!(k in WERTNAMEN)) sagen(`Den Wert „${k}“ gibt es nicht.`);
-    else if (WERTNAMEN[k as keyof Wertbonus].anteil && Math.abs(v) > 0.6) sagen(`${k} ist mit ${v} zu hoch. Anteile gehen von 0 bis 0,6.`);
+    else if (WERTNAMEN[k as keyof Wertbonus].anteil && Math.abs(v) > (('stufe' in t && t.stufe) || 1) * 0.6) sagen(`${k} ist mit ${v} zu hoch. Anteile gehen von 0 bis 0,6, bei Aufwertungen entsprechend höher.`);
   }
   for (const a of t.ausloeser ?? []) {
     if (a.wann === 'uhr' && !a.pause) sagen('Ein Auslöser nach der Uhr braucht eine Pause.');
     if (a.wann === 'notfall' && !(a.unter && a.pause)) sagen('Ein Notfall braucht einen Anteil und eine Pause.');
     if (!a.aufZiel && !a.aufMich && !a.aufPartner && !a.umMich && !a.umZiel) sagen('Ein Auslöser hat keine Wirkung.');
   }
+  if ('stufen' in t) for (const x of t.stufen) if (!x.neu.trim() || !(x.werte || x.ausloeser || x.eigen)) sagen('Eine Stufe ändert nichts oder sagt nicht, was sie ändert.');
   const { stapel } = t;
   if (stapel && !(stapel.hoechstens >= 2 && Object.keys(stapel.je).every((k) => k in WERTNAMEN))) sagen('Die Stapel sind falsch beschrieben.');
   if (stapel && !!stapel.dauer === !!stapel.bleibt) sagen('Stapel halten entweder eine Zeit lang oder bis zum Ende des Matchs.');

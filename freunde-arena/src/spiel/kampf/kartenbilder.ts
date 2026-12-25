@@ -20,7 +20,9 @@ export const RINGFARBE = 0x8a52ff;
 const KISTENHOEHE = 0.95;
 /** So lange vor dem Aufschlag fällt der Knödel sichtbar vom Himmel. */
 const KNOEDELFALL = 0.5;
-const GASTBILD: Record<string, Requisit | undefined> = { knoedel: 'knoedel', halteverbot: 'halteverbot', drop: 'lautsprecher' };
+const RAKETENFALL = 0.65;
+const GASTBILD: Record<string, Requisit | undefined> = { knoedel: 'knoedel', halteverbot: 'halteverbot', drop: 'lautsprecher', postpaket: 'postpaket', feuerwerk: 'feuerwerksrakete', karussell: 'karussell' };
+const RAKETENFARBEN = [0xff5a7a, 0x5ac8ff, 0xffd84a, 0x7aff9a];
 
 const ringboden = () => new THREE.ShaderMaterial({
   uniforms: { uR: { value: 20 }, uMitte: { value: new THREE.Vector2() }, uZeit: { value: 0 }, uAlpha: { value: 0 }, uFarbe: { value: new THREE.Color(RINGFARBE) } },
@@ -325,6 +327,31 @@ export class Kartenbilder {
         netz.position.set(a.x, 0.45 + hoch * 6.5, a.z - hoch * 5);
         netz.scale.setScalar(1 - 0.45 * hoch);
         netz.rotation.x += dt * 5;
+      } else if (d.bild === 'postpaket') {
+        // Schwebt die ganze Zeit am Fallschirm herunter und schaukelt dabei
+        const hoch = Math.min(1, Math.max(0, bis) / 1.7);
+        netz.position.set(a.x + Math.sin(a.alter * 3 + f.id) * 0.25 * hoch, hoch * 6, a.z - hoch * 3);
+        netz.rotation.set(0.12, Math.sin(a.alter * 1.4) * 0.4, Math.sin(a.alter * 3 + f.id) * 0.16 * Math.min(1, hoch * 3));
+        netz.scale.setScalar(0.95);
+      } else if (d.bild === 'feuerwerk') {
+        netz.visible = bis < RAKETENFALL;
+        const hoch = Math.max(0, bis) / RAKETENFALL;
+        netz.position.set(a.x + hoch * 1.6, hoch * 8.5, a.z - hoch * 5);
+        netz.rotation.set(-0.5, 0, -0.16);
+        if (netz.visible) this.funken.streuen(netz.position.x + 0.2, netz.position.y + 2.2, netz.position.z - 0.6, 2, { farbe: RAKETENFARBEN[f.id % 4], tempo: 1.2, hoch: 1.5, schwere: 3, groesse: 0.5, dauer: 0.45, streuung: 0.12 });
+        else if (Math.random() < dt * 9) this.funken.streuen(a.x, 0.1, a.z, 1, { farbe: RAKETENFARBEN[f.id % 4], tempo: 0.5, hoch: 1.6, schwere: 1, groesse: 0.28, dauer: 0.7, streuung: d.form.radius * 0.8 });
+      } else if (d.bild === 'karussell') {
+        // Dreht sich immer schneller, und der ganze Kreis dreht sich mit
+        const voll = 1 - Math.max(0, bis) / 1.9;
+        netz.position.set(a.x, 0, a.z);
+        netz.rotation.y += dt * (1.5 + voll * voll * 11);
+        netz.scale.setScalar(Math.max(0.01, Math.min(1, a.alter / 0.25)) * 0.74);
+        for (let i = 0; i < dt * (30 + voll * 90); i++) {
+          const w = Math.random() * Math.PI * 2;
+          const r = d.form.radius * (0.45 + Math.random() * 0.5);
+          const zug = 2 + voll * 6;
+          this.funken.streuen(f.x + Math.cos(w) * r, 0.15 + Math.random() * 0.4, f.z + Math.sin(w) * r, 1, { farbe: NEON[i % NEON.length], tempo: 0.1, schwere: 0, groesse: 0.3, dauer: 0.5, wind: { x: -Math.sin(w) * zug - Math.cos(w) * zug * voll, z: Math.cos(w) * zug - Math.sin(w) * zug * voll } });
+        }
       } else {
         netz.position.set(a.x, 0, a.z);
         const t = Math.min(1, a.alter / 0.22);
@@ -343,7 +370,7 @@ export class Kartenbilder {
     for (const [id, a] of this.aufsteller) {
       if (stand.flaechen.some((f) => f.id === id)) continue;
       a.weg = (a.weg ?? 0) + dt;
-      const t = a.weg / (a.bild === 'knoedel' ? 0.9 : 0.35);
+      const t = a.weg / (a.bild === 'knoedel' ? 0.9 : a.bild === 'postpaket' ? 0.8 : a.bild === 'feuerwerk' ? 0.05 : 0.35);
       if (t >= 1) {
         a.netz.removeFromParent();
         this.aufsteller.delete(id);
@@ -354,6 +381,12 @@ export class Kartenbilder {
         a.netz.rotation.set(0, 0, 0);
         a.netz.position.y = 0.42 * platt * klein;
         a.netz.scale.set(klein * (2 - platt), klein * platt, klein * (2 - platt));
+      } else if (a.bild === 'postpaket') {
+        // Der Schirm ist weg, das Paket hüpft noch einmal und ist ausgepackt
+        a.netz.geometry = requisit('paketallein');
+        a.netz.rotation.set(0, 0, 0);
+        a.netz.position.set(a.x, Math.abs(Math.sin(t * Math.PI * 1.6)) * 0.35 * (1 - t), a.z);
+        a.netz.scale.setScalar(t > 0.65 ? Math.max(0.01, 1 - (t - 0.65) / 0.35) : 1);
       } else a.netz.scale.setScalar(1 - t);
     }
   }

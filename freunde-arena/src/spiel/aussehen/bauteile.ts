@@ -88,3 +88,14 @@ export const leiterspitze = (): THREE.BufferGeometry => buendeln([
   ...[-1, 1].flatMap((s) => [rohr(0.035, V(s * 0.3, 0, 0.04), V(s * 0.3, -0.04, 0.26), 0x8a909c), rohr(0.035, V(s * 0.3, -0.04, 0.26), V(s * 0.3, -0.2, 0.24), 0x8a909c)]),
   gefaerbt(new THREE.SphereGeometry(0.085, 10, 8).translate(0, 0.14, 0), 0xffd02a, 1),
 ]);
+
+/** Paket mit Schnur und Schleife, Mitte im Ursprung. */
+export const paeckchen = (b: number, h: number, t: number): THREE.BufferGeometry[] => [
+  quader(b, h, t, 0, 0, 0, 0xc8955a, 0.03), quader(b * 1.02, h * 1.02, t * 0.13, 0, 0, 0, 0xe85a3a, 0.01), quader(b * 0.13, h * 1.02, t * 1.02, 0, 0, 0, 0xe85a3a, 0.01), quader(b * 0.32, h * 0.26, 0.012, b * 0.26, -h * 0.2, t / 2 + 0.004, 0xfffdf4, 0.004),
+  ...[-1, 1].map((s) => gefaerbt(new THREE.TorusGeometry(h * 0.17, h * 0.05, 7, 16).scale(1, 0.62, 1).rotateZ(s * 0.5).translate(s * h * 0.18, h * 0.6, 0), 0xf07a5a, 0.9)),
+];
+/** Feuerwerksrakete am Stab, Spitze oben. */
+export const feuerwerksrakete = (g: number): THREE.BufferGeometry[] => [
+  rohr(0.022, V(0, -0.45, -0.09), V(0, 0.5, -0.09), 0xd8b078), gefaerbt(new THREE.CylinderGeometry(0.12, 0.12, 0.5, 18).translate(0, 0.46, 0.03), 0xe83a4a, 0.85), gefaerbt(new THREE.ConeGeometry(0.17, 0.28, 18).translate(0, 0.84, 0.03), 0xf6d050, 0.85),
+  ...[0.32, 0.5].map((y) => gefaerbt(new THREE.CylinderGeometry(0.124, 0.124, 0.07, 18).translate(0, y, 0.03), 0xfffdf6, 0.95)), rohr(0.014, V(0, 0.22, 0.03), V(0.07, 0.08, 0.1), 0x4a4048),
+].map((f) => f.scale(g, g, g));

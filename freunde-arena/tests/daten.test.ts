@@ -11,6 +11,7 @@ import { ZAUBER } from '../src/daten/zauber';
 import { GASTFIGUREN } from '../src/spiel/aussehen/gaeste';
 import { FLAECHENTON, GESCHOSSTON } from '../src/spiel/ton/klaenge';
 import { FLAECHENBILDER } from '../src/spiel/kampf/effekte';
+import { GESCHENKE, WERKSTATT } from '../src/daten/geschenke';
 import { STILE } from '../src/spiel/kampf/geschosse';
 import { SYMBOLNAMEN } from '../src/spiel/oberflaeche/symbole';
 import { naechsteZahl, zufallAusStartwert } from '../src/regeln/zufall';
@@ -55,7 +56,7 @@ describe('Items, Augments und Gaststars', () => {
   it('sind fehlerfrei', () => expect([...alleItemsPruefen(), ...alleAugmentsPruefen(), ...alleGaestePruefen()]).toEqual([]));
 
   it('haben Symbole, Bilder und Klänge', () => {
-    for (const t of [...ITEMS, ...AUGMENTS]) expect(SYMBOLNAMEN, t.name).toContain(t.symbol);
+    for (const t of [...ITEMS, ...AUGMENTS, ...GESCHENKE, ...WERKSTATT]) expect(SYMBOLNAMEN, t.name).toContain(t.symbol);
     for (const i of ITEMS) if (i.aktiv) bausteineGezeichnet(i.name, i.aktiv.bausteine);
     for (const z of Object.values(ZAUBER)) {
       expect(SYMBOLNAMEN, z.name).toContain(z.symbol);

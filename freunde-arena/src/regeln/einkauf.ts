@@ -1,10 +1,10 @@
 import type { ItemDaten } from '../daten/ausruestung';
-import { augmentNach } from '../daten/augments';
+import { HOECHSTSTUFE, aufgewertet, aufwertbar, augmentNach } from '../daten/augments';
 import { type ChampionDaten, championNach } from '../daten/champions';
 import type { Wirkung } from '../daten/faehigkeiten';
 import { GROSSES_ITEM, PAKETPREIS, SHOP, TUETENPREIS, UEBERRASCHUNGSPREIS, empfehlungen, istSchuh, itemNach, paketNach, passt, schuhtipp } from '../daten/items';
 import type { Matchbefehl, Spieler } from './match';
-import { RUCKSACK, preisFuer, verkaufswert } from './match';
+import { type Angebot, RUCKSACK, preisFuer, verkaufswert } from './match';
 import { ganzeZahl, naechsteZahl } from './zufall';
 
 type Gegner = Pick<Spieler, 'champion' | 'items'>;
@@ -21,10 +21,7 @@ export function computerEinkauf(s: Spieler, runde: number, gegner: readonly Gegn
   const zufall = () => naechsteZahl(s.zufall);
   const gegen = s.koennen === 'schwer' ? gegenmittel(gegner) : () => 0;
   if (s.angebot) {
-    // Am liebsten etwas, das für seine Klasse gemacht ist, sonst nach Gefühl
-    const { art } = s.angebot;
-    const passend = { augment: augmentNach, paket: paketNach, item: itemNach }[art];
-    const wert = s.angebot.ids.map((id) => (planlos ? 0 : (passend(id).klassen ? 0.6 : 0) + (empfehlungen(c).includes(id) ? 0.5 : 0) + (art === 'item' ? gegen(itemNach(id)) * 0.6 : 0)) + zufall());
+    const wert = s.angebot.ids.map((id) => (planlos ? 0 : kartenwert(s, s.angebot!, id, gegen)) + zufall());
     return { art: 'nehmen', platz, wahl: wert.indexOf(Math.max(...wert)) };
   }
   const bezahlbar = (preis: number, dazu = 0) => preisFuer(s, preis) <= s.gold + dazu;
@@ -58,6 +55,42 @@ export function computerEinkauf(s: Spieler, runde: number, gegner: readonly Gegn
   if (kleinstes.preis < UEBERRASCHUNGSPREIS && bezahlbar(UEBERRASCHUNGSPREIS, verkaufswert(kleinstes.id))) return { art: 'verkaufen', platz, fach: kleinstes.fach };
   if (bezahlbar(PAKETPREIS) && zufall() < 0.7) return { art: 'paket', platz };
   return { art: 'bereit', platz };
+}
+
+/** Wie viel ein Augment wert ist, grob nach Seltenheit und Stufe. Eine angefangene Aufgabe zählt erst wenig. */
+export function augmentwert(id: string): number {
+  const { seltenheit, stufe, aufgabe } = augmentNach(id);
+  return augmentwertVon(seltenheit) * (aufgabe ? [0.9, 2][stufe - 1] : [1, 1.6, 2.2][stufe - 1]);
+}
+
+/** Wie gern der Computer eine Karte hätte. Am liebsten etwas, das für seine Klasse gemacht ist, den Rest macht der Zufall. */
+function kartenwert(s: Spieler, a: Angebot, id: string, gegen: (i: ItemDaten) => number): number {
+  const c = championNach(s.champion);
+  switch (a.art) {
+    case 'item':
+      return (itemNach(id).klassen ? 0.6 : 0) + (empfehlungen(c).includes(id) ? 0.5 : 0) + gegen(itemNach(id)) * 0.6;
+    case 'paket':
+      return paketNach(id).klassen ? 0.6 : 0;
+    case 'augment':
+    case 'aufwerten': {
+      const neu = augmentNach(id);
+      const alt = s.augments.find((x) => augmentNach(x).id === neu.id);
+      return augmentwert(id) - (alt ? augmentwert(alt) : 0) + (neu.klassen && !alt ? 0.4 : 0);
+    }
+    case 'abgeben':
+      return -3 * augmentwert(id);
+    case 'werkstatt':
+      return id === 'umbau' ? umbauwert(s) : augmentwertVon(a.seltenheit) + 0.2;
+    case 'geschenk':
+      return { geldsack: 0.8, paketpost: 1.1, itempost: s.items.length < RUCKSACK ? 1.3 : 0.6, feinschliff: s.augments.some(aufwertbar) ? 1 : 0.6, teamherz: 0.7, krimskrams: 0.8 }[id] ?? 0;
+  }
+}
+const augmentwertVon = (seltenheit: Angebot['seltenheit']): number => ({ silber: 0.6, gold: 1, prismatisch: 1.5 })[seltenheit];
+
+/** Was ein Umbau im besten Fall bringt: das schwächste Augment weg, ein anderes ganz nach oben. */
+function umbauwert(s: Spieler): number {
+  const paare = s.augments.flatMap((weg) => s.augments.filter((x) => x !== weg && aufwertbar(x)).map((x) => augmentwert(aufgewertet(x, HOECHSTSTUFE)) - augmentwert(x) - augmentwert(weg)));
+  return Math.max(0, ...paare);
 }
 
 const magisch = (c: ChampionDaten): boolean => c.kampf.werte.macht > c.kampf.werte.angriff;

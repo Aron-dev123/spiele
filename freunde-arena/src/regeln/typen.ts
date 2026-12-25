@@ -130,6 +130,8 @@ export interface Ausstattung {
   huschPause: number | null;
   /** Nur mit dem passenden Gaststar: Alle sind größer und halten mehr aus. */
   riese: boolean;
+  /** Nur mit dem passenden Gaststar: Wiederbeleben geht zweimal in derselben Runde. */
+  zweiteHilfe: boolean;
 }
 
 export interface Einheit {
@@ -232,8 +234,9 @@ export interface Einheit {
   gefallen: number | null;
   /** Fortschritt der Wiederbelebung in Takten. */
   belebung: number;
-  /** In dieser Runde schon wiederbelebt? Das geht nur einmal. */
+  /** In dieser Runde schon wiederbelebt? Das geht nur einmal, mit `zweiteHilfe` zweimal. */
   belebt: boolean;
+  zweiteHilfe: boolean;
   statistik: Statistik;
   /** Letztes Zeichen an den Partner. `gegner` ist, wer dort zu sehen war, `bis` der Takt, bis zu dem es gilt. */
   ping: { was: Pingart; x: number; z: number; gegner: number | null; seit: number; bis: number } | null;
@@ -362,7 +365,7 @@ export interface Zaun {
 
 /** Vollständiger Spielstand: nur einfache Daten, lässt sich als JSON speichern und übertragen. */
 export interface Spielstand {
-  version: 18;
+  version: 19;
   takt: number;
   karte: string;
   zufall: ZufallsZustand;
@@ -540,6 +543,8 @@ export interface Platzbelegung {
   /** Ohne Angabe spielt der Computer auf Mittel. */
   koennen?: Koennen;
   ausstattung?: Partial<Ausstattung>;
+  /** Der Champion wurde ausgelost, siehe `MUTPROBE`. */
+  mutprobe?: boolean;
   /** Eigener Startplatz, etwa für Puppen im Übungsmodus. Sonst gilt die Startseite der Karte. */
   ort?: Punkt;
 }

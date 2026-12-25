@@ -45,7 +45,7 @@ const MENUEKARTE = 'herbsthof';
 /** Die eigene Figur hat immer die Id 0: im Match als Platz, im einzelnen Kampf als erste der Liste. */
 const ICH = 0;
 /** Klang, wenn ein Gaststar loslegt. */
-const GASTTON: Record<string, Klangname | undefined> = { 'frau-streng': 'pfiff', 'hausmeister-schorsch': 'laubblaeser', 'oma-hilde': 'ernten' };
+const GASTTON: Record<string, Klangname | undefined> = { 'frau-streng': 'pfiff', 'hausmeister-schorsch': 'laubblaeser', 'oma-hilde': 'ernten', 'postbote-paul': 'tuerklingel', 'feuerwerkerin-fina': 'lunte', 'karussell-kalle': 'drehorgel', 'fotograf-flori': 'blitzlicht' };
 const VORLAUF = 3;
 /** Sekunden zwischen dem letzten Sturz und der Ergebnistafel oder dem Wechsel zum anderen Kampf. */
 const ERGEBNIS_NACH = 2.4;
@@ -1594,6 +1594,11 @@ export class Spiel {
           this.oberflaeche.kampf.gastZeigen(g, g.sprueche[Math.floor(stand.takt / 60) % g.sprueche.length], 3.2);
           const klang = GASTTON[g.id];
           if (klang) this.ton.spielen(klang, { hoehe: 1, laut: 0.8 });
+          // Beim Fotografen leuchtet jeder einmal auf, damit man sieht, wo alle stehen
+          if (g.auftritt?.ort === 'alle' && g.auftritt.zustaende.some((z) => z.zustand === 'gewittert')) {
+            this.oberflaeche.kampf.blitzen();
+            for (const d of this.darsteller.values()) if (d.sichtbar) wellen.zeigen(d.ort, 1.6, 0xfff4d8, 0.6, { hoehe: 0.1 });
+          }
           break;
         }
         case 'kampfVorbei':

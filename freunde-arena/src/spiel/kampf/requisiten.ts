@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { BALLFARBEN, jonglierball, leiterspitze, tennisball } from '../aussehen/bauteile';
+import { BALLFARBEN, feuerwerksrakete, jonglierball, leiterspitze, paeckchen, tennisball } from '../aussehen/bauteile';
 import { buendeln, gefaerbt } from '../aussehen/form';
 import { blickfeld } from './blickfeld';
 
@@ -298,6 +298,30 @@ export const REQUISITEN = {
       return kasten(0.09, 0.03, 0.07, 0, 0.63, 0, 0x6a9a3a, 0.008).rotateX(b).rotateY(a);
     });
     return buendeln([gefaerbt(g, 0xf2dfae, 0.78), ...gruen]);
+  },
+  /** Paket am Fallschirm, Boden des Pakets bei null. */
+  postpaket: () => buendeln([
+    ...paeckchen(1.05, 0.8, 0.9).map((g) => g.translate(0, 0.4, 0)),
+    ...Array.from({ length: 8 }, (_, i) => gefaerbt(new THREE.SphereGeometry(1.15, 5, 7, (i * Math.PI) / 4, Math.PI / 4, 0, Math.PI * 0.42).scale(1, 0.8, 1).translate(0, 1.55, 0), i % 2 ? 0xfdfaf2 : 0x3a8ae8, 0.9)),
+    ...Array.from({ length: 8 }, (_, i) => stange(new THREE.Vector3(Math.cos((i * Math.PI) / 4) * 0.3, 0.8, Math.sin((i * Math.PI) / 4) * 0.3), new THREE.Vector3(Math.cos((i * Math.PI) / 4) * 1.1, 1.8, Math.sin((i * Math.PI) / 4) * 1.1), 0.014, 0xf4e6c8)),
+  ]),
+  /** Dasselbe Paket nach der Landung, ohne Schirm. */
+  paketallein: () => buendeln(paeckchen(1.05, 0.8, 0.9).map((g) => g.translate(0, 0.4, 0))),
+  /** Feuerwerksrakete im Sturzflug, Spitze nach unten. */
+  feuerwerksrakete: () => buendeln(feuerwerksrakete(1.7).map((g) => g.rotateX(Math.PI).translate(0, 1.7, 0))),
+  /** Kleines Karussell mit gestreiftem Dach und vier Gondeln. */
+  karussell: () => {
+    const dach = Array.from({ length: 12 }, (_, i) => gefaerbt(new THREE.ConeGeometry(1.5, 0.75, 2, 1, true, (i * Math.PI) / 6, Math.PI / 6).translate(0, 2.35, 0), i % 2 ? 0xfdfaf2 : 0xd8322e, 0.95));
+    const rand = Array.from({ length: 12 }, (_, i) => gefaerbt(new THREE.SphereGeometry(0.19, 10, 8).scale(1, 0.8, 0.6).rotateY((i * Math.PI) / 6 + Math.PI / 12 + Math.PI / 2).translate(Math.cos((i * Math.PI) / 6 + Math.PI / 12) * 1.42, 1.95, Math.sin((i * Math.PI) / 6 + Math.PI / 12) * 1.42), i % 2 ? 0xf6c93a : 0x3a8ae8, 0.9));
+    return buendeln([
+      gefaerbt(new THREE.CylinderGeometry(1.45, 1.55, 0.18, 32).translate(0, 0.09, 0), 0x3a4a9a, 0.9), gefaerbt(new THREE.TorusGeometry(1.5, 0.06, 6, 40).rotateX(Math.PI / 2).translate(0, 0.17, 0), 0xf6c93a, 1),
+      gefaerbt(new THREE.CylinderGeometry(0.3, 0.36, 1.9, 18).translate(0, 1.05, 0), 0xf6c93a, 0.8), ...[0.5, 1.0, 1.5].map((y) => gefaerbt(new THREE.TorusGeometry(0.34, 0.05, 6, 20).rotateX(Math.PI / 2).translate(0, y, 0), 0xd8322e, 1)),
+      ...dach, ...rand, gefaerbt(new THREE.SphereGeometry(0.15, 14, 10).translate(0, 2.8, 0), 0xffe08a, 1),
+      ...[0, 1, 2, 3].flatMap((i) => {
+        const [x, z] = [Math.cos((i * Math.PI) / 2) * 1.02, Math.sin((i * Math.PI) / 2) * 1.02];
+        return [stange(new THREE.Vector3(x, 0.2, z), new THREE.Vector3(x, 1.95, z), 0.035, 0xffe08a), gefaerbt(new THREE.SphereGeometry(0.33, 16, 10, 0, Math.PI * 2, Math.PI * 0.4, Math.PI * 0.6).translate(x, 0.75, z), [0xf05a9a, 0x3ac0a0, 0xf08a2a, 0x7a5ae0][i], 0.85), gefaerbt(new THREE.TorusGeometry(0.315, 0.045, 6, 20).rotateX(Math.PI / 2).translate(x, 0.85, z), 0xfdfaf2, 1)];
+      }),
+    ]);
   },
   /** Halteverbotsschild auf einem Pfosten. */
   halteverbot: () => {

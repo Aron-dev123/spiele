@@ -85,13 +85,27 @@ tafel('Champions', (s) => s.champion);
   for (const [c, t] of Object.entries(topf).sort((a, b) => b[1].alle[0] / b[1].alle[1] - a[1].alle[0] / a[1].alle[1])) console.log(`  ${c.padEnd(12)}${p(t.alle)}  ${stufen.split(',').map((s) => p(t[s])).join(' ')}  ${t.teile.map(p).join('  ')}`);
 }
 tafel('Gaststars', (s, m) => m.gaeste);
-tafel('Augments', (s) => s.augments);
+tafel('Augments', (s) => s.augments.map((id) => id.split('+')[0]));
+tafel('Augments nach Stufe am Ende', (s) => s.augments.map((id) => `Stufe ${id.split('+')[1] ?? 1}`));
+{
+  const topf = {};
+  for (const m of matches) for (const a of m.aufgaben) {
+    const t = (topf[a.id] ??= { n: 0, lang: [] });
+    t.n++;
+    if (a.bis) t.lang.push(a.bis - a.ab + 1);
+  }
+  console.log('\nAufgaben');
+  for (const [id, t] of Object.entries(topf)) console.log(`  ${id.padEnd(14)} ${String(t.n).padStart(5)}-mal genommen, ${Math.round((t.lang.length / t.n) * 100)} % geschafft, dafür meist ${t.lang.length ? `${q(t.lang, 0.1)} bis ${q(t.lang, 0.9)}, Mitte ${q(t.lang, 0.5)}` : '–'} Runden`);
+  const wahl = {};
+  for (const m of matches) for (const x of m.gewaehlt) wahl[x] = (wahl[x] ?? 0) + 1;
+  console.log(`\nGewählt: ${Object.entries(wahl).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k} ${n}`).join(', ')}`);
+}
 tafel('Items am Ende', (s) => s.items);
 
 async function rechnen(datei, ab, bis, wer, stufen, stellen) {
   const regeln = await import(datei);
   verstellen(regeln, stellen);
-  const { Match, ZEITEN, matchBelegung, championNach, CHAMPIONS } = regeln;
+  const { Match, ZEITEN, matchBelegung, championNach, augmentNach, CHAMPIONS } = regeln;
   // Wie mit einem Menschen am Tisch: Die Vorbereitung dauert immer bis zum Schluss
   ZEITEN.bereit = 99;
   for (let i = ab; i < bis; i++) {
@@ -99,9 +113,24 @@ async function rechnen(datei, ab, bis, wer, stufen, stellen) {
     const ich = wer === 'alle' ? CHAMPIONS[(i + Math.floor(i / CHAMPIONS.length)) % CHAMPIONS.length].id : championNach(wer).id;
     const belegung = matchBelegung(i * 7919 + 5, ich, null, stufe).map((b) => ({ ...b, steuerung: 'computer' }));
     const m = Match.neu({ startwert: i * 104729 + 3, belegung });
+    const [aufgaben, gewaehlt] = [[], []];
+    const angebote = {};
     const zahl = { ringTode: 0, gefallen: 0, gepflueckt: 0, portale: 0 };
     while (m.stand.phase !== 'ende' && m.stand.takt < 60 * 3600) {
-      for (const k of m.schritt([]).kampf) for (const e of k) {
+      // Welche Karte ein Computer in Werkstatt und Geschenken nimmt, steht nur kurz im Angebot
+      for (const s of m.stand.spieler) if (s.angebot) angebote[s.platz] = s.angebot;
+      const { match, kampf } = m.schritt([]);
+      for (const s of m.stand.spieler) {
+        const a = angebote[s.platz];
+        if (a && a !== s.angebot && a.art === 'werkstatt') gewaehlt.push(s.angebot?.art === 'abgeben' ? 'Werkstatt Umbau' : 'Werkstatt Platz');
+        delete angebote[s.platz];
+      }
+      for (const x of match) {
+        if (x.art === 'augment' && augmentNach(x.was).aufgabe) aufgaben.push({ id: x.was, platz: x.platz, ab: m.stand.runde, bis: 0 });
+        else if (x.art === 'aufgabeErfuellt') aufgaben.find((a) => a.platz === x.platz && x.was.startsWith(a.id)).bis = m.stand.runde;
+        else if (x.art === 'geschenkGenommen') gewaehlt.push(`Geschenk ${x.was}`);
+      }
+      for (const k of kampf) for (const e of k) {
         if (e.art === 'gefallen') {
           zahl.gefallen++;
           if (e.durch < 0) zahl.ringTode++;
@@ -112,7 +141,7 @@ async function rechnen(datei, ab, bis, wer, stufen, stellen) {
     const { stand } = m;
     const kaempfe = stand.verlauf.flatMap((v) => v.kaempfe.map((k) => ({ runde: v.runde, dauer: k.dauer, teams: k.teams, sieger: k.sieger })));
     console.log(JSON.stringify({
-      stufe, runden: stand.runde, minuten: stand.takt / 3600, kaempfe, gaeste: stand.gaeste, ...zahl, gold: stand.spieler.reduce((s, x) => s + x.gold, 0),
+      stufe, runden: stand.runde, minuten: stand.takt / 3600, kaempfe, gaeste: stand.gaeste, aufgaben, gewaehlt, ...zahl, gold: stand.spieler.reduce((s, x) => s + x.gold, 0),
       spieler: stand.spieler.map((s) => {
         const c = championNach(s.champion);
         const eigene = kaempfe.filter((k) => k.teams.includes(s.team));

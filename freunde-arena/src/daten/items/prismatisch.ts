@@ -194,3 +194,12 @@ export const PRISMATISCH: ItemDaten[] = [
     },
   },
 ];
+
+/** Gibt es weder im Shop noch durch Zufall, nur für eine erfüllte Aufgabe. */
+export const BELOHNUNGEN: ItemDaten[] = [
+  {
+    id: 'siegerguertel', name: 'Siegergürtel', symbol: 'siegerguertel', gruppe: 'prismatisch', preis: 4000,
+    text: 'Von allem etwas. Wer dich angreift, bekommt zu spüren, wer hier den Titel hat: Du machst ein Zehntel mehr Schaden.',
+    werte: { leben: 450, angriff: 40, macht: 65, ruestung: 30, widerstand: 30, angriffstempo: 0.2, eile: 0.2, tempo: 0.07 }, eigen: { mehrSchaden: 0.1 },
+  },
+];

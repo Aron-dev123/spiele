@@ -15,7 +15,7 @@ export const RIESE = { groesse: 1.32, leben: 1.2 };
 export const PARTNERNAEHE = 7;
 
 export const GRUNDAUSSTATTUNG: Ausstattung = {
-  stufe: 1, items: [], augments: [], pakete: [], stapel: {}, ultimateRest: 0, huschBereit: true, ultimateFrei: true, huschPause: null, riese: false,
+  stufe: 1, items: [], augments: [], pakete: [], stapel: {}, ultimateRest: 0, huschBereit: true, ultimateFrei: true, huschPause: null, riese: false, zweiteHilfe: false,
 };
 
 type Traeger = Pick<Einheit, 'items' | 'augments'>;

@@ -238,6 +238,7 @@ button { font: 800 17px/1.1 var(--schrift); color: var(--knochen); border: 0; ba
 .balken-gross.mana span { font-size: 13px; }
 .balken-gross.puls span { place-items: center start; padding-left: 9px; }
 .balken-gross s { position: absolute; top: 0; bottom: 0; width: 3px; margin-left: -1.5px; background: #fff4de; }
+.blitzlicht { position: absolute; inset: 0; opacity: 0; background: #fffaf0; pointer-events: none; }
 .blendung { position: absolute; inset: 0; opacity: 0; background: radial-gradient(ellipse at 50% 46%, rgb(255 255 255 / 0.12) 12%, rgb(255 255 255 / 0.62) 78%); transition: opacity 0.18s; }
 
 /* Teams, Ansage, Meldung */

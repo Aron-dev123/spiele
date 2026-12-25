@@ -623,6 +623,30 @@ export const REZEPTE = {
         .ton({ lang: 2.2, f: [[0, 90], [0.6, 172], [1.7, 190], [2.2, 100]], laut: 0.7, an: 0.4, halb: 2, teile: [1, 0.8, 0.6, 0.5, 0.35, 0.2] }).saettigen(1.6);
     },
   },
+  tuerklingel: { dauer: 1.6, spitze: 0.42, bauen: (k) => { for (const [ab, h] of [[0, 7], [0.22, 3], [0.62, 7], [0.84, 3]]) k.metall({ ab, lang: 0.7, f: note(h), laut: 0.7, halb: 0.16, verhaeltnis: [1, 2.01, 3.02, 4.2] }); return k.hall(0.2); } },
+  paketlandung: { dauer: 0.7, spitze: 0.55, fassungen: 2, bauen: (k, z) => aufschlag(k, 104 + z() * 16, 1).rauschen({ lang: 0.12, f: 900, laut: 0.8, halb: 0.03 }).rauschen({ ab: 0.14, lang: 0.4, f: [[0, 2400 + z() * 500], [0.4, 4800]], laut: 0.5, an: 0.03, halb: 0.12 }) },
+  feuerwerk: {
+    dauer: 1.5, spitze: 0.66, fassungen: 3, bauen: (k, z) => {
+      // Knall, danach knistert es noch nach
+      aufschlag(k, 66 + z() * 14, 1.4).rauschen({ lang: 0.3, f: [[0, 2600], [0.3, 500]], laut: 1.2, halb: 0.05, guete: 0.7 });
+      for (let i = 0; i < 22; i++) k.rauschen({ ab: 0.16 + z() * 1.0, lang: 0.04, f: 3200 + z() * 3600, laut: 0.35 + z() * 0.3, halb: 0.006 });
+      return k.saettigen(1.5).hall(0.35);
+    },
+  },
+  drehorgel: {
+    dauer: 2.1, spitze: 0.36, bauen: (k) => {
+      // Walzer, der schneller wird
+      let ab = 0;
+      [[0, -12], [7, -5], [7, -5], [4, -12], [9, -5], [9, -5], [12, -12], [16, -5], [12, -5]].forEach(([hoch, tief], i) => {
+        const lang = 0.26 - i * 0.013;
+        for (const [h, laut] of [[hoch, 0.6], [tief, 0.35]]) k.ton({ ab, lang: lang * 0.92, f: note(h - 2), laut, an: 0.015, halb: 0.4, teile: [1, 0.1, 0.42, 0.05, 0.2], zittern: 0.006 });
+        ab += lang;
+      });
+      return k.hall(0.2);
+    },
+  },
+  karussell: { dauer: 0.9, spitze: 0.5, bauen: (k) => k.rauschen({ lang: 0.8, f: [[0, 500], [0.3, 2200], [0.8, 700]], laut: 0.9, an: 0.08, halb: 0.2 }).ton({ lang: 0.6, f: [[0, 520], [0.5, 1300]], laut: 0.4, an: 0.02, halb: 0.2, teile: [1, 0.3] }).hall(0.2) },
+  lunte: { dauer: 1.1, spitze: 0.34, bauen: (k) => k.rauschen({ lang: 0.9, f: [[0, 3800], [0.9, 5600]], laut: 0.6, an: 0.05, halb: 0.6 }).ton({ ab: 0.3, lang: 0.75, f: [[0, 700], [0.75, 2300]], laut: 0.5, an: 0.05, halb: 0.5, teile: [1, 0.2], zittern: 0.01 }) },
   knoedel: { dauer: 0.6, spitze: 0.6, fassungen: 2, bauen: (k, z) => aufschlag(k, 88 + z() * 14, 1.1).ton({ ab: 0.02, lang: 0.3, f: [[0, 160], [0.12, 330 + z() * 60], [0.3, 200]], laut: 0.7, halb: 0.07, teile: [1, 0.25] }).rauschen({ lang: 0.2, f: 480, art: 'tief', laut: 0.9, halb: 0.05 }) },
   drop: { dauer: 1.6, spitze: 0.8, bauen: (k) => { for (let i = 0; i < 4; i++) k.ton({ ab: i * 0.36, lang: 0.34, f: [[0, 190], [0.05, 58], [0.34, 46]], laut: 1.2, halb: 0.11 }).rauschen({ ab: i * 0.36 + 0.18, lang: 0.1, f: 8000, art: 'hoch', laut: 0.24, halb: 0.02 }); [0, 3, 7].forEach((h) => k.ton({ lang: 1.4, f: note(h - 12), laut: 0.3, an: 0.01, halb: 0.4, teile: [1, 0.8, 0.6, 0.5, 0.4, 0.3] })); return k.saettigen(1.8).hall(0.25); } },
   // Zauber und Items
@@ -666,6 +690,6 @@ export const GESCHOSSTON: Record<string, readonly [Klangname, Klangname]> = {
 export const FLAECHENTON: Record<string, Klangname | null> = {
   hantel: 'hantelfall', kuechenqualm: null, palmsprung: 'palmsprung', ringstoss: 'ringstoss', abgang: 'abgang', platscher: 'plumps', schnarchen: 'schnarcher', tiefschlaf: 'tiefschnarcher', aufwachen: 'aufgeschreckt',
   hieb: 'wucht', wirbel: 'schwung', glut: 'explosion', sterne: 'stern', erde: 'erde', fels: 'fels', stau: null, spanisch: 'welle', tanzflaeche: 'techno', stroboskop: 'strobo', bauchlandung: 'bauchlandung',
-  maehen: 'motorsense', rakete: 'explosion', rauswurf: 'tuer', knoedel: 'knoedel', laubwind: 'sprung', halteverbot: 'strafzettel', drop: 'drop', luftstoss: 'puste', nass: 'platsch', putzen: 'wischen', blitzlicht: 'blitzlicht', anruf: 'klingeln', spiegelglatze: 'glanz', zielband: 'zieleinlauf',
+  maehen: 'motorsense', rakete: 'explosion', rauswurf: 'tuer', knoedel: 'knoedel', postpaket: 'paketlandung', feuerwerk: 'feuerwerk', karussell: 'karussell', laubwind: 'sprung', halteverbot: 'strafzettel', drop: 'drop', luftstoss: 'puste', nass: 'platsch', putzen: 'wischen', blitzlicht: 'blitzlicht', anruf: 'klingeln', spiegelglatze: 'glanz', zielband: 'zieleinlauf',
   schweisspfuetze: 'platsch', bilanz: 'bilanz', flachwitz: 'pointe', matchball: 'matchballfall', stuhlkreis: 'filzstift', klamotten: 'kofferplatz', baum: 'eins', geldregen: 'geldregen', fahnenspitze: 'fahnenstich', fahne: null, bauzaun: null,
 };

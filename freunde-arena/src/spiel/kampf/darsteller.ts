@@ -4,7 +4,7 @@ import { championNach } from '../../daten/champions';
 import type { Ausloesetaste, Zustandsart } from '../../daten/faehigkeiten';
 import type { Punkt } from '../../regeln/geometrie';
 import { assBereit, faehigkeit, hat, kampfdaten, ladungsdaten, laufTempo, lebt, machtPause, pulsdaten, schild, setztAb } from '../../regeln/kampf';
-import type { Einheit, Spielstand } from '../../regeln/typen';
+import { type Einheit, NIEMAND, type Spielstand } from '../../regeln/typen';
 import { Standring, fussfleck } from '../effekte';
 import { FigurAnsicht } from '../figur';
 import type { Modelle } from '../modelle';
@@ -365,7 +365,8 @@ export class Darsteller {
       this.kranz.rotation.set(0.1, this.zeit * 0.9, Math.sin(this.zeit * 2.3) * 0.06);
       this.kranz.scale.setScalar(this.filter * 1.3);
     }
-    this.duft.visible = hat(e, 'gewittert') && lebt(e);
+    // Nur wenn ein Champion sie gewittert hat, beim Fotografen riecht niemand etwas
+    this.duft.visible = lebt(e) && e.zustaende.some((z) => z.art === 'gewittert' && z.von !== NIEMAND);
     if (this.duft.visible) {
       this.duft.children.forEach((n, i) => {
         // Jede Linie steigt für sich auf und fängt dann unten wieder an

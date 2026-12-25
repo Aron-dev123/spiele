@@ -21,9 +21,9 @@ import { blickfeld } from './blickfeld';
 const sternform = new THREE.OctahedronGeometry(0.24);
 const FALLZEIT = 0.42;
 /** Alle Flächenbilder, die `welle` zeichnen kann. */
-export const FLAECHENBILDER = ['hantel', 'kuechenqualm', 'palmsprung', 'stuhlkreis', 'hieb', 'wirbel', 'glut', 'sterne', 'erde', 'fels', 'stau', 'spanisch', 'tanzflaeche', 'stroboskop', 'bauchlandung', 'maehen', 'rakete', 'rauswurf', 'knoedel', 'laubwind', 'halteverbot', 'drop', 'luftstoss', 'nass', 'putzen', 'anruf', 'spiegelglatze', 'zielband', 'blitzlicht', 'schweisspfuetze', 'bilanz', 'flachwitz', 'matchball', 'klamotten', 'baum', 'geldregen', 'fahnenspitze', 'fahne', 'bauzaun', 'ringstoss', 'abgang', 'platscher', 'schnarchen', 'tiefschlaf', 'aufwachen'];
+export const FLAECHENBILDER = ['hantel', 'kuechenqualm', 'palmsprung', 'stuhlkreis', 'hieb', 'wirbel', 'glut', 'sterne', 'erde', 'fels', 'stau', 'spanisch', 'tanzflaeche', 'stroboskop', 'bauchlandung', 'maehen', 'rakete', 'rauswurf', 'knoedel', 'postpaket', 'feuerwerk', 'karussell', 'laubwind', 'halteverbot', 'drop', 'luftstoss', 'nass', 'putzen', 'anruf', 'spiegelglatze', 'zielband', 'blitzlicht', 'schweisspfuetze', 'bilanz', 'flachwitz', 'matchball', 'klamotten', 'baum', 'geldregen', 'fahnenspitze', 'fahne', 'bauzaun', 'ringstoss', 'abgang', 'platscher', 'schnarchen', 'tiefschlaf', 'aufwachen'];
 /** Freundliche Farbe für Flächen, in die man hineinlaufen will. */
-const GUTE_FLAECHE: Record<string, number> = { knoedel: 0x8affa0, drop: 0xff6ae0 };
+const GUTE_FLAECHE: Record<string, number> = { knoedel: 0x8affa0, drop: 0xff6ae0, postpaket: 0x7ac8ff };
 /** Rot, Weiß, Blau: Jede Welle hat ihre eigene Farbe. */
 const FAHNE = [0xff4a40, 0xffffff, 0x6a9cff];
 /** Daunen aus Kevs Kissen. */
@@ -346,6 +346,26 @@ export class Kampfeffekte {
         this.funken.streuen(w.x, 0.2, w.z, 22, { farbe: 0x8a4a22, leuchten: 0, tempo: 5, hoch: 4, schwere: 13, groesse: 0.3, dauer: 0.7, streuung: 0.5 });
         this.funken.streuen(w.x, 0.3, w.z, 10, { farbe: 0xcfc6b8, leuchten: 0.02, tempo: 0.8, hoch: 2, schwere: -0.4, groesse: 0.7, dauer: 1, streuung: 0.6 });
         return 0.12;
+      case 'postpaket':
+        this.wellen.zeigen(w, r, 0x9ad8ff, 0.5);
+        this.papier.platzen(w, 0.9, [0xfffdf4, 0xe85a3a, 0xc8955a], 10, 0.5);
+        this.funken.streuen(w.x, 0.15, w.z, 12, { farbe: 0xb8a888, leuchten: 0.05, tempo: 3.4, hoch: 0.8, schwere: 0, groesse: 0.9, dauer: 0.6, streuung: 0.5 });
+        return 0.12;
+      case 'feuerwerk': {
+        // Zwei Ringe aus Sternen in zufälliger Farbe, darüber einmal Goldregen
+        const [eins, zwei] = [NEON[Math.floor(Math.random() * NEON.length)], NEON[Math.floor(Math.random() * NEON.length)]];
+        this.wellen.zeigen(w, r, 0xffe0a0, 0.45);
+        this.wellen.zeigen(w, r * 0.7, eins, 0.35, { hoehe: 0.8 });
+        this.funken.streuen(w.x, 0.6, w.z, 22, { farbe: eins, tempo: 8, hoch: 4, schwere: 8, groesse: 0.5, dauer: 0.8, streuung: 0.2 });
+        this.funken.streuen(w.x, 1, w.z, 16, { farbe: zwei, tempo: 5, hoch: 7, schwere: 9, groesse: 0.42, dauer: 0.95, streuung: 0.2 });
+        this.funken.streuen(w.x, 0.4, w.z, 14, { farbe: 0xffe08a, tempo: 2.4, hoch: 6, schwere: 6, groesse: 0.3, dauer: 1.2, streuung: 0.6 });
+        this.funken.streuen(w.x, 0.2, w.z, 8, { farbe: 0xcac2be, leuchten: 0.05, tempo: 2.5, hoch: 1, schwere: -0.3, groesse: 1.1, dauer: 0.9, streuung: 0.6 });
+        return 0.2;
+      }
+      case 'karussell':
+        NEON.forEach((farbe, i) => this.wellen.zeigen(w, r * (1 - i * 0.16), farbe, 0.4 + i * 0.07));
+        this.funken.streuen(w.x, 0.8, w.z, 30, { farbe: 0xffe08a, tempo: 5, hoch: 5, schwere: 9, groesse: 0.36, dauer: 0.8, streuung: 1 });
+        return 0.24;
       case 'laubwind':
         // Das Laub selbst malt `Kartenbilder.stuermen`
         return 0.18;

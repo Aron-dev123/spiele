@@ -1,12 +1,13 @@
 import { type AugmentDaten, SELTENHEITEN, type Seltenheit } from '../daten/ausruestung';
-import { AUGMENTS, augmentNach } from '../daten/augments';
+import { AUGMENTS, HOECHSTSTUFE, aufgewertet, aufwertbar, augmentNach } from '../daten/augments';
 import { CHAMPIONS, championNach } from '../daten/champions';
 import { GAESTE, type Matchregel, gastNach } from '../daten/gaeste';
+import { ERSATZGOLD, GESCHENKE, TEAMHERZ } from '../daten/geschenke';
 import { KARTEN } from '../daten/karten';
 import { WAHLFELDER, WAHLRADIUS } from '../daten/karten/festzelt';
 import { GROSSES_ITEM, PAKETE, PAKETPREIS, PRISMATISCH, SHOP, TUETENPREIS, UEBERRASCHUNGSPREIS, istItem, istSchuh, itemNach, passt } from '../daten/items';
 import { teile } from './ausruestung';
-import { computerEinkauf } from './einkauf';
+import { augmentwert, computerEinkauf } from './einkauf';
 import { abstand } from './geometrie';
 import { GESPERRT } from './kampf';
 import { Simulation } from './simulation';
@@ -23,10 +24,22 @@ export const AUGMENTRUNDEN: readonly number[] = [1, 3, 5, 7, 10, 12, 14];
 export const GELDRUNDEN: readonly number[] = [4, 6, 9, 11, 13, 15];
 /** Vor diesen Runden stimmen alle im Festzelt über einen Gaststar ab. */
 export const WAHLRUNDEN: readonly number[] = [2, 8];
-/** Danach bekommt jeder etwas geschenkt: erst ein prismatisches Item, später ein großes Wertepaket. */
-export const GESCHENKRUNDEN = { item: 2, paket: 8 };
+/** Danach bekommt jeder etwas geschenkt: erst ein prismatisches Item, beim zweiten Gaststar eines von drei Geschenken. */
+export const GESCHENKRUNDEN = { item: 2, wahl: 8 };
+/** In diesen Runden gibt es zum Augment ein großes Wertepaket. */
+export const PAKETRUNDEN: readonly number[] = [7, 10];
+/** Vor dieser Runde ist die Werkstatt offen: noch ein Augment oder eines gegen eine Aufwertung tauschen. */
+export const WERKSTATTRUNDE = 8;
+/** Ab hier wertet eine der drei Karten ein Augment auf, das man schon hat. In prismatischen Runden gleich um zwei Stufen. */
+export const AUFWERTEN_AB = 5;
+/** Danach lohnt es sich nicht mehr, eine Aufgabe anzufangen. */
+export const AUFGABEN_BIS = 5;
+/** Wer sich in der Championauswahl einen zufälligen Freund geben lässt, bekommt ein Wertepaket und so viele Extrawürfe. */
+export const MUTPROBE = { wuerfe: 2 };
+/** Unter so viel Teamleben gibt es mit Trostpreis-Trixi jeweils ein großes Wertepaket. */
+export const TROST: readonly number[] = [60, 30];
 /** Sekunden je Phase. `gewaehlt`: So lange bleibt noch, wenn alle auf einem Feld stehen. */
-export const ZEITEN = { erste: 50, mitAugment: 35, geldrunde: 40, vorbereitung: 30, vorlauf: 3, ergebnis: 8, bereit: 1, wahl: 25, gewaehlt: 4, ziehung: 8 };
+export const ZEITEN = { erste: 50, mitAugment: 35, geldrunde: 40, vorbereitung: 30, vorlauf: 3, zweiKarten: 45, werkstatt: 60, ergebnis: 8, bereit: 1, wahl: 25, gewaehlt: 4, ziehung: 8 };
 /** `kopfgeld` gibt es für beide Partner, wenn ihr Team in einer Runde das erste Mal jemanden besiegt. */
 export const GOLD = { start: 500, geldrunde: 2500, kopfgeld: 250, verkauf: 0.5, schuhverkauf: 0.7 };
 
@@ -35,12 +48,18 @@ export const verlustIn = (runde: number): number => (runde <= 4 ? 15 : runde <= 
 /** Gold, das jeder zu Beginn der Runde bekommt, egal ob er gewonnen, verloren oder ausgesetzt hat. */
 export const goldIn = (runde: number): number => (runde === 1 ? GOLD.start : GELDRUNDEN.includes(runde) || (runde > GELDRUNDEN.at(-1)! && runde % 2) ? GOLD.geldrunde : 0);
 
-/** Drei Karten, von denen man eine nimmt: Augments, Wertepakete oder prismatische Items. */
+/**
+ * Karten, von denen man eine nimmt. Bei `augment` steht eine Id mit Stufe (`dickkopf+2`) für die Aufwertung eines eigenen.
+ * `geschenk` und `werkstatt` stehen in `daten/geschenke.ts`. Wer in der Werkstatt umbaut, wählt erst mit `abgeben`, was
+ * wegkommt, und dann mit `aufwerten`, was dafür steigt. `aufwerten` gibt es auch einzeln, etwa als Geschenk.
+ */
 export interface Angebot {
-  art: 'augment' | 'paket' | 'item';
-  /** Bei Paketen immer Silber, bei Items immer Prismatisch. */
+  art: 'augment' | 'paket' | 'item' | 'geschenk' | 'werkstatt' | 'abgeben' | 'aufwerten';
+  /** Bei kleinen Paketen Silber, bei großen Prismatisch. Bei Items sagt sie, aus welchem Topf sie kommen. */
   seltenheit: Seltenheit;
   ids: string[];
+  /** Nur bei `aufwerten` in der Werkstatt: das Augment, das dafür wegkommt. */
+  weg?: string;
   /** Welche Karten schon einmal neu gewürfelt sind. Jede darf das einmal, danach kosten Würfe welche vom Gaststar. */
   gewuerfelt: boolean[];
   /** Alles, was hier schon zu sehen war. Das kommt beim Würfeln nicht noch einmal. */
@@ -52,6 +71,7 @@ interface Kauf {
   gold: number;
   items: string[];
   pakete: string[];
+  nachschub: string[];
   wuerfe: number;
   stapel: Record<string, number>;
   /** Liegen die Karten dieses Kaufs noch auf dem Tisch? */
@@ -75,8 +95,12 @@ export interface Spieler {
   wartend: Angebot[];
   /** Gesammelte Stapel je Item und Augment, siehe `Stapel`. */
   stapel: Record<string, number>;
-  /** Zusätzliche Würfe, die ein Gaststar verschenkt hat. */
+  /** Zusätzliche Würfe, von einem Gaststar, aus einem Geschenk oder für die Mutprobe. */
   wuerfe: number;
+  /** Hat sich einen zufälligen Freund geben lassen. */
+  mutprobe: boolean;
+  /** Belohnungen, die in den Rucksack kommen, sobald dort Platz ist. */
+  nachschub: string[];
   /** Anteil, um den im Shop alles billiger ist. */
   rabatt: number;
   kaeufe: Kauf[];
@@ -99,6 +123,8 @@ export interface Team {
   ausIn: number | null;
   /** Bleibt beim ersten Ausscheiden mit einem Leben dabei? */
   rettung: boolean;
+  /** Wie viele Trostpreise es schon bekommen hat. */
+  trost: number;
 }
 
 /** Was im Festzelt gerade passiert. */
@@ -121,7 +147,7 @@ export type Phase = 'wahl' | 'vorbereitung' | 'kampf' | 'ergebnis' | 'ende';
 
 /** Vollständiger Stand eines Matchs, wieder reines JSON. */
 export interface Matchstand {
-  version: 4;
+  version: 5;
   takt: number;
   /** Reihenfolge der Karten. Jede Runde kommt die nächste dran, danach geht es von vorn los. */
   karten: string[];
@@ -166,7 +192,15 @@ export type Matchereignis =
   | { art: 'gekauft'; platz: number; was: string; zufaellig: boolean }
   | { art: 'verkauft'; platz: number; was: string }
   | { art: 'zurueckgenommen'; platz: number }
+  /** Neues Augment oder eine Aufwertung, dann steht die Stufe mit in der Id. */
   | { art: 'augment'; platz: number; was: string }
+  | { art: 'abgegeben'; platz: number; was: string }
+  /** Die Aufgabe eines Augments ist geschafft. `was` ist die Id des Augments, `item` kommt dafür in den Rucksack. */
+  | { art: 'aufgabeErfuellt'; platz: number; was: string; item: string | null }
+  /** Ein Geschenk, das sofort wirkt: Gold, Teamleben oder Krimskrams. */
+  | { art: 'geschenkGenommen'; platz: number; was: string; gold: number }
+  /** Trostpreis für ein Team mit wenig Teamleben. */
+  | { art: 'trost'; team: number }
   | { art: 'gewuerfelt'; platz: number }
   /** Aus dem Festzelt: Das Los ist gefallen. Danach zieht der Gaststar ein. */
   | { art: 'gezogen'; platz: number | null; feld: number }
@@ -187,6 +221,9 @@ export interface Matcheinstellung {
   belegung: Platzbelegung[];
 }
 
+/** Nur Augments und Items lassen sich neu würfeln. */
+export const wuerfelbar = (a: Pick<Angebot, 'art'>): boolean => a.art === 'augment' || a.art === 'item';
+
 const istKampfbefehl = (b: Matchbefehl): b is Befehl => 'einheit' in b;
 
 /** Welcher Gaststar steht in dieser Runde am Rand? Wer im Kampf eingreift, geht vor. Zwei davon wechseln sich ab. */
@@ -205,10 +242,17 @@ export const verkaufswert = (id: string): number => Math.round((itemNach(id).pre
 export function moeglicheAugments(s: Pick<Spieler, 'champion' | 'augments'>, seltenheit: Seltenheit, runde: number): AugmentDaten[] {
   const c = championNach(s.champion);
   const eigene = s.augments.map(augmentNach);
-  return AUGMENTS.filter((a) => a.seltenheit === seltenheit && passt(a, c) && !s.augments.includes(a.id)
+  return AUGMENTS.filter((a) => a.seltenheit === seltenheit && passt(a, c) && !eigene.some((e) => e.id === a.id)
     // Zwei Zauber passen nicht auf eine Taste, zwei Größen nicht in eine Figur, und Gold auf Raten lohnt sich spät nicht mehr
     && !(a.eigen?.ersetztF && eigene.some((e) => e.eigen?.ersetztF)) && !(a.eigen?.groesse && eigene.some((e) => e.eigen?.groesse))
-    && !(a.eigen?.goldJeRunde && runde > 5));
+    && !(a.eigen?.goldJeRunde && runde > 5) && !(a.aufgabe && runde > AUFGABEN_BIS));
+}
+
+/** Wie weit die Aufgabe eines Augments ist, samt dem laufenden Kampf. */
+export function aufgabenstand(a: AugmentDaten, bisher: number, statistik?: Statistik): number {
+  const q = statistik;
+  const dazu = !q || !a.aufgabe || a.aufgabe.zaehlt === 'siege' ? 0 : a.aufgabe.zaehlt === 'beteiligt' ? q.kills + q.vorlagen : q[a.aufgabe.zaehlt];
+  return Math.min(a.aufgabe?.ziel ?? 0, Math.floor(bisher + dazu));
 }
 
 function ziehen<T>(zufall: ZufallsZustand, liste: readonly T[], anzahl: number): T[] {
@@ -218,9 +262,10 @@ function ziehen<T>(zufall: ZufallsZustand, liste: readonly T[], anzahl: number):
   return gezogen;
 }
 
-/** Acht Plätze: du, auf Wunsch ein bestimmter Partner, der Rest zufällig und je Team möglichst zwei verschiedene Klassen. */
-export function matchBelegung(startwert: number, ich: string, partner: string | null, koennen: Koennen = 'mittel'): Platzbelegung[] {
+/** Acht Plätze: du, auf Wunsch ein bestimmter Partner, der Rest zufällig und je Team möglichst zwei verschiedene Klassen. Ohne `wer` ist es eine Mutprobe, und der Zufall sucht dir einen Freund aus. */
+export function matchBelegung(startwert: number, wer: string | null, partner: string | null, koennen: Koennen = 'mittel'): Platzbelegung[] {
   const zufall = zufallAusStartwert(startwert);
+  const ich = wer ?? ziehen(zufall, CHAMPIONS.map((c) => c.id).filter((id) => id !== partner), 1)[0];
   const uebrig = ziehen(zufall, CHAMPIONS.map((c) => c.id).filter((id) => id !== ich && id !== partner), CHAMPIONS.length);
   const klasse = (id: string) => championNach(id).kampf.klasse;
   const dazu = (erster: string) => {
@@ -232,7 +277,7 @@ export function matchBelegung(startwert: number, ich: string, partner: string | 
     const erster = uebrig.shift()!;
     plaetze.push(erster, dazu(erster));
   }
-  return plaetze.map((champion, platz) => ({ platz, champion, steuerung: platz === 0 ? 'mensch' : 'computer', koennen }));
+  return plaetze.map((champion, platz) => ({ platz, champion, steuerung: platz === 0 ? 'mensch' : 'computer', koennen, ...(platz === 0 && wer === null && { mutprobe: true }) }));
 }
 
 /** Alle Möglichkeiten, die verbliebenen Teams gegeneinander antreten zu lassen. */
@@ -260,11 +305,11 @@ export class Match {
     if (e.belegung.length !== TEAMS * 2) throw new Error('Ein Match braucht acht Plätze.');
     const zufall = zufallAusStartwert(e.startwert);
     const m = new Match({
-      version: 4, takt: 0, karten: e.karten ?? ziehen(zufall, KARTEN.map((k) => k.id), KARTEN.length), zufall, runde: 0, phase: 'vorbereitung', seit: 0, bis: null,
-      teams: Array.from({ length: TEAMS }, (_, nr) => ({ nr, leben: TEAMLEBEN, platzierung: null, ausIn: null, rettung: false })),
+      version: 5, takt: 0, karten: e.karten ?? ziehen(zufall, KARTEN.map((k) => k.id), KARTEN.length), zufall, runde: 0, phase: 'vorbereitung', seit: 0, bis: null,
+      teams: Array.from({ length: TEAMS }, (_, nr) => ({ nr, leben: TEAMLEBEN, platzierung: null, ausIn: null, rettung: false, trost: 0 })),
       spieler: [...e.belegung].sort((a, b) => a.platz - b.platz).map((b): Spieler => ({
         platz: b.platz, team: Math.floor(b.platz / 2), champion: b.champion, steuerung: b.steuerung, koennen: b.koennen ?? 'mittel', gold: 0, items: [], augments: [], pakete: [],
-        angebot: null, wartend: [], stapel: {}, wuerfe: 0, rabatt: 0, kaeufe: [], bereit: false, ultimateAb: 0, huschAb: 1, zufall: zufallAusStartwert(e.startwert ^ (0x51f15e + b.platz * 7919)),
+        angebot: null, wartend: [], stapel: {}, wuerfe: b.mutprobe ? MUTPROBE.wuerfe : 0, mutprobe: !!b.mutprobe, nachschub: [], rabatt: 0, kaeufe: [], bereit: false, ultimateAb: 0, huschAb: 1, zufall: zufallAusStartwert(e.startwert ^ (0x51f15e + b.platz * 7919)),
         statistik: { schaden: 0, erlitten: 0, heilung: 0, kills: 0, tode: 0, vorlagen: 0 },
       })),
       paarungen: [], freilos: null, verlauf: [], kopfgeld: [], gaeste: [], wahl: null, saal: null, kaempfe: [],
@@ -279,7 +324,7 @@ export class Match {
 
   static laden(text: string): Match {
     const stand = JSON.parse(text) as Matchstand;
-    if (stand.version !== 4) throw new Error('Dieses Match stammt aus einer anderen Version.');
+    if (stand.version !== 5) throw new Error('Dieses Match stammt aus einer anderen Version.');
     return new Match(stand);
   }
 
@@ -421,38 +466,69 @@ export class Match {
     }
     if (regel.rettung) for (const t of stand.teams) t.rettung = t.platzierung === null;
     this.ereignisse.push({ art: 'gastZiehtEin', gast: id });
-    this.einkaufBeginnen(!!regel.augmentDazu);
+    this.einkaufBeginnen(regel);
   }
 
   private hatRegel(k: keyof Matchregel): Matchregel | undefined {
     return this.stand.gaeste.map((g) => gastNach(g).matchregel).find((m) => m?.[k] !== undefined);
   }
 
-  private einkaufBeginnen(augmentDazu = false): void {
+  /** `neu` ist die Regel des Gaststars, der gerade eingezogen ist. */
+  private einkaufBeginnen(neu: Matchregel = {}): void {
     const { stand } = this;
+    const { runde } = stand;
     this.paaren();
-    const mitAugment = AUGMENTRUNDEN.includes(stand.runde) || augmentDazu;
-    const geschenk = Object.values(GESCHENKRUNDEN).includes(stand.runde);
+    const mitAugment = AUGMENTRUNDEN.includes(runde) || !!neu.augmentDazu;
     const seltenheit = mitAugment ? this.seltenheitZiehen() : null;
+    const geschenke = runde === GESCHENKRUNDEN.wahl ? ziehen(stand.zufall, GESCHENKE, 3).map((g) => g.id) : [];
+    const werkstatt = runde === WERKSTATTRUNDE ? this.seltenheitZiehen() : null;
+    const trostpreise = this.trostpreise();
     for (const s of stand.spieler) {
       if (stand.teams[s.team].platzierung !== null) continue;
-      s.gold += goldIn(stand.runde) + teile(s).reduce((g, t) => g + (t.eigen?.goldJeRunde ?? 0), 0);
+      s.gold += goldIn(runde) + (this.hatRegel('goldJeRunde')?.goldJeRunde ?? 0) + teile(s).reduce((g, t) => g + (t.eigen?.goldJeRunde ?? 0), 0);
       s.bereit = false;
       s.kaeufe = [];
-      if (this.hatRegel('paketGeschenkt')) {
-        const [p] = this.pakete(s, 1);
-        s.pakete.push(p);
-        this.ereignisse.push({ art: 'geschenkt', platz: s.platz, was: p });
-      }
+      this.nachschubGeben(s);
+      if (this.hatRegel('paketGeschenkt')) this.paketSchenken(s);
       s.angebot = null;
-      s.wartend = [];
-      if (seltenheit) s.wartend.push(this.angebot('augment', seltenheit, this.augments(s, seltenheit, 3)));
-      if (stand.runde === GESCHENKRUNDEN.item && s.items.length < RUCKSACK) s.wartend.push(this.angebot('item', 'prismatisch', this.prismatische(s, 3)));
-      if (stand.runde === GESCHENKRUNDEN.paket) s.wartend.push(this.angebot('paket', 'prismatisch', this.pakete(s, 3, [], true)));
-      s.wartend = s.wartend.filter((a) => a.ids.length);
-      s.angebot = s.wartend.shift() ?? null;
+      const grosses = () => this.angebot('paket', 'prismatisch', this.pakete(s, 3, [], true));
+      s.wartend = [
+        ...(seltenheit ? [this.augmentAngebot(s, seltenheit)] : []),
+        ...(runde === 1 && s.mutprobe ? [this.angebot('paket', 'silber', this.pakete(s, 3))] : []),
+        ...(neu.aufwerten ? this.feinschliff(s) : []),
+        ...(runde === GESCHENKRUNDEN.item && s.items.length < RUCKSACK ? [this.angebot('item', 'prismatisch', this.prismatische(s, 3))] : []),
+        ...(PAKETRUNDEN.includes(runde) ? [grosses()] : []),
+        ...Array.from({ length: trostpreise[s.team] ?? 0 }, grosses),
+        ...(geschenke.length ? [this.angebot('geschenk', 'gold', [...geschenke])] : []),
+        ...(werkstatt ? [this.werkstatt(s, werkstatt)] : []),
+      ].filter((a) => a.ids.length);
+      this.naechsteKarten(s);
     }
-    this.phaseSetzen('vorbereitung', stand.runde === 1 ? ZEITEN.erste : mitAugment || geschenk ? ZEITEN.mitAugment : goldIn(stand.runde) ? ZEITEN.geldrunde : ZEITEN.vorbereitung);
+    const karten = Math.max(...stand.spieler.map((s) => (s.angebot ? 1 : 0) + s.wartend.length));
+    this.phaseSetzen('vorbereitung', runde === 1 ? ZEITEN.erste : werkstatt ? ZEITEN.werkstatt : karten > 1 ? ZEITEN.zweiKarten : karten ? ZEITEN.mitAugment : goldIn(runde) ? ZEITEN.geldrunde : ZEITEN.vorbereitung);
+  }
+
+  /** Wie viele Trostpreise jedes Team in dieser Runde bekommt. */
+  private trostpreise(): Record<number, number> {
+    if (!this.hatRegel('trost')) return {};
+    return Object.fromEntries(this.stand.teams.filter((t) => t.platzierung === null).map((t) => {
+      const faellig = TROST.filter((x) => t.leben < x).length;
+      const neu = Math.max(0, faellig - t.trost);
+      t.trost = Math.max(t.trost, faellig);
+      if (neu) this.ereignisse.push({ art: 'trost', team: t.nr });
+      return [t.nr, neu];
+    }));
+  }
+
+  private paketSchenken(s: Spieler): void {
+    const [p] = this.pakete(s, 1);
+    s.pakete.push(p);
+    this.ereignisse.push({ art: 'geschenkt', platz: s.platz, was: p });
+  }
+
+  /** Legt verdiente Belohnungen in den Rucksack, solange Platz ist. */
+  private nachschubGeben(s: Spieler): void {
+    while (s.nachschub.length && s.items.length < RUCKSACK) s.items.push(s.nachschub.shift()!);
   }
 
   private readonly angebot = (art: Angebot['art'], seltenheit: Seltenheit, ids: string[]): Angebot => ({ art, seltenheit, ids, gewuerfelt: ids.map(() => false), gesehen: [...ids] });
@@ -463,6 +539,27 @@ export class Match {
     const andere = ids.length < anzahl ? (Object.keys(SELTENHEITEN) as Seltenheit[]).filter((x) => x !== seltenheit).flatMap(uebrig) : [];
     return [...ids, ...ziehen(s.zufall, andere, anzahl - ids.length).map((a) => a.id)];
   };
+  /** Drei Augments. Ab Runde 5 ist die dritte Karte eine Aufwertung, wenn es etwas aufzuwerten gibt. */
+  private readonly augmentAngebot = (s: Spieler, seltenheit: Seltenheit): Angebot => {
+    const [stufe] = this.stand.runde >= AUFWERTEN_AB ? this.aufwertungen(s, seltenheit, 1) : [];
+    return this.angebot('augment', seltenheit, stufe ? [...this.augments(s, seltenheit, 2), stufe] : this.augments(s, seltenheit, 3));
+  };
+  /** Eigene Augments eine Stufe höher, in prismatischen Runden gleich zwei. */
+  private readonly aufwertungen = (s: Spieler, seltenheit: Seltenheit, anzahl: number, ausser: readonly string[] = []): string[] =>
+    ziehen(s.zufall, this.aufwertbare(s).map((id) => aufgewertet(id, seltenheit === 'prismatisch' ? 2 : 1)).filter((id) => !ausser.includes(id)), anzahl);
+  /** Gold auf Raten lohnt sich spät nicht mehr. */
+  private readonly aufwertbare = (s: Spieler): string[] => s.augments.filter((id) => aufwertbar(id) && !(augmentNach(id).eigen?.goldJeRunde && this.stand.runde > 9));
+  /** Alle eigenen Augments zur Wahl, das beste zuerst. `weg` kommt dafür weg. */
+  private readonly aufwertangebot = (s: Spieler, stufen: number, weg?: string): Angebot => {
+    const ids = this.aufwertbare(s).filter((id) => id !== weg).sort((a, b) => augmentwert(b) - augmentwert(a)).map((id) => aufgewertet(id, stufen));
+    return { ...this.angebot('aufwerten', 'gold', ids), ...(weg && { weg }) };
+  };
+  /** Was sich hergeben lässt, ohne dass danach nichts mehr zum Aufwerten da ist, das schwächste zuerst. */
+  private readonly abzugeben = (s: Spieler): string[] => {
+    const stufen = this.aufwertbare(s);
+    return s.augments.filter((id) => stufen.some((x) => x !== id)).sort((a, b) => augmentwert(a) - augmentwert(b));
+  };
+  private readonly werkstatt = (s: Spieler, seltenheit: Seltenheit): Angebot => this.angebot('werkstatt', seltenheit, this.abzugeben(s).length ? ['platz', 'umbau'] : ['platz']);
   private readonly pakete = (s: Spieler, anzahl: number, ausser: readonly string[] = [], gross = false): string[] =>
     ziehen(s.zufall, PAKETE.filter((x) => !!x.gross === gross && passt(x, championNach(s.champion)) && !ausser.includes(x.id)), anzahl).map((p) => p.id);
   private readonly shopware = (s: Spieler, anzahl: number, ausser: readonly string[] = []): string[] =>
@@ -528,7 +625,7 @@ export class Match {
     return {
       stufe: runde, items: s.items, augments: s.augments, pakete: s.pakete, stapel: s.stapel, ultimateFrei: runde >= ULTIMATE_AB, huschBereit: runde >= s.huschAb || !!this.hatRegel('huschPause'),
       ultimateRest: Math.max(0, s.ultimateAb - takt - inTakten(ZEITEN.vorlauf)),
-      huschPause: this.hatRegel('huschPause')?.huschPause ?? null, riese: !!this.hatRegel('riesen'),
+      huschPause: this.hatRegel('huschPause')?.huschPause ?? null, riese: !!this.hatRegel('riesen'), zweiteHilfe: !!this.hatRegel('zweiteHilfe'),
     };
   }
 
@@ -541,9 +638,25 @@ export class Match {
         const gewonnen = t.stapel.wann === 'sieg' && k.stand.kampf.sieger === e.team ? 1 : 0;
         s.stapel[t.id] = Math.min(t.stapel.hoechstens, (e.stapel[t.id]?.n ?? 0) + gewonnen);
       }
+      this.aufgabenZaehlen(s, e.statistik, k.stand.kampf.sieger === e.team);
       s.ultimateAb = e.bereitAb.r >= GESPERRT ? 0 : this.stand.takt + Math.max(0, e.bereitAb.r - k.stand.takt);
       if (e.bereitAb.d >= GESPERRT && this.stand.runde >= s.huschAb) s.huschAb = this.stand.runde + 2;
     }
+  }
+
+  /** Eine geschaffte Aufgabe hebt ihr Augment auf Stufe 2, das ist die Belohnung. */
+  private aufgabenZaehlen(s: Spieler, statistik: Statistik, gewonnen: boolean): void {
+    s.augments.forEach((id, i) => {
+      const a = augmentNach(id);
+      if (!a.aufgabe || a.stufe > 1) return;
+      const n = aufgabenstand(a, (s.stapel[a.id] ?? 0) + (a.aufgabe.zaehlt === 'siege' && gewonnen ? 1 : 0), statistik);
+      s.stapel[a.id] = n;
+      if (n < a.aufgabe.ziel) return;
+      delete s.stapel[a.id];
+      s.augments[i] = aufgewertet(id);
+      if (a.aufgabe.item) s.nachschub.push(a.aufgabe.item);
+      this.ereignisse.push({ art: 'aufgabeErfuellt', platz: s.platz, was: s.augments[i], item: a.aufgabe.item ?? null });
+    });
   }
 
   private rundeAuswerten(): void {
@@ -603,10 +716,16 @@ export class Match {
     if (stand.phase !== 'vorbereitung') return;
     if (b.art === 'neuWuerfeln') this.neuWuerfeln(s, b.karte);
     if (b.art === 'nehmen') this.nehmen(s, b.wahl);
+    // Mitten im Umbau geht es zurück an die Werkbank, bis dahin ist noch nichts passiert
+    if (b.art === 'zuruecknehmen' && s.angebot && (s.angebot.art === 'abgeben' || s.angebot.weg)) {
+      s.angebot = this.werkstatt(s, s.angebot.seltenheit);
+      this.ereignisse.push({ art: 'zurueckgenommen', platz: s.platz });
+      return;
+    }
     // Einen angefangenen Zufallskauf darf man noch zurücknehmen, sonst geht erst wieder etwas, wenn die Karte gewählt ist
     if (s.bereit || (s.angebot && !(b.art === 'zuruecknehmen' && s.kaeufe.at(-1)?.offen))) return;
     const ablehnen = (grund: 'gold' | 'voll' | 'doppelt' | 'schuhe') => this.ereignisse.push({ art: 'kaufAbgelehnt', platz: s.platz, grund });
-    const merken = (offen = false) => s.kaeufe.push({ offen, gold: s.gold, items: [...s.items], pakete: [...s.pakete], wuerfe: s.wuerfe, stapel: { ...s.stapel }, zufall: [...s.zufall] });
+    const merken = (offen = false) => s.kaeufe.push({ offen, gold: s.gold, items: [...s.items], pakete: [...s.pakete], nachschub: [...s.nachschub], wuerfe: s.wuerfe, stapel: { ...s.stapel }, zufall: [...s.zufall] });
     switch (b.art) {
       case 'kaufen': {
         const item = istItem(b.item) ? SHOP.find((i) => i.id === b.item) : undefined;
@@ -630,6 +749,7 @@ export class Match {
         s.items.splice(b.fach, 1);
         delete s.stapel[id];
         s.gold += verkaufswert(id);
+        this.nachschubGeben(s);
         this.ereignisse.push({ art: 'verkauft', platz: s.platz, was: id });
         return;
       }
@@ -663,12 +783,15 @@ export class Match {
     }
   }
 
-  /** Tauscht eine Karte gegen eine, die noch nicht zu sehen war. Wertepakete lassen sich nicht würfeln. */
+  /** Tauscht eine Karte gegen eine, die noch nicht zu sehen war. Das geht nur bei Augments und Items. */
   private neuWuerfeln(s: Spieler, karte: number): void {
     const a = s.angebot;
-    if (!a || a.art === 'paket' || a.ids[karte] === undefined || (a.gewuerfelt[karte] && !s.wuerfe)) return;
-    const [neu] = a.art === 'augment' ? this.augments(s, a.seltenheit, 1, a.gesehen)
-      : a.seltenheit === 'gold' ? this.shopware(s, 1, a.gesehen) : this.prismatische(s, 1, a.gesehen);
+    if (!a || !wuerfelbar(a) || a.ids[karte] === undefined || (a.gewuerfelt[karte] && !s.wuerfe)) return;
+    const augment = () => {
+      const [stufe] = augmentNach(a.ids[karte]).stufe > 1 ? this.aufwertungen(s, a.seltenheit, 1, a.gesehen) : [];
+      return stufe ? [stufe] : this.augments(s, a.seltenheit, 1, a.gesehen);
+    };
+    const [neu] = a.art === 'augment' ? augment() : a.seltenheit === 'gold' ? this.shopware(s, 1, a.gesehen) : this.prismatische(s, 1, a.gesehen);
     if (!neu) return;
     if (a.gewuerfelt[karte]) s.wuerfe--;
     a.gewuerfelt[karte] = true;
@@ -681,19 +804,84 @@ export class Match {
     const { angebot } = s;
     const id = angebot?.ids[wahl];
     if (!angebot || !id) return;
-    s.angebot = s.wartend.shift() ?? null;
     const kauf = s.kaeufe.at(-1);
     if (kauf) kauf.offen = false;
-    if (angebot.art !== 'augment') {
-      (angebot.art === 'paket' ? s.pakete : s.items).push(id);
-      this.ereignisse.push({ art: 'gekauft', platz: s.platz, was: id, zufaellig: true });
-      return;
+    /** Diese Karten kommen als Nächstes, vor allem, was sonst noch wartet. */
+    const danach: Angebot[] = [];
+    switch (angebot.art) {
+      case 'paket':
+      case 'item':
+        (angebot.art === 'paket' ? s.pakete : s.items).push(id);
+        this.ereignisse.push({ art: 'gekauft', platz: s.platz, was: id, zufaellig: true });
+        break;
+      case 'augment':
+        this.augmentGeben(s, id);
+        break;
+      case 'geschenk':
+        danach.push(...this.geschenkGeben(s, id));
+        break;
+      case 'werkstatt':
+        danach.push(id === 'umbau' ? this.angebot('abgeben', angebot.seltenheit, this.abzugeben(s)) : this.angebot('augment', angebot.seltenheit, this.augments(s, angebot.seltenheit, 3)));
+        break;
+      case 'abgeben':
+        danach.push({ ...this.aufwertangebot(s, HOECHSTSTUFE, id), seltenheit: angebot.seltenheit });
+        break;
+      case 'aufwerten':
+        if (angebot.weg) {
+          s.augments = s.augments.filter((x) => x !== angebot.weg);
+          delete s.stapel[augmentNach(angebot.weg).id];
+          this.ereignisse.push({ art: 'abgegeben', platz: s.platz, was: angebot.weg });
+        }
+        this.augmentGeben(s, id);
     }
-    s.augments.push(id);
-    const { eigen } = augmentNach(id);
-    s.gold += eigen?.goldSofort ?? 0;
+    s.wartend.unshift(...danach.filter((a) => a.ids.length));
+    this.naechsteKarten(s);
+  }
+
+  private naechsteKarten(s: Spieler): void {
+    const a = s.wartend.shift() ?? null;
+    // Was sich umbauen lässt, kann sich seit Rundenbeginn geändert haben
+    s.angebot = a?.art === 'werkstatt' ? this.werkstatt(s, a.seltenheit) : a;
+  }
+
+  /** Ein neues Augment oder dasselbe auf einer höheren Stufe. Was sofort wirkt, wirkt für jede Stufe, die dazukommt. */
+  private augmentGeben(s: Spieler, id: string): void {
+    const neu = augmentNach(id);
+    const platz = s.augments.findIndex((x) => augmentNach(x).id === neu.id);
+    const vorher = platz < 0 ? 0 : augmentNach(s.augments[platz]).stufe;
+    if (platz < 0) s.augments.push(id);
+    else s.augments[platz] = id;
     this.ereignisse.push({ art: 'augment', platz: s.platz, was: id });
-    if (eigen?.prismatischesItem) this.prismatischGeben(s);
+    for (let stufe = vorher + 1; stufe <= neu.stufe; stufe++) {
+      const { eigen } = augmentNach(aufgewertet(neu.id, stufe - 1));
+      s.gold += eigen?.goldSofort ?? 0;
+      if (eigen?.prismatischesItem) this.prismatischGeben(s);
+    }
+  }
+
+  /** Löst ein Geschenk ein. Zurück kommen die Karten, aus denen man dafür noch wählt. */
+  private geschenkGeben(s: Spieler, id: string): Angebot[] {
+    if (id === 'paketpost') return [this.angebot('paket', 'prismatisch', this.pakete(s, 3, [], true))];
+    if (id === 'itempost' && s.items.length < RUCKSACK) return [this.angebot('item', 'gold', this.shopware(s, 3))];
+    if (id === 'feinschliff') return this.feinschliff(s);
+    let gold = 0;
+    if (id === 'teamherz') this.stand.teams[s.team].leben += TEAMHERZ;
+    else if (id === 'krimskrams') {
+      s.pakete.push(...this.pakete(s, 2));
+      s.wuerfe += 3;
+    } else gold = ERSATZGOLD;
+    s.gold += gold;
+    this.ereignisse.push({ art: 'geschenkGenommen', platz: s.platz, was: id, gold });
+    return [];
+  }
+
+  /** Ein eigenes Augment steigt eine Stufe. Wer keines hat, bei dem das geht, bekommt Gold. */
+  private feinschliff(s: Spieler): Angebot[] {
+    const angebot = this.aufwertangebot(s, 1);
+    if (angebot.ids.length) return [angebot];
+    s.gold += ERSATZGOLD;
+    this.ereignisse.push({ art: 'geschenkGenommen', platz: s.platz, was: 'feinschliff', gold: ERSATZGOLD });
+    return [];
   }
 
   /** Legt ein zufälliges prismatisches Item in den Rucksack. Ist er voll, gibt es den Gegenwert in Gold. */

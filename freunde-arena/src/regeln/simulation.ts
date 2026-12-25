@@ -97,7 +97,7 @@ export class Simulation {
         auftrag: 'nichts', auftragsnummer: 0, portalAb: 0, weg: [], heimat: { x: start.x, z: start.z }, heimweg: [], auftragsziel: null,
         stufe: a.stufe, items: [...a.items], augments: [...a.augments], zauber: { d: 'husch', f: eigenheit(a, 'ersetztF') ?? 'fersengeld' },
         groesse: (eigenheit(a, 'groesse') ?? 1) * (a.riese ? RIESE.groesse : 1), ausloeser: {}, nachZauber: false, trotzVerbraucht: false, verfolger: null, beteiligt: {}, huschPause: a.huschPause,
-        pakete: [...a.pakete], riese: a.riese, stapel: Object.fromEntries(Object.entries(a.stapel).map(([id, n]) => [id, { n, ab: 0, bis: 0 }])),
+        pakete: [...a.pakete], riese: a.riese, zweiteHilfe: a.zweiteHilfe, stapel: Object.fromEntries(Object.entries(a.stapel).map(([id, n]) => [id, { n, ab: 0, bis: 0 }])),
         werte, leben: werte.leben, mana: c.kampf.passive.art === 'puls' ? 0 : werte.mana,
         zustaende: [], handlung: null, verschiebung: null, angriffAb: 0, angriffsziel: null, ruheBis: 0,
         bereitAb: {
@@ -111,7 +111,7 @@ export class Simulation {
     });
     const ereignisse = { ring: false, pflanzen: false, portale: false, gast: null, ...e.ereignisse };
     return new Simulation({
-      version: 18, takt: 0, karte: e.karte, zufall, naechsteId: 1,
+      version: 19, takt: 0, karte: e.karte, zufall, naechsteId: 1,
       kampf: { phase: e.frei ? 'frei' : beginn ? 'vorbereitung' : 'laeuft', seit: 0, beginn, sieger: null },
       einheiten, geschosse: [], flaechen: [], spaeter: [],
       ring: null, ereignisse, pflanzen: [], attrappen: [], zaeune: [], beete: { brezelstrauch: [], knallerbsen: [] }, portale: ereignisse.portale ? portaleZiehen(karte, zufall) : [], gastAb: 0, uebung: e.uebung ? { ohneWarten: false, wehren: false } : null,
@@ -124,7 +124,7 @@ export class Simulation {
 
   static laden(text: string): Simulation {
     const stand = JSON.parse(text) as Spielstand;
-    if (stand.version !== 18) throw new Error('Dieser Spielstand stammt aus einer anderen Version.');
+    if (stand.version !== 19) throw new Error('Dieser Spielstand stammt aus einer anderen Version.');
     return new Simulation(stand);
   }
 
@@ -526,7 +526,8 @@ export class Simulation {
       return;
     }
     if (++e.belebung < inTakten(BELEBUNG.dauer)) return;
-    Object.assign(e, { gefallen: null, belebung: 0, belebt: true, leben: e.werte.leben * BELEBUNG.leben, angriffAb: this.stand.takt });
+    // Mit dem passenden Gaststar geht es noch ein zweites Mal
+    Object.assign(e, { gefallen: null, belebung: 0, belebt: !e.zweiteHilfe, zweiteHilfe: false, leben: e.werte.leben * BELEBUNG.leben, angriffAb: this.stand.takt });
     this.ereignisse.push({ art: 'belebt', einheit: e.id, durch: helfer.id });
     ausloesen(this, e, 'belebt');
   }

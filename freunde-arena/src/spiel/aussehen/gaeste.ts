@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
 import type { Grundfigur } from '../../daten/champions';
 import type { Modelle } from '../modelle';
-import { V, quader, rohr, stern } from './bauteile';
+import { V, feuerwerksrakete, paeckchen, quader, rohr, stern } from './bauteile';
 import { RAD, aufKopf, buendeln, gefaerbt, gitter } from './form';
 import type { Aussehen } from './index';
 import { cap, kopfformen } from './kopf';
@@ -29,8 +29,8 @@ const kugel = (r: number, x: number, y: number, z: number, farbe: number, stauch
 const ring = (r: number, dick: number, x: number, y: number, z: number, farbe: number) => gefaerbt(new THREE.TorusGeometry(r, dick, 6, 20).translate(x, y, z), farbe, 1);
 
 /** Gewölbtes Stück Stoff vor dem Bauch. */
-const schuerze = (farbe: number) => {
-  const [stoff, rand] = [new THREE.Color(farbe), new THREE.Color(0xe06a86)];
+const schuerze = (farbe: number, saum = 0xe06a86) => {
+  const [stoff, rand] = [new THREE.Color(farbe), new THREE.Color(saum)];
   return gitter(24, 12, (u, v) => {
     const a = (u - 0.5) * (1.5 + v * 0.7);
     const y = 0.98 - v * 0.62;
@@ -88,6 +88,34 @@ const muetze = (modelle: Modelle, farbe: number): THREE.BufferGeometry[] => {
 };
 /** Handy mit leuchtendem Bildschirm. */
 const mobil = (farbe: number): THREE.BufferGeometry[] => [quader(0.2, 0.36, 0.035, 0, 0.12, 0.03, 0x24222e, 0.015), gefaerbt(new THREE.BoxGeometry(0.165, 0.3, 0.01).translate(0, 0.12, 0.05), farbe, 1), gefaerbt(new THREE.BoxGeometry(0.165, 0.3, 0.01).translate(0, 0.12, 0.01), farbe, 1)];
+
+/** Holzpferd vom Karussell an seiner gedrehten Stange. */
+function karussellpferd(): THREE.BufferGeometry[] {
+  const [holz, maehne] = [0xfdfaf2, 0xf05a9a];
+  return [
+    rohr(0.032, V(0, -0.35, 0), V(0, 0.98, 0), 0xf6c93a), kugel(0.055, 0, 1.0, 0, 0xffe08a),
+    gefaerbt(new THREE.SphereGeometry(0.19, 18, 12).scale(0.72, 0.8, 1.5).translate(0, 0.45, 0), holz, 0.85), gefaerbt(new THREE.CylinderGeometry(0.075, 0.12, 0.34, 14).rotateX(0.6).translate(0, 0.66, 0.29), holz, 0.9),
+    gefaerbt(new THREE.SphereGeometry(0.1, 14, 10).scale(0.8, 0.85, 1.6).rotateX(0.45).translate(0, 0.8, 0.45), holz, 0.9), ...[-1, 1].map((s) => gefaerbt(new THREE.ConeGeometry(0.035, 0.1, 8).translate(s * 0.045, 0.92, 0.36), holz, 0.9)), ...[-1, 1].map((s) => kugel(0.02, s * 0.07, 0.83, 0.47, 0x2a2630)),
+    ...[0, 1, 2, 3].map((i) => kugel(0.075, 0, 0.88 - i * 0.09, 0.3 - i * 0.055, maehne)), ...[0, 1, 2].map((i) => kugel(0.075 - i * 0.012, 0, 0.5 - i * 0.1, -0.31 - i * 0.045, maehne)),
+    quader(0.3, 0.07, 0.24, 0, 0.6, 0, 0x3a8ae8, 0.03), quader(0.31, 0.2, 0.05, 0, 0.5, 0, 0xf6c93a, 0.015),
+    ...[[-1, 1, 0.55], [1, 1, 0.15], [-1, -1, -0.15], [1, -1, -0.55]].map(([x, z, w]) => gefaerbt(new THREE.CylinderGeometry(0.045, 0.035, 0.34, 10).translate(0, -0.16, 0).rotateX(-w).translate(x * 0.08, 0.36, z * 0.18), holz, 0.85)),
+  ];
+}
+/** Gläserner Krug mit Schaumkrone. */
+const masskrug = (): THREE.BufferGeometry[] => [
+  gefaerbt(new THREE.CylinderGeometry(0.19, 0.2, 0.42, 20).translate(0, 0.2, 0), 0xf6b02a, 0.95), gefaerbt(new THREE.TorusGeometry(0.2, 0.024, 6, 24).rotateX(Math.PI / 2).translate(0, 0.0, 0), 0xe8f0f8, 1), gefaerbt(new THREE.TorusGeometry(0.13, 0.036, 8, 20).scale(0.8, 1.1, 1).translate(0.24, 0.2, 0), 0xe8f0f8, 0.95),
+  ...Array.from({ length: 9 }, (_, i) => kugel(0.085, Math.cos(i * 2.4) * 0.12, 0.43 + (i % 3) * 0.025, Math.sin(i * 2.4) * 0.12, 0xfffdf4)), kugel(0.1, 0, 0.47, 0, 0xfffdf4),
+];
+const teddy = (): THREE.BufferGeometry[] => [
+  kugel(0.22, 0, 0.12, 0.12, 0xb8783a, 1.1), kugel(0.14, 0, 0.12, 0.23, 0xe8c08a, 1.15), kugel(0.18, 0, 0.45, 0.14, 0xb8783a), ...[-1, 1].flatMap((s) => [
+    kugel(0.075, s * 0.14, 0.6, 0.12, 0xb8783a), kugel(0.045, s * 0.14, 0.6, 0.17, 0xe8c08a), kugel(0.022, s * 0.065, 0.49, 0.305, 0x2a2024), kugel(0.09, s * 0.22, 0.2, 0.2, 0xb8783a), kugel(0.1, s * 0.13, -0.08, 0.24, 0xb8783a), kugel(0.055, s * 0.13, -0.08, 0.325, 0xe8c08a),
+  ]), kugel(0.08, 0, 0.41, 0.28, 0xe8c08a), kugel(0.03, 0, 0.44, 0.355, 0x2a2024), ...[-1, 1].map((s) => quader(0.12, 0.09, 0.04, s * 0.065, 0.29, 0.3, 0xf05a9a, 0.025)),
+];
+/** Heftpflaster, liegt quer, `g` ist die Länge. */
+const pflaster = (g: number): THREE.BufferGeometry[] => [
+  quader(g, g * 0.34, g * 0.06, 0, 0, 0, 0xf0b088, g * 0.03), quader(g * 0.32, g * 0.345, g * 0.075, 0, 0, 0, 0xfde4cc, g * 0.02),
+  ...[-1, 1].flatMap((s) => [0.24, 0.38].flatMap((x) => [-0.08, 0.08].map((y) => gefaerbt(new THREE.CylinderGeometry(g * 0.014, g * 0.014, g * 0.066, 8).rotateX(Math.PI / 2).translate(s * g * x, g * y, 0), 0xc87a54, 1)))),
+];
 
 const PLAENE: Record<string, Bauplan> = {
   // Chiggis Mitarbeiter: Blaumann, Bauhelm und Werkzeug
@@ -366,6 +394,159 @@ const PLAENE: Record<string, Bauplan> = {
     // Springseil in der einen, Gymnastikball in der anderen Hand
     links: () => [kugel(0.34, 0, 0.36, 0.1, 0xf07a3a), gefaerbt(new THREE.TorusGeometry(0.342, 0.02, 6, 30).rotateX(0.5).translate(0, 0.36, 0.1), 0xfdfaf2, 1)],
     rechts: () => [rohr(0.04, V(0, -0.14, 0), V(0, 0.16, 0), 0xf6c93a), gefaerbt(new THREE.TorusGeometry(0.26, 0.022, 6, 26).scale(0.7, 1.2, 1).translate(0, -0.42, 0), 0xfdfaf2, 1), gefaerbt(new THREE.TorusGeometry(0.22, 0.022, 6, 26).scale(0.7, 1.2, 1).rotateY(0.6).translate(0, -0.38, 0.02), 0xe8e0d0, 1)],
+  },
+  'postbote-paul': {
+    grund: 'schurke',
+    farben: { '1,0': '#6a4428', '0,1': '#2f62a8', '1,1': '#eaf0f8', '5,0': '#1f3f72', '6,0': '#1f3f72', '7,1': '#34425c', '3,2': '#2c2a34', '5,2': '#eaf0f8', '3,0': '#e85a3a' },
+    teile: (modelle) => ({
+      head: [
+        ...kappe(modelle, 0x2f62a8, false),
+        // Briefumschlag als Abzeichen an der Mütze, dazu ein Schnurrbart
+        quader(0.24, 0.16, 0.03, 0, 2.12, 0.53, 0xfffdf4, 0.012, -0.32), ...[-1, 1].map((s) => gefaerbt(new THREE.BoxGeometry(0.14, 0.018, 0.012).rotateZ(s * 0.62).translate(s * 0.055, 2.135, 0.555), 0xe85a3a, 1)),
+        ...[-1, 1].map((s) => gefaerbt(new THREE.SphereGeometry(0.1, 12, 8).scale(1.5, 0.5, 0.6).rotateZ(s * -0.22).translate(s * 0.12, 1.42, 0.53), 0x6a4428, 0.8)),
+      ],
+      // Umhängetasche voller Briefe
+      chest: [rohr(0.035, V(-0.26, 1.26, 0.2), V(0.1, 0.86, 0.42), 0xb8402a), rohr(0.035, V(0.1, 0.86, 0.42), V(0.42, 0.62, 0.22), 0xb8402a)],
+      spine: [
+        quader(0.3, 0.42, 0.5, 0.56, 0.46, 0.06, 0xe85a3a, 0.06), quader(0.33, 0.2, 0.53, 0.56, 0.58, 0.06, 0xc8482e, 0.05), quader(0.05, 0.07, 0.1, 0.73, 0.5, 0.06, 0xf6d050, 0.015),
+        ...[-0.14, 0, 0.13].map((z, i) => gefaerbt(new THREE.BoxGeometry(0.2, 0.24, 0.025).rotateX((i - 1) * 0.16).translate(0.55, 0.74 + (i % 2) * 0.05, 0.06 + z), [0xfffdf4, 0xf4e6c8, 0xdfeaff][i], 0.95)),
+      ],
+    }),
+    links: () => paeckchen(0.56, 0.42, 0.46).map((g) => g.translate(0, 0.14, 0.22)),
+    rechts: () => [quader(0.34, 0.24, 0.02, 0, 0.16, 0.05, 0xfffdf4, 0.006), quader(0.06, 0.07, 0.024, 0.11, 0.22, 0.05, 0xe85a3a, 0.004), ...[0.15, 0.1].map((y) => quader(0.14, 0.014, 0.024, -0.02, y, 0.05, 0x5a6a88, 0.002))],
+  },
+  'feuerwerkerin-fina': {
+    grund: 'schurke',
+    farben: { '1,0': '#d8482a', '0,1': '#34303c', '1,1': '#f08a2a', '5,0': '#f08a2a', '6,0': '#25222c', '7,1': '#4a4552', '3,2': '#1f1c24', '5,2': '#f08a2a', '3,0': '#f6c93a' },
+    teile: () => ({
+      head: [
+        // Schutzbrille auf der Stirn, wilder Dutt mit angesengter Spitze
+        gefaerbt(new THREE.TorusGeometry(0.555, 0.04, 8, 34).rotateX(Math.PI / 2 + 0.16).translate(0, 1.95, 0), 0x2a2630, 1),
+        ...[-1, 1].flatMap((s) => [gefaerbt(new THREE.CylinderGeometry(0.155, 0.165, 0.12, 20).rotateX(Math.PI / 2 - 0.35).translate(s * 0.18, 2.0, 0.53), 0xc88a3a, 0.9), gefaerbt(new THREE.CylinderGeometry(0.12, 0.12, 0.13, 20).rotateX(Math.PI / 2 - 0.35).translate(s * 0.18, 2.003, 0.54), 0x7ae0ff, 1)]),
+        ...Array.from({ length: 8 }, (_, i) => { const a = i * 2.4; return gefaerbt(new THREE.ConeGeometry(0.12, 0.42, 7).translate(0, 0.2, 0).rotateX(0.35 + (i % 3) * 0.25).rotateY(a).translate(0, 2.2, -0.16), i % 3 ? 0xd8482a : 0xf07a2a, 0.9); }),
+        // Ruß auf der Wange
+        gefaerbt(new THREE.SphereGeometry(0.075, 10, 8).scale(1.3, 0.7, 0.25).rotateY(0.6).translate(0.335, 1.49, 0.375), 0x6a4c48, 1),
+      ],
+      // Gurt mit kleinen Raketen quer über der Brust
+      chest: [rohr(0.05, V(-0.27, 1.24, 0.22), V(0.27, 0.72, 0.4), 0x7a4a2a), ...[0, 1, 2].flatMap((i) => {
+        const [x, y, z] = [-0.16 + i * 0.16, 1.13 - i * 0.15, 0.37 + i * 0.035];
+        return [gefaerbt(new THREE.CylinderGeometry(0.05, 0.05, 0.2, 12).translate(x, y, z), [0xe83a4a, 0x3a8ae8, 0x4ac86a][i], 0.95), gefaerbt(new THREE.ConeGeometry(0.06, 0.1, 12).translate(x, y + 0.15, z), 0xf6d050, 0.95)];
+      })],
+    }),
+    rechts: () => feuerwerksrakete(1),
+    // Wunderkerze
+    links: () => [rohr(0.016, V(0, -0.12, 0), V(0, 0.5, 0), 0x8a8692), gefaerbt(stern(0.2, 0.05).translate(0, 0.56, -0.02), 0xffe88a, 1), gefaerbt(stern(0.13, 0.05).rotateZ(0.6).translate(0, 0.56, 0.02), 0xffffff, 1)],
+  },
+  'karussell-kalle': {
+    grund: 'barbar',
+    farben: { '1,0': '#3a2a24', '0,1': '#fdfaf2', '1,1': '#d8322e', '6,0': '#2f3f88', '2,1': '#2f3f88', '3,0': '#f6c93a', '7,1': '#2f3f88', '3,2': '#2c2a34', '7,0': '#f6c93a' },
+    teile: () => ({
+      head: [
+        // Flacher Strohhut mit rotem Band und ein gezwirbelter Bart
+        scheibe(0.8, 0.045, 0, 2.03, -0.03, 0xf4dc98), scheibe(0.54, 0.26, 0, 2.17, -0.03, 0xf4dc98, 0.53), scheibe(0.55, 0.12, 0, 2.1, -0.03, 0xd8322e, 0.547),
+        ...[-1, 1].flatMap((s) => [gefaerbt(new THREE.SphereGeometry(0.1, 12, 8).scale(1.6, 0.6, 0.6).rotateZ(s * 0.18).translate(s * 0.13, 1.43, 0.53), 0x3a2a24, 0.8), gefaerbt(new THREE.TorusGeometry(0.06, 0.026, 6, 14, Math.PI * 1.4).rotateZ(s > 0 ? -1.2 : 0.5).translate(s * 0.31, 1.49, 0.49), 0x3a2a24, 1)]),
+      ],
+      chest: [
+        // Hosenträger, Fliege und ein Fahrchip an der Kette
+        ...[-1, 1].map((s) => rohr(0.04, V(s * 0.17, 0.62, 0.42), V(s * 0.2, 1.25, 0.28), 0x2f3f88)), quader(0.17, 0.11, 0.05, -0.1, 1.2, 0.36, 0xf6c93a, 0.03), quader(0.17, 0.11, 0.05, 0.1, 1.2, 0.36, 0xf6c93a, 0.03), kugel(0.05, 0, 1.2, 0.39, 0xd89a2a),
+      ],
+    }),
+    links: karussellpferd,
+    // Glocke zum Losfahren
+    rechts: () => [rohr(0.04, V(0, -0.16, 0), V(0, 0.14, 0), 0x7a4a2a), gefaerbt(new THREE.CylinderGeometry(0.07, 0.21, 0.3, 20).translate(0, 0.32, 0), 0xf6c93a, 0.75), gefaerbt(new THREE.TorusGeometry(0.205, 0.03, 8, 24).rotateX(Math.PI / 2).translate(0, 0.46, 0), 0xffe08a, 1), kugel(0.07, 0, 0.5, 0, 0xc88a2a)],
+  },
+  'fotograf-flori': {
+    grund: 'schurke',
+    farben: { '1,0': '#5a3a2a', '0,1': '#f4f0e6', '1,1': '#1f9a9a', '5,0': '#1f9a9a', '6,0': '#7a5a3a', '7,1': '#c8a878', '3,2': '#5a3a2a', '5,2': '#1f9a9a', '3,0': '#7a5a3a' },
+    teile: () => ({
+      head: [
+        // Baskenmütze schräg auf dem Kopf, runde Brille
+        gefaerbt(new THREE.SphereGeometry(0.62, 26, 14).scale(1.08, 0.36, 1.05).rotateZ(-0.2).translate(0.08, 2.1, -0.08), 0xd8425a, 0.8), rohr(0.03, V(0.13, 2.28, -0.08), V(0.17, 2.42, -0.08), 0xd8425a), gefaerbt(new THREE.TorusGeometry(0.53, 0.05, 8, 30).rotateX(Math.PI / 2 + 0.05).translate(0, 1.97, -0.02), 0xb8304a, 1),
+        ring(0.14, 0.024, -0.19, 1.64, 0.53, 0x2a2630), ring(0.14, 0.024, 0.19, 1.64, 0.53, 0x2a2630), rohr(0.018, V(-0.06, 1.66, 0.55), V(0.06, 1.66, 0.55), 0x2a2630),
+      ],
+      // Schal und Kameragurt
+      chest: [gefaerbt(new THREE.TorusGeometry(0.29, 0.1, 10, 26).scale(1.08, 1, 1).rotateX(Math.PI / 2 + 0.1).translate(0, 1.22, 0.02), 0xf0b83a, 0.85), quader(0.16, 0.42, 0.06, 0.15, 0.96, 0.4, 0xf0b83a, 0.03, -0.12), quader(0.165, 0.06, 0.065, 0.15, 0.86, 0.415, 0xd8942a, 0.02, -0.12)],
+    }),
+    // Kamera mit großem Blitzschirm, in der anderen Hand frische Abzüge
+    rechts: () => [
+      quader(0.44, 0.3, 0.2, 0, 0.2, 0.06, 0x2c2a34, 0.04), quader(0.46, 0.09, 0.21, 0, 0.3, 0.06, 0xb8bcc8, 0.03), gefaerbt(new THREE.CylinderGeometry(0.115, 0.125, 0.2, 22).rotateX(Math.PI / 2).translate(0, 0.17, 0.24), 0x3a3844, 0.9),
+      gefaerbt(new THREE.CylinderGeometry(0.085, 0.085, 0.02, 22).rotateX(Math.PI / 2).translate(0, 0.17, 0.345), 0x7ac8ff, 1), rohr(0.03, V(0.14, 0.34, 0.04), V(0.14, 0.5, 0.04), 0x8a8c98), gefaerbt(new THREE.CylinderGeometry(0.2, 0.09, 0.1, 22).rotateX(Math.PI / 2).translate(0.14, 0.6, 0.1), 0xd8dce8, 0.9),
+      gefaerbt(new THREE.CylinderGeometry(0.15, 0.15, 0.02, 22).rotateX(Math.PI / 2).translate(0.14, 0.6, 0.155), 0xfffbe0, 1),
+    ],
+    links: () => [-0.32, 0, 0.32].flatMap((w, i) => [new THREE.BoxGeometry(0.28, 0.34, 0.014), new THREE.BoxGeometry(0.22, 0.22, 0.018).translate(0, 0.03, 0)].map((g, j) => gefaerbt(g.translate(0, 0.28, i * 0.02).rotateZ(w), j ? [0x7ac86a, 0x5aa8e8, 0xf0a04a][i] : 0xffffff, 0.98))),
+  },
+  'wirtin-resi': {
+    grund: 'magier',
+    farben: { '1,0': '#e8b84a', '0,1': '#b8283a', '1,1': '#b8283a', '4,0': '#fffaf0', '5,0': '#8a1c2c', '3,0': '#fffaf0', '7,1': '#8a1c2c', '3,2': '#4a3024', '6,1': '#fffaf0' },
+    ohne: ['2,2', '5,0', '3,0'],
+    teile: () => ({
+      head: [
+        // Geflochtener Haarkranz mit Blumen
+        ...Array.from({ length: 17 }, (_, i) => { const a = (i / 17) * Math.PI * 2; return gefaerbt(new THREE.SphereGeometry(0.125, 10, 8).scale(1.25, 0.8, 0.8).rotateZ(0.5).rotateY(-a + Math.PI / 2).translate(Math.cos(a) * 0.53, 2.0 + Math.sin(a) * -0.05, Math.sin(a) * 0.53 - 0.04), i % 2 ? 0xe8b84a : 0xd8a23a, 0.85); }),
+        ...[-0.5, 0, 0.5].flatMap((a) => { const [x, z] = [Math.sin(a) * 0.6, Math.cos(a) * 0.6 - 0.04]; return [...[0, 1, 2, 3, 4].map((i) => kugel(0.05, x + Math.cos(i * 1.257) * 0.075, 2.08 + Math.sin(i * 1.257) * 0.075, z, 0xfffdf6)), kugel(0.05, x, 2.08, z + 0.035, 0xf6b93a)]; }),
+        ...[-1, 1].map((s) => gefaerbt(new THREE.SphereGeometry(0.07, 10, 8).scale(1.2, 0.8, 0.3).rotateY(s * 0.6).translate(s * 0.325, 1.5, 0.385), 0xf09a8a, 1)),
+      ],
+      spine: [schuerze(0x3f8a50, 0xfff0c8)],
+      // Schnürung am Mieder
+      chest: [0, 1, 2].flatMap((i) => [1, -1].map((s) => rohr(0.014, V(-0.09 * s, 0.84 + i * 0.1, 0.4 - i * 0.02), V(0.09 * s, 0.92 + i * 0.1, 0.385 - i * 0.02), 0xf6d050))),
+    }),
+    rechts: () => masskrug().map((g) => g.translate(0, 0.06, 0.12)),
+    // Tablett mit Münzen und einer Brezel
+    links: () => [scheibe(0.42, 0.035, 0, 0.08, 0, 0xb8bcc8, 0.46), ...[[-0.18, 0.1, 5], [-0.05, 0.22, 3], [-0.26, -0.1, 2]].flatMap(([x, z, n]) => Array.from({ length: n }, (_, i) => scheibe(0.09, 0.03, x + (i % 2) * 0.012, 0.115 + i * 0.034, z, i % 2 ? 0xf6c93a : 0xffe27a))),
+      ...[[0.13, 0.06, 0], [0.27, 0.06, 0], [0.2, -0.05, 0]].map(([x, z]) => gefaerbt(new THREE.TorusGeometry(0.085, 0.036, 7, 16).rotateX(Math.PI / 2).translate(x, 0.13, z), 0xa8602a, 0.9))].map((g) => g.rotateZ(-Math.PI / 2).translate(0, 0.16, 0)),
+  },
+  'professor-pfiffig': {
+    grund: 'magier',
+    farben: { '1,0': '#f0ede6', '0,1': '#fdfdfb', '1,1': '#fdfdfb', '4,0': '#3aa86a', '5,0': '#e4e6ea', '3,0': '#3aa86a', '7,1': '#4a5468', '3,2': '#2c2a34', '6,1': '#fdfdfb' },
+    ohne: ['2,2', '5,0'],
+    teile: () => ({
+      head: [
+        // Glatze mit wilden Büscheln an den Seiten, dicke Brille
+        gefaerbt(new THREE.SphereGeometry(0.535, 26, 16).scale(1.02, 0.8, 1.02).translate(0, 1.87, -0.01), 0xf2c49c, 0.95),
+        ...[-1, 1].flatMap((s) => Array.from({ length: 7 }, (_, i) => gefaerbt(new THREE.ConeGeometry(0.13, 0.5, 8).translate(0, 0.22, 0).rotateZ(s * (-1.35 + (i % 4) * 0.28)).rotateY((i - 3) * 0.22 * s).translate(s * 0.44, 1.66 + (i % 3) * 0.11, -0.22 + (i % 4) * 0.09), i % 2 ? 0xf4f2ec : 0xdedbd4, 0.95))),
+        ...[-1, 1].flatMap((s) => [ring(0.155, 0.034, s * 0.19, 1.65, 0.53, 0x3aa86a), gefaerbt(new THREE.CylinderGeometry(0.14, 0.14, 0.015, 20).rotateX(Math.PI / 2).translate(s * 0.19, 1.65, 0.5), 0xd8f4ff, 1), kugel(0.052, s * 0.17, 1.65, 0.505, 0x2a2630)]), rohr(0.024, V(-0.04, 1.67, 0.55), V(0.04, 1.67, 0.55), 0x3aa86a),
+        ...[-1, 1].map((s) => gefaerbt(new THREE.SphereGeometry(0.1, 10, 8).scale(1.4, 0.45, 0.6).rotateZ(s * 0.4).translate(s * 0.2, 1.87, 0.51), 0xf4f2ec, 0.9)),
+      ],
+      chest: [quader(0.1, 0.22, 0.05, 0, 1.06, 0.38, 0x3aa86a, 0.02), quader(0.17, 0.16, 0.03, 0.2, 0.96, 0.36, 0xe8eaf0, 0.01), ...[0.16, 0.21, 0.25].map((x, i) => rohr(0.016, V(x, 0.98, 0.385), V(x, 1.1, 0.375), [0xd8322e, 0x2f62a8, 0xf6c93a][i]))],
+    }),
+    // Kolben mit brodelnder Brühe, rechts ein Schraubendreher
+    links: () => [gefaerbt(new THREE.SphereGeometry(0.24, 20, 14).translate(0, 0.16, 0.08), 0x6af08a, 1), gefaerbt(new THREE.CylinderGeometry(0.07, 0.09, 0.26, 16).translate(0, 0.46, 0.08), 0xd8f4f0, 1), gefaerbt(new THREE.TorusGeometry(0.08, 0.022, 6, 18).rotateX(Math.PI / 2).translate(0, 0.59, 0.08), 0xffffff, 1), ...[[0.05, 0.72, 0.1, 0.07], [-0.06, 0.84, 0.06, 0.055], [0.03, 0.95, 0.1, 0.04]].map(([x, y, z, r]) => kugel(r, x, y, z, 0xb0ffc0))],
+    rechts: () => [rohr(0.06, V(0, -0.18, 0), V(0, 0.14, 0), 0xf07a2a), scheibe(0.07, 0.04, 0, 0.15, 0, 0x2c2a34), rohr(0.026, V(0, 0.15, 0), V(0, 0.58, 0), 0xd0d4e0), quader(0.08, 0.1, 0.025, 0, 0.62, 0, 0xe8ecf4, 0.008)],
+  },
+  'trostpreis-trixi': {
+    grund: 'schurke',
+    farben: { '1,0': '#5a2a5a', '0,1': '#f05a9a', '1,1': '#fdf0f6', '5,0': '#f6c93a', '6,0': '#c83a7a', '7,1': '#5a3a8a', '3,2': '#fdf0f6', '5,2': '#f6c93a', '3,0': '#f6c93a' },
+    teile: () => ({
+      head: [
+        // Große Schleife im Haar und eine Sternenbrille
+        ...[-1, 1].map((s) => gefaerbt(new THREE.SphereGeometry(0.24, 16, 12).scale(1.25, 0.8, 0.5).rotateZ(s * 0.35).translate(s * 0.3, 2.24, 0.1), 0xf6c93a, 0.85)), kugel(0.115, 0, 2.2, 0.16, 0xe8a82a),
+        ...[-1, 1].flatMap((s) => [kugel(0.24, s * 0.6, 1.9, -0.16, 0x5a2a5a), ...[0, 1, 2].map((i) => kugel(0.18 - i * 0.03, s * (0.66 + i * 0.02), 1.68 - i * 0.2, -0.14, 0x5a2a5a, 1.1))]),
+        ...[-1, 1].flatMap((s) => [gefaerbt(stern(0.185, 0.035).translate(s * 0.19, 1.65, 0.51), 0xf05a9a, 1), gefaerbt(stern(0.12, 0.045).translate(s * 0.19, 1.65, 0.51), 0x3a1c3a, 1)]), rohr(0.02, V(-0.06, 1.66, 0.54), V(0.06, 1.66, 0.54), 0xf05a9a),
+      ],
+      // Schärpe quer über der Brust
+      chest: [rohr(0.07, V(-0.28, 1.22, 0.2), V(0.02, 0.93, 0.38), 0xf6c93a), rohr(0.07, V(0.02, 0.93, 0.38), V(0.3, 0.64, 0.36), 0xf6c93a), gefaerbt(stern(0.09, 0.03).translate(0.0, 0.95, 0.45), 0xffffff, 1)],
+    }),
+    links: teddy,
+    // Eimer voller Lose
+    rechts: () => [scheibe(0.24, 0.32, 0, -0.28, 0.02, 0x3a8ae8, 0.18), scheibe(0.25, 0.04, 0, -0.12, 0.02, 0xfdfaf2), gefaerbt(new THREE.TorusGeometry(0.2, 0.018, 6, 20, Math.PI).translate(0, -0.12, 0.02), 0xc8ccd8, 1),
+      ...Array.from({ length: 9 }, (_, i) => gefaerbt(new THREE.CylinderGeometry(0.03, 0.03, 0.16, 8).rotateZ(1.2 * Math.cos(i * 2)).rotateY(i * 1.3).translate(Math.cos(i * 2.4) * 0.12, -0.08 + (i % 3) * 0.03, 0.02 + Math.sin(i * 2.4) * 0.12), [0xf05a9a, 0xf6c93a, 0x6ad88a, 0xffffff][i % 4], 0.95))],
+  },
+  'doktor-pflaster': {
+    grund: 'ritter',
+    farben: { '1,0': '#6a5a4a', '0,1': '#fdfdfb', '1,1': '#5ac8c0', '4,0': '#5ac8c0', '5,0': '#fdfdfb', '6,0': '#fdfdfb', '3,0': '#c8ccd8', '7,1': '#3a8a88', '3,2': '#fdfdfb', '6,1': '#fdfdfb', '2,2': '#fdfdfb' },
+    teile: () => ({
+      head: [
+        // Stirnspiegel am Band, ein Pflaster auf der Wange, buschiger Bart
+        gefaerbt(new THREE.TorusGeometry(0.552, 0.042, 8, 34).rotateX(Math.PI / 2 + 0.12).translate(0, 1.94, 0), 0x2c2a34, 1), gefaerbt(new THREE.CylinderGeometry(0.19, 0.15, 0.05, 24).rotateX(Math.PI / 2 - 0.25).translate(0, 2.03, 0.58), 0xe4e8f2, 0.8), gefaerbt(new THREE.CylinderGeometry(0.045, 0.045, 0.06, 14).rotateX(Math.PI / 2 - 0.25).translate(0, 2.03, 0.585), 0x3a3844, 1),
+        ...pflaster(0.3).map((g) => g.rotateZ(0.6).rotateY(0.5).translate(0.32, 1.5, 0.49)),
+        ...[-1, 1].map((s) => gefaerbt(new THREE.SphereGeometry(0.11, 12, 8).scale(1.5, 0.6, 0.6).rotateZ(s * -0.3).translate(s * 0.12, 1.42, 0.53), 0x6a5a4a, 0.8)),
+      ],
+      // Stethoskop um den Hals
+      chest: [...[-1, 1].map((s) => rohr(0.026, V(s * 0.21, 1.27, 0.18), V(s * 0.08, 0.94, 0.42), 0x2c2a34)), rohr(0.026, V(-0.08, 0.94, 0.42), V(0.08, 0.94, 0.42), 0x2c2a34), rohr(0.024, V(0, 0.94, 0.42), V(0, 0.76, 0.45), 0x2c2a34), gefaerbt(new THREE.CylinderGeometry(0.085, 0.085, 0.04, 18).rotateX(Math.PI / 2).translate(0, 0.72, 0.46), 0xd8dce8, 0.9)],
+    }),
+    // Riesiges Pflaster und der Arztkoffer mit Herz
+    rechts: () => pflaster(0.95).map((g) => g.rotateZ(Math.PI / 2).translate(0, 0.3, 0.06)),
+    links: () => [quader(0.62, 0.42, 0.24, 0, -0.36, 0.02, 0x8a4a2a, 0.06), quader(0.64, 0.06, 0.26, 0, -0.24, 0.02, 0x6a3418, 0.02), gefaerbt(new THREE.TorusGeometry(0.13, 0.03, 8, 18, Math.PI).translate(0, -0.15, 0.02), 0x4a2410, 1), quader(0.2, 0.2, 0.01, 0, -0.4, 0.145, 0xfffdf6, 0.004), ...[-1, 1].flatMap((s) => [kugel(0.045, s * 0.032, -0.375, 0.15, 0xe83a4a), kugel(0.045, s * 0.032, -0.375, -0.11, 0xe83a4a)]), gefaerbt(new THREE.ConeGeometry(0.072, 0.1, 4).rotateY(Math.PI / 4).rotateZ(Math.PI).scale(1, 1, 0.4).translate(0, -0.435, 0.15), 0xe83a4a, 1)],
   },
 };
 

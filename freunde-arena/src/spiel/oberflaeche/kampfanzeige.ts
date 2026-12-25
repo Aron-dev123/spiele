@@ -70,6 +70,7 @@ export class Kampfanzeige {
   private readonly manazahl = el('span');
   /** Heller Schleier, solange du geblendet bist. */
   private readonly blendung = el('div', { class: 'blendung' });
+  private readonly blitzlicht = el('div', { class: 'blitzlicht' });
   /** Große Ansage mit ablaufendem Balken, wenn du selbst betäubt bist oder festgehalten wirst. */
   private readonly starre = el('div', { class: 'starre', hidden: true });
   private readonly starretext = el('b');
@@ -89,7 +90,7 @@ export class Kampfanzeige {
 
   constructor(private readonly portraets: Map<string, string>) {
     this.starre.append(this.starretext, this.starrezeit, el('span', {}, this.starrerest));
-    this.wurzel.append(this.blendung, this.starre, this.teams, this.ansage, this.meldung, this.gast, this.leiste);
+    this.wurzel.append(this.blitzlicht, this.blendung, this.starre, this.teams, this.ansage, this.meldung, this.gast, this.leiste);
   }
 
   /** `ich`: Id der eigenen Figur, beim Zuschauen die Figur, der die Kamera folgt. */
@@ -171,6 +172,11 @@ export class Kampfanzeige {
     this.gast.classList.add('offen');
     window.clearTimeout(this.gastUhr);
     this.gastUhr = window.setTimeout(() => this.gast.classList.remove('offen'), sekunden * 1000);
+  }
+
+  /** Ein einzelnes Blitzlicht über dem ganzen Bild. */
+  blitzen(): void {
+    this.blitzlicht.animate([{ opacity: 0.85 }, { opacity: 0 }], { duration: 700, easing: 'ease-out' });
   }
 
   /** Färbt den Bildrand, solange die eigene Figur im Ring steht. */

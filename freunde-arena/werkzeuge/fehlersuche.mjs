@@ -65,9 +65,10 @@ async function suchen(ab, bis) {
   const TASTEN = ['q', 'w', 'e', 'r', 'd', 'f', '1', '2', '3', '4', '5', '6'];
   const FREUNDE = CHAMPIONS.filter((c) => c.status === 'freigegeben').map((c) => c.id);
   const ALLES = [
-    ...FREUNDE.flatMap((c) => ['q', 'w', 'e', 'r'].map((t) => `${c} ${t}`)), ...ITEMS.map((i) => `Item ${i.id}`), ...AUGMENTS.map((a) => `Augment ${a.id}`),
-    ...[...ITEMS, ...AUGMENTS].flatMap((x) => [...(x.ausloeser ?? []).map((_, i) => `Wirkung ${x.id}-${i}`), ...(x.stapel ? [`Stapel ${x.id}`] : []), ...(x.aktiv ? [`Aktiv ${x.id}`] : [])]),
+    ...FREUNDE.flatMap((c) => ['q', 'w', 'e', 'r'].map((t) => `${c} ${t}`)), ...ITEMS.map((i) => `Item ${i.id}`), ...AUGMENTS.flatMap((a) => [`Augment ${a.id}`, ...a.stufen.map((_, i) => `Augment ${a.id}+${i + 2}`)]),
+    ...[...ITEMS, ...AUGMENTS].flatMap((x) => [...[x, ...(x.stufen ?? [])].flatMap((y) => (y.ausloeser ?? []).map((_, i) => `Wirkung ${x.id}-${i}`)), ...(x.stapel ? [`Stapel ${x.id}`] : []), ...(x.aktiv ? [`Aktiv ${x.id}`] : [])]),
     ...Object.keys(ZAUBER).map((z) => `Zauber ${z}`), ...GAESTE.map((g) => `Gast ${g.id}`), ...KARTEN.map((k) => `Karte ${k.id}`),
+    ...['augment', 'paket', 'item', 'geschenk', 'werkstatt', 'abgeben', 'aufwerten'].map((a) => `Angebot ${a}`),
   ];
 
   /** Zahlen, die keine mehr sind, und Felder ohne Wert. Beides ginge beim Speichern verloren. */
@@ -131,7 +132,7 @@ async function suchen(ab, bis) {
     const benutzt = new Set();
     // Ein Drittel der Matches spielen nur Computer, der Rest ist gemischt oder ganz wild
     const wild = nr % 3;
-    const belegung = matchBelegung(nr * 31 + 7, FREUNDE[nr % FREUNDE.length], FREUNDE[(nr * 5 + 3) % FREUNDE.length] === FREUNDE[nr % FREUNDE.length] ? null : FREUNDE[(nr * 5 + 3) % FREUNDE.length])
+    const belegung = matchBelegung(nr * 31 + 7, nr % 5 === 4 ? null : FREUNDE[nr % FREUNDE.length], FREUNDE[(nr * 5 + 3) % FREUNDE.length] === FREUNDE[nr % FREUNDE.length] ? null : FREUNDE[(nr * 5 + 3) % FREUNDE.length])
       .map((b) => ({ ...b, steuerung: wild === 0 || (wild === 1 && b.platz % 2) ? 'computer' : 'mensch', koennen: aus(['leicht', 'mittel', 'schwer']) }));
     let m = Match.neu({ startwert: nr * 104729 + 13, belegung });
     /** Zweite Fassung nach dem Laden. Beide müssen bei gleichen Befehlen gleich bleiben. */
@@ -187,6 +188,9 @@ async function suchen(ab, bis) {
         for (const s of m.stand.spieler) {
           pruefe(s.gold >= 0 && Number.isFinite(s.gold), `Gold unter null`);
           pruefe(s.items.length <= 6, 'Mehr als sechs Items');
+          pruefe(new Set(s.augments.map((a) => a.split('+')[0])).size === s.augments.length, 'Ein Augment doppelt');
+          pruefe(s.angebot === null || (s.angebot.ids.length > 0 && s.angebot.ids.every(Boolean) && new Set(s.angebot.ids).size === s.angebot.ids.length), 'Ein Angebot ist leer oder zeigt etwas doppelt');
+          if (s.angebot) benutzt.add(`Angebot ${s.angebot.art}`);
           if (n % 200 === 0) { for (const i of s.items) benutzt.add(`Item ${i}`); for (const a of s.augments) benutzt.add(`Augment ${a}`); }
         }
         if (n % 200 === 0) for (const g of m.stand.gaeste) benutzt.add(`Gast ${g}`);

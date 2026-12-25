@@ -476,7 +476,9 @@ function stossen(l: Lauf, von: Einheit | null, ziel: Einheit, w: Extract<Wirkung
   // Wer auf dem Arm liegt, geht mit seinem Träger mit
   if (!lebt(ziel) || hat(ziel, 'unaufhaltsam') || unantastbar(ziel) || hat(ziel, 'getragen')) return;
   const weg = richtungNach(ursprung, ziel, { x: von?.blickX ?? 0, z: von?.blickZ ?? 1 });
-  let r = w.richtung === 'her' && von ? richtungNach(ziel, von, weg) : weg;
+  // Ohne Verursacher, also bei einem Gaststar, geht es zur Mitte der Fläche
+  const mitte = von ?? ursprung;
+  let r = w.richtung === 'her' ? richtungNach(ziel, mitte, weg) : weg;
   if (w.richtung === 'seite' && von) {
     // Quer zur Fahrt nach links oder rechts, je nachdem, wo das Ziel steht, und etwas mit nach vorn
     const seite = von.blickX * weg.z - von.blickZ * weg.x < 0 ? -1 : 1;
@@ -486,7 +488,7 @@ function stossen(l: Lauf, von: Einheit | null, ziel: Einheit, w: Extract<Wirkung
   }
   if (w.richtung === 'weiter' && ziel.weg.length) r = { x: ziel.blickX, z: ziel.blickZ };
   // Beim Heranziehen bleibt eine Armlänge Abstand
-  const weite = w.richtung === 'her' && von ? Math.min(w.weite, abstand(von, ziel) - 1.3) : w.weite;
+  const weite = w.richtung === 'her' ? Math.min(w.weite, abstand(mitte, ziel) - (von ? 1.3 : 0.7)) : w.weite;
   if (weite <= 0) return;
   const nach = w.richtung === 'her' || w.ueberMauern
     ? l.navigation.naechsterFreierPunkt({ x: ziel.x + r.x * weite, z: ziel.z + r.z * weite })

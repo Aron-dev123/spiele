@@ -541,28 +541,6 @@ describe('Einkaufen', () => {
     expect(s0(m).augments).toEqual([erstes]);
   });
 
-  it('schenkt jedem vor Runde 2 ein prismatisches Item und vor Runde 8 ein großes Wertepaket', () => {
-    const m = neu(12, [0]);
-    for (let r = 1; r <= 8; r++) {
-      for (const t of m.stand.teams) t.leben = 100;
-      m.stand.wahl && (m.stand.wahl.kandidaten = ['oma-hilde', 'oma-hilde', 'oma-hilde']);
-      bis(m, () => m.stand.phase === 'vorbereitung');
-      if (r === 2 || r === 8) {
-        const { angebot, gold } = s0(m);
-        expect(angebot).toMatchObject({ art: r === 2 ? 'item' : 'paket', seltenheit: 'prismatisch' });
-        expect(new Set(angebot!.ids).size).toBe(3);
-        const [nr] = angebot!.ids;
-        m.schritt([{ art: 'nehmen', platz: 0, wahl: 0 }]);
-        expect(r === 2 ? s0(m).items : s0(m).pakete).toContain(nr);
-        expect(s0(m).gold).toBe(gold);
-      } else if (!AUGMENTRUNDEN.includes(r)) expect(s0(m).angebot).toBeNull();
-      entscheiden(m, kleiner);
-      bis(m, () => m.stand.phase !== 'ergebnis');
-    }
-    // Die anderen haben genauso etwas bekommen
-    for (const s of m.stand.spieler) expect(s.pakete.some((p) => p.endsWith('-gross'))).toBe(true);
-  });
-
   it('die Wundertüte ist billiger und bringt eines von drei großen Items', () => {
     const m = imShop();
     m.schritt([{ art: 'tuete', platz: 0 }]);
@@ -637,7 +615,12 @@ describe('Ganzes Match', () => {
     expect(m.stand.runde).toBeLessThanOrEqual(16);
     const sieger = m.stand.teams.find((t) => t.platzierung === 1)!;
     for (const s of m.stand.spieler.filter((x) => x.team === sieger.nr)) {
-      expect(s.augments).toHaveLength(AUGMENTRUNDEN.filter((r) => r <= m.stand.runde).length + (m.stand.gaeste.includes('tante-trude') ? 1 : 0));
+      // Jede Augmentrunde bringt ein neues oder eine Aufwertung, die Werkstatt eines mehr oder eines weniger
+      const runden = AUGMENTRUNDEN.filter((r) => r <= m.stand.runde).length + (m.stand.gaeste.includes('tante-trude') ? 1 : 0);
+      const eigene = s.augments.map(augmentNach);
+      expect(new Set(eigene.map((a) => a.id)).size).toBe(eigene.length);
+      expect(eigene.length).toBeLessThanOrEqual(runden + 1);
+      expect(eigene.reduce((n, a) => n + a.stufe, 0)).toBeGreaterThanOrEqual(runden - 1);
       expect(s.items.length).toBeGreaterThanOrEqual(5);
       expect(s.statistik.schaden).toBeGreaterThan(1000);
     }

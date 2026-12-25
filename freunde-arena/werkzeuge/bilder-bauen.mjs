@@ -10,7 +10,7 @@ import path from 'node:path';
 import { build } from 'vite';
 
 const WURZEL = path.resolve(import.meta.dirname, '..');
-const DATEIEN = ['angriff', 'macht', 'schutz', 'support', 'prismatisch', 'schuhe', 'werte', 'zauber', 'wertbilder', 'augments'].filter((d) => fs.existsSync(`${import.meta.dirname}/bilder/${d}.js`));
+const DATEIEN = ['angriff', 'macht', 'schutz', 'support', 'prismatisch', 'schuhe', 'werte', 'zauber', 'wertbilder', 'augments', 'geschenke'].filter((d) => fs.existsSync(`${import.meta.dirname}/bilder/${d}.js`));
 // Was groß auf den Karten steht, bekommt mehr Punkte als das Regal
 const SEITE = { items: 176, grossbilder: 256 };
 const GROSS = ['prismatisch', 'wertbilder', 'augments'];

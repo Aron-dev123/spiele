@@ -3,15 +3,15 @@ import type { ChampionDaten } from '../champions/typen';
 import { FERNKAMPF_AB, type Faehigkeit, type Klasse } from '../faehigkeiten';
 import { ANGRIFF } from './angriff';
 import { MACHT } from './macht';
-import { PRISMATISCH } from './prismatisch';
+import { BELOHNUNGEN, PRISMATISCH } from './prismatisch';
 import { SCHUHE } from './schuhe';
 import { SCHUTZ } from './schutz';
 import { SUPPORT } from './support';
 
 /** Alles, was der Shop einzeln verkauft. */
 export const SHOP: readonly ItemDaten[] = [...ANGRIFF, ...MACHT, ...SCHUTZ, ...SUPPORT, ...SCHUHE];
-export const ITEMS: readonly ItemDaten[] = [...SHOP, ...PRISMATISCH];
-export { PRISMATISCH, SCHUHE };
+export const ITEMS: readonly ItemDaten[] = [...SHOP, ...PRISMATISCH, ...BELOHNUNGEN];
+export { BELOHNUNGEN, PRISMATISCH, SCHUHE };
 
 const nachId = new Map(ITEMS.map((i) => [i.id, i]));
 export function itemNach(id: string): ItemDaten {

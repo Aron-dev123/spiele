@@ -36,7 +36,7 @@ describe('Datendateien', () => {
     expect(alleAugmentsPruefen()).toEqual([]);
   });
 
-  it('enthalten viele Items, die meisten mit eigener Wirkung, und 30 Augments, von jeder Seltenheit zehn', () => {
+  it('enthalten viele Items, die meisten mit eigener Wirkung, und 36 Augments, von jeder Seltenheit zwölf, zwei davon mit Aufgabe', () => {
     expect(SHOP.length).toBeGreaterThanOrEqual(80);
     // Jedes Regal im Shop ist gut gefüllt, auch das für Support
     for (const k of Object.keys(KLASSEN) as Klasse[]) expect(SHOP.filter((i) => !istSchuh(i.id) && i.klassen!.includes(k)).length, k).toBeGreaterThanOrEqual(16);
@@ -51,8 +51,11 @@ describe('Datendateien', () => {
     expect(new Set(ITEMS.map((i) => i.text).filter(Boolean)).size).toBe(ITEMS.filter((i) => i.text).length);
     // Die Anzeige erkennt an der Id, ob es ein Item oder ein Wertepaket ist
     expect(PAKETE.filter((p) => ITEMS.some((i) => i.id === p.id))).toEqual([]);
-    expect(AUGMENTS.length).toBe(30);
-    for (const s of Object.keys(SELTENHEITEN)) expect(AUGMENTS.filter((a) => a.seltenheit === s)).toHaveLength(10);
+    expect(AUGMENTS.length).toBe(36);
+    for (const s of Object.keys(SELTENHEITEN)) {
+      expect(AUGMENTS.filter((a) => a.seltenheit === s)).toHaveLength(12);
+      expect(AUGMENTS.filter((a) => a.seltenheit === s && a.aufgabe)).toHaveLength(2);
+    }
   });
 
   it('bieten jedem Champion genug Auswahl', () => {
