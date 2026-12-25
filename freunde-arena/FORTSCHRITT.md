@@ -151,6 +151,13 @@ Behoben, mit eigenen Tests: Wer zwischen Chiggis Bauzaun und einer Mauer stand o
 
 Kein Fehler: Steht ein menschlicher Partner still und ist kein Gegner zu sehen, bleibt auch der Computer bei ihm stehen.
 
+## Prüfung der neuen Bilder (25.12.2026)
+
+- Alle 830 Regeltests und alle 326 Browserprüfungen bestanden. Nach zwei kleinen Nachbesserungen im Shop liefen die Gruppen „Match bedienen“, „Festzelt“ und „Ganzes Match“ noch einmal, ebenfalls ohne Fehler.
+- Klicktest mit Aron, Cedi, Kev, Joel, Robin und Janko über 127.135 Bilder: kein Fund.
+- Shop und Kartenwahl in 1600 × 900, 1366 × 657, 1280 × 720 und 1000 × 600 angesehen.
+- Die Spieldatei ist durch die Bilder von 6,3 auf 7,7 MB gewachsen.
+
 ## Ideen aus dem Vorbild (25.12.2026, noch nicht freigegeben)
 
 Auf Wunsch des Nutzers nachgesehen, was der Arena-Modus sonst noch hat. Die Webseiten waren nur über Suchauszüge lesbar, Einzelheiten können also abweichen. Gebaut wird erst, was der Nutzer aussucht.
