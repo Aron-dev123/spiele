@@ -228,6 +228,39 @@ Der Nutzer wollte sicher sein, dass jeder Champion eine Passive hat. Alle 14 hab
 - Zur Probe abgeschaltet, je sieben Freunde auf einmal, 4480 Kämpfe je Messung: Zehn Freunde gewannen ohne Passive 4 bis 10 Prozentpunkte seltener. Bei Kev, Robin und Tim war kein klarer Unterschied zu messen, ausgelöst wird sie trotzdem.
 - Arons Passive war kaum zu merken. Sie füllte nur Mana auf und begann 0,5-mal je Kampf, meist auf dem Weg zum Gegner. Jetzt beginnt die Pause nach 2 statt 3 Sekunden und gibt zusätzlich jede Sekunde 5 % des Lebens zurück.
 
+## Prüfung mit vielen Matches (25.12.2026)
+
+Auf Wunsch des Nutzers noch einmal geprüft, auf genau dem Stand der Webseite. Am Spiel selbst war nichts zu ändern.
+
+- 120 ganze Matches mit wahllosen, auch unsinnigen Befehlen (1389 Runden, 2176 Spielminuten, 87.893 Fähigkeiten, 3013-mal mitten im Match gespeichert und geladen): keine Auffälligkeit. Alle 409 Inhalte kamen vor.
+- Klicktest mit allen 14 Freunden bis Runde 9: 535.664 Bilder, 73 verschiedene Knöpfe, kein Fund.
+- 862 von 862 Regeltests und, nach der Korrektur im nächsten Punkt, 337 von 337 Browserprüfungen bestanden.
+- Eine Browserprüfung schlug vorher fehl: „E bucht Schaden am Partner auf Bastü um“. Grund war die Prüfung, nicht das Spiel. War Aron als Partner ausgelost, stand er untätig da und heilte sich mit seiner Passive sofort wieder voll. In 93 Wiederholungen im Browser trat es viermal auf, immer mit Aron. Er wird dort jetzt auch als Partner neu gelost.
+
+Wie gut die Freunde sind, zeigen 4000 neue ganze Matches zwischen Computern, halb Mittel, halb Schwer. Alle Zahlen in Prozent. Bei gewonnenen Kämpfen sind 50 ausgeglichen, bei gewonnenen Matches 25, weil vier Teams mitspielen. Die Spalte „Leicht“ stammt aus 800 eigenen Matches.
+
+| Freund | gewonnene Kämpfe | gewonnene Matches | Mittel | Schwer | Runde 1–3 | Runde 4–8 | ab Runde 9 | Leicht |
+|---|---|---|---|---|---|---|---|---|
+| Aron | 51,2 | 24,8 | 49,0 | 53,5 | 52,5 | 51,3 | 49,3 | 37,8 |
+| Joel | 50,8 | 25,2 | 50,8 | 50,7 | 51,7 | 50,7 | 49,4 | 49,2 |
+| Janko | 50,5 | 26,3 | 49,6 | 51,4 | 49,5 | 51,3 | 50,1 | 51,8 |
+| Kusi | 50,3 | 25,8 | 49,7 | 50,8 | 50,2 | 50,4 | 50,0 | 51,5 |
+| Robin | 50,3 | 25,0 | 51,0 | 49,6 | 50,0 | 50,3 | 50,9 | 44,1 |
+| Kev | 50,1 | 25,7 | 50,4 | 49,8 | 45,8 | 52,8 | 50,5 | 54,0 |
+| Chiggi | 49,9 | 24,8 | 50,1 | 49,5 | 52,8 | 48,1 | 49,5 | 50,0 |
+| Heiko | 49,8 | 25,0 | 53,1 | 46,1 | 51,0 | 49,0 | 49,6 | 58,7 |
+| Cedi | 49,8 | 24,5 | 49,8 | 49,7 | 52,5 | 48,2 | 49,5 | 57,2 |
+| Julian | 49,7 | 23,8 | 48,4 | 51,0 | 49,1 | 50,4 | 49,0 | 40,0 |
+| Bastü | 49,6 | 25,8 | 49,5 | 49,8 | 46,8 | 50,6 | 51,9 | 47,6 |
+| Tim München Master | 49,5 | 25,0 | 48,6 | 50,5 | 50,3 | 48,0 | 52,3 | 53,3 |
+| Adi Hü | 49,2 | 25,3 | 49,3 | 49,0 | 48,2 | 49,2 | 50,5 | 51,8 |
+| Janik | 49,1 | 23,0 | 50,3 | 48,0 | 49,4 | 49,6 | 47,5 | 50,5 |
+
+- Zufall macht bei den gewonnenen Kämpfen etwa ±0,4 aus, bei den Matches etwa ±1, auf Leicht etwa ±1 bei den Kämpfen.
+- Auf Mittel und Schwer zusammen liegen alle zwischen 49,1 und 51,2 %. Einzeln fällt Heiko auf: 53,1 % auf Mittel, 46,1 % auf Schwer.
+- Auf Leicht sind die Unterschiede groß. Dort zaubert der Computer selten, zielt ungenau und benutzt die Ultimate ohne Plan. Das kostet Aron und Julian viel, Heiko und Cedi mit ihren normalen Angriffen kaum etwas. Es betrifft nur Figuren, die der Computer auf Leicht spielt.
+- Ausprobiert für Leicht (je 2800 Kämpfe zwei gegen zwei, mittlere Abweichung von 50 %, vorher 9,8 Punkte): genauer zielen 8,6 · besser vorhalten 9,5 · Ultimate mit Plan 9,4 · öfter zaubern 9,5 · schneller entscheiden 8,7 · planvoller einkaufen 8,7 bis 9,8 · alles davon außer Vorhalten und Einkauf 6,6. Letzteres macht die Stufe Leicht aber stärker. Noch nichts davon ist eingebaut, der Nutzer entscheidet.
+
 ## Etappen
 
 1. Grundlage: abgenommen

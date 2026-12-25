@@ -124,8 +124,8 @@ async function gruppeLaufen(browser, titel, pruefungen, grob) {
         arena.kampfZeigen(Kampf.neu({ startwert: 5, karte: k, belegung: [ich, 'janko', 'julian', 'heiko'].map((champion, platz) => ({ platz, champion, steuerung: 'mensch' })) }));
       }, karte);
     } else {
-      // Die Gegner werden ausgelost. Kusi ist auch im Gebüsch zu sehen, an Kev prallt die erste Betäubung ab, Aron heilt sich beim Herumstehen: Mit ihnen wird neu gelost
-      await seite.evaluate(() => { while ([2, 3].some((i) => ['meggl', 'kev', 'aron'].includes(window.arena.simulation.einheit(i).champion))) window.arena.starten(); });
+      // Die anderen drei werden ausgelost. Kusi ist als Gegner auch im Gebüsch zu sehen, an Kev prallt die erste Betäubung ab, Aron heilt sich beim Herumstehen, auch als Partner: Dann wird neu gelost
+      await seite.evaluate(() => { const wer = (i) => window.arena.simulation.einheit(i).champion; while ([2, 3].some((i) => ['meggl', 'kev'].includes(wer(i))) || [1, 2, 3].some((i) => wer(i) === 'aron')) window.arena.starten(); });
     }
     if (allein) {
       await seite.evaluate(() => {
