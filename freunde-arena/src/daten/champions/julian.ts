@@ -37,7 +37,7 @@ export const julian: ChampionDaten = {
       leben: 2090, mana: 420, manaProSekunde: 12, angriff: 72, macht: 86, angriffeProSekunde: 0.72, reichweite: 5.3,
       ruestung: 20, widerstand: 32, tempo: 4.1,
     },
-    lebenJeStufe: 168,
+    lebenJeStufe: 173,
     angriffsbild: 'squashball',
     angriffsbewegungen: ['squash'],
     passive: {

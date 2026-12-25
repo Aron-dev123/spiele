@@ -2,7 +2,7 @@
 
 ## Stand
 
-**Etappe 6 (Feinschliff) ist fertig gebaut und geprüft und wartet auf das Okay des Nutzers.** Etappe 1 bis 5 sind abgenommen, alle 14 Freunde sind freigegeben. Auf der Webseite steht der Stand vom 25.12.2026, mit Passwort und BETA. Nach Etappe 6 kamen am 24.12.2026 stärkere Fähigkeiten mit längeren Abklingzeiten, zwei weitere Angleichungen und der Nebel dazu, am 25.12.2026 neue Bilder für Items, Augments und Fähigkeiten sowie die Ideen 1 bis 6 aus dem Vorbild (siehe unten). Seit dem Abend des 25.12.2026 heißt das Spiel „Arena 2.0“. Dieser Stand mit Arons Gelbschein, dem neuen Robin und stärkeren Items liegt auf dem Arbeitszweig und ist noch nicht auf der Webseite.
+**Etappe 6 (Feinschliff) ist fertig gebaut und geprüft und wartet auf das Okay des Nutzers.** Etappe 1 bis 5 sind abgenommen, alle 14 Freunde sind freigegeben. Auf der Webseite steht der Stand vom 25.12.2026, mit Passwort und BETA. Nach Etappe 6 kamen am 24.12.2026 stärkere Fähigkeiten mit längeren Abklingzeiten, zwei weitere Angleichungen und der Nebel dazu, am 25.12.2026 neue Bilder für Items, Augments und Fähigkeiten sowie die Ideen 1 bis 6 aus dem Vorbild (siehe unten). Seit dem Abend des 25.12.2026 heißt das Spiel „Arena 2.0“. Dieser Stand mit Arons Gelbschein, dem neuen Robin, stärkeren Items und der sechsten Angleichung steht auf Wunsch des Nutzers seit demselben Abend auf der Webseite.
 
 Geprüft mit 876 Regel-, Daten- und Klangtests und 338 Prüfungen im Browser (Chromium), darunter ein ganzes Match von der ersten Runde bis zum Endstand.
 
@@ -81,7 +81,8 @@ Seit Etappe 6 dazu:
 - [x] Okay für `main` mit Nebel, stärkeren Fähigkeiten, neuen Bildern, Ideen 1 bis 6 und Arons neuer Passive (Nutzer, 25.12.2026)
 - [x] Arons Q heißt „Gelbschein“, Robin ist Assassine mit neuer Ultimate „Hütchenspiel“ und neuer Passive (Wunsch vom 25.12.2026), siehe „Gelbschein und Hütchenspiel“
 - [x] Name „Arena 2.0“, Vorschläge zum Gold, Joels Computermaus, Leben der Pflanzen und stärkere Items (Wunsch vom 25.12.2026), siehe „Arena 2.0“
-- [ ] Okay für Arena 2.0 samt Arons Gelbschein und dem neuen Robin, danach auf die Webseite
+- [x] Freunde noch einmal angeglichen (Wunsch vom 25.12.2026), siehe „Sechste Angleichung“
+- [x] Okay für `main` mit Arena 2.0 nach der sechsten Angleichung (Nutzer, 25.12.2026)
 - [ ] Stufe „Leicht“: Soll sie ausgeglichener werden? Sie würde dabei etwas schwerer. Frage an den Nutzer vom 25.12.2026
 - [ ] „Nur ein Kampf“ läuft ohne Items. Dort sind die Unterschiede größer als im Match (44 bis 55 %), siehe „Dritte Angleichung“
 - [ ] Musik und Klänge anhören (kann nur der Nutzer)
@@ -374,6 +375,65 @@ Tabelle, gemessen in 2000 ganzen Matches mit dem fertigen Stand, halb Mittel, ha
 - Zwölf der 14 liegen zwischen 49,7 und 51,0 %. Julian und Aron sind auf Mittel schwächer (46,5 und 46,6 %), auf Schwer nicht. Heiko ist umgekehrt auf Mittel stark (54,3 %).
 - Robin gewinnt im Duell mit dem fertigen Stand 63,6 % auf Schwer (546 Duelle) und 70,8 % auf Mittel (644 Duelle). Auf der Webseite waren es auf Schwer 38,8 %. Im Match, also zwei gegen zwei, liegt er trotzdem im Mittelfeld.
 - Endprüfung: 876 von 876 Regeltests und 338 von 338 Browserprüfungen bestanden. Fehlersuche mit 50 Matches (590 Runden, 35.200 Fähigkeiten, 1256-mal mitten im Match gespeichert und geladen) und Klicktest mit Aron, Robin und Joel bis Runde 5 ohne Auffälligkeit.
+
+### Sechste Angleichung
+
+Wunsch vom 25.12.2026, vor dem Schritt auf die Webseite. Diesmal ging es auch um die Unterschiede zwischen frühen und späten Runden und zwischen den Stufen. Leben, Leben je Stufe und Angriff vorher und jetzt:
+
+| Freund | Leben | je Stufe | Angriff |
+|---|---|---|---|
+| Adi Hü | 1645 → 1680 | 226 → 213 | 81 |
+| Aron | 2250 → 1960 | 196 → 215 | 55 → 80 |
+| Bastü | 3230 → 3540 | 111 → 52 | 63 |
+| Cedi | 1350 → 1310 | 148 → 159 | 80 → 74 |
+| Chiggi | 1820 → 1880 | 87 → 134 | 59 → 58 |
+| Heiko | 1525 → 1760 | 57 → 79 | 67 → 60 |
+| Janik | 1450 → 1440 | 169 → 183 | 80 |
+| Janko | 1780 | 235 → 242 | 59 |
+| Joel | 1870 → 1850 | 176 → 190 | 72 |
+| Julian | 2150 → 2090 | 170 → 173 | 57 → 72 |
+| Kev | 3050 → 3290 | 176 → 145 | 77 |
+| Kusi | 1710 → 1735 | 113 | 89 |
+| Robin | 1840 → 1850 | 142 → 160 | 77 → 75 |
+| Tim München Master | 1830 → 1880 | 124 → 125 | 94 |
+
+Dazu bei den Fähigkeiten:
+
+- Aron: Seine Geschosse sind breiter und treffen leichter (Q 0,35 auf 0,5 m, W 0,4 auf 0,5 m). Weniger Grundschaden, mehr Anteil der Zaubermacht: Q 265 + 105 % auf 190 + 140 %, W 180 + 100 % auf 140 + 110 %, R je Welle 90 + 32 % auf 75 + 47 %. Vorher fiel er ab Runde 9 ab.
+- Julian: Ball 0,32 auf 0,46 m und Karten 0,32 auf 0,42 m breit, Grundschaden Q 240 auf 220, je Karte 110 auf 100.
+- Heiko: läuft 4,5 statt 4,4 m/s. Q 470 auf 440 % des Angriffs, W 310 auf 290 % und 19,5 auf 18 % vom Leben des Gegners, dafür bremst der Schlag 2,25 s um 50 % (vorher 1,75 s um 40 %). E 530 auf 495 %, R 975 auf 910 %.
+- Bastü: mehr Grundschaden, weniger durch Zaubermacht. Q sofort 90 + 78 % auf 105 + 72 % und je Welle 18 + 16 % auf 21 + 15 %, R 145 + 64 % auf 165 + 59 %, Heilung 145 + 86 % auf 165 + 80 %.
+- Cedi: Q 125 + 175 % auf 140 + 230 %, vierter Ball 36 + 110 % und 4,1 % auf 28 + 120 % und 4,5 % vom Leben des Gegners.
+- Chiggi: Q 210 + 100 % auf 200 + 105 % und beim Ziehen 90 auf 83, W 145 auf 134, E 155 auf 143.
+- Janko: Q 96 auf 110 % der Zaubermacht, Schild 140 auf 150 %, zehn Herzen heilen 55 statt 50 % der Zaubermacht und 4,2 statt 3,9 % des Lebens.
+- Janik: Passive 195 auf 200 %, Q 290 auf 295 % des Angriffs.
+
+Tabelle, gemessen in 2000 ganzen Matches mit dem fertigen Stand, halb Mittel, halb Schwer (Zufall etwa ±0,6). Die Spalte Leicht stammt aus 800 Matches kurz vor der letzten kleinen Korrektur (Zufall etwa ±1):
+
+| Freund | gewonnene Kämpfe | gewonnene Matches | Mittel | Schwer | Runde 1–3 | Runde 4–8 | ab Runde 9 | Leicht |
+|---|---|---|---|---|---|---|---|---|
+| Chiggi | 50,8 | 26,6 | 51,5 | 50,0 | 53,7 | 48,9 | 51,0 | 54,7 |
+| Cedi | 50,5 | 25,2 | 50,0 | 51,0 | 52,0 | 49,6 | 50,2 | 55,3 |
+| Kusi | 50,3 | 25,8 | 49,8 | 50,9 | 51,4 | 49,8 | 50,4 | 50,5 |
+| Adi Hü | 50,3 | 26,5 | 49,3 | 51,3 | 51,0 | 49,5 | 51,3 | 55,5 |
+| Bastü | 50,2 | 26,8 | 50,6 | 49,6 | 47,6 | 50,8 | 52,6 | 47,3 |
+| Julian | 50,1 | 24,5 | 49,1 | 51,0 | 49,6 | 51,3 | 48,1 | 41,3 |
+| Janko | 50,1 | 24,8 | 48,6 | 51,5 | 48,4 | 51,2 | 50,1 | 51,8 |
+| Kev | 50,0 | 26,0 | 50,4 | 49,6 | 46,9 | 52,0 | 49,8 | 53,7 |
+| Heiko | 49,9 | 25,7 | 53,1 | 46,8 | 50,3 | 48,8 | 52,1 | 57,5 |
+| Robin | 49,9 | 24,0 | 51,6 | 48,3 | 50,0 | 50,3 | 48,9 | 43,9 |
+| Tim München Master | 49,8 | 25,5 | 49,6 | 50,1 | 50,6 | 48,5 | 52,1 | 50,4 |
+| Janik | 49,8 | 24,7 | 51,1 | 48,5 | 49,4 | 50,5 | 48,7 | 50,3 |
+| Joel | 49,4 | 23,0 | 47,8 | 51,1 | 49,2 | 50,4 | 47,1 | 47,5 |
+| Aron | 48,6 | 21,2 | 47,0 | 50,4 | 49,9 | 48,3 | 47,4 | 39,3 |
+
+- Rechnet man die letzten vier Messungen zusammen (10.000 Matches, frühere Fassungen auf die jetzigen Werte umgerechnet), liegen alle 14 zwischen 49,6 und 50,5 %: Kev 50,5, Chiggi 50,4, Bastü 50,3, Cedi, Heiko und Janko 50,1, Adi Hü, Janik, Julian und Kusi 49,9, Robin, Joel und Tim 49,8, Aron 49,6.
+- Die Unterschiede zwischen den Stufen bleiben. Heiko gewinnt auf Mittel 53,5 und auf Schwer 46,6 %, Robin 52,3 und 47,3 %, Aron umgekehrt 47,4 und 51,8 %. Acht Varianten für Aron und fünf für Heiko haben daran kaum etwas geändert. Wahrscheinlich liegt es daran, wie gut Computerspieler auf der jeweiligen Stufe zielen und ausweichen.
+- Auf Leicht sind Aron (34,7 auf 39,6 %) und Julian (38,8 auf 41,7 %) etwas näher gekommen, gemessen in je 800 Matches vorher und 1600 danach. Heiko ist dort mit gut 58 % weiter der Stärkste.
+- Schneller messen: Kämpfe aus 400 Matches mit voller Ausrüstung merken und nur die Kämpfe eines Freundes mit verstellten Werten nachspielen. Das zeigt in 40 Sekunden, was eine Änderung auf allen drei Stufen bewirkt.
+- Ultimates: Die Grenze aus der dritten Angleichung (mindestens ein Viertel stärker als nach Etappe 6) ist nachgerechnet und gilt weiter für alle 14. Am knappsten ist Aron, je Welle 115 statt 92 Schaden ohne Items. Heikos Riesenfelge macht ohne Items 761 statt 868 Schaden wie zuvor, nach Etappe 6 waren es 262.
+- Robin gewinnt im Duell jetzt 66,0 % auf Schwer und 70,5 % auf Mittel (je 630 Duelle).
+- Endprüfung: 876 von 876 Regeltests und 338 von 338 Browserprüfungen bestanden. Fehlersuche mit 40 Matches (456 Runden, 27.900 Fähigkeiten, 935-mal mitten im Match gespeichert und geladen) und Klicktest mit Aron, Julian und Heiko bis Runde 4 ohne Auffälligkeit.
 
 ## Etappen
 

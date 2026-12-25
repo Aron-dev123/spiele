@@ -37,7 +37,7 @@ export const heiko: ChampionDaten = {
       leben: 1760, mana: 0, manaProSekunde: 0, angriff: 60, macht: 0, angriffeProSekunde: 0.92, reichweite: 1.8,
       ruestung: 34, widerstand: 46, tempo: 4.5,
     },
-    lebenJeStufe: 88,
+    lebenJeStufe: 79,
     angriffsbewegungen: ['turnfaust', 'turnkick'],
     passive: {
       art: 'extreme', name: 'Zwei Extreme', symbol: 'extreme',
