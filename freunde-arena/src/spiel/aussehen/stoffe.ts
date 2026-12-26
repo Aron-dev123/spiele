@@ -78,6 +78,9 @@ export const sichtSetzen = (m: THREE.Material, wert: number): void => {
   if (m.userData.sicht) m.userData.sicht.value = wert;
 };
 
+/** Lichtkante an Figuren, je Karte in ihrer eigenen Farbe. Sie hebt sie vom Boden ab. */
+export const randlicht = { value: new THREE.Color(0xffffff) };
+
 /**
  * Gezeichnete Schattierung in weichen Stufen mit hellem Rand. Mit `muster`
  * bekommen alle Punkte mit `aStoff` = 1 ein Karo, berechnet aus ihrer Lage in
@@ -88,9 +91,12 @@ export function toonStoff(o: { map?: THREE.Texture; farbig?: boolean; muster?: M
     gradientMap: verlauf, vertexColors: !!o.farbig, side: o.beidseitig ? THREE.DoubleSide : THREE.FrontSide, ...(o.map && { map: o.map }),
   });
   durchscheinend(m, (s) => {
-    s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', `
-      float rand = pow(1. - saturate(dot(normal, normalize(vViewPosition))), 3.);
-      outgoingLight += rand * vec3(.34, .3, .26) * (.35 + .65 * saturate(normal.y));
+    s.uniforms.uRandlicht = randlicht;
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uRandlicht;').replace('#include <opaque_fragment>', `
+      float rand = pow(1. - saturate(dot(normal, normalize(vViewPosition))), 2.6);
+      outgoingLight += rand * uRandlicht * (.3 + .7 * saturate(normal.y * .8 - normal.x * .45));
+      // Bei Treffern leuchten vor allem die Kanten, sonst wäre die Figur einen Moment lang nur ein heller Fleck
+      outgoingLight += rand * totalEmissiveRadiance * 1.6;
       #include <opaque_fragment>`);
     if (!o.muster) return;
     const { karo, hemd } = o.muster;

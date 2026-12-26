@@ -3514,6 +3514,123 @@ gruppe('Kamera', async ({ seite, pruefe, versetzen, starten }) => {
     return x < 6 && Math.abs(zurueck - 8) < 0.1;
   });
 });
+gruppe('Treffergefühl', async ({ seite, pruefe, warte, bildpunkt, starten, stellen }) => {
+  await starten();
+  // Heiko als Ziel: Er steht still, heilt sich nicht und hat keinen Schild, der den ersten Treffer schluckt
+  await seite.evaluate(() => {
+    const { arena } = window;
+    const Kampf = arena.simulation.constructor;
+    arena.aufraeumen();
+    arena.kampfZeigen(Kampf.neu({ startwert: 5, karte: 'herbsthof', belegung: ['robin', 'janko', 'heiko', 'julian'].map((champion, platz) => ({ platz, champion, steuerung: 'mensch' })) }));
+    arena.simulation.stand.kampf.beginn = arena.simulation.stand.takt;
+    // Meldet einen Treffer so, wie es die Regeln tun würden, ohne Leben abzuziehen
+    window.treffen = (einheit, ziel, anteil) => {
+      const { simulation: sim } = arena;
+      arena.treffer.sammeln({ art: 'schaden', einheit, ziel, menge: sim.einheit(ziel).werte.leben * anteil, typ: 'koerper', geblockt: 0, kritisch: false }, sim.einheit(ziel));
+      arena.treffer.zeigen(arena.darsteller, 0, true);
+    };
+  });
+  await warte(() => window.arena.simulation.stand.kampf.phase === 'laeuft');
+  await stellen(0, 0, 0);
+  await stellen(1, -9, -6);
+  await stellen(2, 2, 0);
+  await stellen(3, 9, -6);
+  await pruefe('schwerer Treffer: große Zahl, Figur knickt weg, Bild ruckt in Schlagrichtung', async () => {
+    const r = await seite.evaluate(async () => {
+      const { arena } = window;
+      const bild = () => new Promise((f) => requestAnimationFrame(f));
+      window.treffen(0, 2, 0.2);
+      const zahl = [...document.querySelectorAll('.ueberkopf > .koerper.gross')].length;
+      let ruck = 0, knick = 0;
+      for (let i = 0; i < 40; i++) {
+        await bild();
+        ruck = Math.max(ruck, arena.kamera.ruck.x);
+        knick = Math.max(knick, arena.darsteller.get(2).ansicht.schlag.kraft);
+      }
+      return { zahl, ruck, knick };
+    });
+    if (r.zahl !== 1 || r.ruck < 0.01 || r.knick < 0.5) throw new Error(JSON.stringify(r));
+    return `Ruck ${r.ruck.toFixed(2)} m`;
+  });
+  await pruefe('viele kleine Treffer zählen in einer Zahl hoch', () => seite.evaluate(async () => {
+    const voll = window.arena.simulation.einheit(2).werte.leben;
+    await new Promise((f) => setTimeout(f, 1600));
+    for (let i = 0; i < 5; i++) window.treffen(0, 2, 0.01);
+    const zahlen = [...document.querySelectorAll('.ueberkopf > .koerper')].map((z) => Number(z.textContent));
+    if (zahlen.length !== 1 || Math.abs(zahlen[0] - voll * 0.05) > 3) throw new Error(`${zahlen.join(' ')} statt ${Math.round(voll * 0.05)}`);
+    return `eine Zahl: ${zahlen[0]}`;
+  }));
+  await pruefe('ohne „Bild ruckt bei schweren Treffern“ bleibt die Kamera ruhig', async () => {
+    const r = await seite.evaluate(async () => {
+      const { arena } = window;
+      arena.einstellungen.wackeln = false;
+      arena.einstellungenAnwenden();
+      window.treffen(0, 2, 0.3);
+      arena.kamera.wackeln(0.5);
+      let ruck = 0;
+      for (let i = 0; i < 10; i++) {
+        await new Promise((f) => requestAnimationFrame(f));
+        ruck = Math.max(ruck, Math.abs(arena.kamera.kamera.position.x - arena.kamera.mitte.x));
+      }
+      arena.einstellungen.wackeln = true;
+      arena.einstellungenAnwenden();
+      return ruck;
+    });
+    if (r > 1e-6) throw new Error(`Bild ist um ${r.toFixed(3)} m verrutscht`);
+  });
+  await pruefe('Lebensbalken nebeneinander stehender Figuren überdecken sich nicht', async () => {
+    await stellen(2, 0.8, 0);
+    await seite.waitForTimeout(900);
+    const r = await seite.evaluate(() => {
+      const k = (id) => window.arena.ueberkopf.balken.get(id).wurzel.getBoundingClientRect();
+      const [a, b] = [k(0), k(2)];
+      return { frei: a.bottom <= b.top + 1 || b.bottom <= a.top + 1 || a.right <= b.left + 1 || b.right <= a.left + 1, a: [a.top, a.bottom], b: [b.top, b.bottom] };
+    });
+    if (!r.frei) throw new Error(JSON.stringify(r));
+    await stellen(2, 3, 0);
+  });
+  await pruefe('über einem Gegner wird der Mauszeiger zum Schwert, daneben nicht mehr', async () => {
+    const p = await bildpunkt(3, 0);
+    await seite.mouse.move(p.x, p.y - 12);
+    await warte(() => document.querySelector('#bild').classList.contains('gegner'));
+    const daneben = await bildpunkt(-3, 2);
+    await seite.mouse.move(daneben.x, daneben.y);
+    await warte(() => !document.querySelector('#bild').classList.contains('gegner'));
+  });
+  await pruefe('A zeigt die Angriffsreichweite, der angegriffene Gegner bekommt Klammern', async () => {
+    await stellen(2, 7, 0);
+    const p = await bildpunkt(7, 0);
+    await seite.mouse.move(p.x, p.y);
+    await seite.keyboard.press('a');
+    await warte(() => window.arena.zielanzeige.reichweite.visible);
+    await seite.mouse.click(p.x, p.y);
+    await warte(() => window.arena.klammern.netz.visible && !window.arena.zielanzeige.reichweite.visible);
+    await seite.keyboard.press('s');
+    await warte(() => !window.arena.klammern.netz.visible);
+  });
+  await pruefe('Kills stehen groß oben, der zweite kurz danach als Doppelkill', async () => {
+    await stellen(2, 3, 0);
+    await stellen(3, 3, 3);
+    const text = (id) => seite.evaluate((i) => {
+      const { arena } = window;
+      arena.treffer.gefallen(arena.darsteller.get(i), arena.darsteller.get(0), 0);
+      return document.querySelector('.abschuss.offen')?.textContent;
+    }, id);
+    const texte = [await text(2), await text(3)];
+    await seite.waitForTimeout(300);
+    await seite.screenshot({ path: path.join(bilder, 'doppelkill.png') });
+    if (texte.join('|') !== 'Erledigt!|Doppelkill!') throw new Error(texte.join('|'));
+    await warte(() => !document.querySelector('.abschuss.offen'));
+  });
+  await pruefe('bei wenig Leben pulsiert der Bildrand rot, danach wieder nicht', async () => {
+    const leben = (anteil) => seite.evaluate((a) => { const e = window.arena.simulation.einheit(0); e.leben = e.werte.leben * a; }, anteil);
+    await leben(0.15);
+    await warte(() => document.querySelector('.schmerz.knapp.offen'));
+    await seite.screenshot({ path: path.join(bilder, 'wenig-leben.png') });
+    await leben(1);
+    await warte(() => !document.querySelector('.schmerz.knapp.offen'));
+  });
+});
 gruppe('Pause und Einstellungen', async ({ seite, pruefe, warte, figur, versetzen, klick, starten, adresse }) => {
   await seite.click('.riege button:has-text("Tim München Master")');
   await starten();
@@ -3570,6 +3687,32 @@ gruppe('Grafikstufen', async ({ seite, pruefe, warte, starten }) => {
       });
     });
   }
+  await pruefe('Glanz und Farbstimmung nur auf mittel und hoch, und sie verändern das Bild, ohne es zu verfälschen', async () => {
+    const r = await seite.evaluate(() => {
+      const { arena } = window;
+      const { welt, renderer } = arena;
+      const gl = renderer.getContext();
+      const [b, h] = [gl.drawingBufferWidth, gl.drawingBufferHeight];
+      const mitte = () => {
+        const p = new Uint8Array(4 * 200 * 200);
+        welt.zeichnen(arena.kamera.kamera);
+        gl.readPixels((b - 200) / 2, (h - 200) / 2, 200, 200, gl.RGBA, gl.UNSIGNED_BYTE, p);
+        return p.reduce((s, x, i) => s + (i % 4 < 3 ? x : 0), 0) / (3 * 200 * 200);
+      };
+      const mit = welt.mitNachbild && mitte();
+      welt.ohneGlanz = true;
+      const ohne = !welt.mitNachbild && mitte();
+      welt.ohneGlanz = false;
+      arena.einstellungen.grafik = 'niedrig';
+      arena.einstellungenAnwenden();
+      const niedrig = welt.mitNachbild;
+      arena.einstellungen.grafik = 'hoch';
+      arena.einstellungenAnwenden();
+      return { mit, ohne, niedrig };
+    });
+    if (!r.mit || !r.ohne || r.niedrig || r.mit === r.ohne || Math.abs(r.mit - r.ohne) > 30) throw new Error(JSON.stringify(r));
+    return `mittlere Helligkeit ${r.ohne.toFixed(0)} ohne, ${r.mit.toFixed(0)} mit`;
+  });
   await pruefe('fällt die Grafikkarte kurz aus, pausiert das Spiel, und danach ist der Boden wieder da', async () => {
     /** Mittlere Helligkeit des gemalten Bodens. */
     const boden = () => seite.evaluate(() => {

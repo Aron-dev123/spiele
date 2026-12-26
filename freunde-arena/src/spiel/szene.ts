@@ -9,11 +9,14 @@ import { kulisseBauen } from './welt/kulisse';
 import { Beckenbild } from './welt/becken';
 import { Fackelschein, Flug } from './welt/stimmung';
 import { STILE } from './welt/stile';
+import { Nachbild } from './nachbild';
+import { bodenBeleben, bodenleben } from './welt/bodenleben';
+import { randlicht } from './aussehen/stoffe';
 
-export const STUFEN: Record<Grafikstufe, { pixel: number; schatten: number; boden: number; laub: number }> = {
-  niedrig: { pixel: 1, schatten: 0, boden: 1536, laub: 0 },
-  mittel: { pixel: 1.5, schatten: 2048, boden: 3072, laub: 60 },
-  hoch: { pixel: 2, schatten: 3072, boden: 4096, laub: 130 },
+export const STUFEN: Record<Grafikstufe, { pixel: number; schatten: number; boden: number; laub: number; nachbild: boolean }> = {
+  niedrig: { pixel: 1, schatten: 0, boden: 1536, laub: 0, nachbild: false },
+  mittel: { pixel: 1.5, schatten: 2048, boden: 3072, laub: 60, nachbild: true },
+  hoch: { pixel: 2, schatten: 3072, boden: 4096, laub: 130, nachbild: true },
 };
 
 /** Was nur zu einer Karte gehört. Wird beim Wechsel abgeräumt und neu gebaut. */
@@ -41,8 +44,13 @@ export class Welt {
   private flug: Flug | null = null;
   private stufe: Grafikstufe | null = null;
   private zeit = 0;
+  private readonly nachbild: Nachbild;
+  /** Auf langsamen Rechnern fällt der Glanz als Erstes weg, noch vor der Auflösung. */
+  ohneGlanz = false;
 
   constructor(private readonly renderer: THREE.WebGLRenderer, private readonly modelle: Modelle, karte: KartenDaten) {
+    this.nachbild = new Nachbild(renderer);
+    bodenBeleben(this.bodenMaterial);
     this.szene.background = this.hintergrund;
     this.szene.fog = this.nebel;
     this.szene.add(this.himmelslicht);
@@ -74,7 +82,10 @@ export class Welt {
     const alt = this.land as Landschaft | undefined;
     this.sichtnebel.neu();
     if (alt?.karte === karte) return;
-    const { himmel, nebel, sonne, licht, bodenglut, flamme } = STILE[karte.stil];
+    const { himmel, nebel, sonne, licht, bodenglut, flamme, rand, tonung, leben } = STILE[karte.stil];
+    randlicht.value.set(rand);
+    this.nachbild.tonung = tonung;
+    bodenleben.setzen(leben);
     this.hintergrund.set(himmel);
     this.nebel.color.set(nebel.farbe);
     Object.assign(this.nebel, { near: nebel.nah, far: nebel.fern });
@@ -145,11 +156,23 @@ export class Welt {
     this.flugNeu();
   }
 
+  /** Legt sich nur Bilder mit mittlerer und hoher Grafik ein wenig zurecht: Glanz, Kontrast, Farbstimmung. */
+  get mitNachbild(): boolean {
+    return !!this.stufe && STUFEN[this.stufe].nachbild && !this.ohneGlanz;
+  }
+
+  zeichnen(kamera: THREE.Camera): void {
+    this.renderer.info.reset();
+    this.renderer.render(this.szene, kamera);
+    if (this.mitNachbild) this.nachbild.anwenden();
+  }
+
   /** `buesche`: Gebüsche, in denen das eigene Team steht. Sie werden durchsichtig. */
   aktualisieren(
     dt: number, kamera: THREE.PerspectiveCamera, mitte: THREE.Vector3, figuren: readonly THREE.Vector3[], buesche: ReadonlySet<string | null>,
   ): void {
     this.zeit += dt;
+    bodenleben.zeit.value = this.zeit;
     this.land.gebuesch.aktualisieren(this.zeit, dt, figuren, buesche);
     this.land.schein.aktualisieren(this.zeit, this.renderer.domElement.height, kamera);
     this.land.becken.aktualisieren(this.zeit);

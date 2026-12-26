@@ -94,6 +94,14 @@ export class Kampfanzeige {
   /** Heller Schleier, solange du geblendet bist. */
   private readonly blendung = el('div', { class: 'blendung' });
   private readonly blitzlicht = el('div', { class: 'blitzlicht' });
+  /** Roter Bildrand: kurz bei jedem spürbaren Treffer, dauerhaft bei wenig Leben. */
+  private readonly schmerz = el('div', { class: 'schmerz' });
+  private readonly knapp = el('div', { class: 'schmerz knapp' });
+  /** Wer wen ausgeschaltet hat. */
+  private readonly abschuss = el('div', { class: 'abschuss' });
+  private abschussUhr = 0;
+  private schmerzUhr = 0;
+  private seiten = new Map<number, { champion: string; seite: string }>();
   /** Große Ansage mit ablaufendem Balken, wenn du selbst betäubt bist oder festgehalten wirst. */
   private readonly starre = el('div', { class: 'starre', hidden: true });
   private readonly starretext = el('b');
@@ -113,7 +121,7 @@ export class Kampfanzeige {
 
   constructor(private readonly portraets: Map<string, string>) {
     this.starre.append(this.starretext, this.starrezeit, el('span', {}, this.starrerest));
-    this.wurzel.append(this.blitzlicht, this.blendung, this.starre, this.teams, this.ansage, this.meldung, this.gast, this.leiste);
+    this.wurzel.append(this.blitzlicht, this.blendung, this.knapp, this.schmerz, this.abschuss, this.starre, this.teams, this.ansage, this.meldung, this.gast, this.leiste);
   }
 
   /** `ich`: Id der eigenen Figur, beim Zuschauen die Figur, der die Kamera folgt. */
@@ -177,9 +185,13 @@ export class Kampfanzeige {
     this.mana.style.background = '';
 
     this.karten.clear();
+    const seite = (u: Einheit) => (u.id === ich ? 'ich' : u.team === e.team ? 'partner' : 'feind');
+    this.seiten = new Map(stand.einheiten.map((u) => [u.id, { champion: u.champion, seite: seite(u) }]));
+    this.abschuss.classList.remove('offen');
+    this.knapp.classList.remove('offen');
     const karte = (u: Einheit) => {
       const leben = el('i');
-      const w = el('div', { class: `karte ${u.id === ich ? 'ich' : u.team === e.team ? 'partner' : 'feind'}` },
+      const w = el('div', { class: `karte ${seite(u)}` },
         el('img', { src: this.portraets.get(u.champion)!, alt: championNach(u.champion).name, draggable: false }), el('div', {}, leben));
       this.karten.set(u.id, { wurzel: w, leben });
       return w;
@@ -199,6 +211,35 @@ export class Kampfanzeige {
     this.gast.classList.add('offen');
     window.clearTimeout(this.gastUhr);
     this.gastUhr = window.setTimeout(() => this.gast.classList.remove('offen'), sekunden * 1000);
+  }
+
+  /** Du wurdest getroffen: Der Bildrand wird kurz rot, je nach Wucht von 0 bis 1. */
+  getroffen(kraft: number): void {
+    // Höchstens dreimal in der Sekunde, sonst flackert der Rand bei schnellen Gegnern
+    const jetzt = performance.now();
+    if (jetzt - this.schmerzUhr < 340) return;
+    this.schmerzUhr = jetzt;
+    this.schmerz.animate([{ opacity: 0.2 + 0.5 * kraft }, { opacity: 0 }], { duration: 320 + 200 * kraft, easing: 'ease-out' });
+  }
+
+  /** Der Knopf wird kurz eingedrückt und leuchtet auf, sobald die Fähigkeit wirklich losgeht. */
+  ausgeloest(taste: Ausloesetaste): void {
+    this.knoepfe.get(taste)?.wurzel.animate([
+      { scale: 0.84, filter: 'brightness(2)' }, { scale: 1.09, filter: 'brightness(1.35)', offset: 0.45 }, { scale: 1, filter: 'none' },
+    ], { duration: 250, easing: 'ease-out' });
+  }
+
+  /** Zeile oben in der Mitte: Wer hat wen ausgeschaltet? */
+  erledigt(taeter: number, opfer: number, doppelt: boolean): void {
+    const [t, o] = [this.seiten.get(taeter), this.seiten.get(opfer)];
+    if (!t || !o) return;
+    const bild = (s: { champion: string; seite: string }) => el('img', { class: s.seite, src: this.portraets.get(s.champion)!, alt: championNach(s.champion).name, draggable: false });
+    const text = doppelt ? 'Doppelkill!' : t.seite === 'ich' ? 'Erledigt!' : o.seite === 'ich' ? 'Erwischt!' : `${championNach(o.champion).name} liegt`;
+    this.abschuss.replaceChildren(bild(t), el('b', {}, text), bild(o));
+    this.abschuss.className = `abschuss offen ${t.seite}`;
+    this.abschuss.animate([{ scale: 1.5, opacity: 0 }, { scale: 0.96, opacity: 1, offset: 0.6 }, { scale: 1, opacity: 1 }], { duration: 260, easing: 'ease-out' });
+    window.clearTimeout(this.abschussUhr);
+    this.abschussUhr = window.setTimeout(() => this.abschuss.classList.remove('offen'), 2300);
   }
 
   /** Ein einzelnes Blitzlicht über dem ganzen Bild. */
@@ -286,6 +327,7 @@ export class Kampfanzeige {
     }
     const voll = Math.max(e.werte.leben, e.leben + schild(e));
     this.leben.style.transform = `scaleX(${e.leben / voll})`;
+    this.knapp.classList.toggle('offen', lebt(e) && kampf.phase === 'laeuft' && e.leben / e.werte.leben < 0.28);
     this.schildbalken.style.transform = `translateX(${(e.leben / voll) * 100}%) scaleX(${schild(e) / voll})`;
     this.lebenszahl.textContent = `${Math.ceil(e.leben)} / ${e.werte.leben}`;
     if (e.werte.mana) {

@@ -65,11 +65,14 @@ export class Klickmarken {
   }
 }
 
-/** Weicher dunkler Fleck unter einer Figur, wenn echte Schatten abgeschaltet sind. */
-export function fussfleck(): THREE.Mesh {
+/** Deckkraft der Flecken: Neben echten Schatten reicht ein Hauch, damit die Figur auf dem Boden steht. */
+export const FLECK = { ohneSchatten: 0.9, mitSchatten: 0.6 };
+
+/** Weicher dunkler Fleck unter einer Figur. */
+export function fussfleck(): THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial> {
   const m = new THREE.Mesh(
     fleckebene,
-    new THREE.MeshBasicMaterial({ map: lichtfleck(), color: 0x000000, transparent: true, opacity: 0.9, depthWrite: false }),
+    new THREE.MeshBasicMaterial({ map: lichtfleck(), color: 0x000000, transparent: true, opacity: FLECK.ohneSchatten, depthWrite: false }),
   );
   m.position.y = 0.03;
   return m;
@@ -98,6 +101,43 @@ export class Standring {
     this.netz.scale.setScalar(1.75);
     this.netz.position.y = 0.035;
     this.netz.renderOrder = 2;
+  }
+}
+
+/** Vier Klammern um den Gegner, den du gerade angreifst. */
+export class Zielklammern {
+  readonly netz = new THREE.Mesh(bodenebene, new THREE.ShaderMaterial({
+    uniforms: { uZeit: { value: 0 }, uAuf: { value: 0 } },
+    vertexShader: 'varying vec2 vP; void main() { vP = uv * 2. - 1.; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+    fragmentShader: `varying vec2 vP; uniform float uZeit, uAuf;
+      void main() {
+        float w = atan(vP.y, vP.x) + uZeit * .9, r = length(vP), stelle = mix(1.05, .84, uAuf);
+        float bogen = smoothstep(.3, .42, abs(sin(w * 2.)));
+        float a = (1. - smoothstep(.028, .05, abs(r - stelle * .95))) * bogen;
+        float innen = (1. - smoothstep(.02, .035, abs(r - stelle * .95 + .09))) * smoothstep(.93, .97, abs(sin(w * 2.)));
+        gl_FragColor = vec4(1., .5, .34, max(a, innen) * uAuf * .95);
+      }`,
+    transparent: true, depthWrite: false,
+  }));
+  private wer: number | null = null;
+
+  constructor() {
+    this.netz.scale.setScalar(2.5);
+    this.netz.renderOrder = 2;
+    this.netz.visible = false;
+  }
+
+  /** `ziel` ist null, solange du niemanden angreifst. */
+  aktualisieren(dt: number, ziel: { id: number; ort: Punkt; groesse: number } | null): void {
+    const u = this.netz.material.uniforms;
+    u.uZeit.value += dt;
+    if (ziel && ziel.id !== this.wer) u.uAuf.value = 0;
+    this.wer = ziel?.id ?? null;
+    u.uAuf.value += ((ziel ? 1 : 0) - u.uAuf.value) * (1 - Math.exp(-dt * 16));
+    this.netz.visible = u.uAuf.value > 0.03;
+    if (!ziel) return;
+    this.netz.position.set(ziel.ort.x, 0.04, ziel.ort.z);
+    this.netz.scale.setScalar(2.5 * ziel.groesse);
   }
 }
 

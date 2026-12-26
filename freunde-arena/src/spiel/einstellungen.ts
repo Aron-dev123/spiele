@@ -47,6 +47,8 @@ export type Ausloesen = keyof typeof AUSLOESEN;
 export interface Einstellungen {
   ausloesen: Ausloesen;
   schadenszahlen: boolean;
+  /** Ruckt und wackelt das Bild bei schweren Treffern? */
+  wackeln: boolean;
   grafik: Grafikstufe;
   kameraFest: boolean;
   randScrollen: boolean;
@@ -75,6 +77,7 @@ export interface Einstellungen {
 export const STANDARD: Einstellungen = {
   ausloesen: 'loslassen',
   schadenszahlen: true,
+  wackeln: true,
   grafik: 'mittel',
   kameraFest: true,
   randScrollen: true,
@@ -108,7 +111,7 @@ export function einstellungenLaden(): Einstellungen {
   }
   if (roh.grafik && roh.grafik in GRAFIKSTUFEN) e.grafik = roh.grafik;
   if (roh.ausloesen && roh.ausloesen in AUSLOESEN) e.ausloesen = roh.ausloesen;
-  for (const k of ['schadenszahlen', 'kameraFest', 'randScrollen', 'bildrate', 'tastenhilfe', 'laufweg', 'ton', 'eingefuehrt'] as const) {
+  for (const k of ['schadenszahlen', 'wackeln', 'kameraFest', 'randScrollen', 'bildrate', 'tastenhilfe', 'laufweg', 'ton', 'eingefuehrt'] as const) {
     if (typeof roh[k] === 'boolean') e[k] = roh[k];
   }
   if (typeof roh.kameraTempo === 'number') e.kameraTempo = Math.min(2, Math.max(0.5, roh.kameraTempo));

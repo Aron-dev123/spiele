@@ -298,7 +298,7 @@ export class Oberflaeche {
   einstellungenZeigen(pause: boolean): void {
     this.pause = pause;
     const e = this.einstellungen;
-    const schalter = (text: string, feld: 'schadenszahlen' | 'randScrollen' | 'bildrate' | 'tastenhilfe' | 'laufweg' | 'ton') =>
+    const schalter = (text: string, feld: 'schadenszahlen' | 'wackeln' | 'randScrollen' | 'bildrate' | 'tastenhilfe' | 'laufweg' | 'ton') =>
       el('label', { class: 'zeile' }, el('span', {}, text),
         el('input', { type: 'checkbox', checked: e[feld], onchange: (x) => {
           e[feld] = (x.target as HTMLInputElement).checked;
@@ -340,6 +340,7 @@ export class Oberflaeche {
           el('label', { class: 'zeile' }, el('span', {}, 'Musik'), musik),
           el('h3', {}, 'Kamera'),
           auswahl('Führung', 'kamera', { fest: 'Fest', frei: 'Frei' }, e.kameraFest ? 'fest' : 'frei', (w) => (e.kameraFest = w === 'fest')),
+          schalter('Bild ruckt bei schweren Treffern', 'wackeln'),
           schalter('Freie Kamera am Bildrand bewegen', 'randScrollen'),
           el('label', { class: 'zeile' }, el('span', {}, 'Tempo der freien Kamera'), tempo)),
         el('div', {},

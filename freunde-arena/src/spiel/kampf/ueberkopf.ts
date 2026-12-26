@@ -39,7 +39,15 @@ interface Balken {
   uhr: Kontrolluhr;
 }
 
-interface Text { e: HTMLElement; x: number; y: number; z: number; alter: number; seite: number }
+interface Text {
+  e: HTMLElement; x: number; y: number; z: number; alter: number; seite: number;
+  /** Nur bei Schadenszahlen: Größe, 1 ist normal. Wörter haben 0. */
+  mass: number;
+}
+/** Schnelle Treffer auf dasselbe Ziel laufen so lange in einer Zahl zusammen, in Sekunden: höchstens so weit auseinander, höchstens so lange. */
+const SAMMELN = { pause: 0.32, laenge: 1.1 };
+/** So viel Platz braucht ein Lebensbalken mit Namen, in Bildpunkten. Kontrollbalken und Schildchen kommen dazu. */
+const BALKENPLATZ = { breite: 116, hoehe: 38, kontrolle: 22, zeichen: 18 };
 
 /** Lebensbalken über den Figuren und aufsteigende Zahlen. */
 export class Ueberkopf {
@@ -49,6 +57,11 @@ export class Ueberkopf {
   private readonly sprueche = new Map<number, { e: HTMLElement; d: Darsteller; rest: number }>();
   private readonly texte: Text[] = [];
   private geheilt: { wer: number; menge: number; text: Text } | null = null;
+  /** Laufende Summen je Ziel und Schadensart. */
+  private readonly summen = new Map<string, { menge: number; kraft: number; zuletzt: number; beginn: number; text: Text }>();
+  /** Um wie viele Bildpunkte ein Balken einem anderen nach oben ausweicht. */
+  private readonly ausgewichen = new Map<number, number>();
+  private zeit = 0;
   private naechster = 0;
   private seite: (e: Einheit) => Seite = () => 'feind';
   private readonly v = new THREE.Vector3();
@@ -57,7 +70,7 @@ export class Ueberkopf {
     for (let i = 0; i < 70; i++) {
       const e = el('b', {});
       this.wurzel.append(e);
-      this.texte.push({ e, x: 0, y: 0, z: 0, alter: 1, seite: 0 });
+      this.texte.push({ e, x: 0, y: 0, z: 0, alter: 1, seite: 0, mass: 0 });
     }
   }
 
@@ -132,6 +145,8 @@ export class Ueberkopf {
     this.pflanzen.clear();
     for (const s of this.sprueche.values()) s.e.remove();
     this.sprueche.clear();
+    this.summen.clear();
+    this.ausgewichen.clear();
     for (const t of this.texte) {
       t.alter = 1;
       t.e.className = '';
@@ -150,7 +165,7 @@ export class Ueberkopf {
 
   private schreiben(d: Darsteller, text: string, art: string): Text {
     const t = this.texte[this.naechster++ % this.texte.length];
-    Object.assign(t, { x: d.ort.x, y: 1.7, z: d.ort.z, alter: 0, seite: (this.naechster % 2 ? 1 : -1) * (26 + Math.random() * 26) });
+    Object.assign(t, { x: d.ort.x, y: 1.7, z: d.ort.z, alter: 0, seite: (this.naechster % 2 ? 1 : -1) * (26 + Math.random() * 26), mass: 0 });
     t.e.textContent = text;
     t.e.className = art;
     return t;
@@ -179,13 +194,37 @@ export class Ueberkopf {
   wort(x: number, y: number, z: number, text: string, art: string): void {
     if (!blickfeld.ort(x, z)) return;
     const t = this.texte[this.naechster++ % this.texte.length];
-    Object.assign(t, { x, y, z, alter: 0, seite: 0 });
+    Object.assign(t, { x, y, z, alter: 0, seite: 0, mass: 0 });
     t.e.textContent = text;
     t.e.className = art;
   }
 
-  schaden(d: Darsteller, menge: number, typ: 'koerper' | 'magie', selbst: boolean, kritisch = false): void {
-    if (d.sichtbar && menge >= 1) this.schreiben(d, `${Math.round(menge)}${kritisch ? '!' : ''}`, `${typ}${selbst ? ' selbst' : ''}${kritisch ? ' kritisch' : ''}${menge > 140 ? ' gross' : ''}`);
+  /** Schadenszahl. Je schwerer der Treffer (`kraft` von 0 bis 1), desto größer. Schnelle Folgen zählen in einer Zahl hoch. */
+  schaden(d: Darsteller, menge: number, typ: 'koerper' | 'magie', selbst: boolean, kritisch = false, kraft = 0): void {
+    if (!d.sichtbar || menge < 1) return;
+    const k = `${d.id}-${typ}`;
+    const s = this.summen.get(k);
+    const klasse = (g: boolean) => `${typ}${selbst ? ' selbst' : ''}${kritisch ? ' kritisch' : ''}${g ? ' gross' : ''}`;
+    const mass = (w: number) => (selbst ? 0.85 : 1) * (1 + 0.75 * w + (kritisch ? 0.2 : 0));
+    // Volltreffer bekommen immer ihre eigene Zahl
+    if (s && !kritisch && kraft < 0.45 && s.kraft < 0.45 && s.text.alter < 1 && this.zeit - s.zuletzt < SAMMELN.pause && this.zeit - s.beginn < SAMMELN.laenge) {
+      s.menge += menge;
+      s.zuletzt = this.zeit;
+      s.kraft = Math.min(0.44, Math.max(s.kraft, kraft) + 0.04);
+      s.text.e.textContent = String(Math.round(s.menge));
+      Object.assign(s.text, { alter: 0, x: d.ort.x, z: d.ort.z, mass: mass(s.kraft) });
+      return;
+    }
+    const text = this.schreiben(d, `${Math.round(menge)}${kritisch ? '!' : ''}`, klasse(kraft > 0.6));
+    // Eigener Schaden steigt neben dem Ziel auf, abwechselnd rechts und links, damit die Figur zu sehen bleibt
+    text.mass = mass(kraft);
+    this.summen.set(k, { menge, kraft, zuletzt: this.zeit, beginn: this.zeit, text });
+  }
+
+  /** Der Balken eines Gegners zuckt, wenn du ihn triffst. */
+  getroffen(id: number, kraft: number): void {
+    const leiste = this.balken.get(id)?.leben.parentElement;
+    leiste?.animate([{ filter: `brightness(${1.3 + kraft})`, scale: `${1 + 0.1 * kraft} ${1.1 + 0.45 * kraft}` }, { filter: 'none', scale: '1 1' }], { duration: 140 + 90 * kraft, easing: 'ease-out' });
   }
 
   heilung(d: Darsteller, menge: number): void {
@@ -201,7 +240,30 @@ export class Ueberkopf {
     if (d.sichtbar && text) this.schreiben(d, text, 'zustand');
   }
 
+  /** Schiebt Balken auseinander, die sich überdecken: Der weiter hinten stehende rückt nach oben. */
+  private balkenOrdnen(orte: { id: number; x: number; y: number; h: number }[], dt: number): void {
+    // Wer schon ausweicht, bleibt oben, solange er nicht deutlich weiter vorn steht. Sonst tauschen zwei Balken ständig die Plätze
+    const rang = (o: { id: number; y: number }) => o.y - ((this.ausgewichen.get(o.id) ?? 0) > 5 ? 30 : 0);
+    orte.sort((a, b) => rang(b) - rang(a));
+    const fertig: { x: number; y: number; h: number }[] = [];
+    for (const o of orte) {
+      let hoch = 0;
+      for (const f of fertig) {
+        const frei = Math.abs(o.x - f.x) >= BALKENPLATZ.breite || o.y - hoch <= f.y - f.h || o.y - hoch - o.h >= f.y;
+        if (!frei) hoch = o.y - f.y + f.h;
+      }
+      const alt = this.ausgewichen.get(o.id) ?? 0;
+      const neu = dt > 0 ? alt + (hoch - alt) * (1 - Math.exp(-dt * 13)) : hoch;
+      this.ausgewichen.set(o.id, neu);
+      fertig.push({ x: o.x, y: o.y - hoch, h: o.h });
+      o.y -= neu;
+      this.balken.get(o.id)!.wurzel.style.transform = `translate(${o.x.toFixed(1)}px, ${o.y.toFixed(1)}px) translate(-50%, -100%)`;
+    }
+  }
+
   aktualisieren(dt: number, takt: number, einheiten: readonly Einheit[], darsteller: Map<number, Darsteller>, kamera: THREE.Camera): void {
+    this.zeit += dt;
+    const orte: { id: number; x: number; y: number; h: number }[] = [];
     for (const e of einheiten) {
       const b = this.balken.get(e.id);
       const d = darsteller.get(e.id);
@@ -248,10 +310,9 @@ export class Ueberkopf {
         b.zeichenstand = z;
         b.zeichen.replaceChildren(...(z ? z.split(',') : []).map((a) => el('span', { class: a }, DAUERZEICHEN[a as Zustandsart]!)));
       }
-      if (!zeigen) continue;
-      const p = this.ueberFigur(d, kamera);
-      b.wurzel.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px) translate(-50%, -100%)`;
+      if (zeigen) orte.push({ id: e.id, ...this.ueberFigur(d, kamera), h: BALKENPLATZ.hoehe + (b.uhr.art ? BALKENPLATZ.kontrolle : 0) + (z ? BALKENPLATZ.zeichen : 0) });
     }
+    this.balkenOrdnen(orte, dt);
     for (const [id, s] of this.sprueche) {
       s.rest -= dt;
       if (s.rest <= 0 || !s.d.sichtbar) {
@@ -261,11 +322,15 @@ export class Ueberkopf {
       }
       const p = this.ueberFigur(s.d, kamera);
       // `translate` statt `transform`: Sonst verschiebt das Aufploppen die Blase quer über den Bildschirm
-      s.e.style.translate = `calc(${p.x.toFixed(1)}px - 50%) calc(${(p.y - 44).toFixed(1)}px - 100%)`;
+      s.e.style.translate = `calc(${p.x.toFixed(1)}px - 50%) calc(${(p.y - 44 - (this.ausgewichen.get(id) ?? 0)).toFixed(1)}px - 100%)`;
       s.e.style.opacity = Math.min(1, s.rest / 0.2).toFixed(2);
     }
     for (const t of this.texte) {
       if (t.alter >= 1) continue;
+      if (t.mass) {
+        this.zahlBewegen(t, dt, kamera);
+        continue;
+      }
       t.alter = Math.min(1, t.alter + dt / (t.e.classList.contains('wort') ? 1.5 : 0.9));
       const p = this.aufBild(t.x, t.y, t.z, kamera);
       const hoch = 1 - (1 - t.alter) ** 2.5;
@@ -273,5 +338,18 @@ export class Ueberkopf {
       t.e.style.opacity = t.alter > 0.6 ? ((1 - t.alter) / 0.4).toFixed(2) : '1';
       if (t.alter >= 1) t.e.className = '';
     }
+  }
+
+  /** Schadenszahl: springt groß auf, steht einen Moment und steigt dann weg. */
+  private zahlBewegen(t: Text, dt: number, kamera: THREE.Camera): void {
+    t.alter = Math.min(1, t.alter + dt / (0.75 + 0.25 * t.mass));
+    const p = this.aufBild(t.x, t.y, t.z, kamera);
+    const s = t.alter * (0.75 + 0.25 * t.mass);
+    const knall = 1 + 0.75 * Math.exp(-s * 24);
+    const hoch = 1 - (1 - t.alter) ** 2;
+    const weg = t.alter > 0.62 ? (1 - t.alter) / 0.38 : 1;
+    t.e.style.transform = `translate(${(p.x + t.seite * (1 + 0.45 * hoch)).toFixed(1)}px, ${(p.y - hoch * 46).toFixed(1)}px) translate(-50%, -50%) scale(${(t.mass * knall * (0.7 + 0.3 * weg)).toFixed(3)})`;
+    t.e.style.opacity = weg.toFixed(2);
+    if (t.alter >= 1) t.e.className = '';
   }
 }

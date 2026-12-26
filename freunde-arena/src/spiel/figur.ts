@@ -12,6 +12,9 @@ export { type Lage, RUHE } from './aussehen';
 const LAUFTEMPO_ANIMATION = 4.5;
 const UMRISSFARBE = new THREE.Color(0x1d1424);
 const UMRISS_ZIEL = new THREE.Color(0xff5a3c);
+/** Lichtblitz bei einem Treffer, je nach Art des Schadens. */
+const BLITZ = { koerper: [1, 0.74, 0.52], magie: [0.56, 0.78, 1.15] } as const;
+export type Trefferart = keyof typeof BLITZ;
 
 /**
  * Animation je Bewegung. `kontakt` ist der gemessene Moment, in dem Waffe oder
@@ -184,6 +187,12 @@ export class FigurAnsicht {
   /** Laufende einmalige Bewegung: bis `kontakt` läuft sie im Takt des Ausholens, danach normal aus. */
   private bewegung: { aktion: THREE.AnimationAction; ab: number; kontakt: number; art: string } | null = null;
   private blitz = 0;
+  private blitzart: Trefferart = 'koerper';
+  /** Der letzte Treffer: Richtung in der Welt, Wucht und Sekunden seither. */
+  private readonly schlag = { x: 0, z: 0, kraft: 0, uhr: 1 };
+  /** So lange steht die Bewegung noch still. */
+  private halt = 0;
+  private gemeint = false;
   private lagGerade = false;
   private betaeubtGerade = false;
   private siegtGerade = false;
@@ -267,6 +276,8 @@ export class FigurAnsicht {
   /** Spielt eine Bewegung so ab, dass sie nach `dauer` Sekunden genau trifft. */
   ausholen(art: Bewegung, dauer: number): void {
     const b = BEWEGUNGEN[art];
+    // Sonst käme der nächste Schlag zu spät an
+    this.halt = 0;
     this.spielen(b.clip, Math.min(0.08, dauer * 0.4), true);
     this.aktiv!.time = b.ab;
     this.aktiv!.timeScale = dauer > 0 ? (b.kontakt - b.ab) / dauer : 1;
@@ -291,18 +302,33 @@ export class FigurAnsicht {
   }
 
   /** Kurzes Aufleuchten bei einem Treffer. */
-  aufblitzen(staerke = 1): void {
+  aufblitzen(staerke = 1, art: Trefferart = 'koerper'): void {
     this.blitz = Math.max(this.blitz, staerke);
+    this.blitzart = art;
+  }
+
+  /** Ein Schlag aus einer Richtung: Die Figur knickt weg und federt zurück. `kraft` geht von 0 bis 1. */
+  einstecken(x: number, z: number, kraft: number): void {
+    const s = this.schlag;
+    // Ein leichter Treffer kurz nach einem schweren soll den schweren nicht abwürgen
+    if (kraft < s.kraft * Math.exp(-s.uhr * 11)) return;
+    Object.assign(s, { x, z, kraft, uhr: 0 });
+  }
+
+  /** Hält die Bewegung einen Augenblick an, damit ein schwerer Treffer sitzt. */
+  anhalten(sekunden: number): void {
+    this.halt = Math.max(this.halt, sekunden);
   }
 
   /** Hebt die Figur als Angriffsziel unter dem Mauszeiger hervor. */
   hervorheben(an: boolean): void {
+    this.gemeint = an;
     this.umrissMaterial.color.copy(an ? UMRISS_ZIEL : UMRISSFARBE);
   }
 
   /** Umrissdicke in Metern; wird an die Entfernung der Kamera angepasst. */
   set umriss(dicke: number) {
-    this.umrissDicke.value = dicke;
+    this.umrissDicke.value = this.gemeint ? dicke * 1.55 : dicke;
   }
 
   /** Dreht sofort, ohne weichen Übergang. */
@@ -410,22 +436,26 @@ export class FigurAnsicht {
     this.schwanken += dt * (l.verwirrt ? 11 : 9);
     this.koerper.rotation.z = this.neigung + (l.betaeubt || l.verwirrt ? Math.sin(this.schwanken) * (l.verwirrt ? 0.17 : 0.1) : 0);
     this.kippen(l, dt);
+    this.federn(l, dt);
     this.schatten += ((l.gefallen ? 0.55 : l.imBusch ? 0.72 : 1) - this.schatten) * (1 - Math.exp(-dt * 10));
-    this.blitz = Math.max(0, this.blitz - dt * 7);
+    this.blitz = Math.max(0, this.blitz - dt * 7.5);
+    const [rot, gruen, blau] = BLITZ[this.blitzart];
     const kalt = l.verlangsamt ? 0.16 : 0;
     for (const m of this.bau.stoffe) {
       m.color.setScalar(this.schatten);
-      m.emissive.setRGB(this.blitz * 0.75, this.blitz * 0.6 + kalt * 0.6, this.blitz * 0.5 + kalt);
+      m.emissive.setRGB(this.blitz * rot * 0.27, this.blitz * gruen * 0.27 + kalt * 0.6, this.blitz * blau * 0.27 + kalt);
     }
     // Getarnt ist sie nur für das eigene Team noch zu sehen, und zwar blass
     this.sicht += ((l.getarnt ? 0.42 : 1) - this.sicht) * (1 - Math.exp(-dt * 14));
     for (const m of [...this.bau.stoffe, this.umrissMaterial]) sichtSetzen(m, this.sicht);
-    this.mischer.update(dt);
+    this.halt = Math.max(0, this.halt - dt);
+    const lauf = this.halt > 0 ? dt * 0.05 : dt;
+    this.mischer.update(lauf);
     // Beim Fahren sitzt die Figur tiefer und etwas weiter vorn
     const sitzt = l.faehrt && !l.gefallen;
     this.bau.modell.position.set(0, sitzt ? this.sitz.y : 0, sitzt ? this.sitz.z : 0);
     const h = this.bewegung;
-    this.bau.bewegen?.(dt, l, h?.art ?? null, h ? (h.aktion.time - h.ab) / Math.max(0.01, h.kontakt - h.ab) : 0);
+    this.bau.bewegen?.(lauf, l, h?.art ?? null, h ? (h.aktion.time - h.ab) / Math.max(0.01, h.kontakt - h.ab) : 0);
   }
 
   /** Dreht die Figur um ihre Körpermitte. Liegend sinkt die Mitte so weit, dass sie auf dem Boden aufliegt. */
@@ -445,6 +475,22 @@ export class FigurAnsicht {
     const [c, s] = [Math.cos(this.kippung), Math.sin(this.kippung)];
     this.koerper.rotation.x = this.kippung;
     this.koerper.position.set(0, MITTE - MITTE * c - (1 - Math.abs(c)) * (MITTE - 0.36), -MITTE * s);
+  }
+
+  /** Neigt den Körper vom letzten Schlag weg und staucht ihn kurz. */
+  private federn(l: Lage, dt: number): void {
+    const s = this.schlag;
+    s.uhr += dt;
+    const k = l.gefallen || l.getragen || l.fliegt !== null || s.uhr > 0.5 ? 0 : s.kraft * Math.exp(-s.uhr * 11) * Math.cos(s.uhr * 21);
+    // Aus der Welt in die Richtung, in die die Figur gerade schaut
+    const [sin, cos] = [Math.sin(this.winkel), Math.cos(this.winkel)];
+    const quer = s.x * cos - s.z * sin;
+    const laengs = s.x * sin + s.z * cos;
+    this.koerper.rotation.x += laengs * k * 0.34;
+    this.koerper.rotation.z -= quer * k * 0.34;
+    this.koerper.position.x += quer * k * 0.16;
+    this.koerper.position.z += laengs * k * 0.16;
+    this.koerper.scale.set(1 + k * 0.07, 1 - k * 0.11, 1 + k * 0.07);
   }
 
   entsorgen(): void {

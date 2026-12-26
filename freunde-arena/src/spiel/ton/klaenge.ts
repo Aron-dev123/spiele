@@ -43,6 +43,24 @@ export const REZEPTE = {
   },
   niederlage: { dauer: 1.7, spitze: 0.42, bauen: (k) => { [[0, -5], [0.28, -6], [0.56, -7], [0.84, -9]].forEach(([ab, h], i) => k.ton({ ab, lang: i === 3 ? 0.85 : 0.3, f: i === 3 ? [[0, note(h)], [0.8, note(h - 1.2)]] : note(h), laut: 0.8, an: 0.03, halb: i === 3 ? 0.4 : 0.2, teile: [1, 0.7, 0.5, 0.4, 0.2, 0.1], zittern: i === 3 ? 0.02 : 0 })); return k.hall(0.3); } },
 
+  // Treffer und Kills
+  volltreffer: { dauer: 0.34, spitze: 0.6, fassungen: 3, bauen: (k, z) => aufschlag(k, 82 + z() * 10, 1.3)
+    .rauschen({ lang: 0.05, f: 3400 + z() * 500, guete: 0.7, laut: 0.75, halb: 0.009 })
+    .ton({ lang: 0.12, f: [[0, 880 + z() * 90], [0.09, 420]], laut: 0.28, halb: 0.02, teile: [1, 0.4] }).saettigen(1.7) },
+  erledigt: { dauer: 1.1, spitze: 0.62, bauen: (k) => {
+    aufschlag(k, 58, 1.4).metall({ lang: 1, f: 392, laut: 0.34, halb: 0.2, verhaeltnis: [1, 1.5, 2.02, 2.98] });
+    ([[0.03, 3], [0.15, 10]] as const).forEach(([ab, h]) => k.ton({ ab, lang: 0.55, f: note(h), laut: 0.55, an: 0.01, halb: 0.17, teile: trompete }));
+    return k.hall(0.3);
+  } },
+  doppelkill: { dauer: 1.5, spitze: 0.68, bauen: (k) => {
+    aufschlag(k, 54, 1.5);
+    aufschlag(k, 54, 1.2, 0.14);
+    ([[0.03, 3], [0.14, 10], [0.27, 15]] as const).forEach(([ab, h], i) => {
+      for (const [d, l] of [[0, 0.62], [-5, 0.36]] as const) k.ton({ ab, lang: i === 2 ? 1 : 0.2, f: note(h + d), laut: l, an: 0.01, halb: i === 2 ? 0.3 : 0.1, teile: trompete, zittern: i === 2 ? 0.005 : 0 });
+    });
+    return k.hall(0.35);
+  } },
+
   // Kusi
   klimmzug: { dauer: 0.5, spitze: 0.42, fassungen: 2, bauen: (k, z) => {
     k.metall({ lang: 0.42, f: 310 + z() * 40, laut: 0.7, halb: 0.09, verhaeltnis: [1, 2.32, 4.1, 6.3] });

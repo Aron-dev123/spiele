@@ -34,7 +34,8 @@ export class Eingabe {
   aktiv = false;
   /** Fähigkeit, deren Zielanzeige gerade zu sehen ist. */
   zielt: Ausloesetaste | null = null;
-  private angriffBereit = false;
+  /** A ist gedrückt, der nächste Linksklick wird eine Angriffsbewegung. */
+  angriffBereit = false;
   private rechtsSeit = -1;
   private zieht = false;
   private readonly pfeile = new Set<string>();
@@ -86,6 +87,11 @@ export class Eingabe {
   private angriffVormerken(an: boolean): void {
     this.angriffBereit = an;
     this.flaeche.classList.toggle('zielt', an);
+  }
+
+  /** Über einem Gegner wird der Zeiger zum Schwert. */
+  gegnerUnterMaus(an: boolean): void {
+    this.flaeche.classList.toggle('gegner', an);
   }
 
   private druecken(e: PointerEvent): void {

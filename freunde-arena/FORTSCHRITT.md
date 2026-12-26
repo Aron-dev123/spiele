@@ -2,9 +2,9 @@
 
 ## Stand
 
-**Etappe 6 (Feinschliff) ist fertig gebaut und geprüft und wartet auf das Okay des Nutzers.** Etappe 1 bis 5 sind abgenommen, alle 14 Freunde sind freigegeben. Auf der Webseite steht der Stand vom 25.12.2026, mit Passwort und BETA. Nach Etappe 6 kamen am 24.12.2026 stärkere Fähigkeiten mit längeren Abklingzeiten, zwei weitere Angleichungen und der Nebel dazu, am 25.12.2026 neue Bilder für Items, Augments und Fähigkeiten sowie die Ideen 1 bis 6 aus dem Vorbild (siehe unten). Seit dem Abend des 25.12.2026 heißt das Spiel „Arena 2.0“. Dieser Stand mit Arons Gelbschein, dem neuen Robin, stärkeren Items und der sechsten Angleichung steht auf Wunsch des Nutzers seit demselben Abend auf der Webseite. Seit dem 26.12.2026 steht dort die leichtere Fassung mit weniger Leben und schwächeren Computern auf Leicht und Mittel (siehe „Schwierigkeit und Schaden“).
+**Etappe 6 (Feinschliff) ist fertig gebaut und geprüft und wartet auf das Okay des Nutzers.** Etappe 1 bis 5 sind abgenommen, alle 14 Freunde sind freigegeben. Auf der Webseite steht der Stand vom 25.12.2026, mit Passwort und BETA. Nach Etappe 6 kamen am 24.12.2026 stärkere Fähigkeiten mit längeren Abklingzeiten, zwei weitere Angleichungen und der Nebel dazu, am 25.12.2026 neue Bilder für Items, Augments und Fähigkeiten sowie die Ideen 1 bis 6 aus dem Vorbild (siehe unten). Seit dem Abend des 25.12.2026 heißt das Spiel „Arena 2.0“. Dieser Stand mit Arons Gelbschein, dem neuen Robin, stärkeren Items und der sechsten Angleichung steht auf Wunsch des Nutzers seit demselben Abend auf der Webseite. Seit dem 26.12.2026 steht dort die leichtere Fassung mit weniger Leben und schwächeren Computern auf Leicht und Mittel (siehe „Schwierigkeit und Schaden“). Danach kamen auf dem Arbeitszweig Treffergefühl, Licht und Farben dazu (siehe „Optik und Spielgefühl“), auf der Webseite sind sie noch nicht.
 
-Geprüft mit 878 Regel-, Daten- und Klangtests und 338 Prüfungen im Browser (Chromium), darunter ein ganzes Match von der ersten Runde bis zum Endstand.
+Geprüft mit 883 Regel-, Daten- und Klangtests und 349 Prüfungen im Browser (Chromium), darunter ein ganzes Match von der ersten Runde bis zum Endstand.
 
 - Ablauf: Championauswahl, auf Wunsch mit Partner, dann Runden aus Vorbereitung, Kampf und Rundenergebnis, bis ein Team übrig ist. Es laufen immer zwei Kämpfe gleichzeitig. Wer früher fertig ist, schaut beim anderen zu. Bei drei Teams setzt reihum eines aus.
 - Festzelt vor Runde 2 und 8: Drei Gaststars stehen zur Wahl, alle laufen auf eines der drei Felder, dann wird jemand gezogen. Der Gast auf seinem Feld bleibt bis zum Ende des Matchs. Zwanzig Gaststars, alle erfunden. Neun greifen in den Kampf ein, elf ändern eine Regel für alle.
@@ -17,7 +17,7 @@ Geprüft mit 878 Regel-, Daten- und Klangtests und 338 Prüfungen im Browser (Ch
 - Husch schlägt mit goldenem Blitz am Start und am Ziel ein.
 - Zwölf Grundwerte stehen im Kampf links in der Leiste und im Shop unter der Figur, Kills, Tode und Vorlagen oben rechts.
 - „Nur ein Kampf“ im Menü startet weiterhin den einzelnen Testkampf ohne Shop. Die Karte lässt sich daneben aussuchen.
-- 207 Klänge. Geprüft sind nur Messwerte, gehört hat sie noch niemand.
+- 210 Klänge. Geprüft sind nur Messwerte, gehört hat sie noch niemand.
 
 Seit Etappe 6 dazu:
 
@@ -86,6 +86,8 @@ Seit Etappe 6 dazu:
 - [x] Stufe „Leicht“ ausgeglichener machen: hat sich erledigt, der Nutzer möchte die Stufen leichter statt schwerer
 - [x] Mittel zu schwer, eigener Schaden zu klein (Rückmeldung vom 25.12.2026), siehe „Schwierigkeit und Schaden“
 - [x] Okay für `main` mit der leichteren Fassung (Nutzer, 26.12.2026)
+- [x] Optik und Spielgefühl weiter verbessert (Wunsch vom 26.12.2026), siehe „Optik und Spielgefühl“
+- [ ] Okay für `main` mit dem Stand „Optik und Spielgefühl“
 - [ ] „Nur ein Kampf“ läuft ohne Items. Dort sind die Unterschiede größer als im Match (44 bis 55 %), siehe „Dritte Angleichung“
 - [ ] Musik und Klänge anhören (kann nur der Nutzer)
 - [ ] Edge und Firefox sind nicht getestet, nur Chromium (Grundlage von Chrome und Edge)
@@ -515,6 +517,38 @@ Computer gegen Computer in 2000 ganzen Matches, halb Mittel, halb Schwer (Zufall
 - Der Abstand der Stufen untereinander: Schwer gewinnt 88 % gegen Mittel, Mittel 83 % gegen Leicht (je 1132 Kämpfe).
 - Beim Prüfen gefunden und behoben: Chiggi kam mit der höchsten Stufe des Augments „XXL“ auf genau 3,0 m Reichweite. Ab da galt er als Fernkämpfer und warf Geschosse ohne Bild. Nahkämpfer enden jetzt bei 2,9 m. Der Fehler steckte auch schon in `348b5cb`.
 - Endprüfung: 878 von 878 Regeltests und 338 von 338 Browserprüfungen bestanden. Fehlersuche mit der behobenen Fassung: 29 Matches ohne Auffälligkeit. Klicktest mit Robin, Kev und Cedi bis Runde 4 ohne Auffälligkeit, kurz vor der Korrektur bei Chiggi.
+
+## Optik und Spielgefühl (26.12.2026)
+
+Wunsch des Nutzers nach der leichteren Fassung: Optik und Spielgefühl noch weiter verbessern. Geändert ist nur die Darstellung. An Regeln, Schaden, Leben und Computern hat sich nichts geändert, deshalb gelten alle Messungen der siebten Angleichung weiter.
+
+Treffer:
+
+- Wer getroffen wird, knickt vom Schlag weg und federt zurück. Funken fliegen in Schlagrichtung, bei schweren Treffern blitzt ein Stern auf. Körperlicher Schaden leuchtet orange, magischer blau.
+- Wie wuchtig ein Treffer wirkt, hängt davon ab, wie viel Leben er kostet: ab 1,8 % des vollen Lebens spürbar, ab 12,3 % so stark wie möglich.
+- Bei deinen schweren Treffern stehen beide Figuren 0,07 bis 0,1 s still, das Bild ruckt in Schlagrichtung, und es gibt einen eigenen Ton.
+- Schadenszahlen sind größer und liegen vor allem anderen. Schwere Treffer haben größere Zahlen, schnelle kleine zählen in einer Zahl hoch.
+- Kill: Lichtwelle, Funken, eigener Ton und oben eine Zeile mit beiden Porträts. Der zweite innerhalb von zehn Sekunden heißt „Doppelkill!“.
+- Wirst du getroffen, wird der Bildrand kurz rot, höchstens dreimal in der Sekunde. Unter 28 % Leben pulsiert er.
+
+Bedienung und Übersicht:
+
+- Die Kamera läuft weich nach und springt nach einem Husch nicht mehr hart. In den Einstellungen lässt sich „Bild ruckt bei schweren Treffern“ abschalten.
+- Über einem Gegner wird der Mauszeiger zum Schwert, sein Umriss wird dicker. Den Gegner, den du gerade angreifst, umgeben rote Klammern.
+- Nach A zeigt ein Kreis deine Angriffsreichweite.
+- Der Knopf einer Fähigkeit wird eingedrückt und leuchtet, sobald sie wirklich losgeht.
+- Lebensbalken weichen einander aus. Sprechblasen und Wörter wie „#WERT!“ sind kleiner und kommen seltener.
+
+Licht und Farben:
+
+- Auf Mittel und Hoch bekommen helle, bunte Stellen einen weichen Glanz, dazu kommen etwas mehr Kontrast und je Karte eine eigene Farbstimmung. Auf Niedrig bleibt das aus. Reicht die Bildrate nicht, fällt zuerst der Glanz weg, erst danach wird die Auflösung gesenkt.
+- Die Sonne steht tiefer und ist auf vier von fünf Karten kräftiger, die Schatten sind dunkler. Auf der Palmenoase ist sie etwas schwächer, weil der Sand sonst überstrahlt.
+- Über den Boden ziehen Blätterschatten und Wolken, in der Glutkammer glimmen die Risse auf und ab.
+- Figuren haben eine Lichtkante in der Farbe der Karte.
+
+Rechenzeit für ein Bild mitten im Kampf, ohne Grafikkarte gemessen, vorher und jetzt: Niedrig 189 und 203 ms, Mittel 289 und 332 ms, Hoch 320 und 353 ms. Auf einer echten Grafikkarte ist das nicht gemessen.
+
+Endprüfung: 883 von 883 Regeltests und 349 von 349 Browserprüfungen bestanden, darunter elf neue. Klicktest mit Robin, Joel und Janko bis Runde 3 (49.000 Bilder) ohne Fund. Sechs Kämpfe hintereinander auf Hoch lassen den Grafikspeicher nicht anwachsen. Die drei neuen Klänge hat noch niemand gehört.
 
 ## Etappen
 

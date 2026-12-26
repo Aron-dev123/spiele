@@ -13,7 +13,7 @@ import { FUSSVOLK, JUGEND, aufgedeckt, ohneNebel, aufTaste, bezahlbar, faehigkei
 import { Match, type Matchbefehl, type Matchereignis, karteIn, matchBelegung } from '../regeln/match';
 import { Simulation } from '../regeln/simulation';
 import { ATTRAPPE, type Einheit, type Ereignis, type Koennen, NIEMAND as KEINER, type Pingart, type Platzbelegung, type Spielstand, TAKT } from '../regeln/typen';
-import { Klickmarken, Staub, Weglinie, fussfleck } from './effekte';
+import { FLECK, Klickmarken, Staub, Weglinie, Zielklammern, fussfleck } from './effekte';
 import { Eingabe } from './eingabe';
 import { type Einstellungen, type Grafikstufe, einstellungenSpeichern } from './einstellungen';
 import { FigurAnsicht, RUHE } from './figur';
@@ -33,6 +33,7 @@ import { Saalbild } from './kampf/saal';
 import type { Bilanz } from './oberflaeche/grundwerte';
 import type { Seite } from './kampf/farben';
 import { Zielanzeige } from './kampf/flaechen';
+import { Trefferbild } from './kampf/treffer';
 import { Ueberkopf } from './kampf/ueberkopf';
 import type { Modelle } from './modelle';
 import { Oberflaeche } from './oberflaeche/oberflaeche';
@@ -92,6 +93,7 @@ export class Spiel {
   private readonly marken = new Klickmarken();
   private readonly staub = new Staub();
   private readonly weglinie = new Weglinie();
+  private readonly klammern = new Zielklammern();
   private readonly mitte = new THREE.Vector3();
   private readonly merk = new THREE.Vector3();
   private readonly darsteller = new Map<number, Darsteller>();
@@ -107,6 +109,7 @@ export class Spiel {
   private readonly pings = new Pings(this.ueberkopf.wurzel);
   private readonly ausrufe = new Ausrufe(this.ueberkopf);
   private readonly ton: Ton;
+  private readonly treffer: Trefferbild;
   private readonly rauchuhr = new Map<FigurAnsicht, number>();
   private readonly programme: Programmhalter;
   private spruch = { nr: 0, rest: 0 };
@@ -123,6 +126,7 @@ export class Spiel {
   /** Große Figur im Menü. */
   private figur!: FigurAnsicht;
   private menuefleck!: THREE.Mesh;
+  private flecken = FLECK.ohneSchatten;
   /** Gegner unter dem Mauszeiger. */
   private unterMaus: number | null = null;
   /** Pflanze oder Portal unter dem Mauszeiger. */
@@ -152,6 +156,8 @@ export class Spiel {
     private readonly renderer: THREE.WebGLRenderer, private readonly modelle: Modelle, wurzel: HTMLElement,
     einstellungen: Einstellungen, private readonly aufloesungAnpassen: boolean,
   ) {
+    // Gezählt wird das ganze Bild, nicht nur der letzte Schritt davon
+    renderer.info.autoReset = false;
     this.einstellungen = einstellungen;
     this.ton = new Ton(einstellungen);
     this.programme = new Programmhalter(renderer);
@@ -161,7 +167,7 @@ export class Spiel {
     this.kamera = new SpielKamera({ x: 17, z: 13 });
     this.kartenbilder = new Kartenbilder(modelle, this.effekte.funken, this.effekte.wellen);
     this.welt.szene.add(
-      this.marken.gruppe, this.staub.netz, this.weglinie.linie, this.effekte.gruppe, this.attrappen.gruppe, this.fussvolk.gruppe, this.jugend.gruppe, this.huetchen.gruppe, this.kartenbilder.gruppe, this.saal.gruppe, this.zielanzeige.gruppe,
+      this.marken.gruppe, this.staub.netz, this.weglinie.linie, this.klammern.netz, this.effekte.gruppe, this.attrappen.gruppe, this.fussvolk.gruppe, this.jugend.gruppe, this.huetchen.gruppe, this.kartenbilder.gruppe, this.saal.gruppe, this.zielanzeige.gruppe,
     );
     this.oberflaeche = new Oberflaeche(wurzel, einstellungen, portraets, {
       championWaehlen: (id) => this.championWaehlen(id),
@@ -196,6 +202,7 @@ export class Spiel {
         zumEndstand: () => this.zumEndstand(),
       },
     }, this.ueberkopf.wurzel, ICH);
+    this.treffer = new Trefferbild(this.effekte, this.kamera, this.ueberkopf, this.oberflaeche.kampf, this.ton);
     this.oberflaeche.match.beiKlang = (was) => this.ton.spielen(was, { hoehe: 1, laut: 0.7 });
     this.oberflaeche.wahl.beiKlang = (was) => this.ton.spielen(was, { hoehe: 1, laut: 0.7 });
     this.saal.beiSprung = () => this.ton.spielen('knopf', { hoehe: 1, laut: 0.9 });
@@ -264,16 +271,19 @@ export class Spiel {
 
   private einstellungenAnwenden(): void {
     this.ton.lautstaerkeSetzen();
+    this.kamera.beweglich = this.einstellungen.wackeln;
     if (this.einstellungen.grafik !== this.stufe) {
       this.stufe = this.einstellungen.grafik;
       this.aufloesung = 1;
       this.langsam = 0;
+      this.welt.ohneGlanz = false;
       this.welt.grafikSetzen(this.stufe);
       this.welt.aufloesungSetzen(this.stufe, 1);
     }
     const ohneSchatten = !this.renderer.shadowMap.enabled;
     this.menuefleck.visible = ohneSchatten;
-    for (const d of this.darsteller.values()) d.fleck.visible = ohneSchatten;
+    this.flecken = ohneSchatten ? FLECK.ohneSchatten : FLECK.mitSchatten;
+    for (const d of this.darsteller.values()) d.fleck.material.opacity = this.flecken;
     this.groesseAnpassen();
   }
 
@@ -457,6 +467,7 @@ export class Spiel {
     for (const e of sim.stand.einheiten) {
       const d = new Darsteller(this.modelle, e.id, e.champion, seite(e));
       d.merken(e);
+      d.fleck.material.opacity = this.flecken;
       d.ansicht.blickSetzen(e.blickX, e.blickZ);
       this.darsteller.set(e.id, d);
       this.welt.szene.add(d.ansicht.wurzel);
@@ -498,6 +509,7 @@ export class Spiel {
     this.saal.leeren();
     this.ausrufe.leeren();
     this.pings.leeren();
+    this.treffer.leeren();
     this.einfuehrung?.entsorgen();
     this.einfuehrung = null;
     this.oberflaeche.uebung.lehren(null);
@@ -653,7 +665,7 @@ export class Spiel {
       this.welt.aufloesungSetzen(this.einstellungen.grafik, this.aufloesung);
       this.groesseAnpassen();
     }
-    this.renderer.render(this.welt.szene, this.kamera.kamera);
+    this.welt.zeichnen(this.kamera.kamera);
     this.programme.pruefen();
     this.messen(beginn);
   }
@@ -835,6 +847,7 @@ export class Spiel {
     this.kameraFuehren(sim, dt);
     this.ton.hoererSetzen(this.kamera.mitte);
     this.ausrufe.aktualisieren(dt);
+    this.treffer.aktualisieren(dt);
     for (let i = this.reaktionen.length - 1; i >= 0; i--) {
       const r = this.reaktionen[i];
       if ((r.rest -= dt) > 0) continue;
@@ -847,7 +860,9 @@ export class Spiel {
     if (zielt && maus) {
       const f = faehigkeit(ich, zielt);
       this.zielanzeige.zeigen(f, ichOrt, maus, stand.takt >= ich.bereitAb[zielt] && bezahlbar(ich, f) && !hat(ich, 'ausgerastet') && !verstummt(ich, zielt), sim.navigation);
-    } else this.zielanzeige.verbergen();
+    } else if (this.eingabe.angriffBereit && lebt(ich) && !zuschauen) this.zielanzeige.angriff(ichOrt, ich.werte.reichweite);
+    else this.zielanzeige.verbergen();
+    this.klammernZeigen(sim, ich, dt);
     this.effekte.aktualisieren(stand, team, anteil, dt, (id) => this.darsteller.get(id)!.ort);
     this.ueberkopf.aktualisieren(dt, stand.takt, stand.einheiten, this.darsteller, this.kamera.kamera);
     this.ueberkopf.pflanzenZeigen(stand, this.kamera.kamera, this.kartenziel?.art === 'pflanze' ? this.kartenziel.id : null);
@@ -978,7 +993,7 @@ export class Spiel {
   /** Fehlertexte steigen auf, solange jemand auf die Tabelle starrt, Ausreden, solange jemand nach Hause läuft, und Schwärmerei, solange jemand Tim folgt. */
   private gestammelZeigen(d: Darsteller, stand: Spielstand, e: Einheit, art: 'verwirrt' | 'heimwaerts' | 'betoert', dt: number): void {
     if ((d.fehleruhr -= dt) > 0) return;
-    d.fehleruhr = art === 'verwirrt' ? 0.3 : 0.55;
+    d.fehleruhr = art === 'verwirrt' ? 0.5 : 0.85;
     const urheber = championNach(stand.einheiten.find((u) => u.id === e.zustaende.find((z) => z.art === art)!.von)!.champion);
     const texte = (art === 'verwirrt' ? urheber.verwirrtexte : art === 'betoert' ? urheber.betoerttexte : urheber.heimtexte) ?? ['?'];
     const w = this.wortNr * 2.4;
@@ -1006,13 +1021,21 @@ export class Spiel {
     else if (this.einstellungen.kameraFest || this.eingabe.zentrieren) {
       const partner = sim.stand.einheiten.find((e) => e.team === ich.team && e.id !== ich.id);
       const lange = ich.gefallen !== null && sim.stand.takt - ich.gefallen > 80;
-      this.kamera.zentrieren(this.darsteller.get(lange && partner && lebt(partner) ? partner.id : ich.id)!.ort);
+      this.kamera.folgen(this.darsteller.get(lange && partner && lebt(partner) ? partner.id : ich.id)!.ort, dt);
     } else if (dt > 0) {
       const r = this.eingabe.kameraRichtung();
       const v = dt * 17 * this.einstellungen.kameraTempo;
       this.kamera.schieben(r.x * v, r.z * v);
     }
     this.kamera.aktualisieren(dt);
+  }
+
+  /** Klammern um den Gegner, auf den du gerade losgehst. */
+  private klammernZeigen(sim: Simulation, ich: Einheit, dt: number): void {
+    const id = !this.blick.zuschauen && lebt(ich) && ich.auftrag === 'angreifen' && sim.stand.kampf.phase === 'laeuft' ? ich.angriffsziel : null;
+    const bild = id === null ? null : this.zielbild(id);
+    const zu = bild && (id! >= ATTRAPPE || this.darsteller.get(id!)!.sichtbar);
+    this.klammern.aktualisieren(dt, zu ? { id: id!, ort: bild.ort, groesse: sim.einheit(id!)?.groesse ?? 1 } : null);
   }
 
   /** Hebt den Gegner unter der Maus hervor und liefert den Punkt am Boden. */
@@ -1022,6 +1045,7 @@ export class Spiel {
       if (this.unterMaus !== null) this.zielbild(this.unterMaus)?.ansicht.hervorheben(false);
       if (neu !== null) this.zielbild(neu)!.ansicht.hervorheben(true);
       this.unterMaus = neu;
+      this.eingabe.gegnerUnterMaus(neu !== null && !this.blick.zuschauen);
     }
     this.kartenziel = aktiv && neu === null && this.eingabe.zeiger ? this.kartenzielSuchen() : null;
     return this.kamera.bodenpunkt(this.eingabe.maus.x, this.eingabe.maus.y);
@@ -1054,6 +1078,7 @@ export class Spiel {
           const f = faehigkeit(e!, x.taste, x.verwandelt);
           if (f.bewegung) d!.ansicht.ausholen(f.bewegung, x.dauer);
           this.turnenBeginnt(d!, e!, f.bewegung);
+          if (x.einheit === ICH) this.oberflaeche.kampf.ausgeloest(x.taste);
           if (x.taste === 'r') this.ausrufe.sagen(d!, e!.champion, 'r');
           if (x.taste === 'r' && d!.sichtbar && x.dauer > 0.2) {
             // Aufladen: Funken sammeln sich um die Füße
@@ -1274,11 +1299,8 @@ export class Spiel {
           break;
         }
         case 'schaden':
-          ziel!.ansicht.aufblitzen(Math.min(1, 0.45 + x.menge / 250));
+          this.treffer.sammeln(x, sim.einheit(x.ziel)!);
           if (e) this.belegeSammeln(stand, e, ziel!);
-          if (this.einstellungen.schadenszahlen && (this.blick.zuschauen || x.einheit === ICH || x.ziel === ICH)) {
-            this.ueberkopf.schaden(ziel!, x.menge, x.typ, x.ziel === ICH, x.kritisch);
-          }
           break;
         case 'heilung':
           if (this.einstellungen.schadenszahlen && x.ziel === ICH) this.ueberkopf.heilung(ziel!, x.menge);
@@ -1556,7 +1578,8 @@ export class Spiel {
           break;
         case 'gefallen':
           this.staub.aufwirbeln(e!, { x: 0, z: 0 }, 8, 1.6);
-          this.kamera.wackeln(x.einheit === ICH ? 0.45 : 0.2);
+          this.kamera.wackeln(x.einheit === ICH ? 0.4 : 0.12);
+          this.treffer.gefallen(d!, this.darsteller.get(x.durch) ?? null, this.blick.zuschauen ? null : ICH);
           if (x.einheit === ICH) this.eingabe.loslassen();
           this.ton.spielen('gefallen', { ort: e! });
           this.ausrufe.sagen(d!, e!.champion, 'gefallen');
@@ -1662,6 +1685,7 @@ export class Spiel {
           break;
       }
     }
+    this.treffer.zeigen(this.darsteller, this.blick.zuschauen ? null : ICH, this.einstellungen.schadenszahlen);
   }
 
   /** Unterwegs zwischen zwei Portalen: ein Lichtball, der im Bogen hinüberfliegt. */
@@ -2226,7 +2250,7 @@ export class Spiel {
     this.welt.aktualisieren(dt, k, this.mitte.set(0, 0, 0), [this.mitte], NIEMAND);
   }
 
-  /** Bleibt die Bildrate zwei Sekunden unter 52, wird das Bild etwas gröber berechnet. */
+  /** Bleibt die Bildrate zwei Sekunden unter 52, fällt erst der Glanz weg, dann wird das Bild Schritt für Schritt gröber berechnet. */
   private aufloesungPruefen(rate: number): void {
     if (!this.aufloesungAnpassen || !this.simulation || this.pausiert || document.hidden) {
       this.langsam = 0;
@@ -2235,6 +2259,11 @@ export class Spiel {
     this.langsam = rate < 52 ? this.langsam + 1 : 0;
     if (this.langsam < 4 || this.aufloesung <= 0.6) return;
     this.langsam = 0;
+    // Zuerst fällt der Glanz weg, erst danach wird das Bild gröber
+    if (this.welt.mitNachbild) {
+      this.welt.ohneGlanz = true;
+      return;
+    }
     this.aufloesung = Math.max(0.6, this.aufloesung * 0.87);
     this.aufloesungFaellig = true;
   }
@@ -2248,7 +2277,7 @@ export class Spiel {
     this.messwerte.bilderProSekunde = Math.round((b.anzahl * 1000) / (jetzt - b.seit));
     this.messwerte.rechenzeitMs = b.arbeit / b.anzahl;
     this.aufloesungPruefen(this.messwerte.bilderProSekunde);
-    const anteil = this.aufloesung < 1 ? `, Auflösung ${Math.round(this.aufloesung * 100)} %` : '';
+    const anteil = this.aufloesung < 1 ? `, Auflösung ${Math.round(this.aufloesung * 100)} %` : this.welt.ohneGlanz ? ', ohne Glanz' : '';
     this.oberflaeche.bildrateZeigen(`${this.messwerte.bilderProSekunde} Bilder/s${anteil}`);
     Object.assign(b, { anzahl: 0, arbeit: 0, seit: jetzt });
   }

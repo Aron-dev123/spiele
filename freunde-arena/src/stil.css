@@ -16,6 +16,7 @@ html, body { height: 100%; overflow: hidden; background: var(--tinte); color: va
 #bild { position: fixed; inset: 0; width: 100%; height: 100%; display: block; outline: 0;
   cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32'%3E%3Cpath d='M3 2.5 23.5 15l-8.6 2.2 4.6 8.6-4.3 2.3-4.6-8.7L4.6 26z' fill='%23f4ead8' stroke='%231c1422' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E") 3 2, default; }
 #bild.zielt { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32'%3E%3Cg fill='none' stroke='%231c1422' stroke-width='5'%3E%3Ccircle cx='16' cy='16' r='9'/%3E%3Cpath d='M16 1v9m0 12v9M1 16h9m12 0h9'/%3E%3C/g%3E%3Cg fill='none' stroke='%23ff6a4d' stroke-width='2.4'%3E%3Ccircle cx='16' cy='16' r='9'/%3E%3Cpath d='M16 2v8m0 12v8M2 16h8m12 0h8'/%3E%3C/g%3E%3C/svg%3E") 16 16, crosshair; }
+#bild.gegner:not(.zielt) { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='34' height='34'%3E%3Cpath d='M2.5 2.5 9 4l13.5 14 3.2-1.2 1.6 1.7-3.6 3.4 6 6.2-2.3 2.3-6.2-6-3.4 3.6-1.7-1.6 1.2-3.2L4 9z' fill='%23ff7a58' stroke='%231c1422' stroke-width='2' stroke-linejoin='round'/%3E%3Cpath d='M5 5l15.5 16' stroke='%23ffe9d8' stroke-width='1.6'/%3E%3C/svg%3E") 3 3, crosshair; }
 #oberflaeche { position: fixed; inset: 0; pointer-events: none; }
 h1, h2 { font-family: var(--titel); font-weight: 650; line-height: 0.95; letter-spacing: 0.005em; }
 h3 { font: 800 15px/1.2 var(--schrift); color: var(--glut); margin: 20px 0 6px; }
@@ -126,6 +127,8 @@ button { font: 800 17px/1.1 var(--schrift); color: var(--knochen); border: 0; ba
 .hilfe dd { color: var(--staub); }
 .hinweis { position: absolute; left: 50%; top: 88px; transform: translate(-50%, -8px); padding: 11px 20px 13px; border-radius: 9px; background: var(--platte); font-weight: 800; font-size: 19px; opacity: 0; transition: opacity 0.25s, transform 0.25s; }
 .hinweis.offen { transform: translate(-50%, 0); }
+/* Die Zeile, wer wen erwischt hat, steht an derselben Stelle */
+.anzeige:has(.abschuss.offen) .hinweis { top: 152px; }
 
 /* Lebensbalken und Zahlen über den Figuren */
 .ueberkopf { position: absolute; inset: 0; overflow: hidden; --ich: #d9f26a; --partner: #5ab4ff; --feind: #ff5a36; isolation: isolate; }
@@ -153,18 +156,21 @@ button { font: 800 17px/1.1 var(--schrift); color: var(--knochen); border: 0; ba
 @keyframes leben-weg { 0% { background: #fff; scale: 1.5; box-shadow: 0 0 14px 5px #b8ff7a; } 60% { background: #fff6c8; scale: 1.15; } 100% { background: #3b2f42; scale: 1; } }
 .ueberkopf > b { position: absolute; left: 0; top: 0; opacity: 0; font-weight: 800; font-size: 21px; line-height: 1; white-space: nowrap; font-variant-numeric: tabular-nums; -webkit-text-stroke: 4px #17101c; paint-order: stroke fill; will-change: transform; }
 .ueberkopf > b:not([class]), .ueberkopf > b[class=''] { display: none; }
-.ueberkopf > .koerper { color: #ffb27a; }
-.ueberkopf > .magie { color: #9fd4ff; }
-.ueberkopf > .selbst { color: #ff6a58; font-size: 18px; }
-.ueberkopf > .gross { font-size: 30px; }
-.ueberkopf > .kritisch { font-size: 33px; color: #ffd84a; }
+.ueberkopf > :is(.koerper, .magie) { z-index: 3; font-size: 25px; letter-spacing: -0.01em; }
+.ueberkopf > .koerper { color: #ff9d52; }
+.ueberkopf > .magie { color: #86c5ff; }
+.ueberkopf > .gross { -webkit-text-stroke-width: 5px; }
+.ueberkopf > .koerper.gross { color: #ffb03c; }
+.ueberkopf > .magie.gross { color: #a6dcff; }
+.ueberkopf > .kritisch { color: #ffe04a; }
+.ueberkopf > .selbst { color: #ff5a4a; }
 .ueberkopf > .heilung { color: #9aea8a; font-size: 18px; }
 .ueberkopf > .zustand { color: #fff4de; font-size: 18px; }
-.ueberkopf > .wort { font-family: var(--titel); font-weight: 700; font-size: 30px; color: #fff; }
+.ueberkopf > .wort { font-family: var(--titel); font-weight: 700; font-size: 27px; color: #fff; }
 .ueberkopf > .wort.rot { color: #ff7a6e; }
 .ueberkopf > .wort.blau { color: #9dbfff; }
-.ueberkopf > .wort.fehler { font: 800 19px/1 var(--schrift); color: #ff6a5e; }
-.ueberkopf > .wort.heim { font: 800 19px/1 var(--schrift); color: #ffb8cc; }
+.ueberkopf > .wort.fehler { font: 800 15px/1 var(--schrift); -webkit-text-stroke-width: 3px; color: #ff6a5e; }
+.ueberkopf > .wort.heim { font: 800 15px/1 var(--schrift); -webkit-text-stroke-width: 3px; color: #ffb8cc; }
 .ueberkopf > .wort.duft { font: 800 19px/1 var(--schrift); color: #d8f27a; }
 .ueberkopf > .wort.summe { font-size: 34px; color: #ffd96a; }
 .ueberkopf > .wort.punkt { font-size: 32px; color: #e8fa5a; }
@@ -174,22 +180,22 @@ button { font: 800 17px/1.1 var(--schrift); color: var(--knochen); border: 0; ba
 .ueberkopf > .wort.z2 { font-size: 46px; color: #ff9a42; }
 .ueberkopf > .wort.z3 { font-size: 62px; color: #ff5a86; }
 .ueberkopf > .wort.schlaf { font-size: 34px; color: #c4d2ff; }
-.ueberkopf > .wort.laut { font-size: 27px; }
+.ueberkopf > .wort.laut { font-size: 24px; }
 .ueberkopf > .wort.s0 { font-size: 24px; }
 .ueberkopf > .wort.s2 { font-size: 46px; }
 .ueberkopf > .wort.kombo { font-size: 32px; color: #ffd24a; }
 .ueberkopf > .wort.k3 { font-size: 37px; color: #ffa03c; }
 .ueberkopf > .wort.k4 { font-size: 42px; color: #ff7048; }
 .ueberkopf > .wort.k5 { font-size: 48px; color: #ff6ad8; }
-.ueberkopf > .wort.husten { font: 800 21px/1 var(--schrift); color: #d6d0d4; }
+.ueberkopf > .wort.husten { font: 800 17px/1 var(--schrift); color: #d6d0d4; }
 .ueberkopf > .wort.quatsch { -webkit-text-stroke: 0; padding: 4px 10px 5px; border-radius: 11px 11px 11px 2px; background: #fff6e4; color: #2a1c30; font: 800 17px/1.1 var(--schrift); }
 .ueberkopf > .wort.opfer { font: 800 19px/1 var(--schrift); color: #ff8a7a; }
 .ueberkopf > .wort.schein { font: 800 20px/1 var(--schrift); color: #ffe04a; }
 .ueberkopf > .mana { color: #a9b8ff; font-size: 19px; }
-.spruch { position: absolute; left: 0; top: 0; z-index: 1; width: max-content; max-width: 270px; padding: 6px 13px 8px; border-radius: 13px; background: #fff6e4; color: #2a1c30; font-weight: 800; font-size: 17px; line-height: 1.15; text-align: center; text-wrap: balance; quotes: none; box-shadow: 0 0 0 2.5px #2a1c30; transform-origin: 50% 100%; }
+.spruch { position: absolute; left: 0; top: 0; z-index: 1; width: max-content; max-width: 270px; padding: 6px 13px 8px; border-radius: 13px; background: #fff6e4; color: #2a1c30; font-weight: 800; font-size: 15px; line-height: 1.15; text-align: center; text-wrap: balance; quotes: none; box-shadow: 0 0 0 2.5px #2a1c30; transform-origin: 50% 100%; }
 .spruch::after { content: ''; position: absolute; left: 50%; top: calc(100% - 2px); width: 15px; height: 10px; translate: -50% 0; background: #2a1c30; clip-path: polygon(0 0, 100% 0, 35% 100%); }
 .spruch::before { content: ''; position: absolute; z-index: 1; left: 50%; top: calc(100% - 3px); width: 9px; height: 7px; translate: -55% 0; background: #fff6e4; clip-path: polygon(0 0, 100% 0, 35% 100%); }
-.spruch.laut { font: 700 34px/1 var(--titel); padding: 8px 18px 11px; color: #a81f26; max-width: none; }
+.spruch.laut { font: 700 27px/1 var(--titel); padding: 6px 15px 9px; color: #a81f26; max-width: none; }
 
 /* Leiste mit Fähigkeiten */
 .leiste { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); display: flex; align-items: stretch; gap: 14px; padding: 12px 16px 12px 12px; border-radius: 12px; background: var(--platte); }
@@ -259,6 +265,23 @@ small.marke.zaehlt, .faehigkeit > small.marke.zaehlt { background: #fff6e4; colo
 .balken-gross.mana span { font-size: 13px; }
 .balken-gross.puls span { place-items: center start; padding-left: 9px; }
 .balken-gross s { position: absolute; top: 0; bottom: 0; width: 3px; margin-left: -1.5px; background: #fff4de; }
+.schmerz { position: absolute; inset: 0; opacity: 0; pointer-events: none; background: radial-gradient(ellipse 74% 78% at 50% 48%, transparent 58%, rgb(214 26 18 / 0.42) 84%, rgb(150 6 10 / 0.82)); }
+.schmerz.knapp { transition: opacity 0.4s; }
+.schmerz.knapp.offen { animation: knapp 1.05s ease-in-out infinite; }
+@keyframes knapp { 0%, 100% { opacity: 0.22; } 30% { opacity: 0.48; } }
+.abschuss { position: absolute; top: 84px; left: 50%; translate: -50% 0; display: flex; align-items: center; gap: 13px; padding: 5px 7px; border-radius: 11px; background: linear-gradient(90deg, rgb(28 20 34 / 0.92), rgb(28 20 34 / 0.75) 50%, rgb(28 20 34 / 0.92)); box-shadow: 0 0 0 2px var(--rand), 0 4px 18px rgb(0 0 0 / 0.45); --rand: #ff5a36; visibility: hidden; opacity: 0; transition: opacity 0.3s, visibility 0.3s; }
+.abschuss.offen { visibility: visible; opacity: 1; }
+.abschuss.ich { --rand: #d9f26a; }
+.abschuss.partner { --rand: #5ab4ff; }
+.abschuss b { font: 700 31px/1 var(--titel); padding-bottom: 4px; color: #fff4de; white-space: nowrap; }
+.abschuss.ich b { color: #ffe07a; }
+.abschuss img { width: 44px; height: 44px; border-radius: 7px; object-fit: cover; object-position: 50% 22%; box-shadow: 0 0 0 2px var(--bild); }
+.abschuss img:last-child { filter: grayscale(0.85) brightness(0.72); }
+.abschuss img.ich { --bild: #d9f26a; }
+.abschuss img.partner { --bild: #5ab4ff; }
+.abschuss img.feind { --bild: #ff5a36; }
+.kampfanzeige:has(.ansage:is(.sieg, .niederlage)) .abschuss { top: 27%; }
+@media (prefers-reduced-motion: reduce) { .schmerz.knapp.offen { animation: none; opacity: 0.45; } }
 .blitzlicht { position: absolute; inset: 0; opacity: 0; background: #fffaf0; pointer-events: none; }
 .blendung { position: absolute; inset: 0; opacity: 0; background: radial-gradient(ellipse at 50% 46%, rgb(255 255 255 / 0.12) 12%, rgb(255 255 255 / 0.62) 78%); transition: opacity 0.18s; }
 

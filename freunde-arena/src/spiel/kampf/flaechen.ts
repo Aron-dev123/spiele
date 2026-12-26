@@ -134,6 +134,13 @@ export class Zielanzeige {
     for (const n of this.weitere) n.visible = false;
   }
 
+  /** Wie weit ein normaler Angriff reicht, solange A gedrückt ist. */
+  angriff(von: Punkt, reichweite: number): void {
+    this.verbergen();
+    this.reichweite.visible = true;
+    formen(this.reichweite, { art: 'kreis', radius: reichweite }, von, { x: 0, z: 1 }, 0.04);
+  }
+
   zeigen(f: Faehigkeit, von: Punkt, maus: Punkt, bereit: boolean, navigation: Navigation): void {
     this.verbergen();
     const b = f.bausteine.find((x) => x.art !== 'selbst' && x.art !== 'partner' && x.art !== 'erstattung');
