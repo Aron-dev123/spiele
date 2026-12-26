@@ -210,6 +210,9 @@
     .card-freunde .thumb { background: #1c1522; }
     .card-freunde .thumb img { position: relative; z-index: 1; width: 100%; height: 100%; object-fit: cover; }
 
+    .card-datum .thumb { background: linear-gradient(180deg, #14122a 0%, #34205a 100%); }
+    .card-datum .thumb svg { position: relative; z-index: 1; width: 100%; height: 100%; }
+
     .card-arena .thumb {
       background: linear-gradient(135deg, #220e12 0%, #2a1016 100%);
     }
@@ -247,6 +250,7 @@
     .card-adi .card-title { color: #ffd23f; }
     .card-freunde .card-title { color: #f39237; }
     .card-freunde .beta { display: inline-block; padding: 4px 8px; border-radius: 5px; background: #f39237; color: #1c1522; font-size: 13px; font-weight: 700; line-height: 1; letter-spacing: 0.08em; vertical-align: middle; }
+    .card-datum .card-title { color: #ff6b9a; }
     .card-arena .card-title { color: #ff4d5e; }
 
     .card-cta {
@@ -383,6 +387,31 @@
         <h2 class="card-title">Arena 2.0 <span class="beta">BETA</span></h2>
         <span class="card-cta">
           Mit Passwort öffnen
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+            <path d="M2 7h10M8 3l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </span>
+      </div>
+    </a>
+
+    <a class="game-card card-datum" href="wann-war-das/index.html">
+      <div class="thumb">
+        <svg viewBox="0 0 320 180" width="320" height="180" aria-hidden="true">
+          <g stroke-linecap="round" fill="none">
+            <path d="M40 146h240" stroke="#5a5180" stroke-width="5"/>
+            <path d="M78 146V92M250 146V104" stroke="#8f86b8" stroke-width="2"/>
+            <path d="M176 146V58" stroke="#ffd166" stroke-width="3"/>
+            <path d="M176 45V22M176 71V60M163 58h-23M189 58h23M167 49l-16-16M185 49l16-16M167 67l-16 16M185 67l16 16M171 46l-9-21M181 46l9-21M164 53l-21-9M188 53l21-9M164 63l-21 9M188 63l21 9" stroke="#ffd166" stroke-width="3"/>
+            <path d="M78 84V74M78 100v10M70 92H60M86 92h10M72 86l-7-7M84 86l7-7M72 98l-7 7M84 98l7 7" stroke="#ff6b9a" stroke-width="3"/>
+            <path d="M250 96V86M250 112v10M242 104h-10M258 104h10M244 98l-7-7M256 98l7-7M244 110l-7 7M256 110l7 7" stroke="#4cc9f0" stroke-width="3"/>
+          </g>
+        </svg>
+      </div>
+      <div class="card-body">
+        <p class="card-number">Spiel 08</p>
+        <h2 class="card-title">Wann war das? 2026</h2>
+        <span class="card-cta">
+          Jetzt spielen
           <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
             <path d="M2 7h10M8 3l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
           </svg>
