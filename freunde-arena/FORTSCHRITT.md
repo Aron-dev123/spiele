@@ -2,7 +2,7 @@
 
 ## Stand
 
-**Etappe 6 (Feinschliff) ist fertig gebaut und geprüft und wartet auf das Okay des Nutzers.** Etappe 1 bis 5 sind abgenommen, alle 14 Freunde sind freigegeben. Auf der Webseite steht der Stand vom 25.12.2026, mit Passwort und BETA. Nach Etappe 6 kamen am 24.12.2026 stärkere Fähigkeiten mit längeren Abklingzeiten, zwei weitere Angleichungen und der Nebel dazu, am 25.12.2026 neue Bilder für Items, Augments und Fähigkeiten sowie die Ideen 1 bis 6 aus dem Vorbild (siehe unten). Seit dem Abend des 25.12.2026 heißt das Spiel „Arena 2.0“. Dieser Stand mit Arons Gelbschein, dem neuen Robin, stärkeren Items und der sechsten Angleichung steht auf Wunsch des Nutzers seit demselben Abend auf der Webseite. Danach kam auf dem Arbeitszweig eine leichtere Fassung mit weniger Leben und schwächeren Computern auf Leicht und Mittel dazu (siehe „Schwierigkeit und Schaden“). Sie ist noch nicht auf der Webseite.
+**Etappe 6 (Feinschliff) ist fertig gebaut und geprüft und wartet auf das Okay des Nutzers.** Etappe 1 bis 5 sind abgenommen, alle 14 Freunde sind freigegeben. Auf der Webseite steht der Stand vom 25.12.2026, mit Passwort und BETA. Nach Etappe 6 kamen am 24.12.2026 stärkere Fähigkeiten mit längeren Abklingzeiten, zwei weitere Angleichungen und der Nebel dazu, am 25.12.2026 neue Bilder für Items, Augments und Fähigkeiten sowie die Ideen 1 bis 6 aus dem Vorbild (siehe unten). Seit dem Abend des 25.12.2026 heißt das Spiel „Arena 2.0“. Dieser Stand mit Arons Gelbschein, dem neuen Robin, stärkeren Items und der sechsten Angleichung steht auf Wunsch des Nutzers seit demselben Abend auf der Webseite. Seit dem 26.12.2026 steht dort die leichtere Fassung mit weniger Leben und schwächeren Computern auf Leicht und Mittel (siehe „Schwierigkeit und Schaden“).
 
 Geprüft mit 878 Regel-, Daten- und Klangtests und 338 Prüfungen im Browser (Chromium), darunter ein ganzes Match von der ersten Runde bis zum Endstand.
 
@@ -85,7 +85,7 @@ Seit Etappe 6 dazu:
 - [x] Okay für `main` mit Arena 2.0 nach der sechsten Angleichung (Nutzer, 25.12.2026)
 - [x] Stufe „Leicht“ ausgeglichener machen: hat sich erledigt, der Nutzer möchte die Stufen leichter statt schwerer
 - [x] Mittel zu schwer, eigener Schaden zu klein (Rückmeldung vom 25.12.2026), siehe „Schwierigkeit und Schaden“
-- [ ] Okay des Nutzers, die leichtere Fassung auf die Webseite zu stellen
+- [x] Okay für `main` mit der leichteren Fassung (Nutzer, 26.12.2026)
 - [ ] „Nur ein Kampf“ läuft ohne Items. Dort sind die Unterschiede größer als im Match (44 bis 55 %), siehe „Dritte Angleichung“
 - [ ] Musik und Klänge anhören (kann nur der Nutzer)
 - [ ] Edge und Firefox sind nicht getestet, nur Chromium (Grundlage von Chrome und Edge)
