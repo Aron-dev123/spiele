@@ -240,5 +240,18 @@ test("Fragendatei: verpacken und entpacken ist verlustfrei, Klartext taucht nich
   assert.deepEqual(W.entpacken(t), f); assert.ok(!Buffer.from(t, "base64").toString("latin1").includes("Frage"));
 });
 
+test("Fragendatei der Webseite: vollständig, eindeutig, nicht lesbar", () => {
+  const roh = require("node:fs").readFileSync(require("node:path").join(__dirname, "../wann-war-das/fragen.js"), "utf8");
+  const text = /var WWD_DATEN = "([A-Za-z0-9+/=]+)";/.exec(roh)[1], l = W.entpacken(text);
+  assert.ok(l.length >= 150, "nur " + l.length); assert.equal(new Set(l.map(f => f.id)).size, l.length); assert.equal(new Set(l.map(f => f.frage)).size, l.length);
+  for (const f of l) {
+    assert.ok(Number.isInteger(f.tag) && f.tag >= 1 && f.tag <= 365, f.id); assert.ok(W.KATEGORIEN.includes(f.kategorie) && W.STUFEN.includes(f.stufe), f.id);
+    assert.ok(f.frage && f.kontext && f.aufloesung && f.quelle.startsWith("https://"), f.id);
+  }
+  assert.equal(new Set(l.map(f => W.monatVon(f.tag))).size, 12);
+  const offen = roh + Buffer.from(text, "base64").toString("latin1"); assert.ok(!/https:|Wann wurde|frage/.test(offen.split("\n").slice(1).join("\n")));
+  assert.deepEqual(W.startHinweise(einst({ runden: 20 }), l), []);
+});
+
 console.log((schlecht.length ? "FEHLER: " + schlecht.length + ", " : "") + gut + " Tests bestanden");
 process.exit(schlecht.length ? 1 : 0);

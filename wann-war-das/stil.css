@@ -108,7 +108,7 @@ input::placeholder { color: #8b8b99; opacity: 1; }
 .tipp .frage { font-size: clamp(20px, 5.4vw, 30px); }
 .tipp .kontext { font-size: 15px; }
 .datum { text-align: center; margin-block: auto; }
-.datum .gross { font-size: clamp(66px, 20vw, 124px); line-height: .9; white-space: nowrap; }
+.datum .gross { font-size: clamp(54px, 17.4vw, 124px); line-height: .9; white-space: nowrap; }
 .datum .leer { font-size: clamp(34px, 10vw, 58px); color: var(--leise); white-space: normal; }
 .datum p + p { color: var(--leise); margin-top: 4px; }
 
@@ -125,7 +125,7 @@ input::placeholder { color: #8b8b99; opacity: 1; }
 
 /* ---------- Auflösung ---------- */
 .aufloesung .frage { font-size: clamp(20px, 5.2vw, 30px); }
-.loesung { color: var(--gold); font-size: clamp(66px, 20vw, 128px); line-height: .88; }
+.loesung { color: var(--gold); font-size: clamp(54px, 17.4vw, 128px); line-height: .88; }
 .hintergrund { font-size: 17px; }
 .hintergrund a { color: var(--leise); font-size: 14px; white-space: nowrap; }
 .nachthimmel { width: 100%; display: block; overflow: visible; }
@@ -186,7 +186,7 @@ dialog p { margin-bottom: 14px; color: #cfcfda; }
 /* Kleine Handys: Platz sparen, damit beim Tippen nichts gescrollt werden muss */
 @media (max-height: 700px) and (max-width: 899px) {
   .tipp { gap: 9px; } .tipp .frage { font-size: 19px; } .tipp .kontext { font-size: 14px; line-height: 1.35; }
-  .datum .gross { font-size: 62px; } .datum .leer { font-size: 32px; } .strahl { height: 78px; } .schritte button { min-height: 50px; } .schritte button b { font-size: 24px; }
+  .datum .gross { font-size: min(62px, 17.4vw); } .datum .leer { font-size: 32px; } .strahl { height: 78px; } .schritte button { min-height: 50px; } .schritte button b { font-size: 24px; }
   .knapp .uhr .zahl { font-size: 52px; } .tipp .haupt { min-height: 54px; font-size: 24px; }
 }
 @media (prefers-reduced-motion: reduce) {
