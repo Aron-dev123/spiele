@@ -101,7 +101,7 @@ Der Nutzer hat Etappe 7 mit einer Änderung freigegeben: Ein Spieler ist der Hos
 
 1. [x] Zwei Fenster auf einem PC in einem gemeinsamen Match (27.12.2026)
 2. [x] Eigene Figur reagiert sofort, Wiedereinstieg nach einem Abbruch (27.12.2026)
-3. [x] Räume über Firebase: Name, Raumliste, Beitreten, Team- und Championwahl (gebaut am 27.12.2026, wartet auf die Freigabe in der Datenbank und das Okay)
+3. [x] Räume über Firebase: Name, Raumliste, Beitreten, Team- und Championwahl (gebaut am 27.12.2026, wartet auf das Okay)
 4. [ ] Test übers Internet, erst zwei PCs, dann bis zu acht. Vorher klären: Einverständnis aller Freunde mit ihrer Figur, Leonies Name in Kusis Ultimate, Markennamen der Schuhe
 5. [ ] Schlussprüfung, danach Frage nach `main`
 
@@ -153,7 +153,20 @@ Schritt 3:
 - In der Datenbank liegt nur etwas unter `arena2`: die offenen Räume und für Sekunden die Zettel zum Verbindungsaufbau. Kampfdaten nie. Die Regeln dafür stehen in `datenbankregeln.json`, der Teil für 20 Ab ist darin unverändert. Mit einem Nachbau geprüft: 20 von 20 Fällen richtig.
 - Wer sich auskennt, kann die Raumliste auch ohne das Spiel lesen und verändern, denn eine Anmeldung gibt es nicht. Bei 20 Ab ist das genauso.
 
-Geprüft: 909 von 909 Regeltests, 19 Prüfungen zu zweit im Browser und ein ganzes Match samt Rückkehr in den Raum und neuem Match, alles mit der Raumliste ohne Internet. Der Weg über Firebase ist noch nicht geprüft, weil die Datenbank am 27.12.2026 noch gesperrt war. Das Spiel meldet das verständlich.
+Geprüft: 909 von 909 Regeltests, 19 Prüfungen zu zweit im Browser und ein ganzes Match samt Rückkehr in den Raum und neuem Match, alles mit der Raumliste ohne Internet.
+
+Der Nutzer hat die Regeln am 27.12.2026 eingefügt. Danach über Firebase geprüft, mit Testnamen und getrennten Browserprofilen auf demselben PC:
+
+| Was | Dauer |
+|---|---|
+| Liste beim ersten Öffnen | 1,7 bis 4,3 s, danach 0,1 s |
+| neuer Raum erscheint bei anderen | 0,2 s |
+| nach dem Beitreten verbunden | 1,5 bis 1,8 s |
+| nach einem Abriss wieder im Match | 0,2 bis 0,4 s |
+| Host schließt das Fenster: Meldung beim Gast | sofort |
+| Host stürzt ab: Meldung beim Gast, Raum weg | 6,5 s |
+
+Danach lag von den Tests nichts mehr in `arena2/raeume` und im Postkasten des letzten Raums. Ein einzelner winziger Zettel aus dem ersten Durchgang ist in `arena2/post` geblieben, ehe jeder seine Zettel selbst wegräumte. Er stört nicht. Zwischen zwei Rechnern und in Firefox und Edge ist noch nichts geprüft.
 
 ## Testrunde vom 23.12.2026
 

@@ -68,16 +68,21 @@ function lesen(id: string, x: unknown): (Raumeintrag & { zeit: number }) | null 
 function vermittlung(adresse = kennung()): Vermittlung {
   const { db: d, fertig } = benutzen();
   const kasten = ref(d, `${BEREICH}/post/${adresse}`);
+  /** Eigene Zettel in fremden Kästen. Holt sie niemand ab, etwa nach einem Absturz des Hosts, verschwinden sie mit uns. */
+  const verschickt: DatabaseReference[] = [];
   const v: Vermittlung = {
     adresse,
     beiSignal: () => {},
     senden(an, signal) {
-      push(ref(d, `${BEREICH}/post/${an}`), { von: adresse, text: JSON.stringify(signal), zeit: serverTimestamp() }).catch((e: unknown) => console.info('Vermittlung:', e));
+      const zettel = push(ref(d, `${BEREICH}/post/${an}`));
+      verschickt.push(zettel);
+      onDisconnect(zettel).remove().catch(() => {});
+      set(zettel, { von: adresse, text: JSON.stringify(signal), zeit: serverTimestamp() }).catch((e: unknown) => console.info('Vermittlung:', e));
     },
     schliessen() {
       ab();
       abInfo();
-      remove(kasten).catch(() => {});
+      for (const ort of [kasten, ...verschickt]) remove(ort).catch(() => {});
       fertig();
     },
   };
