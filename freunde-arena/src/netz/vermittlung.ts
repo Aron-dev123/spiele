@@ -1,10 +1,12 @@
+import { kennung } from './protokoll';
+
 /**
  * Bevor zwei Browser direkt miteinander reden, müssen sie einmal austauschen, wie sie zu erreichen
  * sind. Das übernimmt eine Vermittlung. Danach wird sie für diese Verbindung nicht mehr gebraucht.
  */
 export type Signal =
-  /** Jemand sucht einen offenen Raum. */
-  | { art: 'anruf' }
+  /** Jemand sucht einen offenen Raum, mit `raum` einen ganz bestimmten. */
+  | { art: 'anruf'; raum?: string }
   | { art: 'beschreibung'; sdp: RTCSessionDescriptionInit }
   | { art: 'weg'; kandidat: RTCIceCandidateInit };
 
@@ -24,7 +26,7 @@ interface Zettel { von: string; an: string; signal: Signal }
 export function fenstervermittlung(): Vermittlung {
   const kanal = new BroadcastChannel('arena-2-fenster');
   const v: Vermittlung = {
-    adresse: crypto.randomUUID?.() ?? String(Math.random()),
+    adresse: kennung(),
     beiSignal: () => {},
     senden: (an, signal) => kanal.postMessage({ von: v.adresse, an, signal } satisfies Zettel),
     schliessen: () => kanal.close(),

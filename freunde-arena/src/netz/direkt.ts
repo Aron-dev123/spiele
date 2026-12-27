@@ -74,11 +74,11 @@ class Aufbau {
 const still = (e: unknown): void => console.info('Verbindungsaufbau:', e);
 
 /** Öffnet einen Raum. Für jeden, der anruft, kommt eine Leitung. Zurück kommt, wie man ihn wieder schließt. */
-export function raumOeffnen(v: Vermittlung, beiLeitung: (l: Leitung) => void): () => void {
+export function raumOeffnen(v: Vermittlung, raum: string, beiLeitung: (l: Leitung) => void): () => void {
   const offen = new Map<string, Aufbau>();
   v.beiSignal = (von, s) => {
     if (s.art !== 'anruf') return void offen.get(von)?.annehmen(s).catch(still);
-    if (offen.has(von)) return;
+    if (offen.has(von) || (s.raum && s.raum !== raum)) return;
     const a = new Aufbau(v, von);
     offen.set(von, a);
     const kanal = a.verbindung.createDataChannel('arena');
@@ -89,13 +89,13 @@ export function raumOeffnen(v: Vermittlung, beiLeitung: (l: Leitung) => void): (
   return () => v.schliessen();
 }
 
-/** Sucht einen offenen Raum, bis einer antwortet. Zurück kommt, wie man die Suche abbricht. */
-export function raumSuchen(v: Vermittlung, beiLeitung: (l: Leitung) => void): () => void {
+/** Sucht einen offenen Raum, bis einer antwortet, mit `raum` nur diesen einen. Zurück kommt, wie man die Suche abbricht. */
+export function raumSuchen(v: Vermittlung, raum: string | null, beiLeitung: (l: Leitung) => void): () => void {
   let host: string | null = null;
   let aufbau: Aufbau | null = null;
   let fertig = false;
   const anrufen = () => {
-    if (!host) v.senden(ALLE, { art: 'anruf' });
+    if (!host) v.senden(ALLE, { art: 'anruf', ...(raum && { raum }) });
   };
   const uhr = setInterval(anrufen, ANRUF_ALLE);
   const aufhoeren = () => {

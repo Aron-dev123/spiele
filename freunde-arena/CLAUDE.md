@@ -56,8 +56,9 @@
   - `geschenke.ts`: Karten, hinter denen weder Item noch Augment steckt, also die Geschenke zum zweiten Gaststar und die Werkstatt
   - `karten/`: je Karte eine Datei mit Grundriss, Gebüsch, Beeten, Portalen und `stil`. `festzelt.ts` ist keine Kampfkarte, dort wird der Gaststar gewählt. Hindernisart `becken` sperrt den Weg, aber keine Geschosse
 - `src/netz/`: gemeinsames Match mehrerer Menschen. Nur der Host rechnet, alle anderen schicken Befehle und zeigen eine Kopie. Ohne Bild und Ton, `gastgeber.ts` auch ohne Browser, damit er später auf einem Server laufen kann.
-  - `gastgeber.ts`: rechnet das Match, vergibt Plätze, prüft, dass jeder nur sich selbst steuert, und schickt nach jedem Takt den Unterschied. Geht jemand, übernimmt der Computer
+  - `gastgeber.ts`: rechnet das Match, vergibt Plätze, prüft, dass jeder nur sich selbst steuert, und schickt nach jedem Takt den Unterschied. Geht jemand, übernimmt der Computer, sein Platz bleibt für den `schluessel` reserviert, den nur er kennt
   - `gast.ts`: spielt die Takte des Hosts ab, mit kleinem Vorrat gegen Ruckeln. Auch der Host spielt über einen `Gast` mit, verbunden über `kurzerWeg` in `leitung.ts`
+  - `vorhersage.ts`: rechnet voraus, wohin die eigene Figur läuft, bis der Host die Befehle bestätigt hat. Nur Laufen, alles andere entscheidet der Host. `gast.ts` schreibt das Ergebnis für das Bild in die Kopie des Stands und nimmt es vor dem nächsten Takt wieder heraus (`echt`)
   - `unterschied.ts`: vergleicht zwei Stände (`vergleichen`) und trägt Unterschiede ein (`eintragen`). `zufall` und `computer` werden nie verschickt
   - `protokoll.ts`: alle Nachrichten. Ändert sich eine, `PROTOKOLL` hochzählen
   - `leitung.ts` (was eine Verbindung können muss), `direkt.ts` (direkte Verbindung zwischen Browsern), `vermittlung.ts` (wie zwei Browser sich finden, bisher nur zwischen Fenstern desselben Browsers), `uhr.ts` (tickt auch im Hintergrund)
@@ -185,5 +186,7 @@ Bezeichner und Kommentare sind deutsch. Maße in Metern, x nach rechts, z zur Ka
 - `renderer.info` setzt sich nicht mehr selbst zurück, das macht `welt.zeichnen`. Sonst stünden dort nur die Zahlen vom letzten Schritt.
 - Läuft der ganze Browsertest, ist das Spiel in Zeitlupe. Prüfungen warten deshalb auf Spieltakte oder großzügig auf Zustände, nie knapp auf die Uhr. Was sich einblendet, erst mit `waitForSelector` abwarten.
 - In der Cloud-Umgebung zeichnet der Prozessor statt einer Grafikkarte. Die Bildrate dort (5 bis 20) sagt nichts über echte Rechner aus.
+- `?leitung=150` in der Adresse macht die Verbindung zum Host künstlich langsam (Millisekunden hin und zurück). Damit lässt sich auf einem Rechner prüfen, wie sich ein Match übers Internet anfühlt. Neben der Bildrate steht dann die gemessene Laufzeit.
+- Wer am Laufen in `simulation.ts` etwas ändert (Tempo, Anhalten, Wege), zieht `vorhersage.ts` nach. Sonst rutscht die eigene Figur im gemeinsamen Match. `tests/netz.test.ts` misst das.
 - `?grafik=niedrig` in der Adresse erzwingt eine Stufe und schaltet die automatische Auflösung ab.
 - Der Boden ist mit Absicht fein unterteilt. Als ein einziges großes Rechteck wird seine Tiefe in hoher Auflösung ungenau, und er schiebt sich vor flache Dinge wie das Wasser. Neue Karten deshalb auch mit doppelter Auflösung ansehen.

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CHAMPIONS, championNach } from '../src/daten/champions';
 import { Gast, type Gastende } from '../src/netz/gast';
-import { Gastgeber } from '../src/netz/gastgeber';
+import { Gastgeber, STILLE } from '../src/netz/gastgeber';
 import { type Leitung, kurzerWeg } from '../src/netz/leitung';
 import { PROTOKOLL } from '../src/netz/protokoll';
 import { abschrift, eintragen, vergleichen } from '../src/netz/unterschied';
@@ -28,6 +28,7 @@ function raum(wunsch: 'mit' | 'gegen' = 'gegen') {
   const vergehen = (sekunden: number, abspielen = true) => {
     for (let i = 0; i < Math.round(sekunden * 60); i++) {
       host.weiter((zeit += TAKT_MS));
+      if (i % 60 === 0) for (const g of [ich, freund]) g.lauschen(zeit);
       if (abspielen) for (const g of [ich, freund]) while (g.bereit) g.naechster();
     }
   };
@@ -174,9 +175,10 @@ describe('Gemeinsames Match', () => {
     const r = raum();
     r.host.starten(7);
     for (let s = 0; s <= 10; s++) r.host.weiter(1000 + s * 1500);
-    expect(Math.abs(r.host.match!.stand.takt - 900)).toBeLessThanOrEqual(1);
+    expect(Math.abs(r.host.match!.stand.takt - 960)).toBeLessThanOrEqual(1);
     r.host.weiter(16_000 + 3_600_000);
-    expect(r.host.match!.stand.takt).toBeLessThanOrEqual(1201);
+    expect(r.host.match!.stand.takt).toBeLessThanOrEqual(1261);
+    expect(r.host.mitspieler.every((m) => m.da)).toBe(true);
   });
 
   it('geht jemand, spielt der Computer für ihn weiter. Macht der Host zu, erfahren es alle', () => {
@@ -217,5 +219,227 @@ describe('Gemeinsames Match', () => {
     bytes = 0;
     r.vergehen(20);
     expect(bytes / 20 / 1024).toBeLessThan(40);
+  });
+});
+
+/** Wie ein Raum mit echter Leitung: Jede Nachricht braucht `verzug` Millisekunden, mal etwas mehr, mal weniger. */
+function fern(verzug: number, startwert = 7, champion = 'robin') {
+  const host = new Gastgeber('mittel');
+  let zeit = 0;
+  const post: { wann: number; zu: () => void }[] = [];
+  let saat = startwert;
+  const zufall = () => (saat = (saat * 16807) % 2147483647) / 2147483647;
+  let tot = false;
+  const verbinden = () => {
+    const [a, b] = kurzerWeg();
+    const [a2, b2] = kurzerWeg();
+    const letzte = [0, 0];
+    const tragen = (von: Leitung, nach: Leitung, i: number) => {
+      von.beiNachricht = (t) => {
+        letzte[i] = Math.max(letzte[i], zeit + verzug * (0.9 + zufall() * 0.3));
+        post.push({ wann: letzte[i], zu: () => { if (!tot) nach.senden(t); } });
+      };
+      von.beiEnde = () => post.push({ wann: zeit + verzug, zu: () => nach.schliessen() });
+    };
+    tragen(b, a2, 0);
+    tragen(a2, b, 1);
+    host.verbinden(a);
+    const g = new Gast(b2);
+    g.uhr = () => zeit;
+    return g;
+  };
+  const [x, y] = kurzerWeg();
+  host.verbinden(x, true);
+  const ich = new Gast(y, true);
+  ich.vorstellen('Host', 'aron', 'mit');
+  const r = {
+    host, ich, gast: verbinden(), enden: [] as Gastende[], verbinden,
+    /** Ab jetzt geht nichts mehr durch, ohne dass es jemand gesagt bekommt. */
+    kappen: () => (tot = true),
+    heilen: () => (tot = false),
+    get zeit() { return zeit; },
+    vergehen(sekunden: number, jeTakt: () => void = () => {}) {
+      for (let i = 0; i < Math.round(sekunden * 60); i++) {
+        zeit += TAKT_MS;
+        for (const p of post.filter((q) => q.wann <= zeit)) p.zu();
+        post.splice(0, post.length, ...post.filter((q) => q.wann > zeit));
+        host.weiter(zeit);
+        for (const g of [ich, r.gast]) {
+          if (i % 60 === 0) g.lauschen(zeit);
+          if (g.match && g.bereit) g.naechster();
+        }
+        jeTakt();
+      }
+    },
+  };
+  r.gast.vorstellen('Freund', champion, 'gegen');
+  r.vergehen(1);
+  host.starten(startwert);
+  r.vergehen(1);
+  return r;
+}
+/** Bringt alle in den Kampf und stellt die anderen drei still in die Ecke. */
+function freiesFeld(r: ReturnType<typeof fern>) {
+  for (let i = 0; i < 400 && r.host.match!.stand.phase !== 'kampf'; i++) {
+    for (const g of [r.ich, r.gast]) g.befehlen([{ art: 'nehmen', platz: g.ich, wahl: 0 }, { art: 'bereit', platz: g.ich }]);
+    r.vergehen(0.25);
+  }
+  const k = r.host.match!.kaempfe.find((x) => x.einheit(2))!;
+  k.stand.ereignisse.ring = false;
+  for (const e of k.stand.einheiten) if (e.id !== 2) Object.assign(e, k.navigation.naechsterFreierPunkt({ x: 14, z: -10 + e.id }), { steuerung: 'puppe', weg: [] });
+  Object.assign(k.einheit(2)!, k.navigation.naechsterFreierPunkt({ x: 0, z: 0 }), { weg: [], auftrag: 'nichts', leben: 1e6, werte: { ...k.einheit(2)!.werte, leben: 1e6 } });
+  r.vergehen(4);
+  return { echt: k.einheit(2)!, bild: () => r.gast.match!.kaempfe.find((x) => x.einheit(2))!.einheit(2)!, k };
+}
+
+describe('Eigene Figur bei langsamer Leitung', () => {
+  for (const verzug of [20, 75, 150]) {
+    it(`läuft bei ${verzug * 2} ms Laufzeit sofort los, ohne Sprünge, und kommt dort an, wo der Host sie sieht`, () => {
+      const r = fern(verzug);
+      const { bild, echt } = freiesFeld(r);
+      const schritt = echt.werte.tempo / 60;
+      let vorher = { x: bild().x, z: bild().z };
+      let groesster = 0;
+      const messen = () => {
+        const b = bild();
+        groesster = Math.max(groesster, Math.hypot(b.x - vorher.x, b.z - vorher.z));
+        vorher = { x: b.x, z: b.z };
+      };
+      const gehen = (x: number, z: number) => r.gast.befehlen([{ art: 'bewegen', einheit: 2, ziel: { x, z } }]);
+      gehen(3, 1);
+      r.vergehen(2, messen);
+      groesster = 0;
+      const verzoegert: number[] = [];
+      for (const [x, z] of [[-3, 2], [2, -3], [-2, -2], [4, 0], [-4, 1]]) {
+        const da = { x: bild().x, z: bild().z };
+        let takte = 0;
+        gehen(x, z);
+        while (Math.hypot(bild().x - da.x, bild().z - da.z) < 0.01 && takte < 60) {
+          takte++;
+          r.vergehen(1 / 60, messen);
+        }
+        verzoegert.push(takte);
+        r.vergehen(1.8, messen);
+      }
+      // Beim ersten Mal ist die Laufzeit nur geschätzt, danach gemessen. Eine Lücke in der Leitung darf es kurz aufhalten
+      expect(verzoegert.filter((t) => t <= 3).length, verzoegert.join()).toBeGreaterThanOrEqual(4);
+      expect(groesster).toBeLessThan(schritt * 3.5);
+      r.vergehen(1.5);
+      expect(Math.hypot(bild().x - echt.x, bild().z - echt.z)).toBeLessThan(0.02);
+    });
+  }
+
+  it('sagt voraus, wo sie beim Host stehen wird, auch mit vielen Richtungswechseln', () => {
+    const r = fern(60);
+    const { bild, echt } = freiesFeld(r);
+    const spur = new Map<number, { x: number; z: number }>();
+    const gesagt: { dann: number; x: number; z: number }[] = [];
+    let n = 0;
+    r.vergehen(14, () => {
+      const t = r.host.match!.stand.takt;
+      spur.set(t, { x: echt.x, z: echt.z });
+      if (++n % 25 === 0) r.gast.befehlen([{ art: 'bewegen', einheit: 2, ziel: { x: Math.sin(n) * 5, z: Math.cos(n * 1.7) * 4 } }]);
+      const { voraus } = r.gast as unknown as { voraus: number };
+      if (n > 120) gesagt.push({ dann: r.gast.match!.stand.takt + voraus, x: bild().x, z: bild().z });
+    });
+    const fehler = gesagt.filter((g) => spur.has(g.dann)).map((g) => Math.hypot(g.x - spur.get(g.dann)!.x, g.z - spur.get(g.dann)!.z)).sort((a, b) => a - b);
+    expect(fehler.length).toBeGreaterThan(200);
+    expect(fehler[Math.floor(fehler.length * 0.9)]).toBeLessThan(0.25);
+  });
+
+  it('eine Betäubung gilt: Die Figur geht zurück zu dem Ort, den der Host kennt', () => {
+    const r = fern(75);
+    const { bild, echt, k } = freiesFeld(r);
+    r.gast.befehlen([{ art: 'bewegen', einheit: 2, ziel: { x: 6, z: 0 } }]);
+    r.vergehen(0.6);
+    echt.zustaende.push({ art: 'betaeubt', bis: k.stand.takt + 90, staerke: 1, von: 0 });
+    r.vergehen(1);
+    expect(Math.hypot(bild().x - echt.x, bild().z - echt.z)).toBeLessThan(0.02);
+  });
+
+  it('der Stand bleibt trotz Vorschau der des Hosts', () => {
+    const r = fern(75);
+    freiesFeld(r);
+    for (let i = 0; i < 20; i++) {
+      r.gast.befehlen([{ art: 'bewegen', einheit: 2, ziel: { x: i % 2 ? 5 : -5, z: 0 } }]);
+      r.vergehen(0.3);
+    }
+    r.gast.befehlen([{ art: 'stopp', einheit: 2 }]);
+    r.vergehen(2);
+    const { x, z, weg, blickX } = r.host.match!.kaempfe.find((q) => q.einheit(2))!.einheit(2)!;
+    expect(abschrift({ x, z, weg, blickX })).toEqual((({ x: a, z: b, weg: c, blickX: d }) => ({ x: a, z: b, weg: c, blickX: d }))(r.gast.match!.kaempfe.find((q) => q.einheit(2))!.einheit(2)!));
+  });
+});
+
+describe('Abbruch und Wiedereinstieg', () => {
+  it('reißt die Leitung, merken es beide, und mit dem Schlüssel geht es auf demselben Platz weiter', () => {
+    const r = fern(40);
+    const alt = r.gast;
+    const enden: Gastende[] = [];
+    alt.beiEnde = (g) => enden.push(g);
+    const gemeldet: string[] = [];
+    r.ich.beiAbschied = (n) => gemeldet.push(`weg ${n}`);
+    r.ich.beiRueckkehr = (n) => gemeldet.push(`da ${n}`);
+    r.kappen();
+    r.vergehen(STILLE + 3);
+    expect(enden).toEqual(['verbindung']);
+    expect(gemeldet).toEqual(['weg Freund']);
+    expect(r.host.match!.spieler(2).steuerung).toBe('computer');
+    expect(r.ich.leute.map((l) => l.da)).toEqual([true, false]);
+    r.heilen();
+    r.gast = r.verbinden();
+    r.gast.zurueckkehren(alt.schluessel);
+    r.vergehen(1);
+    expect(gemeldet).toEqual(['weg Freund', 'da Freund']);
+    expect([r.gast.ich, r.host.match!.spieler(2).steuerung]).toEqual([2, 'mensch']);
+    expect(r.host.match!.stand.takt - r.gast.match!.stand.takt).toBeLessThan(20);
+    r.gast.befehlen([{ art: 'nehmen', platz: 2, wahl: 0 }]);
+    r.vergehen(0.5);
+    expect(r.host.match!.spieler(2).augments.length).toBeGreaterThan(0);
+  });
+
+  it('ist die alte Verbindung noch offen, weicht sie der neuen, ohne um den Platz zu streiten', () => {
+    const r = fern(20);
+    const enden: Gastende[] = [];
+    const alt = r.gast;
+    alt.beiEnde = (g) => enden.push(g);
+    r.gast = r.verbinden();
+    r.gast.zurueckkehren(alt.schluessel);
+    r.vergehen(1);
+    expect(enden).toEqual(['ersetzt']);
+    expect(r.host.match!.spieler(2).steuerung).toBe('mensch');
+    expect(r.host.mitspieler).toHaveLength(2);
+  });
+
+  it('ein falscher Schlüssel öffnet nichts, und den Platz des Hosts bekommt niemand', () => {
+    const r = raum();
+    r.host.starten(7);
+    for (const s of ['quatsch', '', r.ich.schluessel]) {
+      const [a, b] = kurzerWeg();
+      r.host.verbinden(a);
+      const g = new Gast(b);
+      const enden: Gastende[] = [];
+      g.beiEnde = (x) => enden.push(x);
+      g.zurueckkehren(s);
+      expect(enden).toEqual(['vorbei']);
+    }
+  });
+
+  it('beim nächsten Match ist nur dabei, wer noch da ist', () => {
+    const r = raum();
+    r.host.starten(7);
+    r.vergehen(0.5);
+    const { schluessel } = r.freund;
+    r.freund.verlassen();
+    expect(r.host.mitspieler).toHaveLength(2);
+    r.host.starten(8);
+    expect(r.host.mitspieler).toHaveLength(1);
+    const [a, b] = kurzerWeg();
+    r.host.verbinden(a);
+    const g = new Gast(b);
+    const enden: Gastende[] = [];
+    g.beiEnde = (x) => enden.push(x);
+    g.zurueckkehren(schluessel);
+    expect(enden).toEqual(['vorbei']);
   });
 });

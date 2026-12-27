@@ -5,6 +5,7 @@ import { el } from './dom';
 export interface RaumZiele {
   aufmachen(): void;
   mitspielen(wunsch: Seitenwunsch): void;
+  zurueck(): void;
   starten(): void;
   verlassen(): void;
 }
@@ -32,13 +33,15 @@ export class Raumanzeige {
     this.zeigen(null);
   }
 
-  auswahl(champion: string, stufe: string): void {
+  /** `rueckweg`: Name des Champions in einem Match, aus dem man herausgefallen ist. */
+  auswahl(champion: string, stufe: string, rueckweg: string | null): void {
     const { name } = championNach(champion);
     this.fenster('Mit Freunden spielen', [
       el('p', {}, 'Erster Test auf einem PC: Öffne das Spiel in zwei Fenstern. In einem machst du ein Match auf, im anderen spielst du mit.'),
       el('div', { class: 'leute' }, el('div', {}, this.bild(champion), el('strong', {}, name), el('small', {}, `Dein Champion in diesem Fenster. Computer spielen auf ${stufe}, wenn du das Match aufmachst.`))),
     ],
-    this.knopf('Match aufmachen', 'haupt', () => this.ziele.aufmachen()),
+    ...(rueckweg ? [this.knopf(`Zurück ins Match mit ${championNach(rueckweg).name}`, 'haupt', () => this.ziele.zurueck())] : []),
+    this.knopf('Match aufmachen', rueckweg ? 'neben' : 'haupt', () => this.ziele.aufmachen()),
     this.knopf('Mitspielen im selben Team', 'neben', () => this.ziele.mitspielen('mit')),
     this.knopf('Mitspielen als Gegner', 'neben', () => this.ziele.mitspielen('gegen')),
     this.knopf('Zurück', 'neben', () => this.ziele.verlassen()));
@@ -47,6 +50,12 @@ export class Raumanzeige {
   suche(): void {
     this.fenster('Suche ein offenes Match', [el('p', { role: 'status' }, 'Mach im anderen Fenster ein Match auf, falls du das noch nicht getan hast. Du kommst dann von selbst dazu.')],
       this.knopf('Abbrechen', 'neben', () => this.ziele.verlassen()));
+  }
+
+  /** `abgerissen`: Die Verbindung ist mitten im Match weg, sonst kommt man aus dem Menü zurück. */
+  rueckkehr(abgerissen: boolean): void {
+    this.fenster(abgerissen ? 'Verbindung verloren' : 'Zurück ins Match', [el('p', { role: 'status' }, `${abgerissen ? 'Ich versuche, dich wieder zu verbinden. ' : 'Ich suche dein Match. '}Solange spielt der Computer für dich weiter.`)],
+      this.knopf(abgerissen ? 'Aufgeben und zum Menü' : 'Abbrechen', 'neben', () => this.ziele.verlassen()));
   }
 
   raum(leute: readonly Mitspieler[], ich: number, host: boolean): void {

@@ -4213,6 +4213,28 @@ gruppe('Mit Freunden', async ({ seite: host, pruefe, adresse }) => {
     await warteIn(host, () => !window.arena.partie.gesprungen && Math.abs(window.arena.match.stand.takt - window.arena.freunde.gastgeber.match.stand.takt) < 30);
     return host.evaluate(() => { const { simulation: s, match: m, darsteller: d } = window.arena; return !s || (m.kaempfe.includes(s) && s.stand.einheiten.every((e) => d.has(e.id))); });
   });
+  await pruefe('reißt die Verbindung, geht es nach kurzer Zeit von selbst auf demselben Platz weiter', async () => {
+    // Der Mitspieler verschwindet wortlos, wie bei gezogenem Stecker
+    await gast.evaluate(() => window.arena.freunde.gast.leitung.verbindung.close());
+    await gast.waitForSelector('text=Verbindung verloren', { timeout: 20000 });
+    await gast.screenshot({ path: path.join(bilder, 'freunde-abbruch.png') });
+    await warteIn(gast, () => window.arena.partie?.bereit !== undefined && !document.querySelector('.schleier').classList.contains('offen'));
+    const vorher = await takt(gast);
+    await warteIn(gast, (t) => window.arena.match.stand.takt > t + 60, vorher);
+    await warteIn(host, () => window.arena.match.spieler(2).steuerung === 'mensch');
+    return gast.evaluate(() => window.arena.ich === 2);
+  });
+  await pruefe('auch nach dem Schließen des Fensters findet man aus dem Menü zurück', async () => {
+    await gast.goto(adresse);
+    await warteIn(host, () => window.arena.match.spieler(2).steuerung === 'computer');
+    await warteIn(gast, () => window.arena, null, 60000);
+    await gast.evaluate(() => window.arena.renderer.setPixelRatio(0.3));
+    await gast.click('text=Mit Freunden spielen');
+    await gast.click('text=Zurück ins Match mit Robin');
+    await warteIn(gast, () => window.arena.match && window.arena.partie);
+    await warteIn(host, () => window.arena.match.spieler(2).steuerung === 'mensch');
+    return gast.evaluate(() => window.arena.ich === 2 && window.arena.match.spieler(2).champion === 'robin');
+  });
   await pruefe('geht der Mitspieler, übernimmt der Computer', async () => {
     await gast.keyboard.press('Escape');
     await gast.click('text=Match verlassen');

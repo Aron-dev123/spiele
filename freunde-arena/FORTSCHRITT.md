@@ -99,8 +99,8 @@ Geklärt: Angriffsbewegung bleibt A mit Linksklick. Die Bilder kamen im Chat und
 
 Der Nutzer hat Etappe 7 mit einer Änderung freigegeben: Ein Spieler ist der Host, das Match läuft in seinem Browser, die anderen verbinden sich direkt mit ihm. Nach jedem Schritt wartet der nächste auf sein Okay.
 
-1. [x] Zwei Fenster auf einem PC in einem gemeinsamen Match (gebaut am 27.12.2026, wartet auf das Okay)
-2. [ ] Eigene Figur reagiert sofort, Wiedereinstieg nach einem Abbruch
+1. [x] Zwei Fenster auf einem PC in einem gemeinsamen Match (27.12.2026)
+2. [x] Eigene Figur reagiert sofort, Wiedereinstieg nach einem Abbruch (gebaut am 27.12.2026, wartet auf das Okay)
 3. [ ] Räume über Firebase: Name, Raumliste, Beitreten, Team- und Championwahl. Vorher muss der Nutzer einen eigenen Bereich in der Datenbank freigeben
 4. [ ] Test übers Internet, erst zwei PCs, dann bis zu acht. Vorher klären: Einverständnis aller Freunde mit ihrer Figur, Leonies Name in Kusis Ultimate, Markennamen der Schuhe
 5. [ ] Schlussprüfung, danach Frage nach `main`
@@ -111,7 +111,7 @@ Stand nach Schritt 1:
 
 - Im Menü oben „Mit Freunden spielen“. Ein Fenster macht das Match auf, das andere spielt im selben Team oder als Gegner mit. Es sind auch mehr als zwei Fenster möglich.
 - Der Host stellt die Stufe der Computer ein. Jeder Champion ist nur einmal dabei. Als Gegner landet man in einem anderen Team, in Runde 1 trifft man aber nicht unbedingt aufeinander.
-- Geht ein Mitspieler, übernimmt der Computer. Schließt der Host, bekommen alle eine Meldung und sind wieder im Menü. Wiedereinsteigen geht noch nicht.
+- Geht ein Mitspieler, übernimmt der Computer. Schließt der Host, bekommen alle eine Meldung und sind wieder im Menü. Seit Schritt 2 kommt man zurück, siehe unten.
 - Anhalten lässt sich ein gemeinsames Match nicht. Zum Endstand vorspringen geht erst, wenn alle Menschen ausgeschieden sind.
 
 Gemessen:
@@ -123,6 +123,25 @@ Gemessen:
 Geprüft: 896 von 896 Regeltests (13 neu). Im Browser 328 Prüfungen, darunter 12 neue zu zweit. Nicht gelaufen ist die Passwortabfrage, dafür fehlte das Passwort. Dazu drei ganze Matches zu zweit im Zeitraffer bis zum Endstand, ohne Absturz.
 
 Mit echter Grafikkarte klickt die Prüfung „Shop: kaufen, zurücknehmen, verkaufen“ schneller als der Schutz vor Doppelklicks erlaubt und schlägt fehl, auch im Stand vom 26.12.2026. Mit den normalen Einstellungen des Browsertests besteht sie.
+
+Schritt 2:
+
+- Die eigene Figur läuft los, ohne auf den Host zu warten. Fähigkeiten, Treffer und Schaden bestätigt weiter der Host, sie kommen um die Laufzeit der Leitung später.
+- Reißt die Verbindung, merken es beide Seiten nach spätestens sechs bis sieben Sekunden. Der Computer übernimmt, das Fenster sucht eine Minute lang von selbst weiter. War das Fenster ganz zu, steht unter „Mit Freunden spielen“ der Knopf „Zurück ins Match“, bis zu zwei Stunden lang.
+- Zurück kommt nur, wer von Anfang an dabei war. Beim nächsten Match des Hosts ist nur dabei, wer dann noch da ist.
+- Schließt der Host beim Endstand, bleibt der Endstand stehen.
+- Neben der Bildrate steht die Laufzeit der Leitung.
+
+| Laufzeit hin und zurück | Reaktion im eigenen Bild | vor Schritt 2 |
+|---|---|---|
+| Host | 17 bis 35 ms | etwa 30, unter Last 50 bis 85 ms |
+| 13 ms | 17 bis 42 ms | 60 bis 140 ms |
+| 71 ms | 15 bis 33 ms | – |
+| 169 ms | 15 bis 37 ms | – |
+
+In Kämpfen mit wahllosen Fähigkeiten bewegt sich die eigene Figur in 99 % der Bilder höchstens 0,28 m weit, der größte einzelne Ruck war bei 169 ms 0,93 m. Er entsteht, wenn Host und Vorschau sich uneins sind, etwa direkt nach einer Fähigkeit.
+
+Geprüft: 906 von 906 Regeltests (23 zum gemeinsamen Match). Im Browser laufen alle Gruppen, zu zweit sind es jetzt 14 Prüfungen, dazu ein ganzes Match mit 150 ms Laufzeit bis zum Endstand. Auf dem PC des Nutzers sind einzelne ältere Prüfungen wackelig („Q halten zeigt die Richtung“, Bastüs Q und R, „ist Bastü überredet“). Sie schlagen mal fehl und mal nicht, im Stand vom 26.12.2026 genauso. Laufen mehrere Browsertests gleichzeitig, wird es schlimmer.
 
 ## Testrunde vom 23.12.2026
 
@@ -676,6 +695,7 @@ Endprüfung: 883 von 883 Regeltests und 349 von 349 Browserprüfungen bestanden,
 | Verlorene Ziele | verschwindet das Ziel eines Angriffs im Nebel, läuft die Figur dorthin, wo es zuletzt war | sonst bliebe sie einfach stehen |
 | Bilder der Items und Augments | kleine 3D-Modelle aus Grundformen, vorab berechnet und als drei Bildtafeln eingebaut | wirkt plastisch wie im Vorbild, bleibt vollständig selbst gemacht und kostet beim Spielen keine Rechenzeit |
 | Host statt Server | ein Spieler rechnet das Match im Browser, auch er selbst spielt über denselben Weg mit wie alle anderen | Vorgabe des Nutzers: keine Kosten, und auf GitHub Pages läuft kein Server. So lässt sich der Host später durch einen Server ersetzen |
+| Nur das eigene Laufen vorausberechnen | Fähigkeiten und Treffer zeigt das Bild erst, wenn der Host sie bestätigt hat | beim Laufen fällt eine Verzögerung am meisten auf. Würden auch Treffer geraten, müsste man sie manchmal wieder zurücknehmen |
 | Nur Unterschiede verschicken | nach jedem Takt geht nur hinaus, was sich geändert hat, samt den Meldungen fürs Bild | das Bild läuft überall genauso ab wie allein, und die Leitung bleibt klein |
 | Größter Kameraabstand | 22 statt 26 m | auch ganz herausgezoomt soll nie die ganze Karte im Bild sein |
 

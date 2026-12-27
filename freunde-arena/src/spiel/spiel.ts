@@ -587,7 +587,7 @@ export class Spiel {
   }
 
   private beenden(): void {
-    if (this.partie) this.freunde.verlassen();
+    if (this.partie) this.freunde.abmelden();
     this.partie = null;
     this.oberflaeche.online = null;
     this.platzNehmen(0);
@@ -2362,7 +2362,9 @@ export class Spiel {
     this.messwerte.rechenzeitMs = b.arbeit / b.anzahl;
     this.aufloesungPruefen(this.messwerte.bilderProSekunde);
     const anteil = this.aufloesung < 1 ? `, Auflösung ${Math.round(this.aufloesung * 100)} %` : this.welt.ohneGlanz ? ', ohne Glanz' : '';
-    this.oberflaeche.bildrateZeigen(`${this.messwerte.bilderProSekunde} Bilder/s${anteil}`);
+    const { laufzeit = null } = this.partie ?? {};
+    const leitung = laufzeit === null || this.partie!.nah ? '' : `, Leitung ${Math.round(laufzeit)} ms`;
+    this.oberflaeche.bildrateZeigen(`${this.messwerte.bilderProSekunde} Bilder/s${anteil}${leitung}`);
     Object.assign(b, { anzahl: 0, arbeit: 0, seit: jetzt });
   }
 }

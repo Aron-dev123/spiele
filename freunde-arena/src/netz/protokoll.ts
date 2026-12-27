@@ -3,7 +3,7 @@ import type { Ereignis } from '../regeln/typen';
 import type { Unterschied } from './unterschied';
 
 /** Zählt hoch, sobald sich an den Nachrichten etwas ändert. Verschiedene Fassungen spielen nicht zusammen. */
-export const PROTOKOLL = 1;
+export const PROTOKOLL = 2;
 
 /** Mit wem jemand spielen möchte: im Team des Hosts oder dagegen. */
 export type Seitenwunsch = 'mit' | 'gegen';
@@ -12,27 +12,40 @@ export interface Mitspieler {
   platz: number;
   name: string;
   champion: string;
+  /** Falsch, solange die Verbindung weg ist und der Computer für ihn spielt. */
+  da: boolean;
 }
 
 /** Ein gerechneter Takt: was sich am Match geändert hat und welche Meldungen es dazu gab. */
 export type Taktbericht = [aenderung: { [feld: string]: Unterschied } | null, match: Matchereignis[], kampf: Ereignis[][]];
+/** Bis zu dieser Nummer sind die Befehle eines Gasts ausgeführt, und zwar seit diesem Takt. */
+export type Quittung = [nr: number, takt: number];
 
-export type Absage = 'fassung' | 'voll' | 'vergeben' | 'laeuft';
+export type Absage = 'fassung' | 'voll' | 'vergeben' | 'laeuft' | 'vorbei' | 'ersetzt';
 
 export type VomGast =
   | { art: 'hallo'; protokoll: number; name: string; champion: string; wunsch: Seitenwunsch }
-  | { art: 'befehle'; befehle: Matchbefehl[] }
+  /** Wieder da nach einem Abbruch. Der Schlüssel sagt, welcher Platz es war. */
+  | { art: 'zurueck'; protokoll: number; schluessel: string }
+  | { art: 'befehle'; nr: number; befehle: Matchbefehl[] }
   /** Schon ausgeschieden und keine Lust mehr zuzuschauen. */
-  | { art: 'zumEndstand' };
+  | { art: 'zumEndstand' }
+  /** Lebenszeichen. Der Host schickt es zurück, daraus ergibt sich die Laufzeit. */
+  | { art: 'puls'; zeit: number };
 
 export type VomHost =
   | { art: 'absage'; grund: Absage }
-  /** Wer im Raum ist. Kommt bei jeder Änderung. */
-  | { art: 'raum'; ich: number; leute: Mitspieler[] }
-  /** Ein Match beginnt, `stand` ist vollständig. */
+  /** Wer im Raum ist. Kommt bei jeder Änderung. `raum` und `schluessel` braucht, wer nach einem Abbruch zurückwill. */
+  | { art: 'raum'; raum: string; schluessel: string; ich: number; leute: Mitspieler[] }
+  /** Ein Match beginnt, oder man kommt in ein laufendes zurück. `stand` ist vollständig. */
   | { art: 'start'; ich: number; stand: Matchstand }
-  | { art: 'takte'; takte: Taktbericht[] }
+  | { art: 'takte'; takte: Taktbericht[]; quittungen?: Quittung[] }
   /** Jemand ist gegangen, für ihn spielt jetzt der Computer. */
   | { art: 'weg'; name: string }
+  | { art: 'wiederDa'; name: string }
+  | { art: 'puls'; zeit: number }
   /** Der Host macht zu. */
   | { art: 'schluss' };
+
+/** Zufällige Kennung für Räume, Fenster und Schlüssel. */
+export const kennung = (): string => [...crypto.getRandomValues(new Uint32Array(4))].map((x) => x.toString(36)).join('');

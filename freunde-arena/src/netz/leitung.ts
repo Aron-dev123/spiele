@@ -35,3 +35,23 @@ export function kurzerWeg(): [Leitung, Leitung] {
   b.gegenueber = a;
   return [a, b];
 }
+
+/**
+ * Macht eine Leitung künstlich langsam, zum Ausprobieren auf einem Rechner. `laufzeit` sind die
+ * Millisekunden für hin und zurück, jede Nachricht braucht mal etwas mehr und mal etwas weniger.
+ */
+export function langsam(l: Leitung, laufzeit: number): Leitung {
+  const tragen = (beiAnkunft: (text: string) => void) => {
+    let letzte = 0;
+    return (text: string) => {
+      const jetzt = performance.now();
+      letzte = Math.max(letzte, jetzt + (laufzeit / 2) * (0.85 + Math.random() * 0.3));
+      setTimeout(() => beiAnkunft(text), letzte - jetzt);
+    };
+  };
+  const hin = tragen((t) => l.senden(t));
+  const neu: Leitung = { senden: hin, schliessen: () => l.schliessen(), beiNachricht: () => {}, beiEnde: () => {} };
+  l.beiNachricht = tragen((t) => neu.beiNachricht(t));
+  l.beiEnde = () => neu.beiEnde();
+  return neu;
+}
