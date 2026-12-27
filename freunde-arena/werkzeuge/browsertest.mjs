@@ -4155,7 +4155,8 @@ gruppe('Mit Freunden', async ({ seite: host, pruefe, adresse }) => {
       if (ich.angebot) document.querySelector('.augmentkarte')?.click();
       return !ich.angebot;
     });
-    await s.click('.vorbereitung >> text=Bereit');
+    // Nicht nur nach dem Wort suchen, es steht auch in Texten von Items und Augments
+    await s.click('.vorbereitung button:text-is("Bereit")');
   };
 
   await pruefe('mit demselben Champion wird man freundlich abgewiesen', async () => {
