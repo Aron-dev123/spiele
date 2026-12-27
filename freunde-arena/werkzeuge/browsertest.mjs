@@ -4132,22 +4132,24 @@ gruppe('Schwierigkeit, Zeichen und Musik', async ({ seite, pruefe, warte, bildpu
   });
 });
 
-gruppe('Mit Freunden', async ({ seite: host, pruefe, adresse }) => {
-  // Zwei Fenster desselben Browsers: links der Host, rechts sein Mitspieler
+gruppe('Mit Freunden', async ({ seite: host, pruefe, adresse: ohne }) => {
+  // Zwei Fenster desselben Browsers: links der Host, rechts sein Mitspieler. Die Raumliste läuft dabei ohne Internet
+  const adresse = `${ohne}&raeume=fenster`;
   const gast = await host.context().newPage();
   const pannen = [];
   gast.on('pageerror', (e) => pannen.push(e.message));
   gast.on('console', (m) => { if (m.type() === 'error') pannen.push(m.text()); });
   await gast.goto(adresse);
+  await host.goto(adresse);
   const beide = [host, gast];
   const warteIn = (s, f, arg, ms = 30000) => s.waitForFunction(f, arg, { timeout: ms, polling: 50 });
-  await warteIn(gast, () => window.arena, null, 60000);
-  await gast.evaluate(() => window.arena.renderer.setPixelRatio(0.3));
+  for (const s of beide) {
+    await warteIn(s, () => window.arena, null, 60000);
+    await s.evaluate(() => window.arena.renderer.setPixelRatio(0.3));
+  }
   const takt = (s) => s.evaluate(() => window.arena.match.stand.takt);
-  const suchen = async (wie) => {
-    await gast.click('text=Mit Freunden spielen');
-    await gast.click(`text=${wie}`);
-  };
+  const leute = (s) => s.evaluate(() => [...document.querySelectorAll('.raum .raumteams .sitz')].map((p) => (p.matches('.frei') ? '' : p.querySelector('strong').textContent)).join());
+  const eintrag = (s) => s.evaluate(() => document.querySelector('.raum .raeume')?.textContent ?? '');
   /** Augment nehmen und bereit melden. */
   const bereit = async (s) => {
     await warteIn(s, () => {
@@ -4159,27 +4161,53 @@ gruppe('Mit Freunden', async ({ seite: host, pruefe, adresse }) => {
     await s.click('.vorbereitung button:text-is("Bereit")');
   };
 
-  await pruefe('mit demselben Champion wird man freundlich abgewiesen', async () => {
+  await pruefe('ohne Namen geht nichts, danach merkt ihn sich das Spiel', async () => {
+    await gast.click('text=Mit Freunden spielen');
+    await gast.waitForSelector('text=Gerade ist kein Raum offen');
+    await gast.click('text=Raum erstellen');
+    const gefragt = await gast.isVisible('text=Gib zuerst deinen Namen ein.');
+    await gast.fill('#spielername', 'Zweiter');
+    await gast.keyboard.press('Escape');
+    await gast.click('text=Mit Freunden spielen');
+    return gefragt && (await gast.inputValue('#spielername')) === 'Zweiter';
+  });
+  await pruefe('ein neuer Raum erscheint ohne Neuladen in der offenen Liste', async () => {
     await host.click('text=Mit Freunden spielen');
-    await host.click('text=Match aufmachen');
-    const allein = await host.locator('.raum >> text=Match starten').isDisabled();
-    await gast.evaluate((c) => window.arena.championWaehlen(c), await host.evaluate(() => window.arena.einstellungen.champion));
-    await suchen('Mitspielen als Gegner');
-    await gast.waitForSelector('text=Champion schon vergeben');
-    await gast.click('text=Zurück zum Menü');
-    return allein;
+    await host.fill('#spielername', 'Erster');
+    await host.click('text=Raum erstellen');
+    await host.waitForSelector('text=Warte, bis jemand dazukommt');
+    await gast.waitForSelector('.raeume >> text=Raum von Erster');
+    await gast.screenshot({ path: path.join(bilder, 'freunde-liste.png') });
+    return (await eintrag(gast)).includes('1 von 8 Plätzen belegt, wartet') && (await host.locator('.raum >> text=Match starten').isDisabled());
   });
-  await pruefe('das zweite Fenster findet den Raum, beide sehen sich', async () => {
-    await gast.evaluate(() => window.arena.championWaehlen('robin'));
-    await suchen('Mitspielen als Gegner');
-    for (const s of beide) await warteIn(s, () => document.querySelectorAll('.raum .leute > div').length === 2);
+  await pruefe('Esc schließt den eigenen Raum nicht aus Versehen', async () => {
+    await host.keyboard.press('Escape');
+    await host.waitForTimeout(200);
+    return host.isVisible('.raum .raumteams');
+  });
+  await pruefe('nach dem Beitreten sehen sich beide', async () => {
+    await gast.click('.raeume >> text=Beitreten');
+    for (const s of beide) await warteIn(s, () => document.querySelectorAll('.raum .raumteams .sitz:not(.frei)').length === 2);
+    return (await leute(host)) === 'Erster,Zweiter,,,,,,' && (await leute(gast)) === 'Erster,Zweiter,,,,,,';
+  });
+  await pruefe('Team und Champion lassen sich aussuchen, Vergebenes ist gesperrt', async () => {
+    await gast.click('.raum .raumteams fieldset >> nth=1 >> .frei >> nth=0');
+    await warteIn(host, () => document.querySelectorAll('.raum fieldset')[1].textContent.includes('Zweiter'));
+    await gast.click('.raum .figurenwahl >> text=Robin');
+    await warteIn(host, () => document.querySelectorAll('.raum fieldset')[1].textContent.includes('Robin'));
     await host.screenshot({ path: path.join(bilder, 'freunde-raum.png') });
+    return host.locator('.raum .figurenwahl button:has-text("Robin")').isDisabled();
   });
-  await pruefe('beide starten im selben Match auf verschiedenen Plätzen', async () => {
+  await pruefe('der Raum passt in ein kleines Fenster', async () => host.evaluate(() => {
+    const f = document.querySelector('.fenster.raum').getBoundingClientRect();
+    if (f.width > innerWidth || document.querySelector('.schleier').scrollWidth > innerWidth) throw new Error(`${f.width} breit`);
+    return `${Math.round(f.width)} × ${Math.round(f.height)} in ${innerWidth} × ${innerHeight}`;
+  }));
+  await pruefe('beide starten im selben Match auf ihren Plätzen', async () => {
     await host.click('.raum >> text=Match starten');
     for (const s of beide) await warteIn(s, () => window.arena.match);
-    const [a, b] = await Promise.all(beide.map((s) => s.evaluate(() => ({ ich: window.arena.ich, wer: window.arena.match.stand.spieler.map((x) => x.champion + x.steuerung).join(), fenster: document.querySelector('.schleier').classList.contains('offen') }))));
-    return a.ich === 0 && b.ich === 2 && a.wer === b.wer && b.wer.includes('robinmensch') && !a.fenster && !b.fenster;
+    const [x, y] = await Promise.all(beide.map((s) => s.evaluate(() => ({ ich: window.arena.ich, wer: window.arena.match.stand.spieler.map((q) => q.champion + q.steuerung).join(), fenster: document.querySelector('.schleier').classList.contains('offen'), mensch: window.arena.oberflaeche.match.menschen.get(2) }))));
+    return x.ich === 0 && y.ich === 2 && x.wer === y.wer && y.wer.includes('robinmensch') && !x.fenster && !y.fenster && x.mensch === 'Zweiter';
   });
   await pruefe('jeder kauft für sich, der andere bekommt es mit', async () => {
     for (const s of beide) await bereit(s);
@@ -4231,7 +4259,8 @@ gruppe('Mit Freunden', async ({ seite: host, pruefe, adresse }) => {
     await warteIn(gast, () => window.arena, null, 60000);
     await gast.evaluate(() => window.arena.renderer.setPixelRatio(0.3));
     await gast.click('text=Mit Freunden spielen');
-    await gast.click('text=Zurück ins Match mit Robin');
+    await gast.waitForSelector('.raeume >> text=Match läuft schon');
+    await gast.click('.raeume >> text=Zurück ins Match');
     await warteIn(gast, () => window.arena.match && window.arena.partie);
     await warteIn(host, () => window.arena.match.spieler(2).steuerung === 'mensch');
     return gast.evaluate(() => window.arena.ich === 2 && window.arena.match.spieler(2).champion === 'robin');
@@ -4254,20 +4283,35 @@ gruppe('Mit Freunden', async ({ seite: host, pruefe, adresse }) => {
     await gast.click('text=Zur Auswahl');
     return gleich;
   });
-  await pruefe('schließt der Host sein Fenster, bekommen es die anderen gesagt', async () => {
+  await pruefe('nach dem Endstand geht es zurück in den Raum und gleich ins nächste Match', async () => {
     await host.keyboard.press('Escape');
     await host.click('text=Match für alle beenden');
+    await gast.click('text=Mit Freunden spielen');
+    await gast.waitForSelector('text=Gerade ist kein Raum offen');
     await host.click('text=Mit Freunden spielen');
-    await host.click('text=Match aufmachen');
-    await suchen('Mitspielen im selben Team');
-    await warteIn(host, () => document.querySelectorAll('.raum .leute > div').length === 2);
+    await host.click('text=Raum erstellen');
+    await gast.click('.raeume >> text=Beitreten');
+    await warteIn(host, () => document.querySelectorAll('.raum .raumteams .sitz:not(.frei)').length === 2);
     await host.click('.raum >> text=Match starten');
-    await warteIn(gast, () => window.arena.match);
-    const partner = await gast.evaluate(() => window.arena.ich);
+    for (const s of beide) await warteIn(s, () => window.arena.match);
+    // Das Ende herbeiführen: Das eigene Team ist ausgeschieden, und beide wollen den Endstand sehen
+    await host.evaluate(() => Object.assign(window.arena.freunde.gastgeber.match.stand.teams[0], { leben: 0, platzierung: 4, ausIn: 1 }));
+    for (const s of beide) await s.evaluate(() => window.arena.partie.zumEndstand());
+    for (const s of beide) await s.click('.endstand >> text=Zurück in den Raum', { timeout: 60000 });
+    for (const s of beide) await warteIn(s, () => document.querySelectorAll('.raum .raumteams .sitz:not(.frei)').length === 2 && !window.arena.match);
+    await host.click('.raum >> text=Match starten');
+    for (const s of beide) await warteIn(s, () => window.arena.match?.stand.runde === 1 && window.arena.match.stand.phase === 'vorbereitung');
+    return gast.evaluate(() => window.arena.ich === 1);
+  });
+  await pruefe('schließt der Host sein Fenster, bekommen es die anderen gesagt, und der Raum ist weg', async () => {
     await host.goto('about:blank');
-    await gast.waitForSelector('text=Zurück zum Menü');
+    await gast.waitForSelector('text=Der Raum ist zu');
     await gast.screenshot({ path: path.join(bilder, 'freunde-ende.png') });
-    return partner === 1 && gast.evaluate(() => document.querySelector('.menue').classList.contains('offen'));
+    await gast.click('text=Verstanden');
+    const menue = await gast.evaluate(() => document.querySelector('.menue').classList.contains('offen') && !document.querySelector('.schleier').classList.contains('offen'));
+    await gast.click('text=Mit Freunden spielen');
+    await gast.waitForSelector('text=Gerade ist kein Raum offen');
+    return menue;
   });
   await pruefe('im zweiten Fenster gab es keine Fehler', async () => {
     if (pannen.length) throw new Error(pannen.join(' | ').slice(0, 400));

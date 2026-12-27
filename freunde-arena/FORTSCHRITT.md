@@ -100,12 +100,12 @@ Geklärt: Angriffsbewegung bleibt A mit Linksklick. Die Bilder kamen im Chat und
 Der Nutzer hat Etappe 7 mit einer Änderung freigegeben: Ein Spieler ist der Host, das Match läuft in seinem Browser, die anderen verbinden sich direkt mit ihm. Nach jedem Schritt wartet der nächste auf sein Okay.
 
 1. [x] Zwei Fenster auf einem PC in einem gemeinsamen Match (27.12.2026)
-2. [x] Eigene Figur reagiert sofort, Wiedereinstieg nach einem Abbruch (gebaut am 27.12.2026, wartet auf das Okay)
-3. [ ] Räume über Firebase: Name, Raumliste, Beitreten, Team- und Championwahl. Vorher muss der Nutzer einen eigenen Bereich in der Datenbank freigeben
+2. [x] Eigene Figur reagiert sofort, Wiedereinstieg nach einem Abbruch (27.12.2026)
+3. [x] Räume über Firebase: Name, Raumliste, Beitreten, Team- und Championwahl (gebaut am 27.12.2026, wartet auf die Freigabe in der Datenbank und das Okay)
 4. [ ] Test übers Internet, erst zwei PCs, dann bis zu acht. Vorher klären: Einverständnis aller Freunde mit ihrer Figur, Leonies Name in Kusis Ultimate, Markennamen der Schuhe
 5. [ ] Schlussprüfung, danach Frage nach `main`
 
-Offene Fragen an den Nutzer: Tarif und Zugang bei Firebase (vor Schritt 3), und ob jemand Neues in ein laufendes Match einsteigen darf.
+Firebase läuft im kostenlosen Tarif „Spark“ (Nutzer, 27.12.2026). Offene Frage: Darf jemand Neues in ein laufendes Match einsteigen? Bis dahin nicht.
 
 Stand nach Schritt 1:
 
@@ -142,6 +142,18 @@ Schritt 2:
 In Kämpfen mit wahllosen Fähigkeiten bewegt sich die eigene Figur in 99 % der Bilder höchstens 0,28 m weit, der größte einzelne Ruck war bei 169 ms 0,93 m. Er entsteht, wenn Host und Vorschau sich uneins sind, etwa direkt nach einer Fähigkeit.
 
 Geprüft: 906 von 906 Regeltests (23 zum gemeinsamen Match). Im Browser laufen alle Gruppen, zu zweit sind es jetzt 14 Prüfungen, dazu ein ganzes Match mit 150 ms Laufzeit bis zum Endstand. Auf dem PC des Nutzers sind einzelne ältere Prüfungen wackelig („Q halten zeigt die Richtung“, Bastüs Q und R, „ist Bastü überredet“). Sie schlagen mal fehl und mal nicht, im Stand vom 26.12.2026 genauso. Laufen mehrere Browsertests gleichzeitig, wird es schlimmer.
+
+Schritt 3:
+
+- „Mit Freunden spielen“ fragt nach dem Namen und zeigt die offenen Räume: Name des Hosts, belegte Plätze, wartet oder läuft. Neue Räume erscheinen von selbst.
+- Im Raum sucht sich jeder einen der acht Plätze in vier Teams und einen Champion aus, jeder Champion ist nur einmal dabei. Der Host stellt die Stufe der Computer ein und startet.
+- Nach dem Endstand geht es zurück in den Raum. Dort lassen sich Teams und Champions neu wählen, und neue Leute können dazukommen.
+- Schließt der Host, verschwindet der Raum, und alle bekommen eine Meldung. Bricht seine Verbindung ab, löscht ihn die Datenbank von selbst, spätestens nach 90 Sekunden zeigt ihn niemand mehr an.
+- Im Endstand, bei „Alle Teams“ und bei „Ihr spielt gegen“ stehen die Namen der Menschen.
+- In der Datenbank liegt nur etwas unter `arena2`: die offenen Räume und für Sekunden die Zettel zum Verbindungsaufbau. Kampfdaten nie. Die Regeln dafür stehen in `datenbankregeln.json`, der Teil für 20 Ab ist darin unverändert. Mit einem Nachbau geprüft: 20 von 20 Fällen richtig.
+- Wer sich auskennt, kann die Raumliste auch ohne das Spiel lesen und verändern, denn eine Anmeldung gibt es nicht. Bei 20 Ab ist das genauso.
+
+Geprüft: 909 von 909 Regeltests, 19 Prüfungen zu zweit im Browser und ein ganzes Match samt Rückkehr in den Raum und neuem Match, alles mit der Raumliste ohne Internet. Der Weg über Firebase ist noch nicht geprüft, weil die Datenbank am 27.12.2026 noch gesperrt war. Das Spiel meldet das verständlich.
 
 ## Testrunde vom 23.12.2026
 

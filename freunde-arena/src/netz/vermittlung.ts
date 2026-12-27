@@ -5,13 +5,10 @@ import { kennung } from './protokoll';
  * sind. Das übernimmt eine Vermittlung. Danach wird sie für diese Verbindung nicht mehr gebraucht.
  */
 export type Signal =
-  /** Jemand sucht einen offenen Raum, mit `raum` einen ganz bestimmten. */
-  | { art: 'anruf'; raum?: string }
+  /** Jemand möchte in den Raum, dem diese Adresse gehört. */
+  | { art: 'anruf' }
   | { art: 'beschreibung'; sdp: RTCSessionDescriptionInit }
   | { art: 'weg'; kandidat: RTCIceCandidateInit };
-
-/** Statt einer bestimmten Adresse: alle, die gerade einen Raum offen haben. */
-export const ALLE = '*';
 
 export interface Vermittlung {
   readonly adresse: string;
@@ -23,16 +20,16 @@ export interface Vermittlung {
 interface Zettel { von: string; an: string; signal: Signal }
 
 /** Vermittelt zwischen Fenstern desselben Browsers, ganz ohne Internet. */
-export function fenstervermittlung(): Vermittlung {
+export function fenstervermittlung(adresse = kennung()): Vermittlung {
   const kanal = new BroadcastChannel('arena-2-fenster');
   const v: Vermittlung = {
-    adresse: kennung(),
+    adresse,
     beiSignal: () => {},
-    senden: (an, signal) => kanal.postMessage({ von: v.adresse, an, signal } satisfies Zettel),
+    senden: (an, signal) => kanal.postMessage({ von: adresse, an, signal } satisfies Zettel),
     schliessen: () => kanal.close(),
   };
   kanal.onmessage = ({ data }: MessageEvent<Zettel>) => {
-    if (data.an === v.adresse || data.an === ALLE) v.beiSignal(data.von, data.signal);
+    if (data.an === adresse) v.beiSignal(data.von, data.signal);
   };
   return v;
 }

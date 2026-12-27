@@ -31,7 +31,11 @@ Three.js, © three.js authors, https://threejs.org, MIT-Lizenz.
 
 meshoptimizer, © 2016–2026 Arseny Kapoulkine, https://github.com/zeux/meshoptimizer, MIT-Lizenz. Liegt Three.js bei und vereinfacht die Figuren für den Kampf.
 
-Die vollständigen Lizenztexte der Schriften und der beiden Bibliotheken hängt `npm run build` an die fertige Spieldatei an.
+Firebase JavaScript SDK, © Google LLC, https://github.com/firebase/firebase-js-sdk, Apache-Lizenz 2.0. Nur für Raumliste und Verbindungsaufbau beim Spielen mit Freunden.
+
+idb, © 2016 Jake Archibald, https://github.com/jakearchibald/idb, ISC-Lizenz. Liegt Firebase bei.
+
+Die vollständigen Lizenztexte der Schriften und der Bibliotheken hängt `npm run build` an die fertige Spieldatei an.
 
 ## Markennamen
 

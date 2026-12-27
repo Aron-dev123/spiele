@@ -1,27 +1,67 @@
-import { championNach } from '../../daten/champions';
-import type { Mitspieler, Seitenwunsch } from '../../netz/protokoll';
+import { CHAMPIONS, championNach } from '../../daten/champions';
+import { KLASSEN } from '../../daten/faehigkeiten';
+import { type Mitspieler, PROTOKOLL } from '../../netz/protokoll';
+import type { Raumeintrag, Stoerung } from '../../netz/treffpunkt';
+import { KOENNEN, type Koennen } from '../../regeln/typen';
+import { STUFENTEXT } from '../einstellungen';
 import { el } from './dom';
 
 export interface RaumZiele {
-  aufmachen(): void;
-  mitspielen(wunsch: Seitenwunsch): void;
+  nameGeaendert(name: string): void;
+  erstellen(): void;
+  beitreten(raum: string): void;
+  /** Zurück in ein laufendes Match, aus dem man herausgefallen ist. */
   zurueck(): void;
+  wuenschen(wunsch: { platz?: number; champion?: string }): void;
+  stufe(koennen: Koennen): void;
   starten(): void;
   verlassen(): void;
 }
 
+/** Was ein Raum gerade zeigt. */
+export interface Raumstand {
+  leute: readonly Mitspieler[];
+  ich: number;
+  host: boolean;
+  koennen: Koennen;
+  /** Steht der Raum in der Liste? Sonst der Grund, nur für den Host. */
+  stoerung: Stoerung | null;
+}
+
+const STOERUNG: Record<Stoerung, string> = {
+  gesperrt: 'Die Datenbank lässt Arena 2.0 noch nicht hinein. Dafür fehlt die Freigabe in den Regeln.',
+  offline: 'Keine Verbindung zur Raumliste. Prüf dein Internet, ich versuche es weiter.',
+};
+
 /** Die Fenster im Menü, in denen man sich mit anderen zu einem Match zusammenfindet. */
 export class Raumanzeige {
-  /** Zeigt ein Fenster über dem Menü oder schließt es mit null. */
-  constructor(private readonly portraets: Map<string, string>, private readonly zeigen: (fenster: HTMLElement | null) => void, private readonly ziele: RaumZiele) {}
+  private readonly name = el('input', { type: 'text', maxLength: 20, autocomplete: 'off', placeholder: 'So sehen dich die anderen', id: 'spielername' });
+  private readonly liste = el('div', { class: 'raeume' });
+  private readonly hinweis = el('p', { role: 'status' });
+  private raumfenster: HTMLElement | null = null;
 
-  private fenster(titel: string, inhalt: (Node | string)[], ...knoepfe: HTMLElement[]): void {
-    const f = el('div', { class: 'fenster raum', role: 'dialog', ariaLabel: titel }, el('h2', {}, titel), ...inhalt, el('div', { class: 'knoepfe' }, ...knoepfe));
-    this.zeigen(f);
-    (f.querySelector<HTMLButtonElement>('.haupt:not(:disabled)') ?? f.querySelector('button'))?.focus({ preventScroll: true });
+  /** Zeigt ein Fenster über dem Menü oder schließt es mit null. */
+  constructor(private readonly portraets: Map<string, string>, private readonly zeigen: (fenster: HTMLElement | null) => void, private readonly ziele: RaumZiele) {
+    this.name.oninput = () => {
+      this.name.classList.remove('fehlt');
+      ziele.nameGeaendert(this.name.value);
+    };
   }
 
-  private knopf(text: string, klasse: 'haupt' | 'neben', beiKlick: () => void, aus = false): HTMLButtonElement {
+  /** Steht gerade der eigene Raum im Bild? Den verlässt man nicht aus Versehen. */
+  get imRaum(): boolean {
+    return !!this.raumfenster?.isConnected;
+  }
+
+  private fenster(titel: string, inhalt: (Node | string)[], ...knoepfe: HTMLElement[]): HTMLElement {
+    const f = el('div', { class: 'fenster raum', role: 'dialog', ariaLabel: titel }, el('h2', {}, titel), ...inhalt, el('div', { class: 'knoepfe' }, ...knoepfe));
+    this.raumfenster = null;
+    this.zeigen(f);
+    (f.querySelector<HTMLButtonElement>('.haupt:not(:disabled)') ?? f.querySelector('button'))?.focus({ preventScroll: true });
+    return f;
+  }
+
+  private knopf(text: string, klasse: string, beiKlick: () => void, aus = false): HTMLButtonElement {
     return el('button', { type: 'button', class: klasse, onclick: beiKlick, disabled: aus }, text);
   }
 
@@ -30,47 +70,117 @@ export class Raumanzeige {
   }
 
   schliessen(): void {
+    this.raumfenster = null;
     this.zeigen(null);
   }
 
-  /** `rueckweg`: Name des Champions in einem Match, aus dem man herausgefallen ist. */
-  auswahl(champion: string, stufe: string, rueckweg: string | null): void {
-    const { name } = championNach(champion);
+  /** Name und offene Räume. */
+  eingang(name: string): void {
+    this.name.value = name;
+    this.liste.replaceChildren();
+    this.hinweis.textContent = 'Suche offene Räume …';
     this.fenster('Mit Freunden spielen', [
-      el('p', {}, 'Erster Test auf einem PC: Öffne das Spiel in zwei Fenstern. In einem machst du ein Match auf, im anderen spielst du mit.'),
-      el('div', { class: 'leute' }, el('div', {}, this.bild(champion), el('strong', {}, name), el('small', {}, `Dein Champion in diesem Fenster. Computer spielen auf ${stufe}, wenn du das Match aufmachst.`))),
+      el('label', { class: 'spielername', htmlFor: 'spielername' }, 'Dein Name', this.name),
+      el('h3', {}, 'Offene Räume'), this.hinweis, this.liste,
     ],
-    ...(rueckweg ? [this.knopf(`Zurück ins Match mit ${championNach(rueckweg).name}`, 'haupt', () => this.ziele.zurueck())] : []),
-    this.knopf('Match aufmachen', rueckweg ? 'neben' : 'haupt', () => this.ziele.aufmachen()),
-    this.knopf('Mitspielen im selben Team', 'neben', () => this.ziele.mitspielen('mit')),
-    this.knopf('Mitspielen als Gegner', 'neben', () => this.ziele.mitspielen('gegen')),
+    this.knopf('Raum erstellen', 'haupt', () => this.mitName(() => this.ziele.erstellen())),
     this.knopf('Zurück', 'neben', () => this.ziele.verlassen()));
+    if (!name) this.name.focus({ preventScroll: true });
   }
 
-  suche(): void {
-    this.fenster('Suche ein offenes Match', [el('p', { role: 'status' }, 'Mach im anderen Fenster ein Match auf, falls du das noch nicht getan hast. Du kommst dann von selbst dazu.')],
-      this.knopf('Abbrechen', 'neben', () => this.ziele.verlassen()));
+  /** Ohne Namen weiß niemand, wer da kommt. */
+  private mitName(weiter: () => void): void {
+    if (this.name.value.trim()) return weiter();
+    this.name.classList.add('fehlt');
+    this.name.focus();
+    this.hinweis.textContent = 'Gib zuerst deinen Namen ein.';
+  }
+
+  /** `meiner`: In diesem Raum läuft ein Match, in dem noch ein Platz auf mich wartet. */
+  raeumeZeigen(raeume: readonly Raumeintrag[], meiner: string | null): void {
+    this.hinweis.textContent = raeume.length ? '' : 'Gerade ist kein Raum offen. Mach einen auf, dann sehen ihn die anderen hier.';
+    const sortiert = [...raeume].sort((a, b) => Number(a.laeuft) - Number(b.laeuft) || a.name.localeCompare(b.name));
+    this.liste.replaceChildren(...sortiert.map((r) => {
+      const zurueck = r.laeuft && r.id === meiner;
+      const andere = r.fassung !== PROTOKOLL;
+      const voll = r.plaetze >= 8;
+      return el('div', { class: r.laeuft ? 'laeuft' : '' },
+        el('strong', {}, `Raum von ${r.name}`), el('small', {}, `${r.plaetze} von 8 Plätzen belegt, ${r.laeuft ? 'Match läuft schon' : 'wartet'}`),
+        zurueck ? this.knopf('Zurück ins Match', 'haupt', () => this.ziele.zurueck())
+          : this.knopf(andere ? 'Andere Fassung' : r.laeuft ? 'Läuft' : voll ? 'Voll' : 'Beitreten', 'neben', () => this.mitName(() => this.ziele.beitreten(r.id)), andere || r.laeuft || voll));
+    }));
+  }
+
+  stoerungZeigen(s: Stoerung): void {
+    this.liste.replaceChildren();
+    this.hinweis.textContent = STOERUNG[s];
+  }
+
+  anrufen(): void {
+    this.fenster('Einen Moment', [el('p', { role: 'status' }, 'Ich verbinde dich mit dem Host.')], this.knopf('Abbrechen', 'neben', () => this.ziele.verlassen()));
   }
 
   /** `abgerissen`: Die Verbindung ist mitten im Match weg, sonst kommt man aus dem Menü zurück. */
   rueckkehr(abgerissen: boolean): void {
-    this.fenster(abgerissen ? 'Verbindung verloren' : 'Zurück ins Match', [el('p', { role: 'status' }, `${abgerissen ? 'Ich versuche, dich wieder zu verbinden. ' : 'Ich suche dein Match. '}Solange spielt der Computer für dich weiter.`)],
+    this.fenster(abgerissen ? 'Verbindung verloren' : 'Zurück ins Match', [el('p', { role: 'status' }, `${abgerissen ? 'Ich versuche, dich wieder zu verbinden. ' : 'Ich verbinde dich mit deinem Match. '}Solange spielt der Computer für dich weiter.`)],
       this.knopf(abgerissen ? 'Aufgeben und zum Menü' : 'Abbrechen', 'neben', () => this.ziele.verlassen()));
   }
 
-  raum(leute: readonly Mitspieler[], ich: number, host: boolean): void {
-    const allein = leute.length < 2;
-    const meinTeam = Math.floor(ich / 2);
-    this.fenster(host ? 'Dein Match' : 'Du bist dabei', [
-      el('div', { class: 'leute' }, ...leute.map((l) => el('div', {}, this.bild(l.champion), el('strong', {}, l.name),
-        el('small', {}, [l.platz === ich && 'Das bist du', l.platz === 0 && 'Host', l.platz !== ich && (Math.floor(l.platz / 2) === meinTeam ? 'In deinem Team' : 'Gegner')].filter(Boolean).join(', '))))),
-      el('p', { role: 'status' }, !host ? 'Der Host startet das Match.' : allein ? 'Warte auf das andere Fenster. Dort auf „Mit Freunden spielen“ und dann auf „Mitspielen“ klicken.' : 'Alle da? Freie Plätze übernimmt der Computer.'),
-    ],
-    ...(host ? [this.knopf('Match starten', 'haupt', () => this.ziele.starten(), allein)] : []),
-    this.knopf(host ? 'Wieder schließen' : 'Verlassen', 'neben', () => this.ziele.verlassen()));
+  /** Wer da ist, dazu Team und Champion zum Aussuchen. Ändert sich etwas, wird nur der Inhalt getauscht. */
+  raum(r: Raumstand): void {
+    const wirt = r.leute.find((l) => l.host)?.name ?? '';
+    const ich = r.leute.find((l) => l.platz === r.ich);
+    const titel = r.host ? 'Dein Raum' : `Raum von ${wirt}`;
+    const teams = [0, 1, 2, 3].map((t) => el('fieldset', { class: Math.floor(r.ich / 2) === t ? 'mein' : '' }, el('legend', {}, `Team ${t + 1}`), ...[t * 2, t * 2 + 1].map((platz) => {
+      const l = r.leute.find((x) => x.platz === platz);
+      if (l) return el('div', { class: `sitz${platz === r.ich ? ' ich' : ''}` }, this.bild(l.champion), el('strong', {}, l.name), el('small', {}, `${championNach(l.champion).name}${l.host ? ', Host' : ''}`));
+      const k = this.knopf('Hierher setzen', 'sitz frei', () => this.ziele.wuenschen({ platz }));
+      k.append(el('small', {}, 'sonst spielt hier der Computer'));
+      k.dataset.k = `platz${platz}`;
+      return k;
+    })));
+    const auswahl = CHAMPIONS.map((c) => {
+      const wer = r.leute.find((l) => l.champion === c.id);
+      const meiner = wer?.platz === r.ich;
+      const k = el('button', {
+        type: 'button', ariaPressed: String(meiner), disabled: !!wer && !meiner, title: wer && !meiner ? `${c.name} spielt schon ${wer.name}` : `${c.name}, ${KLASSEN[c.kampf.klasse]}`,
+        onclick: () => this.ziele.wuenschen({ champion: c.id }),
+      }, this.bild(c.id), el('span', {}, c.name));
+      k.dataset.k = c.id;
+      return k;
+    });
+    const stufe = r.host ? el('select', { ariaLabel: 'Stufe der Computer' }, ...KOENNEN.map((k) => el('option', { value: k, selected: k === r.koennen }, STUFENTEXT[k].name))) : null;
+    if (stufe) {
+      stufe.dataset.k = 'stufe';
+      stufe.onchange = () => this.ziele.stufe(stufe.value as Koennen);
+    }
+    const allein = r.leute.length < 2;
+    const start = this.knopf('Match starten', 'haupt', () => this.ziele.starten(), allein);
+    const weg = this.knopf(r.host ? 'Raum schließen' : 'Raum verlassen', 'neben', () => this.ziele.verlassen());
+    start.dataset.k = 'start';
+    weg.dataset.k = 'weg';
+    const inhalt = [
+      el('h2', {}, titel),
+      el('p', { role: 'status' }, r.stoerung ? `Die anderen sehen deinen Raum gerade nicht. ${STOERUNG[r.stoerung]}` : !r.host ? `${wirt} startet das Match. Such dir solange Team und Champion aus.`
+        : allein ? 'Dein Raum steht jetzt bei den anderen in der Liste. Warte, bis jemand dazukommt.' : 'Alle da? Dann starte das Match.'),
+      el('div', { class: 'raumteams' }, ...teams),
+      el('h3', {}, `Dein Champion: ${ich ? championNach(ich.champion).name : ''}`), el('div', { class: 'figurenwahl' }, ...auswahl),
+      el('div', { class: 'knoepfe' }, ...(r.host ? [start] : []), weg,
+        r.host ? el('label', { class: 'partnerwahl' }, 'Computer', stufe) : el('span', { class: 'computerstufe' }, `Computer spielen auf ${STUFENTEXT[r.koennen].name}`)),
+    ];
+    if (this.raumfenster?.isConnected) {
+      const vorher = (document.activeElement as HTMLElement | null)?.dataset.k;
+      this.raumfenster.replaceChildren(...inhalt);
+      if (vorher) this.raumfenster.querySelector<HTMLElement>(`[data-k="${vorher}"]`)?.focus({ preventScroll: true });
+      return;
+    }
+    const f = el('div', { class: 'fenster raum breit', role: 'dialog', ariaLabel: titel }, ...inhalt);
+    this.zeigen(f);
+    this.raumfenster = f;
+    (allein || !r.host ? weg : start).focus({ preventScroll: true });
   }
 
   meldung(titel: string, text: string): void {
-    this.fenster(titel, [el('p', { role: 'alert' }, text)], this.knopf('Zurück zum Menü', 'haupt', () => this.ziele.verlassen()));
+    this.fenster(titel, [el('p', { role: 'alert' }, text)], this.knopf('Verstanden', 'haupt', () => this.ziele.verlassen()));
   }
 }

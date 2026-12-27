@@ -1,17 +1,15 @@
 import type { Matchbefehl, Matchereignis, Matchstand } from '../regeln/match';
-import type { Ereignis } from '../regeln/typen';
+import type { Ereignis, Koennen } from '../regeln/typen';
 import type { Unterschied } from './unterschied';
 
 /** Zählt hoch, sobald sich an den Nachrichten etwas ändert. Verschiedene Fassungen spielen nicht zusammen. */
-export const PROTOKOLL = 2;
-
-/** Mit wem jemand spielen möchte: im Team des Hosts oder dagegen. */
-export type Seitenwunsch = 'mit' | 'gegen';
+export const PROTOKOLL = 3;
 
 export interface Mitspieler {
   platz: number;
   name: string;
   champion: string;
+  host: boolean;
   /** Falsch, solange die Verbindung weg ist und der Computer für ihn spielt. */
   da: boolean;
 }
@@ -21,10 +19,12 @@ export type Taktbericht = [aenderung: { [feld: string]: Unterschied } | null, ma
 /** Bis zu dieser Nummer sind die Befehle eines Gasts ausgeführt, und zwar seit diesem Takt. */
 export type Quittung = [nr: number, takt: number];
 
-export type Absage = 'fassung' | 'voll' | 'vergeben' | 'laeuft' | 'vorbei' | 'ersetzt';
+export type Absage = 'fassung' | 'voll' | 'laeuft' | 'vorbei' | 'ersetzt';
 
 export type VomGast =
-  | { art: 'hallo'; protokoll: number; name: string; champion: string; wunsch: Seitenwunsch }
+  | { art: 'hallo'; protokoll: number; name: string; champion: string }
+  /** Anderer Platz oder anderer Champion, solange kein Match läuft. Ist er schon vergeben, bleibt alles, wie es war. */
+  | { art: 'wunsch'; platz?: number; champion?: string }
   /** Wieder da nach einem Abbruch. Der Schlüssel sagt, welcher Platz es war. */
   | { art: 'zurueck'; protokoll: number; schluessel: string }
   | { art: 'befehle'; nr: number; befehle: Matchbefehl[] }
@@ -36,7 +36,7 @@ export type VomGast =
 export type VomHost =
   | { art: 'absage'; grund: Absage }
   /** Wer im Raum ist. Kommt bei jeder Änderung. `raum` und `schluessel` braucht, wer nach einem Abbruch zurückwill. */
-  | { art: 'raum'; raum: string; schluessel: string; ich: number; leute: Mitspieler[] }
+  | { art: 'raum'; raum: string; schluessel: string; ich: number; leute: Mitspieler[]; koennen: Koennen }
   /** Ein Match beginnt, oder man kommt in ein laufendes zurück. `stand` ist vollständig. */
   | { art: 'start'; ich: number; stand: Matchstand }
   | { art: 'takte'; takte: Taktbericht[]; quittungen?: Quittung[] }

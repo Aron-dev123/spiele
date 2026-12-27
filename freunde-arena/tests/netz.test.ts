@@ -18,7 +18,8 @@ function raum(wunsch: 'mit' | 'gegen' = 'gegen') {
     const g = new Gast(b, nah);
     const enden: Gastende[] = [];
     g.beiEnde = (grund) => enden.push(grund);
-    g.vorstellen(name, champion, w);
+    g.vorstellen(name, champion);
+    if (w === 'gegen' && host.mitspieler.length === 2) g.wuenschen({ platz: 2 });
     return Object.assign(g, { enden, draht: b as Leitung });
   };
   const ich = gast('Host', 'aron', 'mit', true);
@@ -84,20 +85,65 @@ describe('Plätze im Raum', () => {
     }
   });
 
-  it('mit dem Host landet man in seinem Team, gegen ihn in einem anderen', () => {
-    expect(raum('mit').freund.ich).toBe(1);
-    expect(raum('gegen').freund.ich).toBe(2);
+  it('jeder sucht sich Team und Champion aus, Vergebenes bekommt er nicht', () => {
+    const { host, ich, freund } = raum('mit');
+    const lage = () => freund.leute.map((l) => [l.platz, l.name, l.champion, l.host]);
+    expect(lage()).toEqual([[0, 'Host', 'aron', true], [1, 'Freund', 'robin', false]]);
+    freund.wuenschen({ platz: 5 });
+    freund.wuenschen({ champion: 'kev' });
+    expect(lage()).toEqual([[0, 'Host', 'aron', true], [5, 'Freund', 'kev', false]]);
+    for (const w of [{ platz: 0 }, { platz: 8 }, { platz: -1 }, { platz: 1.5 }, { champion: 'aron' }, { champion: 'test-tank' }]) freund.wuenschen(w);
+    expect(lage()).toEqual([[0, 'Host', 'aron', true], [5, 'Freund', 'kev', false]]);
+    ich.wuenschen({ platz: 7, champion: 'joel' });
+    expect([ich.ich, freund.ich]).toEqual([7, 5]);
+    host.starten(3);
+    freund.wuenschen({ platz: 2, champion: 'robin' });
+    expect(host.mitspieler.map((m) => m.platz)).toEqual([7, 5]);
+    expect([5, 7].map((p) => [freund.match!.spieler(p).champion, freund.match!.spieler(p).steuerung])).toEqual([['kev', 'mensch'], ['joel', 'mensch']]);
   });
 
-  it('sagt mit Grund ab: Champion vergeben, andere Fassung, voll, Match läuft', () => {
+  it('ist der Champion schon weg, gibt es einen anderen, gleiche Namen bekommen eine Zahl', () => {
     const r = raum();
-    expect(r.gast('Dritter', 'robin', 'mit').enden).toEqual(['vergeben']);
-    expect(r.gast('Dritter', 'gibtsnicht', 'mit').enden).toEqual(['fassung']);
+    const g = r.gast('  Freund\n', 'robin', 'mit');
+    const ohne = r.gast('', 'robin', 'mit');
+    expect(r.host.mitspieler.map((m) => m.name)).toEqual(['Host', 'Freund', 'Freund 2', 'Gast']);
+    expect(new Set(r.host.mitspieler.map((m) => m.champion)).size).toBe(4);
+    expect([g, ohne].flatMap((x) => x.enden)).toEqual([]);
+  });
+
+  it('nur der Host stellt die Stufe der Computer ein, alle sehen sie', () => {
+    const r = raum();
+    r.host.stufeSetzen('schwer');
+    expect(r.freund.koennen).toBe('schwer');
+    r.host.starten(1);
+    expect(r.host.match!.spieler(4).koennen).toBe('schwer');
+  });
+
+  it('nach dem Endstand ist der Raum wieder offen, und wer weg ist, macht Platz', () => {
+    const r = raum();
+    r.host.starten(7);
+    expect(r.host.laeuft).toBe(true);
+    r.freund.verlassen();
+    expect(r.host.mitspieler).toHaveLength(2);
+    for (const t of [0, 1]) Object.assign(r.host.match!.stand.teams[t], { leben: 0, platzierung: 4 - t, ausIn: 1 });
+    r.ich.zumEndstand();
+    r.vergehen(0.1);
+    expect(r.host.match!.stand.phase).toBe('ende');
+    expect(r.host.laeuft).toBe(false);
+    expect(r.host.mitspieler).toHaveLength(1);
+    const neu = r.gast('Neuer', 'kev', 'mit');
+    expect(neu.enden).toEqual([]);
+    r.host.starten(8);
+    expect(neu.match!.spieler(neu.ich).champion).toBe('kev');
+  });
+
+  it('sagt mit Grund ab: andere Fassung, voll, Match läuft', () => {
+    const r = raum();
     const [a, b] = kurzerWeg();
     r.host.verbinden(a);
     const antworten: string[] = [];
     b.beiNachricht = (t) => antworten.push(t);
-    b.senden(JSON.stringify({ art: 'hallo', protokoll: PROTOKOLL + 1, name: 'Alt', champion: 'kev', wunsch: 'mit' }));
+    b.senden(JSON.stringify({ art: 'hallo', protokoll: PROTOKOLL + 1, name: 'Alt', champion: 'kev' }));
     expect(antworten).toEqual(['{"art":"absage","grund":"fassung"}']);
     const frei = CHAMPIONS.map((c) => c.id).filter((id) => id !== 'aron' && id !== 'robin');
     for (const id of frei.slice(0, 6)) expect(r.gast(id, id, 'gegen').enden).toEqual([]);
@@ -251,7 +297,7 @@ function fern(verzug: number, startwert = 7, champion = 'robin') {
   const [x, y] = kurzerWeg();
   host.verbinden(x, true);
   const ich = new Gast(y, true);
-  ich.vorstellen('Host', 'aron', 'mit');
+  ich.vorstellen('Host', 'aron');
   const r = {
     host, ich, gast: verbinden(), enden: [] as Gastende[], verbinden,
     /** Ab jetzt geht nichts mehr durch, ohne dass es jemand gesagt bekommt. */
@@ -272,7 +318,8 @@ function fern(verzug: number, startwert = 7, champion = 'robin') {
       }
     },
   };
-  r.gast.vorstellen('Freund', champion, 'gegen');
+  r.gast.vorstellen('Freund', champion);
+  r.gast.wuenschen({ platz: 2 });
   r.vergehen(1);
   host.starten(startwert);
   r.vergehen(1);

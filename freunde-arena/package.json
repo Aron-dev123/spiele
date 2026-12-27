@@ -24,6 +24,7 @@
   "dependencies": {
     "@fontsource-variable/grenze-gotisch": "^5.3.1",
     "@fontsource/alegreya-sans": "^5.3.1",
+    "firebase": "^13.5.1",
     "three": "^0.188.0"
   },
   "devDependencies": {

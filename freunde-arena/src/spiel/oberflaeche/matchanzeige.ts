@@ -18,6 +18,8 @@ import { aufgabeOffen, augmentbild, sterne, symbolbild, zahl } from './kampfanze
 export interface MatchZiele {
   befehl(b: Matchbefehl): void;
   neuesMatch(): void;
+  /** Mit anderen Menschen: zurück zur Team- und Championwahl. */
+  zumRaum(): void;
   hauptmenue(): void;
   /** Rechnet den Rest des Matchs ohne Zuschauen aus. */
   zumEndstand(): void;
@@ -170,8 +172,11 @@ export class Matchanzeige {
   /** Läuft der Countdown in die letzten Sekunden? */
   beiKlang: (was: 'zaehlen') => void = () => {};
 
-  /** Mit anderen Menschen startet nur der Host ein neues Match. */
+  /** Spielt man gerade mit anderen Menschen? */
   online: 'host' | 'gast' | null = null;
+  /** Namen der Menschen im Match, je Platz. */
+  menschen = new Map<number, string>();
+  private readonly wer = (s: Spieler): string => [this.menschen.get(s.platz), KLASSEN[championNach(s.champion).kampf.klasse]].filter(Boolean).join(', ');
 
   /** Freie Stelle neben dem Shop. Hier zeigt die Kamera in der Vorbereitung die eigene Figur. */
   readonly buehne = el('div', { class: 'buehne' });
@@ -426,7 +431,7 @@ export class Matchanzeige {
     const gegen = paar.find((t) => t !== mein)!;
     this.gegner.replaceChildren(el('h3', {}, 'Ihr spielt gegen'), ...stand.spieler.filter((s) => s.team === gegen).map((s) => {
       const c = championNach(s.champion);
-      return el('div', {}, this.bild(s.champion), el('strong', {}, c.name, el('small', {}, KLASSEN[c.kampf.klasse])), this.kleineItems(s));
+      return el('div', {}, this.bild(s.champion), el('strong', {}, c.name, el('small', {}, this.wer(s))), this.kleineItems(s));
     }));
   }
 
@@ -538,7 +543,7 @@ export class Matchanzeige {
           const q = s.statistik;
           return el('tr', { class: s.platz === this.ich ? 'ich' : '' },
             i === 0 && el('td', { class: 'platz', rowSpan: 2 }, t.platzierung !== null ? `${t.platzierung}.` : String(t.leben), t.platzierung === null && el('small', {}, 'Leben')),
-            el('th', { scope: 'row' }, this.bild(s.champion), el('span', {}, c.name, el('small', {}, KLASSEN[c.kampf.klasse]))),
+            el('th', { scope: 'row' }, this.bild(s.champion), el('span', {}, c.name, el('small', {}, this.wer(s)))),
             el('td', {}, this.kleineItems(s)),
             el('td', {}, el('span', { class: 'kleinkram' }, ...s.augments.map((id) => augmentbild(id, s.stapel[id])))),
             el('td', {}, el('span', { class: 'anteil', style: `--a: ${(q.schaden / hoechster) * 100}%` }, String(Math.round(q.schaden)))),
@@ -565,9 +570,9 @@ export class Matchanzeige {
     this.schicht.replaceChildren(el('div', { class: 'fenster endstand', role: 'dialog', ariaLabel: 'Endstand' },
       el('h2', { class: platz === 1 ? 'sieg' : 'niederlage' }, platz === 1 ? 'Ihr habt gewonnen' : `Platz ${platz}`),
       el('p', {}, `${m.stand.runde} Runden, ${Math.round(m.stand.takt / 3600)} Minuten`), this.tabelle(m),
-      this.online === 'gast' && el('p', {}, 'Der Host kann gleich ein neues Match starten, dann bist du von selbst wieder dabei.'),
-      el('div', { class: 'knoepfe' }, this.online !== 'gast' && el('button', { type: 'button', class: 'haupt', onclick: () => this.ziele.neuesMatch() }, 'Neues Match'),
-        el('button', { type: 'button', class: this.online === 'gast' ? 'haupt' : 'neben', onclick: () => this.ziele.hauptmenue() }, 'Zum Hauptmenü'))));
+      el('div', { class: 'knoepfe' }, this.online ? el('button', { type: 'button', class: 'haupt', onclick: () => this.ziele.zumRaum() }, 'Zurück in den Raum')
+        : el('button', { type: 'button', class: 'haupt', onclick: () => this.ziele.neuesMatch() }, 'Neues Match'),
+        el('button', { type: 'button', class: 'neben', onclick: () => this.ziele.hauptmenue() }, this.online === 'host' ? 'Raum schließen' : this.online ? 'Raum verlassen' : 'Zum Hauptmenü'))));
     this.schicht.classList.add('offen');
     this.schicht.querySelector<HTMLButtonElement>('.haupt')!.focus({ preventScroll: true });
   }

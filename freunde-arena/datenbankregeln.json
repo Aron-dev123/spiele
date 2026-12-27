@@ -1,0 +1,36 @@
+{
+  "rules": {
+    "20ab": {
+      ".read": true,
+      ".write": true
+    },
+    "arena2": {
+      "raeume": {
+        ".read": true,
+        "$raum": {
+          ".write": "$raum.length <= 40",
+          ".validate": "newData.hasChildren(['name', 'plaetze', 'laeuft', 'zeit', 'fassung'])",
+          "name": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 20" },
+          "plaetze": { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 8" },
+          "laeuft": { ".validate": "newData.isBoolean()" },
+          "zeit": { ".validate": "newData.val() === now" },
+          "fassung": { ".validate": "newData.isNumber()" },
+          "$anderes": { ".validate": false }
+        }
+      },
+      "post": {
+        "$an": {
+          ".read": true,
+          ".write": "$an.length <= 40",
+          "$brief": {
+            ".validate": "newData.hasChildren(['von', 'text', 'zeit'])",
+            "von": { ".validate": "newData.isString() && newData.val().length <= 40" },
+            "text": { ".validate": "newData.isString() && newData.val().length <= 12000" },
+            "zeit": { ".validate": "newData.val() === now" },
+            "$anderes": { ".validate": false }
+          }
+        }
+      }
+    }
+  }
+}

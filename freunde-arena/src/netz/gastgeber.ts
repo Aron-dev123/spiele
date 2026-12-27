@@ -1,8 +1,8 @@
-import { CHAMPIONS, championNach } from '../daten/champions';
+import { CHAMPIONS } from '../daten/champions';
 import { Match, type Matchbefehl, TEAMS, raumBelegung } from '../regeln/match';
 import { type Koennen, TAKT } from '../regeln/typen';
 import type { Leitung } from './leitung';
-import { type Absage, type Mitspieler, PROTOKOLL, type Quittung, type Seitenwunsch, type VomGast, type VomHost, kennung } from './protokoll';
+import { type Absage, type Mitspieler, PROTOKOLL, type Quittung, type VomGast, type VomHost, kennung } from './protokoll';
 import { abschrift, vergleichen } from './unterschied';
 
 /** So viele Takte reisen zusammen. Weniger heißt mehr Pakete, mehr heißt mehr Verzögerung. */
@@ -49,10 +49,21 @@ export class Gastgeber {
   private rest = 0;
   private zuletzt: number | null = null;
   private zu = false;
-  /** Jemand ist dazugekommen oder gegangen. */
+  /** Im Raum hat sich etwas geändert, oder ein Match hat begonnen oder ist vorbei. */
   beiWechsel: () => void = () => {};
 
-  constructor(private readonly koennen: Koennen) {}
+  constructor(private koennen: Koennen) {}
+
+  /** So gut spielen die Computer im nächsten Match. */
+  stufeSetzen(koennen: Koennen): void {
+    this.koennen = koennen;
+    this.raumZeigen();
+  }
+
+  /** Läuft gerade ein Match? Beim Endstand ist der Raum schon wieder offen. */
+  get laeuft(): boolean {
+    return !!this.match && this.match.stand.phase !== 'ende';
+  }
 
   get mitspieler(): readonly Mitspieler[] {
     return this.leute;
@@ -75,13 +86,13 @@ export class Gastgeber {
   }
 
   private aufnehmen(leitung: Leitung, n: Extract<VomGast, { art: 'hallo' }>, nah: boolean): Teilnehmer | null {
-    if (n.protokoll !== PROTOKOLL || !CHAMPIONS.some((c) => c.id === n.champion)) return absagen(leitung, 'fassung');
-    if (this.match) return absagen(leitung, 'laeuft');
-    if (this.leute.some((t) => t.champion === n.champion)) return absagen(leitung, 'vergeben');
-    const platz = this.freierPlatz(n.wunsch);
-    if (platz === null) return absagen(leitung, 'voll');
-    const name = String(n.name ?? '').trim().slice(0, 20) || championNach(n.champion).name;
-    const wer: Teilnehmer = { platz, name, champion: n.champion, da: true, schluessel: kennung(), leitung, nah, paket: [], quittungen: [], offeneNr: null, still: 0, zumEndstand: false };
+    if (n.protokoll !== PROTOKOLL) return absagen(leitung, 'fassung');
+    if (this.laeuft) return absagen(leitung, 'laeuft');
+    const platz = Array.from({ length: TEAMS * 2 }, (_, i) => i).find((p) => !this.leute.some((t) => t.platz === p));
+    if (platz === undefined) return absagen(leitung, 'voll');
+    const frei = CHAMPIONS.map((c) => c.id).filter((id) => !this.leute.some((t) => t.champion === id));
+    const champion = frei.includes(n.champion) ? n.champion : frei[Math.floor(Math.random() * frei.length)];
+    const wer: Teilnehmer = { platz, name: this.eigenerName(n.name), champion, host: nah, da: true, schluessel: kennung(), leitung, nah, paket: [], quittungen: [], offeneNr: null, still: 0, zumEndstand: false };
     this.leute.push(wer);
     this.raumZeigen();
     return wer;
@@ -100,26 +111,37 @@ export class Gastgeber {
       absagen(alt, 'ersetzt');
       alt.schliessen();
     }
+    this.raumZeigen();
     if (this.match) {
       this.match.steuerungSetzen(wer.platz, 'mensch');
       senden(leitung, { art: 'start', ich: wer.platz, stand: this.bekannt as never });
       for (const t of this.leute) if (t !== wer) senden(t.leitung, { art: 'wiederDa', name: wer.name });
     }
-    this.raumZeigen();
     return wer;
   }
 
-  /** Der Erste ist der Host und sitzt auf Platz 0. Wer gegen ihn spielen will, füllt die anderen Teams auf. */
-  private freierPlatz(wunsch: Seitenwunsch): number | null {
-    const frei = Array.from({ length: TEAMS * 2 }, (_, i) => i).filter((p) => !this.leute.some((t) => t.platz === p));
-    const gegenueber = wunsch === 'gegen' && this.leute.length ? frei.find((p) => p > 1) : undefined;
-    return gegenueber ?? frei[0] ?? null;
+  /** Gibt es den Namen schon, bekommt der Zweite eine Zahl dazu. */
+  private eigenerName(wunsch: unknown): string {
+    const name = nameSaeubern(wunsch) || 'Gast';
+    const vergeben = (x: string) => this.leute.some((t) => t.name.toLowerCase() === x.toLowerCase());
+    if (!vergeben(name)) return name;
+    for (let i = 2; ; i++) if (!vergeben(`${name.slice(0, 17)} ${i}`)) return `${name.slice(0, 17)} ${i}`;
+  }
+
+  /** Anderes Team, anderer Champion. Wer zuerst fragt, bekommt ihn. */
+  private umsetzen(wer: Teilnehmer, n: Extract<VomGast, { art: 'wunsch' }>): void {
+    if (this.laeuft) return;
+    const { platz, champion } = n;
+    if (Number.isInteger(platz) && platz! >= 0 && platz! < TEAMS * 2 && !this.leute.some((t) => t.platz === platz)) wer.platz = platz!;
+    if (CHAMPIONS.some((c) => c.id === champion) && !this.leute.some((t) => t.champion === champion)) wer.champion = champion!;
+    this.raumZeigen();
   }
 
   private annehmen(wer: Teilnehmer, n: VomGast): void {
     wer.still = 0;
     if (n.art === 'puls') senden(wer.leitung, { art: 'puls', zeit: n.zeit });
     if (n.art === 'zumEndstand') wer.zumEndstand = true;
+    if (n.art === 'wunsch') this.umsetzen(wer, n);
     if (n.art !== 'befehle' || !this.match || !Array.isArray(n.befehle)) return;
     // Jeder steuert nur sich selbst. Was sonst nicht geht, verwerfen die Regeln
     for (const b of n.befehle.slice(0, HOECHSTENS_BEFEHLE)) if (b && typeof b === 'object' && ('einheit' in b ? b.einheit : b.platz) === wer.platz) this.befehle.push(b);
@@ -132,15 +154,15 @@ export class Gastgeber {
     const { leitung } = wer;
     Object.assign(wer, { leitung: null, da: false, paket: [] });
     leitung?.schliessen();
-    if (this.match && this.match.stand.phase !== 'ende') this.match.steuerungSetzen(wer.platz, 'computer');
+    if (this.laeuft) this.match!.steuerungSetzen(wer.platz, 'computer');
     else this.leute.splice(this.leute.indexOf(wer), 1);
     for (const t of this.leute) senden(t.leitung, { art: 'weg', name: wer.name });
     this.raumZeigen();
   }
 
   private raumZeigen(): void {
-    const leute = this.leute.map(({ platz, name, champion, da }) => ({ platz, name, champion, da })).sort((a, b) => a.platz - b.platz);
-    for (const t of this.leute) senden(t.leitung, { art: 'raum', raum: this.raum, schluessel: t.schluessel, ich: t.platz, leute });
+    const leute = this.leute.map(({ platz, name, champion, host, da }) => ({ platz, name, champion, host, da })).sort((a, b) => a.platz - b.platz);
+    for (const t of this.leute) senden(t.leitung, { art: 'raum', raum: this.raum, schluessel: t.schluessel, ich: t.platz, leute, koennen: this.koennen });
     this.beiWechsel();
   }
 
@@ -155,6 +177,7 @@ export class Gastgeber {
       Object.assign(t, { paket: [], quittungen: [], offeneNr: null, zumEndstand: false });
       senden(t.leitung, { art: 'start', ich: t.platz, stand: this.bekannt as never });
     }
+    this.beiWechsel();
   }
 
   /** Rechnet so viele Takte, wie seit dem letzten Aufruf vergangen sind. `jetzt` in Millisekunden. */
@@ -192,6 +215,10 @@ export class Gastgeber {
       const quittungen = t.quittungen.length ? `,"quittungen":${JSON.stringify(t.quittungen.splice(0))}` : '';
       t.leitung.senden(`{"art":"takte","takte":[${t.paket.splice(0).join()}]${quittungen}}`);
     }
+    if (!vorbei()) return;
+    // Der Raum ist wieder offen. Wer nicht mehr zurückgekommen ist, macht seinen Platz frei
+    this.leute.splice(0, this.leute.length, ...this.leute.filter((t) => t.leitung));
+    this.raumZeigen();
   }
 
   /** Sind alle Menschen ausgeschieden und wollen den Rest nicht mehr sehen? Wer weg ist, wird nicht gefragt. */
@@ -210,6 +237,9 @@ export class Gastgeber {
     }
   }
 }
+
+/** Namen kommen von anderen und stehen bei allen im Bild. */
+export const nameSaeubern = (x: unknown): string => String(x ?? '').replace(/[\p{C}\s]+/gu, ' ').trim().slice(0, 20);
 
 const senden = (l: Leitung | null, n: VomHost): void => l?.senden(JSON.stringify(n));
 

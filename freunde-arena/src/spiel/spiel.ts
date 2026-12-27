@@ -182,7 +182,7 @@ export class Spiel {
       einfuehren: () => this.einfuehren(),
       mitFreunden: () => this.freunde.oeffnen(),
       weiterspielen: () => this.pause(false),
-      zurAuswahl: () => this.beenden(),
+      zurAuswahl: () => this.verlassen(),
       einstellungGeaendert: () => this.einstellungenAnwenden(),
       verwandeln: (an) => {
         if (an === this.menueVerwandelt || !this.figur) return;
@@ -203,8 +203,9 @@ export class Spiel {
       match: {
         befehl: (b) => this.befehle.push(b),
         // Wer die Mutprobe gemacht hat, bekommt danach wieder jemand Neues
-        neuesMatch: () => this.partie ? this.freunde.starten() : this.matchStarten(undefined, this.match?.spieler(this.ich).mutprobe),
-        hauptmenue: () => this.beenden(),
+        neuesMatch: () => this.matchStarten(undefined, this.match?.spieler(this.ich).mutprobe),
+        zumRaum: () => this.freunde.zumRaum(),
+        hauptmenue: () => this.verlassen(),
         zumEndstand: () => this.zumEndstand(),
       },
     }, this.ueberkopf.wurzel, this.ich);
@@ -416,6 +417,7 @@ export class Spiel {
     this.match = gast.match!;
     this.platzNehmen(gast.ich);
     this.oberflaeche.online = this.freunde.istHost ? 'host' : 'gast';
+    this.oberflaeche.match.menschen = new Map(gast.leute.map((l) => [l.platz, l.name]));
     this.figurWechseln(this.match.spieler(this.ich).champion);
     this.oberflaeche.match.aufbauen(this.match);
     this.ansichtAufbauen();
@@ -586,10 +588,16 @@ export class Spiel {
     this.befehle.length = 0;
   }
 
-  private beenden(): void {
+  /** Zurück ins Menü, bei einem Match mit Freunden auch aus dem Raum. */
+  private verlassen(): void {
     if (this.partie) this.freunde.abmelden();
+    this.beenden();
+  }
+
+  private beenden(): void {
     this.partie = null;
     this.oberflaeche.online = null;
+    this.oberflaeche.match.menschen.clear();
     this.platzNehmen(0);
     this.aufraeumen();
     this.match = null;
@@ -611,7 +619,8 @@ export class Spiel {
   }
 
   private escape(): void {
-    if (this.freunde.offen) return this.freunde.verlassen();
+    if (this.freunde.offen) return this.freunde.escape();
+    if (this.partie && this.match?.stand.phase === 'ende' && !this.oberflaeche.fensterOffen) return this.freunde.zumRaum();
     const laeuft = !!this.simulation || !!this.match;
     if (this.ergebnisOffen || (this.match?.stand.phase === 'ende' && !this.oberflaeche.fensterOffen)) this.beenden();
     else if (this.oberflaeche.match.uebersichtOffen) this.oberflaeche.match.blaettern(false);

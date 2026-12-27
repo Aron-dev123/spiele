@@ -1,10 +1,10 @@
 import type { Leitung } from './leitung';
-import { ALLE, type Signal, type Vermittlung } from './vermittlung';
+import type { Signal, Vermittlung } from './vermittlung';
 
-/** Solange nur Fenster auf demselben Rechner verbunden werden, braucht es keinen Helfer im Internet. */
-const HELFER: RTCConfiguration = { iceServers: [] };
-/** So oft fragt ein Gast nach einem offenen Raum, in Millisekunden. */
-const ANRUF_ALLE = 1000;
+/** So oft klopft ein Gast an, bis der Host antwortet, in Millisekunden. */
+const ANRUF_ALLE = 2000;
+/** Hat der Host geantwortet, muss die direkte Verbindung in dieser Zeit stehen, in Millisekunden. */
+const AUFBAUZEIT = 15_000;
 
 /** Eine direkte Verbindung zwischen zwei Browsern (WebRTC). */
 class Direktleitung implements Leitung {
@@ -44,10 +44,11 @@ class Direktleitung implements Leitung {
 
 /** Tauscht Adressen aus. Kandidaten dürfen erst dazu, wenn die Gegenseite beschrieben ist. */
 class Aufbau {
-  readonly verbindung = new RTCPeerConnection(HELFER);
+  readonly verbindung: RTCPeerConnection;
   private readonly warten: RTCIceCandidateInit[] = [];
 
-  constructor(private readonly v: Vermittlung, private readonly an: string) {
+  constructor(private readonly v: Vermittlung, private readonly an: string, iceServers: RTCIceServer[]) {
+    this.verbindung = new RTCPeerConnection({ iceServers });
     this.verbindung.onicecandidate = ({ candidate }) => {
       if (candidate) v.senden(an, { art: 'weg', kandidat: candidate.toJSON() });
     };
@@ -73,14 +74,17 @@ class Aufbau {
 
 const still = (e: unknown): void => console.info('Verbindungsaufbau:', e);
 
-/** Öffnet einen Raum. Für jeden, der anruft, kommt eine Leitung. Zurück kommt, wie man ihn wieder schließt. */
-export function raumOeffnen(v: Vermittlung, raum: string, beiLeitung: (l: Leitung) => void): () => void {
+/** Nimmt Anrufe an. Für jeden, der in den Raum möchte, kommt eine Leitung. Zurück kommt, wie man ihn wieder schließt. */
+export function raumOeffnen(v: Vermittlung, helfer: RTCIceServer[], beiLeitung: (l: Leitung) => void): () => void {
   const offen = new Map<string, Aufbau>();
   v.beiSignal = (von, s) => {
     if (s.art !== 'anruf') return void offen.get(von)?.annehmen(s).catch(still);
-    if (offen.has(von) || (s.raum && s.raum !== raum)) return;
-    const a = new Aufbau(v, von);
+    if (offen.has(von)) return;
+    const a = new Aufbau(v, von, helfer);
     offen.set(von, a);
+    a.verbindung.addEventListener('connectionstatechange', () => {
+      if (['failed', 'closed'].includes(a.verbindung.connectionState)) offen.delete(von);
+    });
     const kanal = a.verbindung.createDataChannel('arena');
     const leitung = new Direktleitung(a.verbindung, kanal);
     kanal.onopen = () => beiLeitung(leitung);
@@ -89,30 +93,45 @@ export function raumOeffnen(v: Vermittlung, raum: string, beiLeitung: (l: Leitun
   return () => v.schliessen();
 }
 
-/** Sucht einen offenen Raum, bis einer antwortet, mit `raum` nur diesen einen. Zurück kommt, wie man die Suche abbricht. */
-export function raumSuchen(v: Vermittlung, raum: string | null, beiLeitung: (l: Leitung) => void): () => void {
-  let host: string | null = null;
+/**
+ * Ruft einen Raum an, bis der Host antwortet. `beiScheitern` heißt: Er hat geantwortet, aber eine
+ * direkte Verbindung kam nicht zustande. `beiAntwort` meldet, dass es ihn gibt. Zurück kommt, wie man
+ * den Anruf abbricht.
+ */
+export function raumAnrufen(v: Vermittlung, raum: string, helfer: RTCIceServer[], beiLeitung: (l: Leitung) => void, beiScheitern: () => void, beiAntwort: () => void = () => {}): () => void {
   let aufbau: Aufbau | null = null;
   let fertig = false;
+  let frist: ReturnType<typeof setTimeout> | undefined;
   const anrufen = () => {
-    if (!host) v.senden(ALLE, { art: 'anruf', ...(raum && { raum }) });
+    if (!aufbau) v.senden(raum, { art: 'anruf' });
   };
   const uhr = setInterval(anrufen, ANRUF_ALLE);
   const aufhoeren = () => {
+    fertig = true;
     clearInterval(uhr);
+    clearTimeout(frist);
     v.schliessen();
   };
+  const scheitern = () => {
+    if (fertig) return;
+    aufhoeren();
+    aufbau?.verbindung.close();
+    beiScheitern();
+  };
   v.beiSignal = (von, s) => {
-    if (s.art === 'anruf' || (host && host !== von)) return;
+    if (fertig || von !== raum || s.art === 'anruf') return;
     if (!aufbau) {
-      host = von;
-      aufbau = new Aufbau(v, von);
+      aufbau = new Aufbau(v, raum, helfer);
       const { verbindung } = aufbau;
+      frist = setTimeout(scheitern, AUFBAUZEIT);
+      beiAntwort();
+      verbindung.addEventListener('connectionstatechange', () => {
+        if (verbindung.connectionState === 'failed') scheitern();
+      });
       verbindung.ondatachannel = ({ channel }) => {
         const leitung = new Direktleitung(verbindung, channel);
         const los = () => {
           if (fertig) return;
-          fertig = true;
           aufhoeren();
           beiLeitung(leitung);
         };
@@ -125,7 +144,6 @@ export function raumSuchen(v: Vermittlung, raum: string | null, beiLeitung: (l: 
   anrufen();
   return () => {
     if (fertig) return;
-    fertig = true;
     aufhoeren();
     aufbau?.verbindung.close();
   };

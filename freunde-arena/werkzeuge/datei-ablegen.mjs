@@ -5,9 +5,10 @@ import path from 'node:path';
 
 const wurzel = path.resolve(import.meta.dirname, '..');
 const ziel = path.join(wurzel, 'dist/Arena-2.0.html');
-// meshoptimizer kommt als Beigabe von Three.js ins Spiel
-const lizenzen = [['three', 'LICENSE'], ['meshoptimizer', 'LICENSE.md'], ['@fontsource-variable/grenze-gotisch', 'LICENSE'], ['@fontsource/alegreya-sans', 'LICENSE']]
-  .map(([p, datei]) => `${p}\n\n${fs.readFileSync(path.join(wurzel, 'node_modules', p, datei), 'utf8').trim()}`)
+// meshoptimizer kommt als Beigabe von Three.js ins Spiel, idb als Beigabe von Firebase. Firebase liegt sein
+// Lizenztext (Apache 2.0) nicht bei, TypeScript hat genau denselben dabei
+const lizenzen = [['three', 'LICENSE'], ['meshoptimizer', 'LICENSE.md'], ['@fontsource-variable/grenze-gotisch', 'LICENSE'], ['@fontsource/alegreya-sans', 'LICENSE'], ['idb', 'LICENSE'], ['typescript', 'LICENSE', 'firebase, Copyright Google LLC']]
+  .map(([p, datei, name = p]) => `${name}\n\n${fs.readFileSync(path.join(wurzel, 'node_modules', p, datei), 'utf8').trim()}`)
   .join('\n\n\n');
 // Zwei Bindestriche hintereinander sind in HTML-Kommentaren nicht erlaubt
 const kommentar = `\n<!-- Modelle und Animationen: KayKit von Kay Lousberg, CC0 1.0\n\n${lizenzen.replace(/-{2,}/g, '')}\n-->\n`;

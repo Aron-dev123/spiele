@@ -1,9 +1,9 @@
 import { type Matchbefehl, type Matchereignis, Match } from '../regeln/match';
 import { laufTempo } from '../regeln/kampf';
 import { Simulation } from '../regeln/simulation';
-import { type Einheit, type Ereignis, TAKT, TAKTE_PRO_SEKUNDE } from '../regeln/typen';
+import { type Einheit, type Ereignis, type Koennen, TAKT, TAKTE_PRO_SEKUNDE } from '../regeln/typen';
 import type { Leitung } from './leitung';
-import { type Absage, type Mitspieler, PROTOKOLL, type Quittung, type Seitenwunsch, type Taktbericht, type VomGast, type VomHost } from './protokoll';
+import { type Absage, type Mitspieler, PROTOKOLL, type Quittung, type Taktbericht, type VomGast, type VomHost } from './protokoll';
 import { eintragen } from './unterschied';
 import { type Offen, type Vorschau, vorhersagen } from './vorhersage';
 
@@ -31,6 +31,8 @@ export class Gast {
   leute: Mitspieler[] = [];
   raum = '';
   schluessel = '';
+  /** So gut spielen die Computer. */
+  koennen: Koennen = 'mittel';
   /** Hat sich so viel auf einmal geändert, dass die Ansicht neu aufgebaut werden muss? */
   gesprungen = false;
   /** Hin und zurück in Millisekunden, null solange nichts gemessen ist. */
@@ -70,8 +72,13 @@ export class Gast {
     leitung.beiEnde = () => this.beenden('verbindung');
   }
 
-  vorstellen(name: string, champion: string, wunsch: Seitenwunsch): void {
-    this.senden({ art: 'hallo', protokoll: PROTOKOLL, name, champion, wunsch });
+  /** `champion` ist ein Wunsch. Ist er vergeben, gibt es einen anderen. */
+  vorstellen(name: string, champion: string): void {
+    this.senden({ art: 'hallo', protokoll: PROTOKOLL, name, champion });
+  }
+
+  wuenschen(wunsch: { platz?: number; champion?: string }): void {
+    this.senden({ art: 'wunsch', ...wunsch });
   }
 
   /** Nach einem Abbruch auf den alten Platz. */
@@ -122,7 +129,7 @@ export class Gast {
     this.still = 0;
     switch (n.art) {
       case 'raum':
-        Object.assign(this, { ich: n.ich, leute: n.leute, raum: n.raum, schluessel: n.schluessel });
+        Object.assign(this, { ich: n.ich, leute: n.leute, raum: n.raum, schluessel: n.schluessel, koennen: n.koennen });
         this.beiRaum();
         break;
       case 'start':
