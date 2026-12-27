@@ -280,6 +280,20 @@ export function matchBelegung(startwert: number, wer: string | null, partner: st
   return plaetze.map((champion, platz) => ({ platz, champion, steuerung: platz === 0 ? 'mensch' : 'computer', koennen, ...(platz === 0 && wer === null && { mutprobe: true }) }));
 }
 
+/** Acht Plätze für mehrere Menschen: Ihre Plätze und Champions stehen fest, den Rest spielt der Computer, je Team möglichst mit zwei verschiedenen Klassen. */
+export function raumBelegung(startwert: number, menschen: readonly { platz: number; champion: string }[], koennen: Koennen = 'mittel'): Platzbelegung[] {
+  const zufall = zufallAusStartwert(startwert);
+  const plaetze: (string | undefined)[] = Array.from({ length: TEAMS * 2 }, (_, platz) => menschen.find((m) => m.platz === platz)?.champion);
+  const uebrig = ziehen(zufall, CHAMPIONS.map((c) => c.id).filter((id) => !plaetze.includes(id)), CHAMPIONS.length);
+  const klasse = (id: string) => championNach(id).kampf.klasse;
+  return plaetze.map((mensch, platz) => {
+    const partner = plaetze[platz ^ 1];
+    const i = Math.max(0, uebrig.findIndex((id) => !partner || klasse(id) !== klasse(partner)));
+    const champion = (plaetze[platz] = mensch ?? uebrig.splice(i, 1)[0]);
+    return { platz, champion, steuerung: mensch ? 'mensch' : 'computer', koennen };
+  });
+}
+
 /** Alle Möglichkeiten, die verbliebenen Teams gegeneinander antreten zu lassen. */
 function moeglichePaarungen(teams: number[]): { paare: [number, number][]; freilos: number | null }[] {
   if (teams.length === 2) return [{ paare: [[teams[0], teams[1]]], freilos: null }];

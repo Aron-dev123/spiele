@@ -95,6 +95,35 @@ Seit Etappe 6 dazu:
 
 Geklärt: Angriffsbewegung bleibt A mit Linksklick. Die Bilder kamen im Chat und dienen nur als Vorlage.
 
+## Mit Freunden spielen (Etappe 7, seit 27.12.2026)
+
+Der Nutzer hat Etappe 7 mit einer Änderung freigegeben: Ein Spieler ist der Host, das Match läuft in seinem Browser, die anderen verbinden sich direkt mit ihm. Nach jedem Schritt wartet der nächste auf sein Okay.
+
+1. [x] Zwei Fenster auf einem PC in einem gemeinsamen Match (gebaut am 27.12.2026, wartet auf das Okay)
+2. [ ] Eigene Figur reagiert sofort, Wiedereinstieg nach einem Abbruch
+3. [ ] Räume über Firebase: Name, Raumliste, Beitreten, Team- und Championwahl. Vorher muss der Nutzer einen eigenen Bereich in der Datenbank freigeben
+4. [ ] Test übers Internet, erst zwei PCs, dann bis zu acht. Vorher klären: Einverständnis aller Freunde mit ihrer Figur, Leonies Name in Kusis Ultimate, Markennamen der Schuhe
+5. [ ] Schlussprüfung, danach Frage nach `main`
+
+Offene Fragen an den Nutzer: Tarif und Zugang bei Firebase (vor Schritt 3), und ob jemand Neues in ein laufendes Match einsteigen darf.
+
+Stand nach Schritt 1:
+
+- Im Menü oben „Mit Freunden spielen“. Ein Fenster macht das Match auf, das andere spielt im selben Team oder als Gegner mit. Es sind auch mehr als zwei Fenster möglich.
+- Der Host stellt die Stufe der Computer ein. Jeder Champion ist nur einmal dabei. Als Gegner landet man in einem anderen Team, in Runde 1 trifft man aber nicht unbedingt aufeinander.
+- Geht ein Mitspieler, übernimmt der Computer. Schließt der Host, bekommen alle eine Meldung und sind wieder im Menü. Wiedereinsteigen geht noch nicht.
+- Anhalten lässt sich ein gemeinsames Match nicht. Zum Endstand vorspringen geht erst, wenn alle Menschen ausgeschieden sind.
+
+Gemessen:
+
+- Ist das Fenster des Hosts verdeckt, rechnet er trotzdem 60 Takte je Sekunde, gemessen über sieben Minuten in Chrome. Auch wenn alle Prozessorkerne ausgelastet sind, bleibt es im Schnitt dabei, das Bild der anderen ruckelt dann aber.
+- Vom Befehl bis zur Bewegung im eigenen Bild: beim Host etwa 30 ms, im zweiten Fenster 60 bis 140 ms. Das ist der Ausgangswert für Schritt 2.
+- Rund 16 KB je Sekunde und Mitspieler im Kampf, noch ohne Sparmaßnahmen.
+
+Geprüft: 896 von 896 Regeltests (13 neu). Im Browser 328 Prüfungen, darunter 12 neue zu zweit. Nicht gelaufen ist die Passwortabfrage, dafür fehlte das Passwort. Dazu drei ganze Matches zu zweit im Zeitraffer bis zum Endstand, ohne Absturz.
+
+Mit echter Grafikkarte klickt die Prüfung „Shop: kaufen, zurücknehmen, verkaufen“ schneller als der Schutz vor Doppelklicks erlaubt und schlägt fehl, auch im Stand vom 26.12.2026. Mit den normalen Einstellungen des Browsertests besteht sie.
+
 ## Testrunde vom 23.12.2026
 
 Auf Wunsch des Nutzers nach Cedis Einbau. Knapp 400 ganze Matches mit zufälligen Befehlen von bis zu acht Plätzen, dazu 40.000 Bilder mit zufälligen Klicks und Tasten auf der echten Oberfläche und alle Ansichten in bis zu 17 Fenstergrößen.
@@ -558,7 +587,7 @@ Endprüfung: 883 von 883 Regeltests und 349 von 349 Browserprüfungen bestanden,
 4. Ganzes Match: abgenommen
 5. Alle 14 Freunde, dazu `NEUER_CHAMPION.md`: abgenommen
 6. Feinschliff: fertig gebaut und geprüft, wartet auf das Okay
-7. Online-Test (erst auf Ansage)
+7. Online-Test: freigegeben am 27.12.2026, mit einem Spieler als Host. Schritt 1 von 5 gebaut, siehe „Mit Freunden spielen“
 8. Online für Freunde (erst auf Ansage, vorher an das Einverständnis aller Freunde erinnern)
 
 ## Entscheidungen
@@ -646,6 +675,8 @@ Endprüfung: 883 von 883 Regeltests und 349 von 349 Browserprüfungen bestanden,
 | Eigene Geschosse und Flächen im Nebel | bleiben sichtbar, fremde erst, wenn sie ins Helle kommen | man soll wissen, wohin man geschossen hat |
 | Verlorene Ziele | verschwindet das Ziel eines Angriffs im Nebel, läuft die Figur dorthin, wo es zuletzt war | sonst bliebe sie einfach stehen |
 | Bilder der Items und Augments | kleine 3D-Modelle aus Grundformen, vorab berechnet und als drei Bildtafeln eingebaut | wirkt plastisch wie im Vorbild, bleibt vollständig selbst gemacht und kostet beim Spielen keine Rechenzeit |
+| Host statt Server | ein Spieler rechnet das Match im Browser, auch er selbst spielt über denselben Weg mit wie alle anderen | Vorgabe des Nutzers: keine Kosten, und auf GitHub Pages läuft kein Server. So lässt sich der Host später durch einen Server ersetzen |
+| Nur Unterschiede verschicken | nach jedem Takt geht nur hinaus, was sich geändert hat, samt den Meldungen fürs Bild | das Bild läuft überall genauso ab wie allein, und die Leitung bleibt klein |
 | Größter Kameraabstand | 22 statt 26 m | auch ganz herausgezoomt soll nie die ganze Karte im Bild sein |
 
 ## Änderungen auf Wunsch des Nutzers (23.12.2026)

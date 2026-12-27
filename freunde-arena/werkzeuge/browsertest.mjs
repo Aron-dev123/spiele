@@ -4132,6 +4132,125 @@ gruppe('Schwierigkeit, Zeichen und Musik', async ({ seite, pruefe, warte, bildpu
   });
 });
 
+gruppe('Mit Freunden', async ({ seite: host, pruefe, adresse }) => {
+  // Zwei Fenster desselben Browsers: links der Host, rechts sein Mitspieler
+  const gast = await host.context().newPage();
+  const pannen = [];
+  gast.on('pageerror', (e) => pannen.push(e.message));
+  gast.on('console', (m) => { if (m.type() === 'error') pannen.push(m.text()); });
+  await gast.goto(adresse);
+  const beide = [host, gast];
+  const warteIn = (s, f, arg, ms = 30000) => s.waitForFunction(f, arg, { timeout: ms, polling: 50 });
+  await warteIn(gast, () => window.arena, null, 60000);
+  await gast.evaluate(() => window.arena.renderer.setPixelRatio(0.3));
+  const takt = (s) => s.evaluate(() => window.arena.match.stand.takt);
+  const suchen = async (wie) => {
+    await gast.click('text=Mit Freunden spielen');
+    await gast.click(`text=${wie}`);
+  };
+  /** Augment nehmen und bereit melden. */
+  const bereit = async (s) => {
+    await warteIn(s, () => {
+      const ich = window.arena.match.spieler(window.arena.ich);
+      if (ich.angebot) document.querySelector('.augmentkarte')?.click();
+      return !ich.angebot;
+    });
+    await s.click('.vorbereitung >> text=Bereit');
+  };
+
+  await pruefe('mit demselben Champion wird man freundlich abgewiesen', async () => {
+    await host.click('text=Mit Freunden spielen');
+    await host.click('text=Match aufmachen');
+    const allein = await host.locator('.raum >> text=Match starten').isDisabled();
+    await gast.evaluate((c) => window.arena.championWaehlen(c), await host.evaluate(() => window.arena.einstellungen.champion));
+    await suchen('Mitspielen als Gegner');
+    await gast.waitForSelector('text=Champion schon vergeben');
+    await gast.click('text=Zurück zum Menü');
+    return allein;
+  });
+  await pruefe('das zweite Fenster findet den Raum, beide sehen sich', async () => {
+    await gast.evaluate(() => window.arena.championWaehlen('robin'));
+    await suchen('Mitspielen als Gegner');
+    for (const s of beide) await warteIn(s, () => document.querySelectorAll('.raum .leute > div').length === 2);
+    await host.screenshot({ path: path.join(bilder, 'freunde-raum.png') });
+  });
+  await pruefe('beide starten im selben Match auf verschiedenen Plätzen', async () => {
+    await host.click('.raum >> text=Match starten');
+    for (const s of beide) await warteIn(s, () => window.arena.match);
+    const [a, b] = await Promise.all(beide.map((s) => s.evaluate(() => ({ ich: window.arena.ich, wer: window.arena.match.stand.spieler.map((x) => x.champion + x.steuerung).join(), fenster: document.querySelector('.schleier').classList.contains('offen') }))));
+    return a.ich === 0 && b.ich === 2 && a.wer === b.wer && b.wer.includes('robinmensch') && !a.fenster && !b.fenster;
+  });
+  await pruefe('jeder kauft für sich, der andere bekommt es mit', async () => {
+    for (const s of beide) await bereit(s);
+    for (const s of beide) await warteIn(s, () => window.arena.match.stand.spieler.every((x) => x.bereit || x.steuerung === 'computer'));
+    const [a, b] = await Promise.all(beide.map((s) => s.evaluate(() => JSON.stringify(window.arena.match.stand.spieler.map((x) => x.augments)))));
+    return a === b;
+  });
+  await pruefe('im Kampf steuert jeder seine Figur, der andere sieht sie laufen', async () => {
+    for (const s of beide) await warteIn(s, () => window.arena.simulation?.stand.kampf.phase === 'laeuft', null, 60000);
+    for (const [s, id] of [[host, 0], [gast, 2]]) {
+      await s.evaluate((i) => window.arena.befehle.push({ art: 'bewegen', einheit: i, ziel: { x: 0, z: 0 } }, { art: 'bewegen', einheit: i ? 0 : 2, ziel: { x: 0, z: 0 } }), id);
+      const andere = s === host ? gast : host;
+      // In der ersten Runde müssen die beiden nicht gegeneinander spielen, dann läuft die Figur im anderen Kampf
+      await warteIn(andere, (i) => window.arena.match.kaempfe.some((k) => k.einheit(i)?.auftrag === 'bewegen'), id);
+    }
+    await gast.screenshot({ path: path.join(bilder, 'freunde-kampf.png') });
+    return gast.evaluate(() => window.arena.blick.id === 2 && !window.arena.blick.zuschauen);
+  });
+  await pruefe('ein offenes Menü hält das Match nicht an', async () => {
+    await host.keyboard.press('Escape');
+    await host.waitForSelector('text=Match für alle beenden');
+    const vorher = await takt(gast);
+    await warteIn(gast, (t) => window.arena.match.stand.takt > t + 60, vorher);
+    await host.keyboard.press('Escape');
+    return !(await host.evaluate(() => window.arena.pausiert));
+  });
+  await pruefe('zeichnet der Host nicht, läuft es trotzdem weiter, und er steigt an der richtigen Stelle wieder ein', async () => {
+    await host.evaluate(() => window.arena.renderer.setAnimationLoop(null));
+    const vorher = await takt(gast);
+    await warteIn(gast, (t) => window.arena.match.stand.takt > t + 300, vorher);
+    await host.evaluate(() => window.arena.laufen());
+    await warteIn(host, () => !window.arena.partie.gesprungen && Math.abs(window.arena.match.stand.takt - window.arena.freunde.gastgeber.match.stand.takt) < 30);
+    return host.evaluate(() => { const { simulation: s, match: m, darsteller: d } = window.arena; return !s || (m.kaempfe.includes(s) && s.stand.einheiten.every((e) => d.has(e.id))); });
+  });
+  await pruefe('geht der Mitspieler, übernimmt der Computer', async () => {
+    await gast.keyboard.press('Escape');
+    await gast.click('text=Match verlassen');
+    await gast.waitForSelector('.menue.offen');
+    await warteIn(host, () => window.arena.match.spieler(2).steuerung === 'computer');
+    return gast.evaluate(() => window.arena.ich === 0 && !window.arena.match);
+  });
+  await pruefe('danach spielt man allein wie vorher', async () => {
+    await gast.click('.menue .haupt >> text=Match starten');
+    await warteIn(gast, () => window.arena.match && !window.arena.partie);
+    await gast.keyboard.press('Escape');
+    await warteIn(gast, () => window.arena.pausiert);
+    const vorher = await takt(gast);
+    await gast.waitForTimeout(400);
+    const gleich = (await takt(gast)) === vorher;
+    await gast.click('text=Zur Auswahl');
+    return gleich;
+  });
+  await pruefe('schließt der Host sein Fenster, bekommen es die anderen gesagt', async () => {
+    await host.keyboard.press('Escape');
+    await host.click('text=Match für alle beenden');
+    await host.click('text=Mit Freunden spielen');
+    await host.click('text=Match aufmachen');
+    await suchen('Mitspielen im selben Team');
+    await warteIn(host, () => document.querySelectorAll('.raum .leute > div').length === 2);
+    await host.click('.raum >> text=Match starten');
+    await warteIn(gast, () => window.arena.match);
+    const partner = await gast.evaluate(() => window.arena.ich);
+    await host.goto('about:blank');
+    await gast.waitForSelector('text=Zurück zum Menü');
+    await gast.screenshot({ path: path.join(bilder, 'freunde-ende.png') });
+    return partner === 1 && gast.evaluate(() => document.querySelector('.menue').classList.contains('offen'));
+  });
+  await pruefe('im zweiten Fenster gab es keine Fehler', async () => {
+    if (pannen.length) throw new Error(pannen.join(' | ').slice(0, 400));
+  });
+});
+
 if (!gruppen.length) {
   console.error(`Keine Prüfgruppe passt zu „${process.argv[2]}“.`);
   process.exit(1);

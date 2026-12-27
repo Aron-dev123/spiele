@@ -170,12 +170,15 @@ export class Matchanzeige {
   /** Läuft der Countdown in die letzten Sekunden? */
   beiKlang: (was: 'zaehlen') => void = () => {};
 
+  /** Mit anderen Menschen startet nur der Host ein neues Match. */
+  online: 'host' | 'gast' | null = null;
+
   /** Freie Stelle neben dem Shop. Hier zeigt die Kamera in der Vorbereitung die eigene Figur. */
   readonly buehne = el('div', { class: 'buehne' });
 
-  constructor(private readonly portraets: Map<string, string>, private readonly ich: number, private readonly ziele: MatchZiele) {
-    this.bereit.onclick = () => ziele.befehl({ art: 'bereit', platz: ich });
-    this.zurueck.onclick = () => ziele.befehl({ art: 'zuruecknehmen', platz: ich });
+  constructor(private readonly portraets: Map<string, string>, public ich: number, private readonly ziele: MatchZiele) {
+    this.bereit.onclick = () => ziele.befehl({ art: 'bereit', platz: this.ich });
+    this.zurueck.onclick = () => ziele.befehl({ art: 'zuruecknehmen', platz: this.ich });
     const alle = el('button', { type: 'button', class: 'neben', onclick: () => this.blaettern(true) }, 'Alle Teams');
     this.vorbereitung.append(
       el('header', {}, el('div', {}, this.runde, this.aufgabe), this.uhr),
@@ -562,8 +565,9 @@ export class Matchanzeige {
     this.schicht.replaceChildren(el('div', { class: 'fenster endstand', role: 'dialog', ariaLabel: 'Endstand' },
       el('h2', { class: platz === 1 ? 'sieg' : 'niederlage' }, platz === 1 ? 'Ihr habt gewonnen' : `Platz ${platz}`),
       el('p', {}, `${m.stand.runde} Runden, ${Math.round(m.stand.takt / 3600)} Minuten`), this.tabelle(m),
-      el('div', { class: 'knoepfe' }, el('button', { type: 'button', class: 'haupt', onclick: () => this.ziele.neuesMatch() }, 'Neues Match'),
-        el('button', { type: 'button', class: 'neben', onclick: () => this.ziele.hauptmenue() }, 'Zum Hauptmenü'))));
+      this.online === 'gast' && el('p', {}, 'Der Host kann gleich ein neues Match starten, dann bist du von selbst wieder dabei.'),
+      el('div', { class: 'knoepfe' }, this.online !== 'gast' && el('button', { type: 'button', class: 'haupt', onclick: () => this.ziele.neuesMatch() }, 'Neues Match'),
+        el('button', { type: 'button', class: this.online === 'gast' ? 'haupt' : 'neben', onclick: () => this.ziele.hauptmenue() }, 'Zum Hauptmenü'))));
     this.schicht.classList.add('offen');
     this.schicht.querySelector<HTMLButtonElement>('.haupt')!.focus({ preventScroll: true });
   }

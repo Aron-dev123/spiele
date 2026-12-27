@@ -24,6 +24,8 @@ export interface OberflaechenZiele {
   ueben(): void;
   /** Die ersten Schritte für neue Spieler. */
   einfuehren(): void;
+  /** Ein Match mit anderen Menschen. */
+  mitFreunden(): void;
   weiterspielen(): void;
   zurAuswahl(): void;
   einstellungGeaendert(): void;
@@ -70,6 +72,7 @@ export class Oberflaeche {
   private readonly hilfe = el('dl', { class: 'hilfe' });
   private belegt: { aktion: Aktion; knopf: HTMLButtonElement } | null = null;
   private pause = false;
+  private onlineAls: 'host' | 'gast' | null = null;
   private hinweisUhr = 0;
 
   constructor(
@@ -97,6 +100,7 @@ export class Oberflaeche {
     this.menue = el('section', { class: 'menue' },
       el('header', {}, el('h1', {}, 'Arena 2.0 ', el('span', { class: 'beta' }, 'BETA')),
         el('nav', {}, this.einstieg,
+          el('button', { type: 'button', class: 'neben', onclick: () => ziele.mitFreunden() }, 'Mit Freunden spielen'),
           el('button', { type: 'button', class: 'neben', title: 'Fähigkeiten ausprobieren und Schaden messen', onclick: () => ziele.ueben() }, 'Üben'),
           el('button', { type: 'button', class: 'neben', onclick: () => this.einstellungenZeigen(false) }, 'Einstellungen'))),
       el('div', { class: 'vorstellung' },
@@ -235,6 +239,19 @@ export class Oberflaeche {
     this.bildrate.textContent = text;
   }
 
+  /** Spielt man gerade mit anderen, und wenn ja, als was? Dann lässt sich nichts anhalten. */
+  set online(als: 'host' | 'gast' | null) {
+    this.onlineAls = this.match.online = als;
+  }
+
+  /** Ein Fenster von außen, etwa zum Zusammenfinden mit anderen. */
+  fensterZeigen(inhalt: HTMLElement | null): void {
+    if (!inhalt) return this.fensterSchliessen();
+    this.belegt = null;
+    this.fenster.replaceChildren(inhalt);
+    this.fenster.classList.add('offen');
+  }
+
   get fensterOffen(): boolean {
     return this.fenster.classList.contains('offen');
   }
@@ -324,8 +341,10 @@ export class Oberflaeche {
       this.geaendert();
     } });
     const schliessen = () => (pause ? this.ziele.weiterspielen() : this.fensterSchliessen());
-    const inhalt = el('div', { class: 'fenster', role: 'dialog', ariaLabel: pause ? 'Pause' : 'Einstellungen' },
-      el('h2', {}, pause ? 'Pause' : 'Einstellungen'),
+    const titel = !pause ? 'Einstellungen' : this.onlineAls ? 'Menü' : 'Pause';
+    const inhalt = el('div', { class: 'fenster', role: 'dialog', ariaLabel: titel },
+      el('h2', {}, titel),
+      pause && !!this.onlineAls && el('p', {}, 'Das Match läuft weiter, solange dieses Fenster offen ist.'),
       el('div', { class: 'spalten' },
         el('div', {},
           el('h3', {}, 'Bild'),
@@ -364,7 +383,7 @@ export class Oberflaeche {
           } }, 'Alles auf Standard'))),
       el('div', { class: 'knoepfe' },
         el('button', { type: 'button', class: 'haupt', onclick: schliessen }, pause ? 'Weiterspielen' : 'Fertig'),
-        pause && el('button', { type: 'button', class: 'neben', onclick: () => this.ziele.zurAuswahl() }, 'Zur Auswahl')));
+        pause && el('button', { type: 'button', class: 'neben', onclick: () => this.ziele.zurAuswahl() }, this.onlineAls === 'host' ? 'Match für alle beenden' : this.onlineAls ? 'Match verlassen' : 'Zur Auswahl')));
     this.fenster.replaceChildren(inhalt);
     this.fenster.classList.add('offen');
     inhalt.querySelector<HTMLButtonElement>('.haupt')!.focus({ preventScroll: true });

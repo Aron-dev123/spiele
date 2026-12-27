@@ -5,7 +5,8 @@
 ## Regeln für die Zusammenarbeit
 
 - Der Nutzer kann nicht programmieren. Deutsch sprechen, Fachbegriffe kurz erklären, Befehle einzeln zum Kopieren geben und dazu sagen, was danach zu sehen sein sollte.
-- In Etappen arbeiten. Am Ende jeder Etappe selbst im Browser prüfen, sagen, was der Nutzer ausprobieren soll, und auf sein Okay warten. Etappe 7 und 8 erst auf Ansage.
+- In Etappen arbeiten. Am Ende jeder Etappe selbst im Browser prüfen, sagen, was der Nutzer ausprobieren soll, und auf sein Okay warten. Etappe 7 ist seit dem 27.12.2026 freigegeben, mit einem Spieler als Host statt eines Servers. Nach jedem Schritt aus „Mit Freunden spielen“ in `FORTSCHRITT.md` auf das Okay warten.
+- **Firebase:** In der Datenbank liegen echte Spielstände von 20 Ab. Nur im eigenen Bereich der Arena lesen und schreiben, beim Testen nur unter eigenen Testnamen. Die Zugriffsregeln ändert nur der Nutzer.
 - Technische Entscheidungen selbst treffen und kurz begründen. Nachfragen nur bei Spielgefühl, Aussehen, Freunden, Kosten und Dingen, die sich schwer rückgängig machen lassen.
 - **Hochladen:** Der Nutzer hat am 23.12.2026 zugestimmt, dass das Spiel mit Passwortabfrage auf einen eigenen Arbeitszweig kommt. Nach `main`, also auf die Webseite, nur nach ausdrücklichem Okay. Das gab es am 23.12.2026 für den Stand mit Aron, Adi Hü und Robin, am selben Tag für Etappe 4 mit dem ganzen Match, für den Stand mit Kusi, dem neuen Aron und Janik, für den Stand mit Janko und Bastü und für den Stand mit Cedi, am 24.12.2026 für den Stand mit Julian, Robins Pokal und Tim München Master und am selben Tag für den Stand mit Chiggi und Heiko, für den mit Kev, Joel und den neuen Geldregeln und für den Stand nach Etappe 6 (nach Fehlersuche und Angleichung der Champions), am 25.12.2026 für den Stand mit Nebel, stärkeren Fähigkeiten, neuen Bildern, den Ideen 1 bis 6 und Arons neuer Passive und am selben Tag für Arena 2.0, am 26.12.2026 für die leichtere Fassung und für den Stand mit Treffergefühl und neuem Licht, immer als BETA gekennzeichnet und mit Passwort. Für jeden neuen Stand wieder fragen. Das Repository ist öffentlich: Vor jedem Push prüfen, dass nichts Privates dabei ist.
 - Das Passwort steht absichtlich nirgends im Klartext. Wer es braucht, fragt den Nutzer.
@@ -54,8 +55,15 @@
   - Augments haben bis zu drei Stufen. Der Schlüssel in `s.augments` ist `dickkopf`, `dickkopf+2` oder `dickkopf+3`, `augmentNach` liefert dazu die passende Fassung und `HOECHSTSTUFE` die Grenze. Was sich je Stufe ändert, steht in `stufen`. Ein Augment mit `aufgabe` steigt nur durch die erfüllte Aufgabe auf (`aufgabenstand` rechnet den Fortschritt) und kann ein Item schenken. Aufwerten geht ab Runde 5 (`AUFWERTEN_AB`), Aufgaben kommen nur bis Runde 5 (`AUFGABEN_BIS`)
   - `geschenke.ts`: Karten, hinter denen weder Item noch Augment steckt, also die Geschenke zum zweiten Gaststar und die Werkstatt
   - `karten/`: je Karte eine Datei mit Grundriss, Gebüsch, Beeten, Portalen und `stil`. `festzelt.ts` ist keine Kampfkarte, dort wird der Gaststar gewählt. Hindernisart `becken` sperrt den Weg, aber keine Geschosse
+- `src/netz/`: gemeinsames Match mehrerer Menschen. Nur der Host rechnet, alle anderen schicken Befehle und zeigen eine Kopie. Ohne Bild und Ton, `gastgeber.ts` auch ohne Browser, damit er später auf einem Server laufen kann.
+  - `gastgeber.ts`: rechnet das Match, vergibt Plätze, prüft, dass jeder nur sich selbst steuert, und schickt nach jedem Takt den Unterschied. Geht jemand, übernimmt der Computer
+  - `gast.ts`: spielt die Takte des Hosts ab, mit kleinem Vorrat gegen Ruckeln. Auch der Host spielt über einen `Gast` mit, verbunden über `kurzerWeg` in `leitung.ts`
+  - `unterschied.ts`: vergleicht zwei Stände (`vergleichen`) und trägt Unterschiede ein (`eintragen`). `zufall` und `computer` werden nie verschickt
+  - `protokoll.ts`: alle Nachrichten. Ändert sich eine, `PROTOKOLL` hochzählen
+  - `leitung.ts` (was eine Verbindung können muss), `direkt.ts` (direkte Verbindung zwischen Browsern), `vermittlung.ts` (wie zwei Browser sich finden, bisher nur zwischen Fenstern desselben Browsers), `uhr.ts` (tickt auch im Hintergrund)
 - `src/spiel/`: Darstellung und Bedienung mit Three.js. Liest den Spielstand und schickt Befehle, ändert ihn aber nie direkt.
   - `spiel.ts`: Ablauf je Bild, weiche Bewegung zwischen zwei Takten, übersetzt Ereignisse in Bilder
+  - `mehrspieler.ts`: öffnet oder sucht einen Raum und hält die Verbindungen, `oberflaeche/raumanzeige.ts` zeigt die Fenster dazu. Im Spiel steht das gemeinsame Match in `partie`, `match` ist dann nur eine Kopie
   - `kampf/`: alles, was man im Kampf sieht. `darsteller.ts` (eine Figur mit Ring, Schild, Sternen), `effekte.ts` (Flächen, Einschläge), `geschosse.ts`, `flaechen.ts` (Bodenzeichen, Zielanzeige), `funken.ts` (alle Partikel in einem Zeichenaufruf), `ueberkopf.ts` (Lebensbalken, Zahlen), `kontrolle.ts` (welche Betäubung gerade zählt und wie lange sie noch dauert, für den Balken über dem Kopf und die große Ansage)
   - `kampf/attrappen.ts`: Doppelgänger. Ihre Id ist 100 plus Platz des Besitzers, Klicks und Befehle nehmen sie wie eine Figur an. `kampf/aufsteller.ts` stellt Gegenstände für kurze Zeit in die Welt, etwa Kusis Klimmzugstange, Janiks Zielbogen, den Rahmen von Jankos Gruppenbild und Heikos Reck, Ringe und Matte
   - `kampf/kartenbilder.ts`: Ring, Beete, Pflanzen und Gaststar samt Knödel, Schild und Lautsprecher. `kampf/portale.ts` die Portale, `kampf/husch.ts` der goldene Blitz, `kampf/saal.ts` Gäste, Felder und Scheinwerfer im Festzelt
@@ -106,6 +114,11 @@ Bezeichner und Kommentare sind deutsch. Maße in Metern, x nach rechts, z zur Ka
 - Eine erfüllte Aufgabe meldet sich schon am Ende des Kampfes, das Fenster mit dem Rundenergebnis kommt erst danach. `matchanzeige.ts` hebt die Meldung so lange in `geschaffte` auf.
 - Kartenwahlen haben ab 800 px Fensterhöhe abwärts eine kompakte Fassung, unter 610 px noch eine kleinere. Bei mehr als drei Karten (Umbau, Feinschliff) kommt die Klasse `viele` dazu. Neue Kartenarten in allen acht Fenstergrößen ansehen, die Gruppe „Aufwerten, Werkstatt und Geschenke“ misst nach.
 - Fotograf Floris Blitz ist einer der hellen Blitze, für die höchstens drei in der Sekunde gelten.
+- Die eigene Figur ist `this.ich` in `spiel.ts`, nicht Platz 0. Nur allein ist beides dasselbe.
+- In einem Match mit Freunden (`partie`) nie `match.schritt` oder `match.zuEnde` aufrufen und nichts am Stand ändern: Gerechnet wird beim Host. Anhalten geht dort auch nicht.
+- War ein Fenster im Hintergrund, fehlen ihm die Meldungen dazwischen (`gesprungen`). `ansichtAufbauen` baut das Bild dann allein aus dem Stand auf. Wer eine neue Phase oder Ansicht einbaut, trägt sie dort ein.
+- Verdeckte Fenster zeichnen nicht, und ihre eigenen Uhren gehen nur einmal je Sekunde. Der Host hängt deshalb an `uhr.ts`, nie an `bild()`.
+- Beim Vergleichen von Ständen gilt: Listen anderer Länge werden ganz ersetzt, ihre Einträge sind danach neue Objekte. Zuordnungen im Bild deshalb immer über die Id.
 - `spiel.match` ist im Einzelkampf `null`. Der Zuschauer sieht einen Kampf ohne eigene Figur: `blick.id` benutzen, nicht Platz 0 voraussetzen.
 - Der Gaststar steht bei x −3,4 knapp hinter der oberen Mauer der jeweiligen Karte. In der Mitte würde ihn die Uhr verdecken.
 - `starten()` lost jedes Mal eine andere Karte aus. Tests mit festen Orten brauchen `einstellungen.karte = 'herbsthof'` oder `starten('herbsthof')`.

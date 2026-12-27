@@ -152,6 +152,8 @@ Diese Punkte sind Pflicht, damit der Online-Modus später keinen Neubau braucht:
 
 Etappe 7 und 8 beginnst du erst auf meine Ansage.
 
+**Geändert vom Nutzer am 27.12.2026:** Statt eines eigenen Servers ist ein Spieler der Host. Das Match läuft in seinem Browser, die anderen verbinden sich direkt mit ihm. Raumliste und Verbindungsaufbau laufen über Firebase, Kampfdaten nie. Die Verbindung bleibt vom Rest getrennt, damit später ein echter Server den Host ersetzen kann. Die Schritte stehen in `FORTSCHRITT.md` unter „Mit Freunden spielen“.
+
 ## Fotos und Privates
 
 - Die Originalfotos sind nur Vorlage. Sie bleiben auf meinem Computer, kommen nicht ins fertige Spiel und stehen in `.gitignore`. Dasselbe gilt für `Freunde.md`.

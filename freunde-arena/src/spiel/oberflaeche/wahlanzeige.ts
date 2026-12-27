@@ -23,7 +23,7 @@ export class Wahlanzeige {
   /** Läuft der Countdown in die letzten Sekunden? */
   beiKlang: (was: 'zaehlen') => void = () => {};
 
-  constructor(private readonly portraets: Map<string, string>, private readonly ich: number) {
+  constructor(private readonly portraets: Map<string, string>, public ich: number) {
     this.wurzel.append(el('header', {}, el('div', {}, this.titel, this.aufgabe), this.uhr), this.kartenreihe, this.ergebnis);
   }
 
