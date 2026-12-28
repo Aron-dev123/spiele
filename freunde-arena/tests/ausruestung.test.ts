@@ -58,6 +58,20 @@ describe('Datendateien', () => {
     }
   });
 
+  it('bieten Schützen, Assassinen und Kämpfern genug Items mit kritischen Treffern', () => {
+    const krit = SHOP.filter((i) => i.werte?.krit);
+    const fuer = (k: Klasse) => krit.filter((i) => i.preis === GROSSES_ITEM && i.klassen!.includes(k)).length;
+    expect(fuer('schuetze')).toBeGreaterThanOrEqual(10);
+    expect(fuer('assassine')).toBeGreaterThanOrEqual(9);
+    expect(fuer('kaempfer')).toBeGreaterThanOrEqual(5);
+    // Mit vier großen Krit-Items sitzt jeder Angriff
+    const neue = ['dosenoeffner', 'salzstreuer', 'rettungsring', 'fliegenklatsche', 'wuerfelbecher', 'nudelholz', 'springseil'];
+    for (const id of neue) expect(werte(id).krit, id).toBe(0.25);
+    expect(werteBerechnen(championNach('test-schuetze'), { ...GRUNDAUSSTATTUNG, items: neue.slice(0, 4) }).krit).toBe(1);
+    // Für Magier gibt es sie nur dort, wo auch Fähigkeiten kritisch treffen
+    for (const i of ITEMS) if (i.werte?.krit && i.klassen?.includes('magier')) expect(i.eigen?.kritischeFaehigkeiten, i.name).toBe(true);
+  });
+
   it('bieten jedem Champion genug Auswahl', () => {
     for (const c of CHAMPIONS) {
       for (const s of Object.keys(SELTENHEITEN)) expect(AUGMENTS.filter((a) => a.seltenheit === s && passt(a, c)).length, `${c.name} ${s}`).toBeGreaterThanOrEqual(6);
@@ -75,7 +89,7 @@ describe('Datendateien', () => {
     expect(text).toContain('Kleinbuchstaben');
     expect(text).toContain('Preis');
     expect(text).toContain('zu hoch');
-    expect(wertzeilen({ angriff: 14, krit: 0.12, tempo: -0.05 })).toEqual(['+14 Angriff', '+12 % Chance auf kritische Treffer', '−5 % Lauftempo']);
+    expect(wertzeilen({ angriff: 14, krit: 0.12, tempo: -0.05, eile: 0.35 })).toEqual(['+14 Angriffsschaden', '+12 % Chance auf kritische Treffer', '−5 % Lauftempo', '+35 Fähigkeitstempo']);
   });
 
   it('jeder Auslöser und jedes aktive Item läuft im Kampf ohne Fehler', () => {
@@ -128,7 +142,7 @@ describe('Werte', () => {
     expect([mit('aron'), mit('adi-hue'), mit('robin')]).toEqual([120, 0, 0]);
   });
 
-  it('Eile verkürzt Wartezeiten, bei der Ultimate zählt beides', () => {
+  it('Fähigkeitstempo verkürzt Abklingzeiten, bei der Ultimate zählt beides', () => {
     const e = ich(buehne('test-schuetze', { items: ['stoppuhr'] }, []));
     expect(wartezeit(e, 'q')).toBeCloseTo(championNach('test-schuetze').kampf.faehigkeiten.q.abklingzeit / (1 + werte('stoppuhr').eile!));
     expect(wartezeit(e, 'r')).toBeCloseTo(championNach('test-schuetze').kampf.faehigkeiten.r.abklingzeit / (1 + werte('stoppuhr').eile! + werte('stoppuhr').ultimateEile!));
@@ -156,7 +170,7 @@ describe('Items', () => {
     expect(kritisch / treffer.length).toBeLessThan(0.5);
   });
 
-  it('Durchschlag lässt einen Teil der Rüstung weg', () => {
+  it('Durchdringung lässt einen Teil der Rüstung weg', () => {
     const schaden = (items: string[]) => {
       const s = buehne('test-kaempfer', { items }, [['test-tank', 1.5, 0]]);
       ich(s).werte.angriff = 100;
@@ -201,6 +215,64 @@ describe('Items', () => {
     for (const e of s.stand.einheiten) e.leben = 300;
     druecke(s, '1', 0, 0);
     for (const e of s.stand.einheiten) expect(e.leben).toBeCloseTo(300 + 90 + e.werte.leben * 0.08, 1);
+  });
+
+  it('Würfelbecher, Nudelholz und Springseil wirken nur bei kritischen Treffern', () => {
+    const nach = (item: string, krit: number) => {
+      const s = buehne('test-kaempfer', { items: [item] }, [['test-tank', 1.5, 0]]);
+      Object.assign(ich(s).werte, { krit, lebensraub: 0 });
+      ich(s).leben = 300;
+      ich(s).bereitAb.q = s.stand.takt + 6000;
+      const treffer = haue(s, 0.6).filter((e) => e.art === 'angriffTrifft').length;
+      expect(treffer).toBe(1);
+      return { rest: ich(s).bereitAb.q - s.stand.takt, leben: ich(s).leben, schneller: hat(ich(s), 'schneller') };
+    };
+    expect(nach('wuerfelbecher', 1).rest / nach('wuerfelbecher', 0).rest).toBeCloseTo(0.9, 2);
+    expect(nach('nudelholz', 0).leben).toBe(300);
+    expect(nach('nudelholz', 1).leben).toBeGreaterThan(300);
+    expect([nach('springseil', 0).schneller, nach('springseil', 1).schneller]).toEqual([false, true]);
+  });
+
+  it('Kleeblatt erhöht mit jedem Angriff die Chance auf kritische Treffer und verliert sie wieder', () => {
+    const s = buehne('test-schuetze', { items: ['kleeblatt'] }, [['test-tank', 4, 0]]);
+    const krit = itemNach('kleeblatt').werte!.krit!;
+    s.einheit(2)!.werte.leben = s.einheit(2)!.leben = 1e6;
+    expect(ich(s).werte.krit).toBeCloseTo(krit);
+    haue(s, 12);
+    expect(ich(s).werte.krit).toBeCloseTo(krit + 5 * 0.04);
+    // Betäubt, damit er nicht von selbst weiterschlägt
+    ich(s).zustaende.push({ art: 'betaeubt', bis: s.stand.takt + 60 * 60, staerke: 0, von: 2 });
+    weiter(s, 5);
+    expect(ich(s).werte.krit).toBeCloseTo(krit);
+  });
+
+  it('mit Klaffenden Wunden heilt alles 40 Prozent weniger', () => {
+    const s = buehne('test-schuetze', { items: ['salzstreuer'] }, [['test-tank', 4, 0]]);
+    haue(s, 0.8);
+    const g = s.einheit(2)!;
+    expect(hat(g, 'wund')).toBe(true);
+    g.leben = 500;
+    heilen(s, null, g, 100);
+    expect(g.leben).toBeCloseTo(560);
+  });
+
+  it('Glückskeks lässt auch Fähigkeiten kritisch treffen', () => {
+    const kritisch = (items: string[]) => {
+      const s = buehne('test-magier', { items }, [['test-tank', 4, 0]]);
+      ich(s).werte.krit = 1;
+      schadenZufuegen(s, ich(s), s.einheit(2)!, 100, 'magie');
+      return s.ereignisse.some((e) => e.art === 'schaden' && e.kritisch);
+    };
+    expect([kritisch([]), kritisch(['glueckskeks'])]).toEqual([false, true]);
+  });
+
+  it('Rettungsring gibt den Schild nur einmal je Kampf', () => {
+    const s = buehne('test-schuetze', { items: ['rettungsring'] }, [['test-kaempfer', 1.5, 0]]);
+    ich(s).leben = ich(s).werte.leben * 0.36;
+    weiter(s, 1.5, [{ art: 'angreifen', einheit: 2, ziel: 0 }]);
+    expect(schild(ich(s))).toBeGreaterThan(50);
+    weiter(s, 6);
+    expect(ich(s).ausloeser['rettungsring-0'].n).toBe(1);
   });
 
   it('Bollerwagen gibt den Schild nur einmal je Kampf', () => {

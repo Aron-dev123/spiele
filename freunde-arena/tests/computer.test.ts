@@ -196,7 +196,7 @@ describe('Einkauf nach Stufe', () => {
     expect(anteil(erstes('leicht'))).toBeLessThan(anteil(erstes('mittel')) - 0.15);
   });
 
-  it('Schwer kauft gegen Zauberer mehr Magieschutz als gegen Schläger', () => {
+  it('Schwer kauft gegen Zauberer mehr Magieresistenz als gegen Schläger', () => {
     const schutz = (gegner: string[], wert: 'ruestung' | 'widerstand') =>
       Object.entries(erstes('schwer', gegner.map((champion) => ({ champion, items: [] })), 'kev')).reduce((s, [id, n]) => s + n * (itemNach(id).werte?.[wert] ?? 0), 0);
     expect(schutz(['aron', 'julian'], 'widerstand')).toBeGreaterThan(schutz(['robin', 'cedi'], 'widerstand'));

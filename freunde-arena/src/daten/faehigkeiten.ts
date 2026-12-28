@@ -34,7 +34,7 @@ export type Schadensart = 'koerper' | 'magie';
  * getragen: Ein Gegner hält die Figur auf dem Arm, sie kann nichts tun.
  * huetchen: steckt unter einem Verkehrshütchen und kann nichts tun. Kommt immer zusammen mit entrueckt.
  * stark: macht mehr Schaden. unverwundbar: nimmt keinen Schaden. entrueckt: zwischen zwei Portalen oder unter einem Hütchen, nichts und niemand erreicht die Figur.
- * wund: Heilung wirkt schwächer. brennt: verliert ständig Leben. zerlegt: Rüstung und Magieschutz zählen weniger.
+ * wund: Heilung wirkt schwächer. brennt: verliert ständig Leben. zerlegt: Rüstung und Magieresistenz zählen weniger.
  * abgeschirmt: Die nächste gegnerische Fähigkeit prallt ab.
  * heimwaerts: läuft zum eigenen Startplatz und kann weder angreifen noch zaubern. Endet, sobald die Figur dort ist.
  * gewittert: Gegner sehen die Figur, auch im Gebüsch und wenn sie getarnt ist.
@@ -73,7 +73,7 @@ export type Wirkung =
   }
   /** Setzt das Ziel in Brand. Die Mengen gelten je Sekunde. */
   | { art: 'brand'; dauer: number; grund: number; angriff?: number; macht?: number; zielleben?: number }
-  /** Jeder Treffer nimmt dem Ziel für `dauer` Sekunden einen Anteil `je` seiner Rüstung und seines Magieschutzes. */
+  /** Jeder Treffer nimmt dem Ziel für `dauer` Sekunden einen Anteil `je` seiner Rüstung und Magieresistenz. */
   | { art: 'zerlegen'; je: number; hoechstens: number; dauer: number }
   /** Legt der eigenen Figur ein Stück in den Vorrat. */
   | { art: 'sammeln'; hoechstens: number }

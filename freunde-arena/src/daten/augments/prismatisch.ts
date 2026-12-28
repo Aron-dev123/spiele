@@ -83,8 +83,8 @@ export const PRISMA: AugmentDaten[] = [
     text: 'Ersetzt deinen Tempoboost auf F: Q, W und E sind sofort wieder bereit, und du machst drei Sekunden lang mehr Schaden.',
     eigen: { ersetztF: 'nachschlag' },
     stufen: [
-      { neu: 'Schneller wieder bereit, dazu mehr Eile.', werte: { eile: 0.12 }, eigen: { ersetztF: 'nachschlag', zauberEile: 0.35 } },
-      { neu: 'Fast doppelt so oft bereit, dazu noch mehr Eile.', werte: { eile: 0.25 }, eigen: { ersetztF: 'nachschlag', zauberEile: 0.8 } },
+      { neu: 'Schneller wieder bereit, dazu mehr Fähigkeitstempo.', werte: { eile: 0.12 }, eigen: { ersetztF: 'nachschlag', zauberEile: 0.35 } },
+      { neu: 'Fast doppelt so oft bereit, dazu noch mehr Fähigkeitstempo.', werte: { eile: 0.25 }, eigen: { ersetztF: 'nachschlag', zauberEile: 0.8 } },
     ],
   },
   {

@@ -10,7 +10,7 @@ export interface PflanzenDaten {
 export const PFLANZEN = {
   brezelstrauch: {
     id: 'brezelstrauch', name: 'Brezelstrauch', farbe: 0x8ae06a, leben: 3,
-    text: 'Drei Brezeln, drei Bissen: Jeder Treffer heilt dich, gibt einen Schild und verkürzt deine Wartezeiten.',
+    text: 'Drei Brezeln, drei Bissen: Jeder Treffer heilt dich, gibt einen Schild und verkürzt deine Abklingzeiten.',
   },
   knallerbsen: {
     id: 'knallerbsen', name: 'Knallerbsenbusch', farbe: 0xff8a5a, leben: 1,

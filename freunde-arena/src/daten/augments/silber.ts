@@ -112,6 +112,6 @@ export const SILBER: AugmentDaten[] = [
     id: 'stammplatz', name: 'Stammplatz', symbol: 'stammplatz', seltenheit: 'silber',
     text: 'Wer oft genug gewinnt, bekommt einen festen Platz in der Mannschaft.',
     aufgabe: { zaehlt: 'siege', ziel: 3, auftrag: 'Gewinnt drei Runden.' }, werte: { leben: 80 },
-    stufen: [{ neu: 'Viel mehr Leben, Schutz und Eile.', werte: { leben: 380, ruestung: 24, widerstand: 24, eile: 0.2 } }],
+    stufen: [{ neu: 'Viel mehr Leben, Schutz und Fähigkeitstempo.', werte: { leben: 380, ruestung: 24, widerstand: 24, eile: 0.2 } }],
   },
 ];

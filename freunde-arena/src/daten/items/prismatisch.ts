@@ -35,7 +35,7 @@ export const PRISMATISCH: ItemDaten[] = [
   },
   {
     id: 'wuenschelrute', name: 'Wünschelrute', symbol: 'wuenschelrute', gruppe: 'prismatisch', preis: 4000,
-    text: 'Jeder Treffer mit einer Fähigkeit springt auf alle Gegner in der Nähe über und verkürzt deine Wartezeiten.',
+    text: 'Jeder Treffer mit einer Fähigkeit springt auf alle Gegner in der Nähe über und verkürzt deine Abklingzeiten.',
     werte: { macht: 102, eile: 0.16 }, klassen: ['magier', 'unterstuetzer'],
     ausloeser: [{
       wann: 'faehigkeit', pause: 1, farbe: 0x7ae0ff, aufMich: [{ art: 'abkuehlen', anteil: 0.1 }],
@@ -65,7 +65,7 @@ export const PRISMATISCH: ItemDaten[] = [
   },
   {
     id: 'faschingskrone', name: 'Krone vom Faschingsprinz', symbol: 'faschingskrone', gruppe: 'prismatisch', preis: 4000,
-    text: 'Nach jeder gewonnenen Runde funkelt sie mehr: 5 Angriff, 8 Zaubermacht und 60 Leben dazu, bis zum Ende des Matchs.',
+    text: 'Nach jeder gewonnenen Runde funkelt sie mehr: 5 Angriffsschaden, 8 Fähigkeitsstärke und 60 Leben dazu, bis zum Ende des Matchs.',
     werte: { angriff: 30, macht: 40, leben: 440, ruestung: 13, widerstand: 13 },
     stapel: { wann: 'sieg', je: { angriff: 5, macht: 8, leben: 60 }, hoechstens: 12, bleibt: true },
   },
@@ -130,7 +130,7 @@ export const PRISMATISCH: ItemDaten[] = [
   },
   {
     id: 'goldzahn', name: 'Goldzahn', symbol: 'goldzahn', gruppe: 'prismatisch', preis: 4000,
-    text: 'Jeder gefallene Gegner, an dem du beteiligt warst, macht dich bis zum Ende des Matchs stärker: 3 Angriff, 5 Zaubermacht und 25 Leben, höchstens 16-mal.',
+    text: 'Jeder gefallene Gegner, an dem du beteiligt warst, macht dich bis zum Ende des Matchs stärker: 3 Angriffsschaden, 5 Fähigkeitsstärke und 25 Leben, höchstens 16-mal.',
     werte: { angriff: 34, macht: 44, lebensraub: 0.09, sog: 0.09, leben: 200 },
     stapel: { wann: 'beteiligt', je: { angriff: 3, macht: 5, leben: 25 }, hoechstens: 16, bleibt: true },
   },
@@ -192,6 +192,20 @@ export const PRISMATISCH: ItemDaten[] = [
       bausteine: [{ art: 'selbst', wirkungen: [{ art: 'heilung', menge: 60, anteil: 0.33 }, { art: 'zustand', zustand: 'unverwundbar', dauer: 0.8 }] }],
       computer: { zweck: 'notfall', weite: 6 },
     },
+  },
+  {
+    id: 'spielautomat', name: 'Einarmiger Bandit', symbol: 'spielautomat', gruppe: 'prismatisch', preis: 4000,
+    text: 'Jeder dritte kritische Treffer ist ein Jackpot: Münzen prasseln auf das Ziel und alle daneben, und du bekommst Leben zurück.',
+    werte: { angriff: 42, krit: 0.4, kritSchaden: 0.2, angriffstempo: 0.15 }, klassen: ['schuetze', 'assassine', 'kaempfer'],
+    ausloeser: [{
+      wann: 'krit', jede: 3, farbe: 0xffd24a, aufZiel: [{ art: 'schaden', typ: 'koerper', grund: 40, angriff: 0.45 }],
+      umZiel: { radius: 3, wirkungen: [{ art: 'schaden', typ: 'koerper', grund: 40, angriff: 0.45 }] }, aufMich: [{ art: 'heilung', menge: 30, anteil: 0.035 }],
+    }],
+  },
+  {
+    id: 'glueckskeks', name: 'Glückskeks', symbol: 'glueckskeks', gruppe: 'prismatisch', preis: 4000,
+    text: 'Auf dem Zettel steht: „Heute triffst du richtig.“ Auch deine Fähigkeiten können kritisch treffen.',
+    werte: { macht: 80, krit: 0.35, eile: 0.12 }, klassen: ['magier', 'unterstuetzer'], eigen: { kritischeFaehigkeiten: true },
   },
 ];
 

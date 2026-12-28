@@ -10,6 +10,10 @@ export const ANGRIFF: ItemDaten[] = [
     werte: { krit: 0.12, angriffstempo: 0.12 }, klassen: ['schuetze', 'assassine'],
   },
   {
+    id: 'gluecksschwein', name: 'Glücksschwein', symbol: 'gluecksschwein', gruppe: 'angriff', preis: 500, text: '',
+    werte: { krit: 0.1, angriff: 7 }, klassen: ['kaempfer', 'schuetze', 'assassine'],
+  },
+  {
     id: 'grillzange', name: 'Grillzange', symbol: 'grillzange', gruppe: 'angriff', preis: 2500,
     text: 'Jeder vierte Angriff ist glühend heiß und trifft auch alle direkt neben dem Ziel.',
     werte: { angriff: 52, leben: 300 }, klassen: ['kaempfer', 'schuetze', 'assassine'],
@@ -90,7 +94,7 @@ export const ANGRIFF: ItemDaten[] = [
   },
   {
     id: 'rostiger-nagel', name: 'Rostiger Nagel', symbol: 'rostiger-nagel', gruppe: 'angriff', preis: 2500,
-    text: 'Dein Angriff reißt eine hässliche Wunde: Vier Sekunden lang heilt alles beim Gegner nur noch gut halb so viel.',
+    text: 'Dein Angriff reißt Klaffende Wunden: Vier Sekunden lang heilt beim Gegner alles 40 Prozent weniger.',
     werte: { angriff: 47, angriffstempo: 0.18 }, klassen: ['kaempfer', 'schuetze', 'assassine'],
     ausloeser: [{ wann: 'angriff', aufZiel: [{ art: 'zustand', zustand: 'wund', dauer: 4, staerke: 0.4 }] }],
   },
@@ -112,7 +116,7 @@ export const ANGRIFF: ItemDaten[] = [
   },
   {
     id: 'hantelbank', name: 'Hantelbank', symbol: 'hantelbank', gruppe: 'angriff', preis: 2500,
-    text: 'Jeder gefallene Gegner, an dem du beteiligt warst, macht dich bis zum Ende des Matchs um 3 Angriff stärker, höchstens zwölfmal.',
+    text: 'Jeder gefallene Gegner, an dem du beteiligt warst, macht dich bis zum Ende des Matchs um 3 Angriffsschaden stärker, höchstens zwölfmal.',
     werte: { angriff: 32, leben: 380 }, klassen: ['kaempfer', 'assassine'],
     stapel: { wann: 'beteiligt', je: { angriff: 3 }, hoechstens: 12, bleibt: true },
   },
@@ -146,5 +150,51 @@ export const ANGRIFF: ItemDaten[] = [
       bausteine: [{ art: 'sprung', weite: 3.6, tempo: 15 }],
       computer: { zweck: 'sprung', weite: 3.6 },
     },
+  },
+  // Kritische Treffer: Vier davon im Rucksack, und jeder Angriff sitzt
+  {
+    id: 'dosenoeffner', name: 'Dosenöffner', symbol: 'dosenoeffner', gruppe: 'angriff', preis: 2500, text: '',
+    werte: { angriff: 45, krit: 0.25, durchschlag: 0.3 }, klassen: ['schuetze', 'assassine'],
+  },
+  {
+    id: 'salzstreuer', name: 'Salzstreuer', symbol: 'salzstreuer', gruppe: 'angriff', preis: 2500,
+    text: 'Salz in die Wunde: Deine Angriffe verursachen vier Sekunden lang Klaffende Wunden. So lange heilt beim Gegner alles 40 Prozent weniger.',
+    werte: { angriff: 41, krit: 0.25, angriffstempo: 0.25 }, klassen: ['schuetze', 'assassine', 'kaempfer'],
+    ausloeser: [{ wann: 'angriff', aufZiel: [{ art: 'zustand', zustand: 'wund', dauer: 4, staerke: 0.4 }] }],
+  },
+  {
+    id: 'rettungsring', name: 'Rettungsring', symbol: 'rettungsring', gruppe: 'angriff', preis: 2500,
+    text: 'Fällst du unter 35 Prozent deines Lebens, hält dich einmal je Kampf ein Schild über Wasser.',
+    werte: { angriff: 40, krit: 0.25, leben: 200 }, klassen: ['schuetze', 'assassine', 'kaempfer'],
+    ausloeser: [{ wann: 'notfall', unter: 0.35, pause: 200, farbe: 0xff8a5a, aufMich: [{ art: 'zustand', zustand: 'schild', dauer: 4, staerke: 90, anteil: 0.14 }] }],
+  },
+  {
+    id: 'fliegenklatsche', name: 'Fliegenklatsche', symbol: 'fliegenklatsche', gruppe: 'angriff', preis: 2500,
+    text: 'Wer nur noch herumtaumelt, bekommt eine drauf: Gegner unter 35 Prozent Leben nehmen von dir ein Fünftel mehr Schaden.',
+    werte: { angriff: 50, krit: 0.25, leben: 120 }, klassen: ['schuetze', 'assassine'], eigen: { henker: { unter: 0.35, mehr: 0.2 } },
+  },
+  {
+    id: 'wuerfelbecher', name: 'Würfelbecher', symbol: 'wuerfelbecher', gruppe: 'angriff', preis: 2500,
+    text: 'Jeder kritische Treffer ist ein Pasch: Er verkürzt die laufenden Abklingzeiten von Q, W und E um ein Zehntel.',
+    werte: { angriff: 44, krit: 0.25, eile: 0.2, leben: 120 }, klassen: ['schuetze', 'assassine', 'kaempfer'],
+    ausloeser: [{ wann: 'krit', pause: 0.4, aufMich: [{ art: 'abkuehlen', anteil: 0.1 }] }],
+  },
+  {
+    id: 'nudelholz', name: 'Nudelholz', symbol: 'nudelholz', gruppe: 'angriff', preis: 2500,
+    text: 'Kritische Treffer machen satt: Jeder heilt dich ein wenig.',
+    werte: { angriff: 34, krit: 0.25, leben: 360 }, klassen: ['kaempfer', 'assassine'], nurNah: true,
+    ausloeser: [{ wann: 'krit', pause: 0.4, aufMich: [{ art: 'heilung', menge: 18, anteil: 0.018 }] }],
+  },
+  {
+    id: 'kleeblatt', name: 'Vierblättriges Kleeblatt', symbol: 'kleeblatt', gruppe: 'angriff', preis: 2500,
+    text: 'Das Glück wächst mit: Jeder Angriff erhöht deine Chance auf kritische Treffer vier Sekunden lang um 4 Prozent, bis zu fünfmal übereinander.',
+    werte: { angriff: 34, angriffstempo: 0.34, krit: 0.15 }, klassen: ['schuetze', 'assassine', 'kaempfer'],
+    stapel: { wann: 'angriff', je: { krit: 0.04 }, hoechstens: 5, dauer: 4 },
+  },
+  {
+    id: 'springseil', name: 'Springseil', symbol: 'springseil', gruppe: 'angriff', preis: 2500,
+    text: 'Immer in Bewegung: Nach einem kritischen Treffer läufst du eineinhalb Sekunden lang ein Fünftel schneller.',
+    werte: { angriffstempo: 0.5, angriff: 18, krit: 0.25, tempo: 0.06 }, klassen: ['schuetze', 'assassine', 'kaempfer'],
+    ausloeser: [{ wann: 'krit', aufMich: [{ art: 'zustand', zustand: 'schneller', dauer: 1.5, staerke: 0.2 }] }],
   },
 ];

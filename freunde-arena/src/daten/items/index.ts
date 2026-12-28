@@ -47,14 +47,14 @@ export interface PaketDaten {
 }
 const KLEINE: readonly PaketDaten[] = [
   { id: 'schnaeppchen', symbol: 'wert-leben', name: 'Leben', werte: { leben: 280 } },
-  { id: 'angriff', symbol: 'wert-angriff', name: 'Angriff', werte: { angriff: 14 }, klassen: ['kaempfer', 'schuetze', 'assassine'] },
-  { id: 'macht', symbol: 'wert-macht', name: 'Zaubermacht', werte: { macht: 24 }, klassen: ['magier', 'unterstuetzer'] },
+  { id: 'angriff', symbol: 'wert-angriff', name: 'Angriffsschaden', werte: { angriff: 14 }, klassen: ['kaempfer', 'schuetze', 'assassine'] },
+  { id: 'macht', symbol: 'wert-macht', name: 'Fähigkeitsstärke', werte: { macht: 24 }, klassen: ['magier', 'unterstuetzer'] },
   { id: 'hektik', symbol: 'wert-angriffstempo', name: 'Angriffstempo', werte: { angriffstempo: 0.18 }, klassen: ['schuetze', 'kaempfer', 'assassine'] },
-  { id: 'dickefell', symbol: 'wert-ruestung', name: 'Rüstung und Magieschutz', werte: { ruestung: 14, widerstand: 14 } },
-  { id: 'eile', symbol: 'wert-eile', name: 'Eile', werte: { eile: 0.14 } },
+  { id: 'dickefell', symbol: 'wert-ruestung', name: 'Rüstung und Magieresistenz', werte: { ruestung: 14, widerstand: 14 } },
+  { id: 'eile', symbol: 'wert-eile', name: 'Fähigkeitstempo', werte: { eile: 0.14 } },
   { id: 'beine', symbol: 'wert-tempo', name: 'Lauftempo', werte: { tempo: 0.06, leben: 110 } },
   { id: 'glueck', symbol: 'wert-krit', name: 'Kritische Treffer', werte: { krit: 0.14 }, klassen: ['schuetze', 'assassine'] },
-  { id: 'spitze', symbol: 'wert-durchschlag', name: 'Durchschlag', werte: { durchschlag: 0.11 }, klassen: ['schuetze', 'assassine', 'magier', 'kaempfer'] },
+  { id: 'spitze', symbol: 'wert-durchschlag', name: 'Durchdringung', werte: { durchschlag: 0.11 }, klassen: ['schuetze', 'assassine', 'magier', 'kaempfer'] },
   { id: 'durst', symbol: 'wert-lebensraub', name: 'Lebensraub', werte: { lebensraub: 0.08, sog: 0.06 }, klassen: ['schuetze', 'assassine', 'kaempfer', 'magier'] },
   { id: 'sturkopf', symbol: 'wert-zaehigkeit', name: 'Zähigkeit', werte: { zaehigkeit: 0.12, leben: 140 }, klassen: ['tank', 'kaempfer'] },
   { id: 'pflege', symbol: 'wert-heilung', name: 'Heilung', werte: { heilplus: 0.12, leben: 125 }, klassen: ['tank', 'unterstuetzer', 'kaempfer'] },
@@ -87,19 +87,19 @@ const ZETTEL: Record<Klasse, string[]> = {
   assassine: ['motorsense', 'brecheisen', 'bierbankbein', 'akkuschrauber', 'schienbeinschoner', 'grillzange'],
   unterstuetzer: ['mikrofon', 'verbandskasten', 'regenschirm', 'walkie-talkie', 'freundschaftsband', 'picknickdecke'],
 };
-/** Gemessen in 60.000 Kämpfen mit zufälligen Items: Das hier hilft jedem Freund am meisten. */
+/** Gemessen in 60.000 Kämpfen mit zufälligen Items: Das hier hilft jedem Freund am meisten. Cedi, Tim und Janik sind mit den Krit-Items vom 28.12.2026 neu gemessen. */
 const EIGENE_ZETTEL: Record<string, string[]> = {
   aron: ['mikrofon', 'wunderkerze', 'lavalampe', 'taschenrechner', 'walkie-talkie', 'klohaeuschen'],
   'adi-hue': ['akkuschrauber', 'motorsense', 'schienbeinschoner', 'bierbankbein', 'blitzableiter', 'brecheisen'],
   robin: ['motorsense', 'brecheisen', 'bierbankbein', 'akkuschrauber', 'schienbeinschoner', 'grillzange'],
   meggl: ['presslufthammer', 'warnweste', 'kaktus', 'motorsense', 'schubkarre', 'rostiger-nagel'],
   heiko: ['vorschlaghammer', 'schubkarre', 'motorsense', 'fleischklopfer', 'warnweste', 'kaesereibe'],
-  j: ['brecheisen', 'motorsense', 'bierbankbein', 'schienbeinschoner', 'schluesselbund', 'blitzableiter'],
+  j: ['brecheisen', 'bierbankbein', 'schienbeinschoner', 'blitzableiter', 'schluesselbund', 'dosenoeffner'],
   joel: ['motorsense', 'akkuschrauber', 'bierbankbein', 'kaesereibe', 'grillzange', 'brecheisen'],
   janko: ['walkie-talkie', 'verbandskasten', 'regenschirm', 'mikrofon', 'bratwurst', 'freundschaftsband'],
   bastue: ['verbandskasten', 'mikrofon', 'regenschirm', 'freundschaftsband', 'picknickdecke', 'walkie-talkie'],
-  cedi: ['akkuschrauber', 'vorschlaghammer', 'grillzange', 'doenermesser', 'nagelpistole', 'starthilfekabel'],
-  tim: ['akkuschrauber', 'grillzange', 'vorschlaghammer', 'starthilfekabel', 'brecheisen', 'doenermesser'],
+  cedi: ['vorschlaghammer', 'akkuschrauber', 'rettungsring', 'grillzange', 'dosenoeffner', 'doenermesser'],
+  tim: ['springseil', 'akkuschrauber', 'vorschlaghammer', 'kreissaege', 'brecheisen', 'grillzange'],
   julian: ['mikrofon', 'klohaeuschen', 'walkie-talkie', 'taschenrechner', 'wunderkerze', 'lavalampe'],
   chiggi: ['warnweste', 'kaktus', 'schubkarre', 'verbandskasten', 'gusspfanne', 'regenschirm'],
   kev: ['gusspfanne', 'warnweste', 'schubkarre', 'campingstuhl', 'stinkesocken', 'kaktus'],

@@ -2868,6 +2868,23 @@ gruppe('Match bedienen', async ({ seite, pruefe, warte }) => {
     return JSON.stringify(Object.keys(rest)) === JSON.stringify(namen) && schuhe.length === 8 && alle.length >= 75 && Object.values(rest).every((l) => l.length >= 16)
       && ![alle, ...Object.values(rest)].flat().some((id) => schuhe.includes(id)) && Object.entries(regale).map(([n, l]) => `${n} ${l.length}`).join(', ');
   });
+  await pruefe('Jede Itembeschreibung im Shop passt ganz in ihr Feld, auch in kleinen Fenstern', async () => {
+    const groesse = seite.viewportSize();
+    await seite.click('.warenreiter button:text-is("Alle")');
+    const zuLang = [];
+    for (const [width, height] of [[1000, 600], [1024, 768], [1280, 720], [1366, 625], [1366, 768], [1536, 730], [1920, 1080]]) {
+      await seite.setViewportSize({ width, height });
+      await seite.waitForTimeout(150);
+      zuLang.push(...await seite.evaluate(() => {
+        const feld = document.querySelector('.ware');
+        return [...document.querySelectorAll('.regal .kachel[data-ware]')].filter((k) => (k.onmouseenter(), feld.scrollHeight > feld.clientHeight + 1)).map((k) => `${k.dataset.ware} bei ${innerWidth} × ${innerHeight}`);
+      }));
+    }
+    await seite.setViewportSize(groesse);
+    await seite.click('.warenreiter button >> nth=0');
+    if (zuLang.length) throw new Error(`Abgeschnitten: ${zuLang.join(', ')}`);
+    return true;
+  });
   await pruefe('Schuhe: ein Paar lässt sich kaufen, ein zweites nicht', async () => {
     await seite.evaluate(() => Object.assign(window.arena.match.spieler(0), { gold: 1500, items: [] }));
     await seite.click('.warenreiter button:text-is("Schuhe")');
