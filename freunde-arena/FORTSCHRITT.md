@@ -2,7 +2,7 @@
 
 ## Stand
 
-**Etappe 6 (Feinschliff) ist fertig gebaut und geprüft und wartet auf das Okay des Nutzers.** Etappe 1 bis 5 sind abgenommen, alle 14 Freunde sind freigegeben. Auf der Webseite steht der Stand vom 26.12.2026, mit Passwort und BETA. Nach Etappe 6 kamen am 24.12.2026 stärkere Fähigkeiten mit längeren Abklingzeiten, zwei weitere Angleichungen und der Nebel dazu, am 25.12.2026 neue Bilder für Items, Augments und Fähigkeiten sowie die Ideen 1 bis 6 aus dem Vorbild (siehe unten). Seit dem Abend des 25.12.2026 heißt das Spiel „Arena 2.0“. Dieser Stand mit Arons Gelbschein, dem neuen Robin, stärkeren Items und der sechsten Angleichung steht auf Wunsch des Nutzers seit demselben Abend auf der Webseite. Seit dem 26.12.2026 steht dort die leichtere Fassung mit weniger Leben und schwächeren Computern auf Leicht und Mittel (siehe „Schwierigkeit und Schaden“). Am selben Tag kamen auf Wunsch des Nutzers Treffergefühl, Licht und Farben dazu (siehe „Optik und Spielgefühl“).
+**Etappe 6 (Feinschliff) ist fertig gebaut und geprüft und wartet auf das Okay des Nutzers.** Etappe 1 bis 5 sind abgenommen, alle 14 Freunde sind freigegeben. Auf der Webseite steht der Stand vom 28.12.2026, mit Passwort und BETA. Nach Etappe 6 kamen am 24.12.2026 stärkere Fähigkeiten mit längeren Abklingzeiten, zwei weitere Angleichungen und der Nebel dazu, am 25.12.2026 neue Bilder für Items, Augments und Fähigkeiten sowie die Ideen 1 bis 6 aus dem Vorbild (siehe unten). Seit dem Abend des 25.12.2026 heißt das Spiel „Arena 2.0“. Dieser Stand mit Arons Gelbschein, dem neuen Robin, stärkeren Items und der sechsten Angleichung steht auf Wunsch des Nutzers seit demselben Abend auf der Webseite. Seit dem 26.12.2026 steht dort die leichtere Fassung mit weniger Leben und schwächeren Computern auf Leicht und Mittel (siehe „Schwierigkeit und Schaden“). Am selben Tag kamen auf Wunsch des Nutzers Treffergefühl, Licht und Farben dazu (siehe „Optik und Spielgefühl“). Seit dem 28.12.2026 kann man auf der Webseite mit Freunden spielen (siehe „Mit Freunden spielen“).
 
 Geprüft mit 883 Regel-, Daten- und Klangtests und 349 Prüfungen im Browser (Chromium), darunter ein ganzes Match von der ersten Runde bis zum Endstand.
 
@@ -88,6 +88,7 @@ Seit Etappe 6 dazu:
 - [x] Okay für `main` mit der leichteren Fassung (Nutzer, 26.12.2026)
 - [x] Optik und Spielgefühl weiter verbessert (Wunsch vom 26.12.2026), siehe „Optik und Spielgefühl“
 - [x] Okay für `main` mit dem Stand „Optik und Spielgefühl“ (Nutzer, 26.12.2026)
+- [x] Okay für `main` mit dem Online-Modus (Nutzer, 28.12.2026)
 - [ ] „Nur ein Kampf“ läuft ohne Items. Dort sind die Unterschiede größer als im Match (44 bis 55 %), siehe „Dritte Angleichung“
 - [ ] Musik und Klänge anhören (kann nur der Nutzer)
 - [ ] Edge und Firefox sind nicht getestet, nur Chromium (Grundlage von Chrome und Edge)
@@ -101,9 +102,9 @@ Der Nutzer hat Etappe 7 mit einer Änderung freigegeben: Ein Spieler ist der Hos
 
 1. [x] Zwei Fenster auf einem PC in einem gemeinsamen Match (27.12.2026)
 2. [x] Eigene Figur reagiert sofort, Wiedereinstieg nach einem Abbruch (27.12.2026)
-3. [x] Räume über Firebase: Name, Raumliste, Beitreten, Team- und Championwahl (gebaut am 27.12.2026, wartet auf das Okay)
-4. [ ] Test übers Internet, erst zwei PCs, dann bis zu acht. Vorher klären: Einverständnis aller Freunde mit ihrer Figur, Leonies Name in Kusis Ultimate, Markennamen der Schuhe
-5. [ ] Schlussprüfung, danach Frage nach `main`
+3. [x] Räume über Firebase: Name, Raumliste, Beitreten, Team- und Championwahl (27.12.2026)
+4. [ ] Test übers Internet, erst zwei PCs, dann bis zu acht. Alle sind mit ihrer Figur einverstanden (Nutzer, 28.12.2026). Offen ist noch, ob die Markennamen der Schuhe bleiben
+5. [ ] Schlussprüfung. Auf `main` und damit auf der Webseite ist der Online-Modus auf ausdrücklichen Wunsch des Nutzers schon seit dem 28.12.2026, vor dem Test zwischen zwei PCs
 
 Firebase läuft im kostenlosen Tarif „Spark“ (Nutzer, 27.12.2026). Offene Frage: Darf jemand Neues in ein laufendes Match einsteigen? Bis dahin nicht.
 

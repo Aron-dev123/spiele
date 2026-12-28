@@ -3,8 +3,8 @@ import type { Signal, Vermittlung } from './vermittlung';
 
 /** So oft klopft ein Gast an, bis der Host antwortet, in Millisekunden. */
 const ANRUF_ALLE = 2000;
-/** Hat der Host geantwortet, muss die direkte Verbindung in dieser Zeit stehen, in Millisekunden. */
-const AUFBAUZEIT = 15_000;
+/** Hat der Host geantwortet, muss die direkte Verbindung in dieser Zeit stehen, in Millisekunden. Meist dauert es zwei Sekunden, auf einem ausgelasteten Rechner auch einmal vierzehn. */
+const AUFBAUZEIT = 25_000;
 
 /** Eine direkte Verbindung zwischen zwei Browsern (WebRTC). */
 class Direktleitung implements Leitung {
