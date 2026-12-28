@@ -348,7 +348,7 @@ export class Spiel {
       belegung: belegungAuslosen(this.einstellungen.champion, this.einstellungen.koennen),
     }));
     const t = this.einstellungen.tasten;
-    this.oberflaeche.hinweisZeigen(`Rechtsklick: laufen und angreifen. ${t.q}, ${t.w}, ${t.e}, ${t.r}: Fähigkeiten`, 7);
+    this.oberflaeche.hinweisZeigen(`Rechtsklick: laufen und angreifen. ${t.q}, ${t.w}, ${t.e}, ${t.r}: Fähigkeiten${this.einstellungen.kameraFest ? '' : `. ${t.zentrieren}: Kamera zu dir`}`, 7);
   }
 
   /** Übungsmodus mit zwei Puppen. Ohne Angabe gelten die zuletzt gewählten Gegner. */

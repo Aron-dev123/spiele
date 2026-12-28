@@ -81,4 +81,12 @@ describe('D und F tauschen', () => {
     gespeichert({ tasten: { d: 'F', f: 'G' } });
     expect(zauber(einstellungenLaden())).toEqual(['F', 'G', 'df']);
   });
+
+  it('die Kamera ist frei, auch für alle, bei denen noch der alte Standard gespeichert ist. Eine eigene Wahl bleibt', () => {
+    expect(STANDARD.kameraFest).toBe(false);
+    gespeichert({ kameraFest: true });
+    expect(einstellungenLaden().kameraFest).toBe(false);
+    gespeichert({ fassung: 2, kameraFest: true });
+    expect(einstellungenLaden().kameraFest).toBe(true);
+  });
 });

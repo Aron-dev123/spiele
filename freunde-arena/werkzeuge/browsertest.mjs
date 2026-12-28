@@ -72,6 +72,12 @@ const gruppe = (titel, pruefungen, grob = true) => {
 async function gruppeLaufen(browser, titel, pruefungen, grob) {
   const zeilen = [titel];
   const kontext = await browser.newContext({ viewport: { width: 1000, height: 600 } });
+  // Die meisten Prüfungen rechnen mit einer Kamera, die der Figur folgt. Standard im Spiel ist die freie
+  await kontext.addInitScript(() => {
+    try {
+      localStorage['freunde-arena-einstellungen'] ??= '{"fassung":2,"kameraFest":true}';
+    } catch { /* leere Seite ohne Speicher */ }
+  });
   const seite = await kontext.newPage();
   const meldungen = [];
   seite.on('console', (m) => {
@@ -3489,7 +3495,26 @@ gruppe('Kartenereignisse', async ({ seite, pruefe, warte, starten, stellen }) =>
     });
   });
 });
-gruppe('Kamera', async ({ seite, pruefe, versetzen, starten }) => {
+gruppe('Kamera', async ({ seite, pruefe, versetzen, starten, warte, adresse }) => {
+  await pruefe('von Haus aus ist die Kamera frei: Sie bleibt stehen, wenn die Figur läuft, und die Leertaste holt sie zurück', async () => {
+    // Auch wer schon früher gespielt hat, bekommt den neuen Standard
+    await seite.evaluate(() => (localStorage['freunde-arena-einstellungen'] = '{"kameraFest":true}'));
+    await seite.goto(adresse);
+    await warte(() => window.arena, null, 60000);
+    await starten();
+    await seite.mouse.move(500, 300);
+    const vorher = await seite.evaluate(() => ({ ...window.arena.kamera.mitte }));
+    await versetzen(6, 2);
+    const stehen = await seite.evaluate((v) => Math.hypot(window.arena.kamera.mitte.x - v.x, window.arena.kamera.mitte.z - v.z), vorher);
+    await seite.keyboard.down('Space');
+    await warte(() => Math.hypot(window.arena.kamera.mitte.x - 6, window.arena.kamera.mitte.z - 2) < 0.3);
+    await seite.keyboard.up('Space');
+    await seite.evaluate(() => {
+      window.arena.beenden();
+      window.arena.einstellungen.kameraFest = true;
+    });
+    return stehen < 0.05;
+  });
   await starten();
   await pruefe('feste Kamera folgt der Figur', async () => {
     await versetzen(8, 0);

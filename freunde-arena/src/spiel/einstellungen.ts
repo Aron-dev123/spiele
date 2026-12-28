@@ -51,7 +51,11 @@ export type Angriffsziel = keyof typeof ANGRIFFSZIELE;
 export const ANGRIFFAUSLOESEN = { klick: 'Mit Linksklick', sofort: 'Sofort' } as const;
 export type Angriffausloesen = keyof typeof ANGRIFFAUSLOESEN;
 
+/** Zählt hoch, wenn ein neuer Standard auch für alle gelten soll, die schon Einstellungen gespeichert haben. */
+const FASSUNG = 2;
+
 export interface Einstellungen {
+  fassung: number;
   ausloesen: Ausloesen;
   angriffsziel: Angriffsziel;
   angriffAusloesen: Angriffausloesen;
@@ -88,13 +92,14 @@ export interface Einstellungen {
 }
 
 export const STANDARD: Einstellungen = {
+  fassung: FASSUNG,
   ausloesen: 'loslassen',
   angriffsziel: 'maus',
   angriffAusloesen: 'klick',
   schadenszahlen: true,
   wackeln: true,
   grafik: 'mittel',
-  kameraFest: true,
+  kameraFest: false,
   randScrollen: true,
   mausFesthalten: true,
   kameraTempo: 1,
@@ -133,6 +138,8 @@ export function einstellungenLaden(): Einstellungen {
   for (const k of ['schadenszahlen', 'wackeln', 'kameraFest', 'randScrollen', 'mausFesthalten', 'bildrate', 'tastenhilfe', 'laufweg', 'ton', 'eingefuehrt'] as const) {
     if (typeof roh[k] === 'boolean') e[k] = roh[k];
   }
+  // Bis Fassung 1 war die feste Kamera Standard und stand deshalb bei jedem, ob gewollt oder nicht
+  if ((roh.fassung ?? 1) < 2) e.kameraFest = STANDARD.kameraFest;
   if (typeof roh.kameraTempo === 'number') e.kameraTempo = Math.min(2, Math.max(0.5, roh.kameraTempo));
   if (typeof roh.lautstaerke === 'number') e.lautstaerke = Math.min(1, Math.max(0, roh.lautstaerke));
   if (typeof roh.musik === 'number') e.musik = Math.min(1, Math.max(0, roh.musik));

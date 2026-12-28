@@ -194,6 +194,8 @@ Angriffsklick (in League of Legends „Attack Move Click“ und „Attack Move o
 - In den Einstellungen lässt sich das auf „Nächster an dir“ zurückstellen und wählen, ob es mit Linksklick losgeht (Standard) oder sofort beim Drücken der Taste. Die Taste heißt in der Liste „Angriffsklick“, Standard ist A.
 - Die Regeln sind gleich geblieben, das Spiel schickt nur einen anderen Befehl. Computer betrifft es nicht.
 
+Kamera: Standard ist seit dem 28.12.2026 die freie Kamera (Wunsch des Nutzers), vorher folgte sie der Figur. Das gilt einmalig auch für alle, die schon gespielt haben, denn bei ihnen war der alte Standard gespeichert. Wer die feste will, drückt Y oder stellt sie in den Einstellungen um, das bleibt dann. Zu Beginn jedes Kampfs schaut die Kamera auf die eigene Figur, die Leertaste holt sie zurück.
+
 Tastentausch:
 
 - „D und F tauschen“ steht in den Einstellungen und in der Pause über der Tastenliste. Husch und Fersengeld tauschen Taste und Platz in der Leiste, noch einmal drücken tauscht zurück. Standard bleibt Husch auf D.
