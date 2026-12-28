@@ -3,8 +3,8 @@
   "freunde": {
     "adi-hue": {
       "licht": [224, 130, 50],
-      "figur": "a stern cartoon salesman with slicked short black hair, big black sunglasses pushed up on his head, thick black eyebrows, bushy black moustache, silver earrings, black turtleneck sweater, silver chain with a round pendant, swinging a giant half-unwrapped chocolate bar like a club",
-      "hintergrund": "warm orange street lights and glowing playing card symbols in dark smoke",
+      "figur": "a stern cartoon salesman with slicked short black hair, big black sunglasses pushed up on his head, thick black eyebrows, bushy black moustache, silver earrings, black turtleneck sweater, silver chain with a round pendant, gripping a huge rectangular chocolate bar with brown square chocolate segments sticking out of a torn orange and silver foil wrapper",
+      "hintergrund": "warm orange street lights and plain blank glowing playing cards in dark smoke",
       "staerke": 0.62,
       "startwert": 11
     },
@@ -17,8 +17,8 @@
     },
     "bastue": {
       "licht": [235, 150, 60],
-      "figur": "an overworked cartoon accountant with wild spiky brown hair, white sweatband, blue pen behind his ear, sweat drops on his forehead, reddish cheeks, short orange beard and moustache, open cream shirt with dark pinstripes, gold and red necklaces, black smartwatch, typing on a small black calculator",
-      "hintergrund": "warm office lamp light with flying receipts and glowing numbers",
+      "figur": "an overworked cartoon accountant with wild spiky brown hair, white sweatband, one single blue ballpoint pen behind his left ear, sweat drops on his forehead, reddish cheeks, full short ginger beard covering his whole jaw and chin, ginger moustache, plain right ear, open cream shirt with dark pinstripes, gold and red necklaces, black smartwatch, holding a black pocket calculator with grey number buttons",
+      "hintergrund": "warm office lamp light with flying blank paper receipts",
       "staerke": 0.62,
       "startwert": 11
     },
@@ -54,8 +54,8 @@
       "licht": [90, 140, 235],
       "figur": "a cool cartoon photographer with silver white curly hair on top and dark shaved sides, full dark beard, golden nose ring and golden hoop earrings, blue and white knitted jacket over a red and white checkered shirt, holding up one single flat smartphone in a red and white checkered case with his right hand, his other hand is an empty fist",
       "hintergrund": "blue neon light, camera flash bokeh and floating glowing hearts",
-      "staerke": 0.62,
-      "startwert": 11
+      "staerke": 0.55,
+      "startwert": 23
     },
     "joel": {
       "licht": [240, 105, 50],
@@ -75,8 +75,8 @@
       "licht": [100, 125, 240],
       "figur": "a sleepy adult cartoon man with short spiky brown hair and shaved sides, heavy half closed tired eyes, big thick brown moustache, stubble, plain ears, plain white t-shirt with a small dark blue neckerchief, bare wrists, a stars and stripes blanket worn as a cape, dragging a white and blue striped pillow",
       "hintergrund": "moonlit deep blue night sky with stars and drifting feathers",
-      "staerke": 0.62,
-      "startwert": 11
+      "staerke": 0.55,
+      "startwert": 23
     },
     "meggl": {
       "licht": [200, 205, 70],

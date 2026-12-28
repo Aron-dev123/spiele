@@ -23,6 +23,8 @@ const BREITE = 512;
 const HOEHE = 608;
 /** Kopfausschnitt im gemalten Bild: links, oben, Breite. Wer anders sitzt, bekommt `kopf` in den Beschreibungen. */
 const KOPF = [76, 78, 360];
+/** Ausschnitt fürs ganze Bild. Unten und an den Seiten fällt etwas weg, dort malt das Modell gern erfundene Signaturen hin. */
+const GANZ = [16, 0, 480, 570];
 const wurzel = path.resolve(import.meta.dirname, '..');
 const ziel = path.join(wurzel, 'src/bilder/portraets');
 const zwischen = path.join(wurzel, 'testbilder/portraets');
@@ -156,7 +158,7 @@ async function packen(bild, id) {
       g.drawImage(b, x, y, breite, hoehe, 0, 0, w, h);
       return c.toDataURL('image/webp', 0.84);
     });
-  }, [`data:image/png;base64,${fs.readFileSync(bild, 'base64')}`, [0, 0, BREITE, HOEHE, 400, 475], [x, y, breite, breite * 1.1, 200, 220]]);
+  }, [`data:image/png;base64,${fs.readFileSync(bild, 'base64')}`, [...GANZ, 400, 475], [x, y, breite, breite * 1.1, 200, 220]]);
   await seite.close();
   [`${id}.webp`, `${id}-klein.webp`].forEach((datei, i) => {
     const inhalt = Buffer.from(urls[i].split(',')[1], 'base64');
