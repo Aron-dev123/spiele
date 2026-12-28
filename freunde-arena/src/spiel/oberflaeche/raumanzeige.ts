@@ -38,11 +38,14 @@ export class Raumanzeige {
   private readonly name = el('input', { type: 'text', maxLength: 20, autocomplete: 'off', placeholder: 'So sehen dich die anderen', id: 'spielername' });
   private readonly liste = el('div', { class: 'raeume' });
   private readonly hinweis = el('p', { role: 'status' });
+  /** Was über der Raumliste steht, wenn nicht gerade der Name fehlt. */
+  private listentext = '';
   private raumfenster: HTMLElement | null = null;
 
   /** Zeigt ein Fenster über dem Menü oder schließt es mit null. */
   constructor(private readonly portraets: Map<string, string>, private readonly zeigen: (fenster: HTMLElement | null) => void, private readonly ziele: RaumZiele) {
     this.name.oninput = () => {
+      if (this.name.classList.contains('fehlt')) this.hinweis.textContent = this.listentext;
       this.name.classList.remove('fehlt');
       ziele.nameGeaendert(this.name.value);
     };
@@ -78,7 +81,8 @@ export class Raumanzeige {
   eingang(name: string): void {
     this.name.value = name;
     this.liste.replaceChildren();
-    this.hinweis.textContent = 'Suche offene Räume …';
+    this.name.classList.remove('fehlt');
+    this.hinweis.textContent = this.listentext = 'Suche offene Räume …';
     this.fenster('Mit Freunden spielen', [
       el('label', { class: 'spielername', htmlFor: 'spielername' }, 'Dein Name', this.name),
       el('h3', {}, 'Offene Räume'), this.hinweis, this.liste,
@@ -98,7 +102,9 @@ export class Raumanzeige {
 
   /** `meiner`: In diesem Raum läuft ein Match, in dem noch ein Platz auf mich wartet. */
   raeumeZeigen(raeume: readonly Raumeintrag[], meiner: string | null): void {
-    this.hinweis.textContent = raeume.length ? '' : 'Gerade ist kein Raum offen. Mach einen auf, dann sehen ihn die anderen hier.';
+    this.listentext = raeume.length ? '' : 'Gerade ist kein Raum offen. Mach einen auf, dann sehen ihn die anderen hier.';
+    // Fehlt noch der Name, bleibt die Bitte darum stehen, auch wenn gerade eine neue Liste eintrifft
+    if (!this.name.classList.contains('fehlt')) this.hinweis.textContent = this.listentext;
     const sortiert = [...raeume].sort((a, b) => Number(a.laeuft) - Number(b.laeuft) || a.name.localeCompare(b.name));
     this.liste.replaceChildren(...sortiert.map((r) => {
       const zurueck = r.laeuft && r.id === meiner;

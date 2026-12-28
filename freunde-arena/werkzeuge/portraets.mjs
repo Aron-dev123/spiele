@@ -11,8 +11,8 @@
 //   SD_MODELLE Ordner mit z_image_turbo-Q8_0.gguf (leejet/Z-Image-Turbo-GGUF), qwen3-4b.gguf
 //              (unsloth/Qwen3-4B-Instruct-2507-GGUF, Q4_K_M) und ae.safetensors (Comfy-Org/Z-Image-Turbo)
 // Was gemalt wird, steht je Freund in portraets/beschreibungen.json. Andere `startwert` geben andere Bilder,
-// `staerke` sagt, wie weit sich das Modell von der Vorlage lösen darf (0,5 nah dran, 0,7 frei), `kopf` verschiebt den
-// Ausschnitt für die kleinen Bilder.
+// `staerke` sagt, wie weit sich das Modell von der Vorlage lösen darf (0,5 nah dran, 0,7 frei), `kopf` und `ganz`
+// verschieben den Ausschnitt für das kleine und das große Bild (links, oben, Breite in Bildpunkten).
 import { execSync, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
@@ -23,8 +23,8 @@ const BREITE = 512;
 const HOEHE = 608;
 /** Kopfausschnitt im gemalten Bild: links, oben, Breite. Wer anders sitzt, bekommt `kopf` in den Beschreibungen. */
 const KOPF = [76, 78, 360];
-/** Ausschnitt fürs ganze Bild. Unten und an den Seiten fällt etwas weg, dort malt das Modell gern erfundene Signaturen hin. */
-const GANZ = [16, 0, 480, 570];
+/** Ausschnitt fürs ganze Bild, ebenso. Unten und an den Seiten fällt etwas weg, dort malt das Modell gern erfundene Signaturen hin. */
+const GANZ = [16, 0, 480];
 const wurzel = path.resolve(import.meta.dirname, '..');
 const ziel = path.join(wurzel, 'src/bilder/portraets');
 const zwischen = path.join(wurzel, 'testbilder/portraets');
@@ -145,20 +145,20 @@ function malen(id) {
 
 /** Legt das ganze Bild und den Kopfausschnitt für die kleinen Felder als WebP ab. */
 async function packen(bild, id) {
-  const [x, y, breite] = freunde[id].kopf ?? KOPF;
+  const { kopf = KOPF, ganz = GANZ } = freunde[id];
   const seite = await browser.newPage();
   const urls = await seite.evaluate(async ([quelle, ...ausschnitte]) => {
     const b = new Image();
     b.src = quelle;
     await b.decode();
-    return ausschnitte.map(([x, y, breite, hoehe, w, h]) => {
+    return ausschnitte.map(([x, y, breite, w, h]) => {
       const c = Object.assign(document.createElement('canvas'), { width: w, height: h });
       const g = c.getContext('2d');
       g.imageSmoothingQuality = 'high';
-      g.drawImage(b, x, y, breite, hoehe, 0, 0, w, h);
+      g.drawImage(b, x, y, breite, breite * h / w, 0, 0, w, h);
       return c.toDataURL('image/webp', 0.84);
     });
-  }, [`data:image/png;base64,${fs.readFileSync(bild, 'base64')}`, [...GANZ, 400, 475], [x, y, breite, breite * 1.1, 200, 220]]);
+  }, [`data:image/png;base64,${fs.readFileSync(bild, 'base64')}`, [...ganz, 400, 475], [...kopf, 200, 220]]);
   await seite.close();
   [`${id}.webp`, `${id}-klein.webp`].forEach((datei, i) => {
     const inhalt = Buffer.from(urls[i].split(',')[1], 'base64');

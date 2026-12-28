@@ -4191,6 +4191,17 @@ gruppe('Mit Freunden', async ({ seite: host, pruefe, adresse: ohne }) => {
   }
   const takt = (s) => s.evaluate(() => window.arena.match.stand.takt);
   const leute = (s) => s.evaluate(() => [...document.querySelectorAll('.raum .raumteams .sitz')].map((p) => (p.matches('.frei') ? '' : p.querySelector('strong').textContent)).join());
+  /** Klickt im Menü des laufenden Matchs. Beginnt gerade die nächste Phase, schließt sich das Menü, dann noch einmal Esc. */
+  const imMenue = async (s, knopf) => {
+    for (let i = 0; ; i++) {
+      if (!(await s.isVisible(knopf))) await s.keyboard.press('Escape');
+      try {
+        return await s.click(knopf, { timeout: 5000 });
+      } catch (e) {
+        if (i === 3) throw e;
+      }
+    }
+  };
   const eintrag = (s) => s.evaluate(() => document.querySelector('.raum .raeume')?.textContent ?? '');
   /** Augment nehmen und bereit melden. */
   const bereit = async (s) => {
@@ -4207,8 +4218,11 @@ gruppe('Mit Freunden', async ({ seite: host, pruefe, adresse: ohne }) => {
     await gast.click('text=Mit Freunden spielen');
     await gast.waitForSelector('text=Gerade ist kein Raum offen');
     await gast.click('text=Raum erstellen');
-    const gefragt = await gast.isVisible('text=Gib zuerst deinen Namen ein.');
+    const steht = () => gast.isVisible('text=Gib zuerst deinen Namen ein.');
+    // Die Bitte muss auch stehen bleiben, wenn genau jetzt eine neue Raumliste eintrifft
+    const gefragt = (await steht()) && (await gast.evaluate(() => window.arena.freunde.anzeige.raeumeZeigen([], null)), await steht());
     await gast.fill('#spielername', 'Zweiter');
+    if (await steht()) return false;
     await gast.keyboard.press('Escape');
     await gast.click('text=Mit Freunden spielen');
     return gefragt && (await gast.inputValue('#spielername')) === 'Zweiter';
@@ -4308,8 +4322,7 @@ gruppe('Mit Freunden', async ({ seite: host, pruefe, adresse: ohne }) => {
     return gast.evaluate(() => window.arena.ich === 2 && window.arena.match.spieler(2).champion === 'robin');
   });
   await pruefe('geht der Mitspieler, übernimmt der Computer', async () => {
-    await gast.keyboard.press('Escape');
-    await gast.click('text=Match verlassen');
+    await imMenue(gast, 'text=Match verlassen');
     await gast.waitForSelector('.menue.offen');
     await warteIn(host, () => window.arena.match.spieler(2).steuerung === 'computer');
     return gast.evaluate(() => window.arena.ich === 0 && !window.arena.match);
@@ -4326,8 +4339,7 @@ gruppe('Mit Freunden', async ({ seite: host, pruefe, adresse: ohne }) => {
     return gleich;
   });
   await pruefe('nach dem Endstand geht es zurück in den Raum und gleich ins nächste Match', async () => {
-    await host.keyboard.press('Escape');
-    await host.click('text=Match für alle beenden');
+    await imMenue(host, 'text=Match für alle beenden');
     await gast.click('text=Mit Freunden spielen');
     await gast.waitForSelector('text=Gerade ist kein Raum offen');
     await host.click('text=Mit Freunden spielen');
