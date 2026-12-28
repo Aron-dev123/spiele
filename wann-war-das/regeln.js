@@ -15,6 +15,7 @@
   const MONATSBEGINN = MONATSLAENGE.reduce((a, l, i) => (a.push(i ? a[i - 1] + MONATSLAENGE[i - 1] : 1), a), []);
   const KATEGORIEN = ["Sport", "Politik", "Kultur und Unterhaltung", "Wirtschaft und Technik", "Wissenschaft", "Kurioses"];
   const STUFEN = ["leicht", "mittel", "schwer"];
+  const KULANZ = 1000;         // so lange dürfen Tipps vom eigenen Handy nach Ablauf der Zeit unterwegs sein
   const MIN_TEILNEHMER = 2, MAX_TEILNEHMER = 10, MAX_RUNDEN = 50;
 
   // ---------- Datum ----------
@@ -102,6 +103,7 @@
       auswahl: null, rest: 0, tipps: {}, ergebnis: null,
       stich: null, verlierer: [], verlauf: [],
     };
+    if (e.gleichzeitig) s.gleichzeitig = true;
     return rundeBeginnen(s);
   }
 
@@ -117,6 +119,7 @@
     s.reihenfolge = ids.slice(versatz).concat(ids.slice(0, versatz));
     s.frage = s.stich ? s.stich.frage : s.plan[s.runde];
     s.phase = "frage"; s.dran = 0; s.auswahl = null; s.tipps = {}; s.ergebnis = null; s.rest = 0;
+    if (s.gleichzeitig) { s.phase = "alle"; s.wahl = {}; s.rest = s.einst.zeit * 1000 + KULANZ; }
     return s;
   }
 
@@ -148,6 +151,27 @@
     if (s.phase !== "tipp" || !(ms > 0)) return s;
     if (s.rest - ms <= 0) return ablegen(s, true);
     const n = kopie(s); n.rest -= ms; return n;
+  }
+
+  // ---------- Alle gleichzeitig, jeder am eigenen Handy ----------
+  // Statt frage, uebergabe und tipp gibt es nur die Phase „alle“.
+  const tipptNoch = (s, id) => s.phase === "alle" && s.reihenfolge.includes(id) && !s.tipps[id];
+  function schliessen(s) { if (s.reihenfolge.every(id => s.tipps[id])) { s.phase = "bereit"; s.rest = 0; } return s; }
+
+  function waehlenVon(s, id, tag) {
+    if (!tipptNoch(s, id) || !gueltigerTag(tag)) return s;
+    const n = kopie(s); n.wahl[id] = tag; return n;
+  }
+  function einloggenVon(s, id) {
+    if (!tipptNoch(s, id) || !gueltigerTag(s.wahl[id])) return s;
+    const n = kopie(s); n.tipps[id] = { tag: n.wahl[id], zeitablauf: false }; return schliessen(n);
+  }
+  function vergehenAlle(s, ms) {
+    if (s.phase !== "alle" || !(ms > 0)) return s;
+    const n = kopie(s); n.rest = Math.max(0, n.rest - ms);
+    if (n.rest > 0) return n;
+    for (const id of n.reihenfolge) if (!n.tipps[id]) n.tipps[id] = { tag: n.wahl[id] ?? null, zeitablauf: true };
+    return schliessen(n);
   }
 
   function aufloesen(s, loesung) {
@@ -195,7 +219,7 @@
   }
 
   // Jemand geht nach Hause: Der Teilnehmer scheidet aus der Wertung aus.
-  function kannAussteigen(s) { return ["frage", "uebergabe", "aufloesung"].includes(s.phase); }
+  function kannAussteigen(s) { return ["frage", "uebergabe", "alle", "aufloesung"].includes(s.phase); }
   function aussteigen(s, id) {
     const t = teilnehmer(s, id);
     if (!kannAussteigen(s) || !t || t.raus) return s;
@@ -208,7 +232,10 @@
       if (drin.length === 1) return beenden(n, drin);
       n.stich.ids = drin;
     }
-    if (n.phase !== "aufloesung") {
+    if (n.phase === "alle") {
+      n.reihenfolge = n.reihenfolge.filter(x => x !== id); delete n.tipps[id]; delete n.wahl[id];
+      schliessen(n);
+    } else if (n.phase !== "aufloesung") {
       const i = n.reihenfolge.indexOf(id);
       if (i >= 0) {
         n.reihenfolge.splice(i, 1); delete n.tipps[id];
@@ -235,6 +262,17 @@
     }).concat(s.teilnehmer.filter(t => t.raus).map(t => ({ id: t.id, nr: t.nr, name: t.name, punkte: t.punkte, platz: null, raus: true })));
   }
 
+  // Für den Rückblick am Ende: der beste Tipp und die Zahl der Volltreffer.
+  function bilanz(s) {
+    let bester = null, treffer = 0;
+    for (const v of s.verlauf) for (const id of Object.keys(v.punkte)) {
+      if (v.tipps[id].tag === null) continue;
+      if (v.punkte[id] === 0) treffer++;
+      if (!bester || v.punkte[id] < bester.punkte) bester = { id, punkte: v.punkte[id], frage: v.frage };
+    }
+    return { bester, treffer };
+  }
+
   // ---------- Fragendatei ----------
   // Die Fragen liegen verschleiert auf der Webseite, damit niemand die Lösungen zufällig liest.
   // Das ist kein echter Schutz: Der Schlüssel steckt im Spiel.
@@ -259,8 +297,8 @@
   }
 
   return {
-    TAGE, OHNE_TIPP, MONATE, MONATSLAENGE, MONATSBEGINN, KATEGORIEN, STUFEN, MIN_TEILNEHMER, MAX_TEILNEHMER, MAX_RUNDEN,
+    TAGE, OHNE_TIPP, KULANZ, MONATE, MONATSLAENGE, MONATSBEGINN, KATEGORIEN, STUFEN, MIN_TEILNEHMER, MAX_TEILNEHMER, MAX_RUNDEN,
     monatVon, tagVon, tagAus, datumText, wochentag, punkte, passend, planen, startHinweise, neuesSpiel,
-    losgeben, uebernehmen, waehlen, einloggen, vergehen, aufloesen, weiter, aussteigen, kannAussteigen, rangliste, aktive, teilnehmer, verpacken, entpacken,
+    losgeben, uebernehmen, waehlen, einloggen, vergehen, waehlenVon, einloggenVon, vergehenAlle, aufloesen, weiter, aussteigen, kannAussteigen, rangliste, bilanz, aktive, teilnehmer, verpacken, entpacken,
   };
 });

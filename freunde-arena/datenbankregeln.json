@@ -31,6 +31,31 @@
           }
         }
       }
+    },
+    "wannwardas": {
+      "raeume": {
+        "$code": {
+          ".read": true,
+          ".write": "$code.matches(/^[A-Z][A-Z][A-Z][A-Z]$/) && (!data.exists() || !newData.exists() || data.child('host').val() === newData.child('host').val() || data.child('zeit').val() < now - 86400000)",
+          ".validate": "newData.hasChildren(['host', 'zeit'])",
+          "host": { ".validate": "newData.isString() && newData.val().length >= 16 && newData.val().length <= 40" },
+          "zeit": { ".validate": "newData.val() === now" },
+          "$anderes": { ".validate": false }
+        }
+      },
+      "post": {
+        "$an": {
+          ".read": true,
+          ".write": "$an.length >= 16 && $an.length <= 40",
+          "$brief": {
+            ".validate": "newData.hasChildren(['von', 'text', 'zeit'])",
+            "von": { ".validate": "newData.isString() && newData.val().length <= 40" },
+            "text": { ".validate": "newData.isString() && newData.val().length <= 12000" },
+            "zeit": { ".validate": "newData.val() === now" },
+            "$anderes": { ".validate": false }
+          }
+        }
+      }
     }
   }
 }

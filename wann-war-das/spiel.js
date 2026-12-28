@@ -32,10 +32,11 @@
 
   const standard = () => ({ modus: "team", namen: ["", ""], runden: 10, eigene: false, zeit: 30, stufen: ["leicht", "mittel"], kategorien: W.KATEGORIEN.slice() });
   let e = Object.assign(standard(), lager.frisch("einst"));
-  let stand = lager.frisch("spiel");
-  if (stand && (stand.v !== 1 || !frageMit.has(stand.frage) || stand.plan.some(id => !frageMit.has(id)))) stand = null;
+  let stand = null;
+  const gespeichert = () => { const s = lager.frisch("spiel"); return s && s.v === 1 && frageMit.has(s.frage) && s.plan.every(id => frageMit.has(id)) ? s : null; };
 
-  const sichern = () => { if (stand) lager.mitZeit("spiel", stand); };
+  // In einer Lobby führt der Host den Spielstand, hier wird dann nichts gespeichert.
+  const sichern = () => { if (stand && !lobby.an) lager.mitZeit("spiel", stand); };
   const vorgabe = i => (e.modus === "team" ? TEAMNAMEN[i] : "Spieler " + (i + 1));
   const einstellungen = () => ({ modus: e.modus, namen: e.namen.map((n, i) => n.trim() || vorgabe(i)), runden: e.runden, zeit: e.zeit, stufen: e.stufen, kategorien: e.kategorien });
 
@@ -67,7 +68,7 @@
 
   // ---------- Bildschirm wach halten ----------
   let wach = null;
-  async function wachHalten() { try { if (stand && stand.phase !== "ende" && document.visibilityState === "visible" && !wach) { wach = await navigator.wakeLock.request("screen"); wach.addEventListener("release", () => { wach = null; }); } } catch { wach = null; } }
+  async function wachHalten() { try { if ((lobby.an || stand && stand.phase !== "ende") && document.visibilityState === "visible" && !wach) { wach = await navigator.wakeLock.request("screen"); wach.addEventListener("release", () => { wach = null; }); } } catch { wach = null; } }
 
   // ---------- Himmel: Sterne, Dächer, Feuerwerk ----------
   const himmel = (() => {
@@ -148,27 +149,47 @@
     zeige(`<main class="bild start">
       <div class="kopf"><a href="../index.html">← Zurück</a></div>
       <div class="titel"><h1>Wann war das? <span class="jahr">2026</span></h1>
-      <p>Das Quiz zum Jahr, das gleich vorbei ist. Ein Handy geht reihum, alle tippen auf ein Datum.</p></div>
-      <div class="unten"><button class="haupt" id="neu">Neues Spiel</button><button class="still" id="regeln">So geht’s</button></div>
+      <p>Das Quiz zum Jahr, das gleich vorbei ist. Alle tippen auf ein Datum, reihum oder gleichzeitig.</p></div>
+      <div class="unten"><button class="haupt" id="neu">Ein Handy geht reihum</button><button class="haupt zweit" id="lobby">Jeder am eigenen Handy</button><button class="still" id="regeln">So geht’s</button></div>
     </main>`);
-    klick("neu", einstellen); klick("regeln", () => regeln(startbild, "Alles klar"));
+    klick("neu", einstellen); klick("lobby", () => lobby.eingang()); klick("regeln", () => regeln(startbild, "Alles klar"));
     if (!fragen.length) document.querySelector(".unten").innerHTML = '<p>Die Fragen konnten nicht geladen werden. Bitte lade die Seite neu.</p>';
   }
 
   // ---------- Einstellungen ----------
-  function einstellen() {
-    himmel.setze("ruhe");
-    const auswahl = (name, werte, an, art = "checkbox") => werte.map(([w, t]) => `<label><input type="${art}" name="${name}" value="${esc(w)}"${an(w) ? " checked" : ""}><span>${esc(t)}</span></label>`).join("");
-    zeige(`<main class="bild einstellen">
-      <div class="kopf"><a href="#" id="zurueck">← Zurück</a></div>
-      <h2>Wer spielt mit?</h2>
-      <div class="zwei" role="radiogroup" aria-label="Spielmodus">${[["team", "Teams"], ["einzel", "Jeder für sich"]].map(([w, t]) => `<label><input type="radio" name="modus" value="${w}"${e.modus === w ? " checked" : ""}><span>${t}</span></label>`).join("")}</div>
-      <section class="block"><ul class="namen" id="namen"></ul><button class="still" id="dazu" style="width:100%"></button></section>
+  const auswahl = (name, werte, an, art = "checkbox") => werte.map(([w, t]) => `<label><input type="${art}" name="${name}" value="${esc(w)}"${an(w) ? " checked" : ""}><span>${esc(t)}</span></label>`).join("");
+  // Runden, Zeit, Schwierigkeit und Kategorien, für beide Spielarten gleich
+  const wahlBloecke = e => `
       <section class="block"><h3>Runden</h3><div class="wahl">${auswahl("runden", RUNDEN.map(r => [r, r]), w => !e.eigene && e.runden === w, "radio")}
         <label class="eigene" style="cursor:text"><span class="unsichtbar">Eigene Rundenzahl</span><input type="number" id="eigene" inputmode="numeric" min="1" max="${W.MAX_RUNDEN}" placeholder="Eigene Zahl" value="${e.eigene ? e.runden || "" : ""}"></label></div></section>
       <section class="block"><h3>Zeit pro Tipp</h3><div class="wahl">${auswahl("zeit", ZEITEN.map(z => [z, z + " Sekunden"]), w => e.zeit === w, "radio")}</div></section>
       <section class="block"><h3>Schwierigkeit</h3><div class="wahl">${auswahl("stufen", W.STUFEN.map(s => [s, s[0].toUpperCase() + s.slice(1)]), w => e.stufen.includes(w))}</div></section>
-      <section class="block"><h3>Kategorien</h3><div class="wahl">${auswahl("kategorien", W.KATEGORIEN.map(k => [k, k]), w => e.kategorien.includes(w))}</div></section>
+      <section class="block"><h3>Kategorien</h3><div class="wahl">${auswahl("kategorien", W.KATEGORIEN.map(k => [k, k]), w => e.kategorien.includes(w))}</div></section>`;
+  function wahlVerdrahten(e, geaendert) {
+    const eigene = document.getElementById("eigene");
+    eigene.oninput = () => { document.querySelectorAll("[name=runden]").forEach(r => { r.checked = false; }); e.eigene = true; e.runden = eigene.value === "" ? NaN : Number(eigene.value); geaendert(); };
+    buehne.querySelector("main").onchange = ev => {
+      const { name, value } = ev.target;
+      if (name === "modus") e.modus = value;
+      else if (name === "runden") { e.runden = +value; e.eigene = false; eigene.value = ""; }
+      else if (name === "zeit") e.zeit = +value;
+      else if (name === "stufen" || name === "kategorien") e[name] = [...document.querySelectorAll(`[name=${name}]:checked`)].map(i => i.value);
+      else return;
+      geaendert(name);
+    };
+  }
+  function vorratText(e) {
+    const da = W.passend(fragen, e), neue = da.filter(f => !gesehen.includes(f.id)).length;
+    return da.length + (da.length === 1 ? " passende Frage" : " passende Fragen") + (neue < da.length ? ", davon " + neue + " noch nicht gespielt" : "");
+  }
+
+  function einstellen() {
+    himmel.setze("ruhe");
+    zeige(`<main class="bild einstellen">
+      <div class="kopf"><a href="#" id="zurueck">← Zurück</a></div>
+      <h2>Wer spielt mit?</h2>
+      <div class="zwei" role="radiogroup" aria-label="Spielmodus">${[["team", "Teams"], ["einzel", "Jeder für sich"]].map(([w, t]) => `<label><input type="radio" name="modus" value="${w}"${e.modus === w ? " checked" : ""}><span>${t}</span></label>`).join("")}</div>
+      <section class="block"><ul class="namen" id="namen"></ul><button class="still" id="dazu" style="width:100%"></button></section>${wahlBloecke(e)}
       <div class="unten haftet"><p class="leise" id="vorrat"></p><ul class="hinweise" id="hinweise" aria-live="polite"></ul><button class="haupt" id="los">Weiter zu den Regeln</button></div>
     </main>`);
     const namen = document.getElementById("namen");
@@ -178,9 +199,9 @@
       if (fokus !== undefined) document.getElementById("name-" + fokus)?.focus();
     }
     function pruefen() {
-      const jetzt = einstellungen(), h = W.startHinweise(jetzt, fragen), da = W.passend(fragen, jetzt), neue = da.filter(f => !gesehen.includes(f.id)).length;
+      const h = W.startHinweise(einstellungen(), fragen);
       document.getElementById("hinweise").innerHTML = h.map(t => `<li>${esc(t)}</li>`).join("");
-      document.getElementById("vorrat").textContent = da.length + (da.length === 1 ? " passende Frage" : " passende Fragen") + (neue < da.length ? ", davon " + neue + " noch nicht gespielt" : "");
+      document.getElementById("vorrat").textContent = vorratText(e);
       document.getElementById("los").disabled = h.length > 0;
       lager.mitZeit("einst", e);
     }
@@ -189,17 +210,7 @@
     namen.onkeydown = ev => { if (ev.key === "Enter") { const i = +ev.target.dataset.i + 1; const n = document.getElementById("name-" + i); n ? n.focus() : ev.target.blur(); } };
     namen.onclick = ev => { const i = ev.target.closest("button")?.dataset.weg; if (i !== undefined && e.namen.length > 2) { e.namen.splice(+i, 1); namenZeigen(); pruefen(); } };
     klick("dazu", () => { e.namen.push(""); namenZeigen(e.namen.length - 1); pruefen(); });
-    const eigene = document.getElementById("eigene");
-    eigene.oninput = () => { document.querySelectorAll("[name=runden]").forEach(r => { r.checked = false; }); e.eigene = true; e.runden = eigene.value === "" ? NaN : Number(eigene.value); pruefen(); };
-    buehne.querySelector("main").onchange = ev => {
-      const { name, value } = ev.target;
-      if (name === "modus") { e.modus = value; namenZeigen(); }
-      else if (name === "runden") { e.runden = +value; e.eigene = false; eigene.value = ""; }
-      else if (name === "zeit") e.zeit = +value;
-      else if (name === "stufen" || name === "kategorien") e[name] = [...document.querySelectorAll(`[name=${name}]:checked`)].map(i => i.value);
-      else return;
-      pruefen();
-    };
+    wahlVerdrahten(e, name => { if (name === "modus") namenZeigen(); pruefen(); });
     klick("zurueck", ev => { ev.preventDefault(); startbild(); });
     klick("los", () => regeln(einstellen, "Los geht’s", beginnen));
   }
@@ -216,7 +227,7 @@
         <text x="90" y="88" text-anchor="middle">Tipp: 3. Juni</text><text x="240" y="88" text-anchor="middle">Richtig: 15. Juni</text><text x="165" y="38" text-anchor="middle" style="font-size:17px">12 Tage daneben = 12 Punkte</text></svg>
       <ol class="regeln">
         <li><strong>Vorlesen</strong>Jemand liest die Frage laut vor. Alle Ereignisse sind aus dem Jahr 2026.</li>
-        <li><strong>Handy weitergeben</strong>${!weiter ? "Alle tippen nacheinander verdeckt auf ein Datum. Die Zeit dafür stellt ihr vorher ein." : e.modus === "team" ? `Jedes Team tippt verdeckt auf ein Datum und hat dafür ${e.zeit} Sekunden.` : `Alle tippen verdeckt auf ein Datum und haben dafür je ${e.zeit} Sekunden.`} Eingeloggt ist eingeloggt.</li>
+        <li><strong>Handy weitergeben</strong>${!weiter ? "Alle tippen nacheinander verdeckt auf ein Datum. Die Zeit dafür stellt ihr vorher ein. Hat jeder sein eigenes Handy, tippen alle gleichzeitig." : e.modus === "team" ? `Jedes Team tippt verdeckt auf ein Datum und hat dafür ${e.zeit} Sekunden.` : `Alle tippen verdeckt auf ein Datum und haben dafür je ${e.zeit} Sekunden.`} Eingeloggt ist eingeloggt.</li>
         <li><strong>Auflösen</strong>Läuft die Zeit ab, zählt das zuletzt gewählte Datum. Wer nichts gewählt hat, bekommt 365 Punkte. Ein Volltreffer kostet nichts.</li>
       </ol>
       <div class="unten haftet"><button class="haupt" id="weiter">${knopf}</button></div>
@@ -232,6 +243,7 @@
   // ---------- Spiel ----------
   function setzen(neu) {
     if (neu === stand) return;
+    if (lobby.an) return lobby.getippt(neu);
     stand = neu; sichern(); wachHalten(); spielbild();
   }
   const wer = () => W.teilnehmer(stand, stand.reihenfolge[stand.dran]);
@@ -239,12 +251,15 @@
   function spielbild() {
     uhrStopp();
     himmel.setze(stand.phase === "ende" ? "fest" : "ruhe");
-    ({ frage: frageBild, uebergabe: uebergabeBild, tipp: tippBild, bereit: bereitBild, aufloesung: aufloesungBild, ende: endeBild })[stand.phase]();
+    ({ frage: frageBild, uebergabe: uebergabeBild, tipp: tippBild, warten: lobby.warteBild, bereit: bereitBild, aufloesung: aufloesungBild, ende: endeBild })[stand.phase]();
   }
+
+  const frageVon = id => lobby.frage(id) || frageMit.get(id);
+  function merken(id) { if (frageMit.has(id) && !gesehen.includes(id)) { gesehen.push(id); lager.leg("gesehen", gesehen); } }
 
   function frageBild() {
     const f = frageMit.get(stand.frage), erster = wer();
-    if (!gesehen.includes(f.id)) { gesehen.push(f.id); lager.leg("gesehen", gesehen); }
+    merken(f.id);
     const betroffen = stand.stich ? stand.stich.ids.map(id => W.teilnehmer(stand, id).name) : null;
     zeige(`<main class="bild">${spielkopf()}
       <div class="mitte">${betroffen ? `<p class="leise">Gleichstand auf dem letzten Platz. Diese Frage spielen nur ${esc(betroffen.slice(0, -1).join(", ") + " und " + betroffen.at(-1))}. Wer weiter daneben liegt, verliert.</p>` : ""}
@@ -268,7 +283,7 @@
   function uhrStopp() { clearInterval(uhr); uhr = 0; clearTimeout(halten); halten = 0; }
 
   function tippBild() {
-    const f = frageMit.get(stand.frage), t = wer();
+    const f = frageVon(stand.frage), t = wer();
     zeige(`<main class="bild tipp" id="tipp" style="--f:${farbe(t.nr)}">${spielkopf(punktFarbe(t) + esc(t.name))}
       <div class="uhr" role="timer"><div class="balken"><i id="balken"></i></div><span class="zahl" id="zahl"></span></div>
       <p class="frage">${esc(f.frage)}</p><p class="kontext">${esc(f.kontext)}</p>
@@ -304,7 +319,7 @@
       document.getElementById("balken").style.transform = "scaleX(" + stand.rest / (stand.einst.zeit * 1000) + ")";
     }, 100);
   }
-  function waehlen(tag) { const n = W.waehlen(stand, tag); if (n !== stand) { stand = n; sichern(); datumZeigen(); } }
+  function waehlen(tag) { const n = W.waehlen(stand, tag); if (n !== stand) { stand = n; sichern(); datumZeigen(); if (lobby.an) lobby.gewaehlt(tag); } }
   function datumZeigen() {
     const a = stand.auswahl, ein = document.getElementById("ein"), z = document.getElementById("zeiger"), strahl = document.getElementById("strahl");
     document.getElementById("datum").innerHTML = a === null ? `<p class="gross leer">${stand.modus === "team" ? "Tippt" : "Tippe"} auf den Zeitstrahl</p>` : `<p class="gross">${W.datumText(a)}</p><p>${W.wochentag(a)}</p>`;
@@ -347,7 +362,7 @@
   }
 
   function aufloesungBild() {
-    const f = frageMit.get(stand.frage), r = stand.ergebnis, stich = !!stand.stich;
+    const f = frageVon(stand.frage), r = stand.ergebnis, stich = !!stand.stich;
     const letzte = !stich && stand.runde + 1 >= stand.plan.length;
     const reihen = stand.reihenfolge.map(id => ({ t: W.teilnehmer(stand, id), p: r.punkte[id], tipp: stand.tipps[id] })).sort((a, b) => a.p - b.p || a.t.nr - b.t.nr);
     const text = z => (z.tipp.tag === null ? "Kein Tipp, Zeit abgelaufen" : W.datumText(z.tipp.tag) + (z.p === 0 ? ", Volltreffer" : ", " + tage(z.p) + " daneben"));
@@ -355,31 +370,31 @@
       <p class="frage">${esc(f.frage)}</p>
       <div class="spalten"><div class="spalte"><p class="gross loesung nach" id="loesung">${W.datumText(r.loesung)}</p><div id="nachthimmel"></div><p class="hintergrund nach">${esc(f.aufloesung)} <a href="${esc(f.quelle)}" target="_blank" rel="noopener">Quelle</a></p></div>
       <div class="spalte nach"><table class="tafel"><thead><tr><th>${stich ? "Stichfrage, zählt nicht zum Punktestand" : "Weniger ist besser"}</th><th>Runde</th>${stich ? "" : "<th>Gesamt</th>"}</tr></thead><tbody>
-        ${reihen.map(z => `<tr class="${z.p === 0 ? "treffer" : ""}"><td><span class="wer">${punktFarbe(z.t)}${esc(z.t.name)}</span><small>${text(z)}</small></td><td class="plus">+${z.p}</td>${stich ? "" : `<td class="plus">${z.t.punkte}</td>`}</tr>`).join("")}</tbody></table>
-        <div class="unten haftet"><button class="haupt" id="weiter">${stich ? "Weiter" : letzte ? "Zum Endstand" : "Nächste Runde"}</button></div></div></div></main>`);
+        ${reihen.map(z => `<tr class="${z.p === 0 ? "treffer" : ""}"><td><span class="wer">${punktFarbe(z.t)}${esc(z.t.name)}${z.t.id === stand.ich ? " (du)" : ""}</span><small>${text(z)}</small></td><td class="plus">+${z.p}</td>${stich ? "" : `<td class="plus">${z.t.punkte}</td>`}</tr>`).join("")}</tbody></table>
+        <div class="unten haftet">${lobby.an ? lobby.lage() : ""}${lobby.gast ? "" : `<button class="haupt" id="weiter">${stich ? "Weiter" : letzte ? "Zum Endstand" : "Nächste Runde"}</button>`}</div></div></div></main>`);
     const platz = document.getElementById("nachthimmel"), male = () => { const n = nachthimmel(Math.max(280, Math.round(platz.clientWidth))); platz.innerHTML = n.svg; return n.v; };
     const v = male(); let breite = platz.clientWidth;
     buehne.querySelectorAll(".nach").forEach(n => n.style.setProperty("--v", (n.id === "loesung" ? v + 0.55 : v + 1) + "s"));
     const beobachter = new ResizeObserver(() => { if (!platz.isConnected) return beobachter.disconnect(); if (platz.clientWidth !== breite) { breite = platz.clientWidth; male(); } }); beobachter.observe(platz);
     if (aufloesungKlang) { const n = reihen.filter(z => z.tipp.tag !== null).length; if (!ruhig.matches) for (let i = 0; i < n; i++) klaenge.rakete(i * TAKT); klaenge.loesung(ruhig.matches ? 0 : v); aufloesungKlang = 0; }
     ansage.textContent = "Richtig ist der " + W.datumText(r.loesung);
-    klick("weiter", () => setzen(W.weiter(stand, fragen, gesehen, zufall)));
+    klick("weiter", () => (lobby.an ? lobby.weiter() : setzen(W.weiter(stand, fragen, gesehen, zufall))));
   }
 
   // ---------- Ende ----------
   function endeBild() {
     const liste = W.rangliste(stand), dabei = liste.filter(t => !t.raus), max = Math.max(1, ...liste.map(t => t.punkte));
     const verlierer = stand.verlierer.map(id => W.teilnehmer(stand, id));
-    const tipps = stand.verlauf.flatMap(v => Object.keys(v.punkte).map(id => ({ t: W.teilnehmer(stand, id), p: v.punkte[id], tag: v.tipps[id].tag, f: frageMit.get(v.frage) }))).filter(z => z.tag !== null);
-    const bester = tipps.reduce((a, z) => (!a || z.p < a.p ? z : a), null), treffer = tipps.filter(z => z.p === 0).length;
+    const { bester, treffer } = stand.bilanz || W.bilanz(stand);
     const sieger = dabei.filter(t => t.platz === 1).map(t => t.name);
-    zeige(`<main class="bild ende"><div class="kopf"><a href="../index.html">← Alle Spiele</a></div>
+    zeige(`<main class="bild ende"><div class="kopf">${lobby.an ? "" : '<a href="../index.html">← Alle Spiele</a>'}</div>
       <div class="spalten"><div class="spalte">${verlierer.length ? `<p class="gross verlierer" style="--f:${farbe(verlierer[0].nr)}">${esc(verlierer.map(t => t.name).join(" und "))} ${verlierer.length > 1 ? "verlieren" : "verliert"}</p>` : '<p class="gross verlierer">Spiel beendet</p>'}
         ${verlierer.length && sieger.length && !sieger.includes(verlierer[0].name) ? `<p style="font-size:19px">${esc(sieger.join(" und "))} ${sieger.length > 1 ? "gewinnen" : "gewinnt"} mit ${pkt(dabei[0].punkte)}.</p>` : ""}
-        <div class="merker">${bester ? `<p>Bester Tipp des Abends: ${esc(bester.t.name)} mit ${bester.p === 0 ? "einem Volltreffer" : "nur " + tage(bester.p) + " Abstand"} bei „${esc(bester.f.frage)}“</p>` : ""}${treffer > 1 ? `<p>Volltreffer insgesamt: ${treffer}</p>` : ""}</div></div>
-      <div class="spalte"><ol class="rang">${liste.map(t => `<li style="--f:${farbe(t.nr)};--w:${t.raus ? 0 : Math.round(t.punkte / max * 100)}%"><b>${t.platz ?? "–"}</b><span>${esc(t.name)}${t.raus ? " (ausgestiegen)" : ""}</span><b>${t.punkte}</b></li>`).join("")}</ol>
-        <button class="haupt" id="nochmal">Nochmal spielen</button><button id="anders">Andere Einstellungen</button></div></div></main>`);
+        <div class="merker">${bester ? `<p>Bester Tipp des Abends: ${esc(W.teilnehmer(stand, bester.id).name)} mit ${bester.punkte === 0 ? "einem Volltreffer" : "nur " + tage(bester.punkte) + " Abstand"} bei „${esc(frageVon(bester.frage).frage)}“</p>` : ""}${treffer > 1 ? `<p>Volltreffer insgesamt: ${treffer}</p>` : ""}</div></div>
+      <div class="spalte"><ol class="rang">${liste.map(t => `<li style="--f:${farbe(t.nr)};--w:${t.raus ? 0 : Math.round(t.punkte / max * 100)}%"><b>${t.platz ?? "–"}</b><span>${esc(t.name)}${t.id === stand.ich ? " (du)" : ""}${t.raus ? " (ausgestiegen)" : ""}</span><b>${t.punkte}</b></li>`).join("")}</ol>
+        ${lobby.an ? lobby.endeKnoepfe() : '<button class="haupt" id="nochmal">Nochmal spielen</button><button id="anders">Andere Einstellungen</button>'}</div></div></main>`);
     if (!endeKlang) { endeKlang = true; [0, 0.5, 0.9, 1.6].forEach(n => klaenge.rakete(n)); }
+    if (lobby.an) return lobby.endeVerdrahten();
     klick("nochmal", () => {
       endeKlang = false; const alt = stand, namen = W.aktive(alt).map(t => t.name);
       const neu = W.neuesSpiel({ ...alt.einst, modus: alt.modus, namen: namen.length > 1 ? namen : alt.teilnehmer.map(t => t.name) }, fragen, gesehen, zufall);
@@ -391,22 +406,39 @@
 
   // ---------- Menü ----------
   function menueAuf() {
+    if (lobby.an) return lobby.menue();
     const kann = W.kannAussteigen(stand), da = W.aktive(stand);
     menue.innerHTML = `<h2 id="menue-titel">Spielmenü</h2><div class="liste"><button id="m-ton">Ton ist ${ton ? "an" : "aus"}</button>
       ${kann ? `<button id="m-raus">Jemand steigt aus</button>` : ""}<button id="m-ab">Spiel abbrechen</button><button class="haupt" id="m-zu">Weiterspielen</button></div>`;
-    klick("m-ton", () => { ton = !ton; lager.leg("ton", ton); document.getElementById("m-ton").textContent = "Ton ist " + (ton ? "an" : "aus"); klaenge.ein(); });
+    tonKnopf();
     klick("m-zu", () => menue.close());
     klick("m-ab", () => frageStellen("Spiel abbrechen?", "Der Punktestand geht verloren.", [["Abbrechen und zum Start", () => { uhrStopp(); lager.leg("spiel", null); startbild(); }]]));
     klick("m-raus", () => frageStellen("Wer steigt aus?", da.length > 2 ? "Die anderen spielen ohne diesen Platz weiter." : "Danach ist das Spiel zu Ende, weil nur noch einer übrig ist.", da.map(t => [t.name, () => setzen(W.aussteigen(stand, t.id))])));
     if (!menue.open) menue.showModal();
   }
-  function frageStellen(titel, text, knoepfe) {
-    menue.innerHTML = `<h2 id="menue-titel">${esc(titel)}</h2><p>${esc(text)}</p><div class="liste">${knoepfe.map(([t], i) => `<button id="k-${i}">${esc(t)}</button>`).join("")}<button class="haupt" id="k-zu">Weiterspielen</button></div>`;
+  function tonKnopf() { klick("m-ton", () => { ton = !ton; lager.leg("ton", ton); document.getElementById("m-ton").textContent = "Ton ist " + (ton ? "an" : "aus"); klaenge.ein(); }); }
+  function frageStellen(titel, text, knoepfe, zu = "Weiterspielen") {
+    menue.innerHTML = `<h2 id="menue-titel">${esc(titel)}</h2><p>${esc(text)}</p><div class="liste">${knoepfe.map(([t], i) => `<button id="k-${i}">${esc(t)}</button>`).join("")}<button class="haupt" id="k-zu">${zu}</button></div>`;
     knoepfe.forEach(([, fn], i) => klick("k-" + i, () => { menue.close(); fn(); })); klick("k-zu", () => menue.close());
+  }
+
+  // ---------- Lobby: jeder am eigenen Handy (lobby.js) ----------
+  // Die Lobby zeigt ihre Runden mit den Bildschirmen von hier und meldet sich über „lobby“.
+  const lobby = self.WWD_LOBBY({
+    fragen, frageMit, lager, esc, zufall, farbe, klaenge, himmel, menue, HAKEN,
+    zeige, klick, punktFarbe, spielkopf, wahlBloecke, wahlVerdrahten, vorratText, tonKnopf, frageStellen, spielbild, uhrStopp, merken, wachHalten,
+    get ton() { return ton; }, get gesehen() { return gesehen; },
+    get stand() { return stand; }, set stand(s) { stand = s; },
+    enthuellen() { aufloesungKlang = 1; }, feiern() { endeKlang = false; },
+    anfang,
+  });
+  function anfang() {
+    uhrStopp(); stand = gespeichert();
+    if (stand) { endeKlang = true; spielbild(); wachHalten(); } else startbild();
   }
 
   // ---------- Los ----------
   addEventListener("pagehide", sichern);
   document.addEventListener("visibilitychange", () => { if (document.hidden) sichern(); else wachHalten(); });
-  if (stand) { endeKlang = true; spielbild(); wachHalten(); } else startbild();
+  if (!lobby.fortsetzen()) anfang();
 }
