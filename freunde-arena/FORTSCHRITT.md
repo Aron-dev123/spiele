@@ -90,8 +90,9 @@ Seit Etappe 6 dazu:
 - [x] Okay für `main` mit dem Stand „Optik und Spielgefühl“ (Nutzer, 26.12.2026)
 - [x] Okay für `main` mit dem Online-Modus (Nutzer, 28.12.2026)
 - [x] Mehr Items mit Chance auf kritische Treffer und Begriffe wie im Original (Wunsch vom 28.12.2026), siehe „Kritische Treffer und Begriffe“
-- [ ] Charaktere mit „Open Generative AI“ überarbeiten (Wunsch vom 28.12.2026), siehe „Kritische Treffer und Begriffe“
-- [ ] Okay für `main` mit den Krit-Items und den neuen Begriffen
+- [ ] Charaktere mit „Open Generative AI“ überarbeiten: gemalte Bilder für alle 14 Freunde, vier sind fertig (Wunsch vom 28.12.2026), siehe „Kritische Treffer und Begriffe“
+- [ ] Dürfen auch die 20 Gaststars gemalte Bilder bekommen? Und die Items? Das entscheidet der Nutzer
+- [ ] Okay für `main` mit den Krit-Items, den neuen Begriffen und den gemalten Bildern
 - [ ] „Nur ein Kampf“ läuft ohne Items. Dort sind die Unterschiede größer als im Match (44 bis 55 %), siehe „Dritte Angleichung“
 - [ ] Musik und Klänge anhören (kann nur der Nutzer)
 - [ ] Edge und Firefox sind nicht getestet, nur Chromium (Grundlage von Chrome und Edge)
@@ -680,7 +681,17 @@ Fähigkeitstempo steht als Punktzahl da, weil es genauso rechnet wie im Original
 
 ### Charaktere mit „Open Generative AI“
 
-Offen. Gemeint ist `Anil-matcha/Open-Generative-AI`, ein Studio für Bilder und Videos. 3D-Figuren macht es nicht, es käme also für gemalte Porträts und Titelbilder infrage. Es gibt zwei Wege: über den Dienst MuAPI (eigener Schlüssel, kostet je Bild) oder mit Modellen auf dem eigenen Rechner (kostenlos, kein Bild verlässt den Rechner). Fotos der Freunde werden in keinem Fall benutzt.
+Gemeint ist `Anil-matcha/Open-Generative-AI`, ein Studio für Bilder und Videos. 3D-Figuren macht es nicht, die Figuren im Kampf sind deshalb unverändert. Es liefert aber gemalte Bilder, und die waren schon im Auftrag vorgesehen.
+
+**Zwischenstand:** Gemalt und eingebaut sind Aron, Robin, Janko und Kev, die beiden letzten werden noch einmal gemalt. Die anderen zehn zeigen solange ein Foto ihrer 3D-Figur vor farbigem Licht. Der Browsertest zum Plakat ist geschrieben, aber noch nicht gelaufen.
+
+- **Kostenlos und ohne fremden Dienst.** Das Studio bietet zwei Wege: einen Bezahldienst (MuAPI) oder Modelle auf dem eigenen Rechner. Benutzt ist der zweite, mit dem Bildmodell Z-Image Turbo. Quellen und Lizenzen stehen in `CREDITS.md`.
+- **Vorlage sind nur die 3D-Figuren aus dem Spiel**, dazu eine Beschreibung je Freund. Fotos der Freunde wurden nicht benutzt.
+- **Zu sehen sind sie** in der Championreihe, im Kampf, in Teamliste, Vorbereitung, Ergebnis und Raum. Für die kleinen Felder gibt es einen Kopfausschnitt, weil Gesichter auf 34 Pixeln sonst nicht zu erkennen sind.
+- **Neu im Menü:** Auf der Seite „Über …“ hängt das ganze Bild als Plakat neben der Figur.
+- **Gaststars** haben weiter Fotos ihrer 3D-Figuren.
+- Die 3D-Figuren werden beim Start trotzdem alle einmal gezeichnet. Ohne das brauchte jede bei ihrem ersten Auftritt 60 bis 160 ms, und der erste Kampf hätte gestockt.
+- Nachmalen geht mit `npm run portraets -- <id>`, die Beschreibungen stehen in `werkzeuge/portraets/beschreibungen.json`.
 
 ## Etappen
 

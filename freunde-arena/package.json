@@ -19,6 +19,7 @@
     "passwort": "node werkzeuge/passwort.mjs",
     "check": "tsc --noEmit && tsc --noEmit -p src/regeln/tsconfig.json",
     "bilder": "node werkzeuge/bilder-bauen.mjs",
+    "portraets": "node werkzeuge/portraets.mjs",
     "modelle": "node werkzeuge/modelle-bauen.mjs"
   },
   "dependencies": {

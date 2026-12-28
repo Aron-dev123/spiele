@@ -18,6 +18,20 @@ Alle Modelle stammen von Kay Lousberg (KayKit, https://kaylousberg.com) und steh
 
 Welche Teile genau verwendet werden, steht in `werkzeuge/modelle-bauen.mjs`. Änderungen: nicht benutzte Animationen entfernt, Teile zusammengefasst, Farben im Spiel angepasst.
 
+## Gemalte Porträts
+
+Die 14 Bilder in `src/bilder/portraets/` hat ein Bildmodell auf dem eigenen Rechner gemalt. Vorlage war jeweils ein Foto der 3D-Figur aus dem Spiel, dazu eine Beschreibung aus `werkzeuge/portraets/beschreibungen.json`. Fotos der Freunde wurden nicht benutzt, kein Bild ging an einen fremden Dienst.
+
+| Was | Urheber | Lizenz |
+|---|---|---|
+| [Z-Image Turbo](https://huggingface.co/Tongyi-MAI/Z-Image-Turbo), das Bildmodell | Tongyi-MAI | Apache 2.0 |
+| [Qwen3-4B](https://huggingface.co/Qwen/Qwen3-4B-Instruct-2507), versteht die Beschreibung | Qwen | Apache 2.0 |
+| Bildkodierer aus [FLUX.1-schnell](https://huggingface.co/black-forest-labs/FLUX.1-schnell) | Black Forest Labs | Apache 2.0 |
+| [stable-diffusion.cpp](https://github.com/leejet/stable-diffusion.cpp), rechnet die Bilder | leejet | MIT |
+| [Open Generative AI](https://github.com/Anil-matcha/Open-Generative-AI), das Studio, das diese Teile zusammenstellt | Anil-matcha | MIT |
+
+Modelle und Programme liegen nicht im Spiel, nur die fertigen Bilder.
+
 ## Schriften
 
 | Schrift | Urheber | Lizenz |

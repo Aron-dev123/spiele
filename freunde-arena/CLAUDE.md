@@ -35,6 +35,7 @@
 | `npm run veroeffentlichen` | baut das Spiel und legt es als `freunde-arena.html` in den Hauptordner, von wo die Webseite es ausliefert. Lädt nichts hoch |
 | `npm run passwort -- neuespasswort` | rechnet den Prüfwert für `src/spiel/zugang.ts` aus |
 | `npm run bilder` | berechnet die Bilder aller Items, Augments, Zauber und Fähigkeiten aus den Modellen in `werkzeuge/bilder/` und schreibt `src/bilder/`. Fertige Bilder bleiben in `node_modules/.bilder` liegen, gerechnet wird nur, was sich geändert hat. `npm run bilder -- probe.png lupe,kaktus` macht einen schnellen Probebogen, statt Namen geht auch eine ganze Datei wie `angriff` |
+| `npm run portraets -- kev,janko` | malt die Porträts dieser Freunde neu, mit einem Bildmodell auf dem eigenen Rechner. Was dafür gebraucht wird, steht oben in `werkzeuge/portraets.mjs`. Mit `--vorlage` nur die Vorlage, mit `packen <ordner>` werden aus fertigen PNG-Bildern die Dateien fürs Spiel |
 | `npm run modelle -- <ordner>` | baut `src/modelle/*.glb` aus den KayKit-Originalen neu |
 
 ## Aufbau
@@ -112,6 +113,7 @@ Bezeichner und Kommentare sind deutsch. Maße in Metern, x nach rechts, z zur Ka
 - Preise sind einheitlich wie im Vorbild: klein und Schuhe `KLEINES_ITEM`, groß `GROSSES_ITEM`, prismatisch `UEBERRASCHUNGSPREIS`. Ein neues Item bekommt genau einen davon, der Datentest achtet darauf. Seine Stärke regeln nur die Werte.
 - Begriffe für Werte heißen im Spiel wie im Vorbild (Wunsch des Nutzers vom 28.12.2026): Fähigkeitstempo, Fähigkeitsstärke, Angriffsschaden, Magieresistenz. Im Quelltext heißen sie weiter `eile`, `macht`, `angriff`, `widerstand`. Die Übersetzung steht in `WERTNAMEN` (`src/daten/ausruestung.ts`), `punkte` heißt dort: ohne Prozentzeichen, 0,2 wird zu 20. Namen von Items, Augments und Fähigkeiten bleiben erfunden.
 - Ein Freund landet je Kampf nur 6 bis 13 normale Treffer, und nur die können kritisch sein. Chance auf kritische Treffer allein macht ein Item deshalb schwach, es braucht Angriffstempo, Leben oder eine Wirkung dazu.
+- Porträts der Freunde sind gemalt (`src/bilder/portraets/`, `<id>.webp` fürs Plakat, `<id>-klein.webp` als Kopfausschnitt). `portraetsMachen` zeichnet trotzdem jede 3D-Figur einmal, damit der erste Kampf nicht stockt. Wer das Aussehen einer Figur ändert, malt ihr Bild neu. Vorlage ist immer die 3D-Figur, nie ein Foto. Jedes Bild ansehen: Das Modell erfindet gern Schmuck, doppelte Gegenstände oder falsche Schrift dazu.
 - `.match` wird in schmalen Fenstern verkleinert (`zoom`). Was außerhalb liegt und in der Vorbereitung zu sehen ist (Kills, Menüknopf), muss mitschrumpfen, sonst verdeckt es die Uhr.
 - Vor jeder neuen CSS-Klasse nachsehen, ob es sie schon gibt. `.teams` ist die Leiste oben im Kampf, deshalb heißen die Felder im Raum `raumteams`.
 - Der Name einer Bildtafel wird zur CSS-Klasse am Symbol. Er darf deshalb nicht so heißen wie eine vorhandene Klasse (`karten` und `faehigkeiten` gibt es schon, darum heißt die Tafel `skills`).

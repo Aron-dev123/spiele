@@ -180,6 +180,31 @@ gruppe('Menü und Laufen', async ({ seite, pruefe, warte, figur, versetzen, klic
     await seite.click('.riege button:has-text("Tim München Master")');
     return (await seite.textContent('.vorstellung h2')) === 'Tim München Master';
   });
+  await pruefe('auf der Seite „Über …“ hängt das gemalte Bild des Freundes, ohne etwas zu verdecken', async () => {
+    const vorher = seite.viewportSize();
+    const schlecht = [];
+    for (const [width, height] of [[1024, 600], [1280, 585], [1366, 768], [1920, 950]]) {
+      await seite.setViewportSize({ width, height });
+      schlecht.push(...await seite.evaluate(async () => {
+        const l = [];
+        const plakat = document.querySelector('.plakat');
+        for (const knopf of document.querySelectorAll('.riege button')) {
+          knopf.click();
+          document.querySelectorAll('.reiter button')[1].click();
+          await plakat.decode();
+          // Leicht gedreht und beim Aufhängen in Bewegung: gemessen wird die Lage ohne Drehung
+          const p = { l: plakat.offsetLeft, r: plakat.offsetLeft + plakat.offsetWidth, o: plakat.offsetTop, u: plakat.offsetTop + plakat.offsetHeight };
+          const trifft = (s) => { const r = document.querySelector(s).getBoundingClientRect(); return r.left < p.r && r.right > p.l && r.top < p.u && r.bottom > p.o; };
+          if (!plakat.naturalWidth || plakat.offsetWidth < 150 || p.r > innerWidth || ['.vorstellung', '.riege', '.menue > header'].some(trifft)) l.push(`${innerWidth}x${innerHeight} ${knopf.textContent}`);
+        }
+        document.querySelector('.reiter button').click();
+        if (plakat.offsetWidth) l.push('hängt auch bei den Fähigkeiten');
+        return l;
+      }));
+    }
+    await seite.setViewportSize(vorher);
+    if (schlecht.length) throw new Error(schlecht.slice(0, 4).join('; '));
+  });
   await pruefe('das Menü passt auch auf kleinen Laptops ganz ins Fenster, mit jedem Text', async () => {
     const vorher = seite.viewportSize();
     const knapp = [];

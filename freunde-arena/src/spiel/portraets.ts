@@ -4,9 +4,17 @@ import { GAESTE } from '../daten/gaeste';
 import { FigurAnsicht, RUHE } from './figur';
 import type { Modelle } from './modelle';
 
+/** Alle gemalten Bilder nach Dateiname: `robin` ist das ganze Bild, `robin-klein` der Kopf. Gemalt werden sie mit `npm run portraets`. */
+const GEMALT = Object.fromEntries(Object.entries(import.meta.glob<string>('../bilder/portraets/*.webp', { eager: true, import: 'default' }))
+  .map(([pfad, bild]) => [pfad.split('/').at(-1)!.replace('.webp', ''), bild]));
+
+/** Das ganze gemalte Bild eines Freundes, für das Plakat im Menü. */
+export const gemaelde = (id: string): string | undefined => GEMALT[id];
+
 /**
- * Fotografiert jede 3D-Figur einmal. Später lassen sich hier gemalte Bilder
- * einsetzen: Es zählt nur die Bildadresse je Champion- oder Gaststar-Id.
+ * Sammelt ein Porträt je Champion und Gaststar. Wer kein gemaltes hat, bekommt ein Foto seiner 3D-Figur.
+ * Gezeichnet werden trotzdem alle: Danach liegen Formen und Grafikprogramme bereit. Sonst kostete jede
+ * Figur bei ihrem ersten Auftritt rund eine Zehntelsekunde, und der erste Kampf stockte.
  */
 export function portraetsMachen(renderer: THREE.WebGLRenderer, modelle: Modelle): Map<string, string> {
   const breite = 240;
@@ -40,8 +48,9 @@ export function portraetsMachen(renderer: THREE.WebGLRenderer, modelle: Modelle)
     figur.aktualisieren(0.3, 0.12, 1, RUHE);
     szene.add(figur.wurzel);
     renderer.render(szene, kamera);
-    g.drawImage(renderer.domElement, 0, 0, breite, hoehe);
-    bilder.set(champion.id, c.toDataURL('image/jpeg', 0.9));
+    const gemalt = GEMALT[`${champion.id}-klein`];
+    if (!gemalt) g.drawImage(renderer.domElement, 0, 0, breite, hoehe);
+    bilder.set(champion.id, gemalt ?? c.toDataURL('image/jpeg', 0.9));
     figuren.push(figur);
   }
   for (const figur of figuren) figur.entsorgen();
