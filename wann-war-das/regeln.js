@@ -42,20 +42,23 @@
 
   // Stellt die Fragen eines Spiels zusammen: noch nicht gespielte zuerst, Monate und
   // Kategorien gemischt, nie zweimal hintereinander dasselbe, wenn es sich vermeiden lässt.
+  // Eine Kategorie kommt so oft dran, wie es ihrem Anteil an den Fragen entspricht.
   function planen(fragen, anzahl, gesehen, zufall) {
     const bekannt = new Set(gesehen || []);
-    const plan = [], jeKategorie = {}, jeMonat = {};
+    const plan = [], jeKategorie = {}, jeMonat = {}, groesse = {};
+    fragen.forEach(f => { groesse[f.kategorie] = (groesse[f.kategorie] || 0) + 1; });
+    const mittel = fragen.length / Object.keys(groesse).length;
     let letzte = null;
     const ziehen = topf => {
       while (plan.length < anzahl && topf.length) {
         let bester = 0, wenig = Infinity;
         topf.forEach((f, i) => {
           const m = monatVon(f.tag);
-          let strafe = (jeKategorie[f.kategorie] || 0) + (jeMonat[m] || 0) + zufall() * 0.9;
+          let strafe = ((jeKategorie[f.kategorie] || 0) + 0.5) * mittel / groesse[f.kategorie] + (jeMonat[m] || 0) + zufall() * 0.9;
           if (letzte) {
             const abstand = Math.abs(m - monatVon(letzte.tag));
-            if (f.kategorie === letzte.kategorie) strafe += 6;
-            if (abstand === 0) strafe += 6; else if (abstand === 1) strafe += 0.6;
+            if (f.kategorie === letzte.kategorie) strafe += 100;
+            if (abstand === 0) strafe += 100; else if (abstand === 1) strafe += 0.6;
           }
           if (strafe < wenig) { wenig = strafe; bester = i; }
         });

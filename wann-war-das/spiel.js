@@ -163,7 +163,7 @@
       <section class="block"><h3>Runden</h3><div class="wahl">${auswahl("runden", RUNDEN.map(r => [r, r]), w => !e.eigene && e.runden === w, "radio")}
         <label class="eigene" style="cursor:text"><span class="unsichtbar">Eigene Rundenzahl</span><input type="number" id="eigene" inputmode="numeric" min="1" max="${W.MAX_RUNDEN}" placeholder="Eigene Zahl" value="${e.eigene ? e.runden || "" : ""}"></label></div></section>
       <section class="block"><h3>Zeit pro Tipp</h3><div class="wahl">${auswahl("zeit", ZEITEN.map(z => [z, z + " Sekunden"]), w => e.zeit === w, "radio")}</div></section>
-      <section class="block"><h3>Schwierigkeit</h3><div class="wahl">${auswahl("stufen", W.STUFEN.map(s => [s, s[0].toUpperCase() + s.slice(1)]), w => e.stufen.includes(w))}</div></section>
+      <section class="block"><h3>Schwierigkeit</h3><div class="wahl">${auswahl("stufen", W.STUFEN.filter(s => fragen.some(f => f.stufe === s)).map(s => [s, s[0].toUpperCase() + s.slice(1)]), w => e.stufen.includes(w))}</div></section>
       <section class="block"><h3>Kategorien</h3><div class="wahl">${auswahl("kategorien", W.KATEGORIEN.map(k => [k, k]), w => e.kategorien.includes(w))}</div></section>`;
   function wahlVerdrahten(e, geaendert) {
     const eigene = document.getElementById("eigene");
