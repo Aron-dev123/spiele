@@ -18,6 +18,9 @@ html, body { height: 100%; overflow: hidden; background: var(--tinte); color: va
 #bild.zielt { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32'%3E%3Cg fill='none' stroke='%231c1422' stroke-width='5'%3E%3Ccircle cx='16' cy='16' r='9'/%3E%3Cpath d='M16 1v9m0 12v9M1 16h9m12 0h9'/%3E%3C/g%3E%3Cg fill='none' stroke='%23ff6a4d' stroke-width='2.4'%3E%3Ccircle cx='16' cy='16' r='9'/%3E%3Cpath d='M16 2v8m0 12v8M2 16h8m12 0h8'/%3E%3C/g%3E%3C/svg%3E") 16 16, crosshair; }
 #bild.gegner:not(.zielt) { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='34' height='34'%3E%3Cpath d='M2.5 2.5 9 4l13.5 14 3.2-1.2 1.6 1.7-3.6 3.4 6 6.2-2.3 2.3-6.2-6-3.4 3.6-1.7-1.6 1.2-3.2L4 9z' fill='%23ff7a58' stroke='%231c1422' stroke-width='2' stroke-linejoin='round'/%3E%3Cpath d='M5 5l15.5 16' stroke='%23ffe9d8' stroke-width='1.6'/%3E%3C/svg%3E") 3 3, crosshair; }
 #oberflaeche { position: fixed; inset: 0; pointer-events: none; }
+/* Bei festgehaltener Maus gibt es keinen echten Zeiger, dann zeichnet `mausfang.ts` diesen hier. `zeigt` ersetzt dort :hover */
+.zeigerbild { position: fixed; left: 0; top: 0; z-index: 1000; pointer-events: none; will-change: transform; }
+.zeigertipp { position: fixed; left: 0; top: 0; z-index: 999; max-width: min(340px, 90vw); padding: 7px 11px 8px; border-radius: 7px; background: #17101c; box-shadow: 0 0 0 1px rgb(244 234 216 / 0.25), 0 6px 20px rgb(0 0 0 / 0.5); font-size: 15px; line-height: 1.3; white-space: pre-line; pointer-events: none; }
 h1, h2 { font-family: var(--titel); font-weight: 650; line-height: 0.95; letter-spacing: 0.005em; }
 h3 { font: 800 15px/1.2 var(--schrift); color: var(--glut); margin: 20px 0 6px; }
 kbd { font: 800 13px/1 var(--schrift); padding: 3px 7px 4px; border-radius: 5px; background: var(--platte-hell); color: var(--knochen); box-shadow: 0 2px 0 rgb(0 0 0 / 0.45); white-space: nowrap; }
@@ -25,10 +28,10 @@ kbd { font: 800 13px/1 var(--schrift); padding: 3px 7px 4px; border-radius: 5px;
 button { font: 800 17px/1.1 var(--schrift); color: var(--knochen); border: 0; background: none; padding: 0; cursor: pointer; }
 :focus-visible { outline: 3px solid var(--moos); outline-offset: 3px; }
 .haupt { background: var(--glut); color: var(--tinte); font-size: 20px; padding: 15px 26px 17px; border-radius: 9px; box-shadow: 0 4px 0 var(--glut-tief); transition: transform 0.08s, box-shadow 0.08s, background 0.15s; }
-.haupt:hover { background: #ffa552; }
+.haupt:is(:hover, .zeigt) { background: #ffa552; }
 .haupt:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--glut-tief); }
 .neben { background: var(--platte); padding: 13px 18px 15px; border-radius: 9px; box-shadow: inset 0 0 0 2px rgb(244 234 216 / 0.22); transition: box-shadow 0.15s, background 0.15s; }
-.neben:hover { background: var(--platte-hell); box-shadow: inset 0 0 0 2px rgb(244 234 216 / 0.5); }
+.neben:is(:hover, .zeigt) { background: var(--platte-hell); box-shadow: inset 0 0 0 2px rgb(244 234 216 / 0.5); }
 .klein { font-size: 15px; padding: 9px 14px 10px; margin-top: 18px; }
 .knoepfe { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 26px; }
 
@@ -254,7 +257,7 @@ small.marke.zaehlt, .faehigkeit > small.marke.zaehlt { background: #fff6e4; colo
 .faehigkeit.zielt .symbol { box-shadow: 0 0 0 4px #d9f26a; }
 .tipp { position: absolute; left: 50%; bottom: calc(100% + 18px); width: 310px; transform: translateX(-50%); padding: 12px 16px 14px; border-radius: 9px; background: #271c30; box-shadow: 0 8px 30px rgb(0 0 0 / 0.5); display: grid; font-size: 16px; line-height: 1.35; opacity: 0; visibility: hidden; transition: opacity 0.12s; pointer-events: none; z-index: 2; }
 .tipp strong { font-size: 19px; }
-.faehigkeit:hover .tipp, .faehigkeit:focus-visible .tipp { opacity: 1; visibility: visible; }
+.faehigkeit:is(:hover, .zeigt) .tipp, .faehigkeit:focus-visible .tipp { opacity: 1; visibility: visible; }
 .balken-gross { position: relative; height: 21px; border-radius: 5px; overflow: hidden; background: #17101c; }
 .balken-gross.mana { height: 16px; }
 .balken-gross i { position: absolute; inset: 0; transform-origin: left; }
@@ -705,6 +708,10 @@ button:disabled { opacity: 0.45; cursor: default; }
 .schleier.offen { pointer-events: auto; }
 .fenster { width: min(860px, 100%); padding: 26px 32px 30px; border-radius: 14px; background: #271c30; box-shadow: 0 18px 60px rgb(0 0 0 / 0.5); }
 .fenster h2 { font-size: 46px; }
+.kopfzeile { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+.kopfzeile .neben { padding: 9px 16px 11px; font-size: 16px; }
+.zaubertausch { display: grid; gap: 2px; width: 100%; margin-bottom: 8px; text-align: left; }
+.zaubertausch small { font-size: 14px; font-weight: 500; opacity: 0.8; }
 .raum { width: min(700px, 100%); }
 .raum.breit { width: min(980px, 100%); }
 .raum p { margin-top: 10px; }

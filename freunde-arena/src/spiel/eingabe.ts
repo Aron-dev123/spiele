@@ -1,6 +1,7 @@
 import { ALLE_TASTEN, type Ausloesetaste } from '../daten/faehigkeiten';
 import type { Pingart } from '../regeln/typen';
 import { AKTIONSREIHE, type Einstellungen, tastenname } from './einstellungen';
+import { Mausfang, istSpielflaeche } from './mausfang';
 
 export interface EingabeZiele {
   /** Rechtsklick auf Boden oder Gegner; `gehalten` bei gedrückter Taste nach dem ersten Klick. */
@@ -22,6 +23,8 @@ export interface EingabeZiele {
   zoomen(schritte: number): void;
   ziehen(dx: number, dy: number): void;
   menue(): void;
+  /** Der Browser hat die festgehaltene Maus von sich aus freigegeben, meist wegen Esc. */
+  mausVerloren(): void;
 }
 
 /** Übersetzt Maus und Tastatur in Spielaktionen. Ändert den Spielstand nie selbst. */
@@ -39,6 +42,7 @@ export class Eingabe {
   private rechtsSeit = -1;
   private zieht = false;
   private readonly pfeile = new Set<string>();
+  private readonly fang: Mausfang;
 
   constructor(
     private readonly flaeche: HTMLElement,
@@ -46,26 +50,66 @@ export class Eingabe {
     private readonly ziele: EingabeZiele,
   ) {
     window.addEventListener('contextmenu', (e) => e.preventDefault());
-    window.addEventListener('pointermove', (e) => {
-      if (this.zieht && this.zeiger) ziele.ziehen(e.clientX - this.zeiger.x, e.clientY - this.zeiger.y);
-      this.zeigerSetzen(e);
+    this.fang = new Mausfang(flaeche, {
+      bewegt: (x, y, dx, dy) => {
+        if (this.zieht && (dx || dy)) ziele.ziehen(dx, dy);
+        this.zeigerSetzen(x, y);
+      },
+      frei: (ort) => {
+        if (ort) this.zeigerSetzen(ort.x, ort.y);
+        else this.zeiger = null;
+      },
+      verloren: () => {
+        this.loslassen();
+        ziele.mausVerloren();
+      },
     });
-    document.documentElement.addEventListener('pointerleave', () => (this.zeiger = null));
+    window.addEventListener('pointermove', (e) => {
+      // Kam das Loslassen nie an, etwa nach einem Fensterwechsel, verrät es die nächste Bewegung
+      if (e.isTrusted) {
+        if (!(e.buttons & 2)) this.rechtsSeit = -1;
+        if (!(e.buttons & 4)) this.zieht = false;
+      }
+      if (this.fang.bewegung(e)) return;
+      if (this.zieht && this.zeiger) ziele.ziehen(e.clientX - this.zeiger.x, e.clientY - this.zeiger.y);
+      this.zeigerSetzen(e.clientX, e.clientY);
+    });
+    document.documentElement.addEventListener('pointerleave', () => {
+      if (!this.gefangen) this.zeiger = null;
+    });
     window.addEventListener('pointerdown', (e) => {
-      // Auch auf den Fähigkeitssymbolen klickt man auf den Boden dahinter
-      if (e.target === flaeche || (e.target as Element).closest?.('.faehigkeit, .grundwerte')) this.druecken(e);
+      if (this.gefangen) {
+        if (this.fang.trifftSpielflaeche()) this.druecken(e);
+        return;
+      }
+      this.fang.merken(e);
+      if (!istSpielflaeche(e.target as Element, flaeche)) return;
+      this.druecken(e);
+      this.fang.eingabe(true);
     });
     window.addEventListener('pointerup', (e) => {
       if (e.button === 2) this.rechtsSeit = -1;
       if (e.button === 1) this.zieht = false;
     });
-    flaeche.addEventListener('wheel', (e) => {
+    window.addEventListener('wheel', (e) => {
+      if (e.target !== flaeche && !this.gefangen) return;
       e.preventDefault();
+      if (this.gefangen && this.fang.rollen(e)) return;
       if (this.aktiv) ziele.zoomen(Math.sign(e.deltaY) * Math.min(2, Math.max(0.35, Math.abs(e.deltaY) / 100)));
     }, { passive: false });
     window.addEventListener('keydown', (e) => this.taste(e, true));
     window.addEventListener('keyup', (e) => this.taste(e, false));
     window.addEventListener('blur', () => this.loslassen());
+  }
+
+  /** Hält der Browser die Maus gerade fest? */
+  get gefangen(): boolean {
+    return this.fang.gefangen;
+  }
+
+  /** Jedes Bild aufrufen: Soll die Maus auf der Spielfläche bleiben? */
+  festhalten(an: boolean): void {
+    this.fang.festhalten(an);
   }
 
   loslassen(): void {
@@ -78,10 +122,10 @@ export class Eingabe {
     this.ziele.uebersicht(false);
   }
 
-  private zeigerSetzen(e: PointerEvent): void {
-    this.zeiger = { x: e.clientX, y: e.clientY };
-    this.maus.x = (e.clientX / window.innerWidth) * 2 - 1;
-    this.maus.y = 1 - (e.clientY / window.innerHeight) * 2;
+  private zeigerSetzen(x: number, y: number): void {
+    this.zeiger = { x, y };
+    this.maus.x = (x / window.innerWidth) * 2 - 1;
+    this.maus.y = 1 - (y / window.innerHeight) * 2;
   }
 
   private angriffVormerken(an: boolean): void {
@@ -96,7 +140,8 @@ export class Eingabe {
 
   private druecken(e: PointerEvent): void {
     if (!this.aktiv) return;
-    this.zeigerSetzen(e);
+    // Bei gefangener Maus steht in clientX nur, wo sie gefangen wurde
+    if (!this.gefangen) this.zeigerSetzen(e.clientX, e.clientY);
     if (e.button === 2) {
       this.angriffVormerken(false);
       this.zielt = null;
@@ -127,6 +172,7 @@ export class Eingabe {
       return;
     }
     if (e.code === 'Escape' && !e.repeat) {
+      if (this.fang.escErledigt()) return;
       if (this.angriffBereit) this.angriffVormerken(false);
       else if (this.zielt) this.zielt = null;
       else this.ziele.menue();

@@ -89,6 +89,8 @@ Seit Etappe 6 dazu:
 - [x] Optik und Spielgefühl weiter verbessert (Wunsch vom 26.12.2026), siehe „Optik und Spielgefühl“
 - [x] Okay für `main` mit dem Stand „Optik und Spielgefühl“ (Nutzer, 26.12.2026)
 - [x] Okay für `main` mit dem Online-Modus (Nutzer, 28.12.2026)
+- [ ] Vollbild mit festgehaltener Maus und Tausch von D und F (Wunsch vom 28.12.2026), gebaut, siehe „Vollbild und Tastentausch“. Der Nutzer testet mit zwei Bildschirmen, erst danach Frage nach `main`
+- [ ] Stil der Figuren: Vier Stilproben für Aron liegen im lokalen Zweig `arena-grafik` unter `freunde-arena/stilproben`. Die Wahl des Nutzers steht noch aus
 - [ ] „Nur ein Kampf“ läuft ohne Items. Dort sind die Unterschiede größer als im Match (44 bis 55 %), siehe „Dritte Angleichung“
 - [ ] Musik und Klänge anhören (kann nur der Nutzer)
 - [ ] Edge und Firefox sind nicht getestet, nur Chromium (Grundlage von Chrome und Edge)
@@ -123,7 +125,7 @@ Gemessen:
 
 Geprüft: 896 von 896 Regeltests (13 neu). Im Browser 328 Prüfungen, darunter 12 neue zu zweit. Nicht gelaufen ist die Passwortabfrage, dafür fehlte das Passwort. Dazu drei ganze Matches zu zweit im Zeitraffer bis zum Endstand, ohne Absturz.
 
-Mit echter Grafikkarte klickt die Prüfung „Shop: kaufen, zurücknehmen, verkaufen“ schneller als der Schutz vor Doppelklicks erlaubt und schlägt fehl, auch im Stand vom 26.12.2026. Mit den normalen Einstellungen des Browsertests besteht sie.
+Mit echter Grafikkarte klickt die Prüfung „Shop: kaufen, zurücknehmen, verkaufen“ schneller als der Schutz vor Doppelklicks erlaubt und schlägt fehl, auch im Stand vom 26.12.2026. Mit den normalen Einstellungen des Browsertests besteht sie. Seit dem 28.12.2026 wartet die Prüfung lange genug.
 
 Schritt 2:
 
@@ -168,6 +170,30 @@ Der Nutzer hat die Regeln am 27.12.2026 eingefügt. Danach über Firebase geprü
 | Host stürzt ab: Meldung beim Gast, Raum weg | 6,5 s |
 
 Danach lag von den Tests nichts mehr in `arena2/raeume` und im Postkasten des letzten Raums. Ein einzelner winziger Zettel aus dem ersten Durchgang ist in `arena2/post` geblieben, ehe jeder seine Zettel selbst wegräumte. Er stört nicht. Zwischen zwei Rechnern und in Firefox und Edge ist noch nichts geprüft.
+
+## Vollbild und Tastentausch (28.12.2026)
+
+Zwei Wünsche aus der Spielrunde des Nutzers.
+
+Vollbild:
+
+- Der Knopf „Vollbild“ steht im Hauptmenü oben, in der Pause und in den Einstellungen. Noch einmal drücken beendet es.
+- Im Vollbild bleibt die Maus während des Kampfs auf dem Spielbildschirm. So schiebt sie die freie Kamera an allen Rändern und Ecken, auch mit einem zweiten Bildschirm daneben. In Menü, Shop, Kartenwahl, Festzelt, Pause und beim Rundenergebnis ist sie frei, zum nächsten Kampf wird sie meist von selbst wieder festgehalten.
+- Abschalten lässt sich das mit „Maus im Vollbild festhalten“ in den Einstellungen, Standard ist an.
+- Solange die Maus festgehalten ist, zeichnet das Spiel den Zeiger selbst. Klicks, Erklärungen zu Fähigkeiten und der Menüknopf gehen weiter.
+- Esc bricht ab oder öffnet die Pause, das Vollbild bleibt. Wer es über die Tastatur beenden will, hält Esc gedrückt. Browser ohne diese Tastensperre (Firefox) beenden bei Esc das Festhalten selbst, dann geht das Menü auf.
+- Nach Alt+Tab und wenn die letzte Eingabe vor dem ersten Kampf mehrere Sekunden her ist, verlangt der Browser einen Klick oder eine Taste, ehe er die Maus festhält. Der erste Rechtsklick reicht und zählt normal.
+- Wird die Maus wieder frei, steht der echte Zeiger dort, wo er festgehalten wurde. Das gibt der Browser so vor.
+- Auswahllisten im Übungsmodus geben die Maus frei, der nächste Klick ins Spiel hält sie wieder fest.
+
+Tastentausch:
+
+- „D und F tauschen“ steht in den Einstellungen und in der Pause über der Tastenliste. Husch und Fersengeld tauschen Taste und Platz in der Leiste, noch einmal drücken tauscht zurück. Standard bleibt Husch auf D.
+- Gespeichert wird das nur im eigenen Browser, Mitspieler merken nichts. In den Regeln heißt Husch weiter `d`.
+- Mit eigenen Tasten tauscht der Knopf eben diese. Wer D und F von Hand in der Liste tauscht, bekommt dieselbe Leiste.
+- Texte von Augments und Items nennen die Zauber jetzt beim Namen statt „auf F“, das stimmte schon bei eigenen Tasten nicht.
+
+Geprüft: 936 von 936 Regeltests, darunter 20 zur Maus und 7 zum Tausch. Der volle Browsertest lief einmal, 358 Prüfungen bestanden. Fünf schlugen fehl, alle fünf lagen an den Prüfungen selbst, darunter die schon länger wackelige im Shop. Sie sind korrigiert und bestanden danach mehrmals hintereinander. Im installierten Chrome und Edge sind Vollbild, Festhalten und Esc unsichtbar geprüft. Nicht geprüft: das Einloggen mit dem richtigen Passwort (falsche weist die fertige Datei ab), Firefox, ein echter zweiter Bildschirm und das Zeigertempo bei Windows-Skalierung. Das kann nur der Nutzer.
 
 ## Testrunde vom 23.12.2026
 
@@ -632,7 +658,7 @@ Endprüfung: 883 von 883 Regeltests und 349 von 349 Browserprüfungen bestanden,
 4. Ganzes Match: abgenommen
 5. Alle 14 Freunde, dazu `NEUER_CHAMPION.md`: abgenommen
 6. Feinschliff: fertig gebaut und geprüft, wartet auf das Okay
-7. Online-Test: freigegeben am 27.12.2026, mit einem Spieler als Host. Schritt 1 von 5 gebaut, siehe „Mit Freunden spielen“
+7. Online-Test: freigegeben am 27.12.2026, mit einem Spieler als Host. 3 von 5 Schritten sind fertig, siehe „Mit Freunden spielen“
 8. Online für Freunde (erst auf Ansage, vorher an das Einverständnis aller Freunde erinnern)
 
 ## Entscheidungen

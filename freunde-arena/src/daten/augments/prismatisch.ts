@@ -80,7 +80,7 @@ export const PRISMA: AugmentDaten[] = [
   },
   {
     id: 'nachschlag', name: 'Nachschlag', symbol: 'nachschlag', seltenheit: 'prismatisch',
-    text: 'Ersetzt deinen Tempoboost auf F: Q, W und E sind sofort wieder bereit, und du machst drei Sekunden lang mehr Schaden.',
+    text: 'Ersetzt Fersengeld: Q, W und E sind sofort wieder bereit, und du machst drei Sekunden lang mehr Schaden.',
     eigen: { ersetztF: 'nachschlag' },
     stufen: [
       { neu: 'Schneller wieder bereit, dazu mehr Eile.', werte: { eile: 0.12 }, eigen: { ersetztF: 'nachschlag', zauberEile: 0.35 } },

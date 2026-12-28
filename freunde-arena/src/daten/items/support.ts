@@ -84,7 +84,7 @@ export const SUPPORT: ItemDaten[] = [
   },
   {
     id: 'fernbedienung', name: 'Fernbedienung', symbol: 'fernbedienung', gruppe: 'support', preis: 2500,
-    text: 'Dein Zauber auf F ist viel schneller wieder bereit.',
+    text: 'Fersengeld oder der Zauber, der es ersetzt, ist viel schneller wieder bereit.',
     werte: { eile: 0.33, leben: 400 }, klassen: ['unterstuetzer', 'tank'], eigen: { zauberEile: 0.6 },
   },
   {

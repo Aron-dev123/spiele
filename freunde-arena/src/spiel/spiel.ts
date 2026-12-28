@@ -16,7 +16,7 @@ import { Simulation } from '../regeln/simulation';
 import { ATTRAPPE, type Einheit, type Ereignis, type Koennen, NIEMAND as KEINER, type Pingart, type Platzbelegung, type Spielstand, TAKT } from '../regeln/typen';
 import { FLECK, Klickmarken, Staub, Weglinie, Zielklammern, fussfleck } from './effekte';
 import { Eingabe } from './eingabe';
-import { type Einstellungen, type Grafikstufe, einstellungenSpeichern } from './einstellungen';
+import { AKTIONEN, type Einstellungen, type Grafikstufe, einstellungenSpeichern, zauberreihe } from './einstellungen';
 import { FigurAnsicht, RUHE } from './figur';
 import { SpielKamera } from './kamera';
 import { blickfeld } from './kampf/blickfeld';
@@ -42,6 +42,7 @@ import { Oberflaeche } from './oberflaeche/oberflaeche';
 import { portraetsMachen } from './portraets';
 import { Programmhalter } from './programme';
 import { Welt } from './szene';
+import { Vollbild } from './vollbild';
 import { FLAECHENTON, GESCHOSSTON, type Klangname } from './ton/klaenge';
 import { Ton } from './ton/ton';
 import { Einfuehrung, type Uebungswahl, uebungAufbauen, uebungVorschlagen } from './uebung';
@@ -78,6 +79,7 @@ export class Spiel {
   /** Id der eigenen Figur: im Match der Platz, im einzelnen Kampf die erste der Liste. Nur im Match mit Freunden ist es nicht immer 0. */
   private ich = 0;
   readonly einstellungen: Einstellungen;
+  readonly vollbild = new Vollbild();
   readonly kamera: SpielKamera;
   /** Der gezeigte Kampf. Im Match läuft daneben meist noch ein zweiter. */
   simulation: Simulation | null = null;
@@ -184,6 +186,7 @@ export class Spiel {
       weiterspielen: () => this.pause(false),
       zurAuswahl: () => this.verlassen(),
       einstellungGeaendert: () => this.einstellungenAnwenden(),
+      vollbildWechseln: () => void this.vollbild.umschalten(),
       verwandeln: (an) => {
         if (an === this.menueVerwandelt || !this.figur) return;
         this.menueVerwandelt = an;
@@ -260,7 +263,13 @@ export class Spiel {
         this.kamera.schieben(-dx * mass, (-dy * mass) / 0.83);
       },
       menue: () => this.escape(),
+      mausVerloren: () => {
+        // Hat der Browser die Maus freigegeben, wollte man wohl hinaus. Dann ist das Menü da, wo die Maus sie braucht
+        if (this.simulation && this.eingabe.aktiv && !this.freunde.offen) this.oberflaeche.einstellungenZeigen(true);
+      },
     });
+    this.vollbild.beiWechsel = (an) => this.oberflaeche.vollbildZeigen(this.vollbild.moeglich, an);
+    this.oberflaeche.vollbildZeigen(this.vollbild.moeglich, this.vollbild.an);
     this.oberflaeche.kampf.beiKlang = (was) => this.ton.spielen(was, { hoehe: 1 });
     window.addEventListener('resize', () => this.groesseAnpassen());
     // Fällt die Grafikkarte aus, soll niemand blind weiterkämpfen
@@ -486,7 +495,7 @@ export class Spiel {
     const t = this.einstellungen.tasten;
     const { gast } = m.kaempfe[nr].stand.ereignisse;
     if (gast) this.oberflaeche.kampf.gastZeigen(gastNach(gast), null, 9);
-    if (runde === 1) this.oberflaeche.hinweisZeigen(`${t.q}, ${t.w}, ${t.e}: Fähigkeiten. ${t.d}: Husch. ${t.f}: Fersengeld. Die Ultimate auf ${t.r} kommt in Runde 3.`, 8);
+    if (runde === 1) this.oberflaeche.hinweisZeigen(`${t.q}, ${t.w}, ${t.e}: Fähigkeiten. ${zauberreihe(this.einstellungen).map((z) => `${t[z]}: ${AKTIONEN[z]}`).join('. ')}. Die Ultimate auf ${t.r} kommt in Runde 3.`, 8);
     if (runde === 3) this.oberflaeche.hinweisZeigen(`Ab jetzt hast du deine Ultimate auf ${t.r}.`, 5);
   }
 
@@ -719,6 +728,8 @@ export class Spiel {
     // Ein Match mit Freunden hält niemand an, auch nicht mit offenem Menü
     this.pausiert = (!!this.simulation || !!this.match) && this.oberflaeche.fensterOffen && !this.partie;
     if (this.simulation) this.eingabe.aktiv = !this.oberflaeche.fensterOffen && !this.oberflaeche.match.ergebnisOffen;
+    // Nur im Kampf: Menü, Shop, Festzelt und jedes Fenster brauchen die normale Maus
+    this.eingabe.festhalten(this.vollbild.an && this.einstellungen.mausFesthalten && !!this.simulation && this.eingabe.aktiv && !this.imSaal && !this.ergebnisOffen && !this.freunde.offen);
     const lauf = this.pausiert ? 0 : dt;
     if (this.simulation && lauf > 0) this.eingabe.aktualisieren(zeit);
     this.takten(lauf);

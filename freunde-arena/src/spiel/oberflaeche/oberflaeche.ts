@@ -4,7 +4,7 @@ import { KARTEN } from '../../daten/karten';
 import { KOENNEN, type Koennen, type Spielstand } from '../../regeln/typen';
 import {
   AKTIONEN, AKTIONSREIHE, AUSLOESEN, type Aktion, type Ausloesen, type Einstellungen, GRAFIKSTUFEN, type Grafikstufe, STANDARD, STUFENTEXT, einstellungenSpeichern,
-  tasteBelegen, tastenname,
+  tasteBelegen, tastenname, zauberTauschen, zauberreihe,
 } from '../einstellungen';
 import { el } from './dom';
 import { wirkungszeile } from './wirkungszeile';
@@ -29,6 +29,7 @@ export interface OberflaechenZiele {
   weiterspielen(): void;
   zurAuswahl(): void;
   einstellungGeaendert(): void;
+  vollbildWechseln(): void;
   /** Zeigt die große Figur im Menü in ihrer zweiten Gestalt. */
   verwandeln(an: boolean): void;
   /** Spielt einen Klang, damit man die Lautstärke hört. */
@@ -74,6 +75,8 @@ export class Oberflaeche {
   private pause = false;
   private onlineAls: 'host' | 'gast' | null = null;
   private hinweisUhr = 0;
+  private vollbild = { moeglich: false, an: false };
+  private readonly menueVollbild = this.vollbildknopf();
 
   constructor(
     wurzel: HTMLElement,
@@ -99,7 +102,7 @@ export class Oberflaeche {
     this.faehigkeitenseite.append(this.faehigkeiten, this.erklaerung);
     this.menue = el('section', { class: 'menue' },
       el('header', {}, el('h1', {}, 'Arena 2.0 ', el('span', { class: 'beta' }, 'BETA')),
-        el('nav', {}, this.einstieg,
+        el('nav', {}, this.menueVollbild, this.einstieg,
           el('button', { type: 'button', class: 'neben', onclick: () => ziele.mitFreunden() }, 'Mit Freunden spielen'),
           el('button', { type: 'button', class: 'neben', title: 'Fähigkeiten ausprobieren und Schaden messen', onclick: () => ziele.ueben() }, 'Üben'),
           el('button', { type: 'button', class: 'neben', onclick: () => this.einstellungenZeigen(false) }, 'Einstellungen'))),
@@ -231,6 +234,26 @@ export class Oberflaeche {
     this.hinweisUhr = window.setTimeout(() => this.hinweisVerbergen(), sekunden * 1000);
   }
 
+  private vollbildknopf(): HTMLButtonElement {
+    const k = el('button', { type: 'button', class: 'neben vollbildknopf', onclick: () => this.ziele.vollbildWechseln() });
+    this.vollbildBeschriften(k);
+    return k;
+  }
+
+  private vollbildBeschriften(k: HTMLButtonElement): void {
+    k.hidden = !this.vollbild.moeglich;
+    k.textContent = this.vollbild.an ? 'Vollbild beenden' : 'Vollbild';
+    k.ariaPressed = String(this.vollbild.an);
+  }
+
+  /** Beschriftet alle Knöpfe neu, sobald das Vollbild an- oder ausgeht, egal wodurch. */
+  vollbildZeigen(moeglich: boolean, an: boolean): void {
+    this.vollbild = { moeglich, an };
+    this.vollbildBeschriften(this.menueVollbild);
+    for (const k of this.fenster.querySelectorAll<HTMLButtonElement>('.vollbildknopf')) this.vollbildBeschriften(k);
+    this.einpassen();
+  }
+
   hinweisVerbergen(): void {
     this.hinweis.classList.remove('offen');
   }
@@ -295,7 +318,7 @@ export class Oberflaeche {
     this.hilfe.replaceChildren(
       zeile('Rechtsklick', 'Laufen, angreifen, ernten, Portal'),
       zeile(`${t.q} ${t.w} ${t.e} ${t.r}`, 'Fähigkeiten zum Mauszeiger'),
-      zeile(`${t.d} ${t.f}`, 'Husch und Fersengeld'),
+      zeile(zauberreihe(this.einstellungen).map((z) => t[z]).join(' '), zauberreihe(this.einstellungen).map((z) => AKTIONEN[z]).join(' und ')),
       zeile(`${t['1']} bis ${t['6']}`, 'Items benutzen'),
       zeile(t.stopp, 'Stehen bleiben'),
       zeile(`${t.angriffsbewegung} + Linksklick`, 'Angriffsbewegung'),
@@ -315,7 +338,7 @@ export class Oberflaeche {
   einstellungenZeigen(pause: boolean): void {
     this.pause = pause;
     const e = this.einstellungen;
-    const schalter = (text: string, feld: 'schadenszahlen' | 'wackeln' | 'randScrollen' | 'bildrate' | 'tastenhilfe' | 'laufweg' | 'ton') =>
+    const schalter = (text: string, feld: 'schadenszahlen' | 'wackeln' | 'randScrollen' | 'mausFesthalten' | 'bildrate' | 'tastenhilfe' | 'laufweg' | 'ton') =>
       el('label', { class: 'zeile' }, el('span', {}, text),
         el('input', { type: 'checkbox', checked: e[feld], onchange: (x) => {
           e[feld] = (x.target as HTMLInputElement).checked;
@@ -340,10 +363,25 @@ export class Oberflaeche {
       e.musik = Number((x.target as HTMLInputElement).value);
       this.geaendert();
     } });
+    const tasten = new Map<Aktion, HTMLButtonElement>();
+    const tausch = el('button', { type: 'button', class: 'neben klein zaubertausch', title: 'Tauscht Taste und Platz der beiden in der Leiste. Noch einmal drücken tauscht zurück.' });
+    const tauschBeschriften = () => {
+      const [links, rechts] = zauberreihe(e);
+      tausch.replaceChildren(`${e.tasten[links]} und ${e.tasten[rechts]} tauschen`, el('small', {}, `Jetzt: ${e.tasten[links]} ${AKTIONEN[links]}, ${e.tasten[rechts]} ${AKTIONEN[rechts]}`));
+    };
+    tauschBeschriften();
+    tausch.onclick = () => {
+      // Wartet gerade eine Taste auf ihre neue Belegung, gilt das nicht mehr
+      this.belegt = null;
+      zauberTauschen(e);
+      for (const [a, k] of tasten) k.textContent = e.tasten[a];
+      tauschBeschriften();
+      this.geaendert();
+    };
     const schliessen = () => (pause ? this.ziele.weiterspielen() : this.fensterSchliessen());
     const titel = !pause ? 'Einstellungen' : this.onlineAls ? 'Menü' : 'Pause';
     const inhalt = el('div', { class: 'fenster', role: 'dialog', ariaLabel: titel },
-      el('h2', {}, titel),
+      el('div', { class: 'kopfzeile' }, el('h2', {}, titel), this.vollbildknopf()),
       pause && !!this.onlineAls && el('p', {}, 'Das Match läuft weiter, solange dieses Fenster offen ist.'),
       el('div', { class: 'spalten' },
         el('div', {},
@@ -361,13 +399,15 @@ export class Oberflaeche {
           auswahl('Führung', 'kamera', { fest: 'Fest', frei: 'Frei' }, e.kameraFest ? 'fest' : 'frei', (w) => (e.kameraFest = w === 'fest')),
           schalter('Bild ruckt bei schweren Treffern', 'wackeln'),
           schalter('Freie Kamera am Bildrand bewegen', 'randScrollen'),
+          this.vollbild.moeglich && schalter('Maus im Vollbild festhalten', 'mausFesthalten'),
           el('label', { class: 'zeile' }, el('span', {}, 'Tempo der freien Kamera'), tempo)),
         el('div', {},
           el('h3', {}, 'Fähigkeiten'),
           auswahl('Auslösen', 'ausloesen', AUSLOESEN, e.ausloesen, (w: Ausloesen) => (e.ausloesen = w)),
-          el('h3', {}, 'Tasten'),
+          el('h3', {}, 'Tasten'), tausch,
           ...AKTIONSREIHE.map((a) => {
             const knopf = el('button', { type: 'button', class: 'taste', ariaLabel: `${AKTIONEN[a]}: Taste ändern` }, e.tasten[a]);
+            tasten.set(a, knopf);
             knopf.onclick = () => {
               if (this.belegt) this.belegt.knopf.textContent = e.tasten[this.belegt.aktion];
               this.belegt = { aktion: a, knopf };

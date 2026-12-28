@@ -74,7 +74,7 @@ export const SILBER: AugmentDaten[] = [
   },
   {
     id: 'ueberraschungsgast', name: 'Überraschungsgast', symbol: 'ueberraschungsgast', seltenheit: 'silber',
-    text: 'Nach dem Sprung auf D erschrecken sich alle Gegner bei der Landung: Schaden und kurze Betäubung. Danach machst du drei Sekunden mehr Schaden.',
+    text: 'Landest du nach Husch, erschrecken sich alle Gegner: Schaden und kurze Betäubung. Danach machst du drei Sekunden mehr Schaden.',
     ausloeser: erschrecken(60, 0.4, 0.6, 0.2),
     stufen: [
       { neu: 'Der Schreck sitzt tiefer: fast doppelter Schaden und längere Betäubung.', ausloeser: erschrecken(110, 0.7, 0.9, 0.3) },
