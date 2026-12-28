@@ -310,6 +310,8 @@ gruppe('Kampf bedienen', async ({ seite, pruefe, warte, figur, bildpunkt, klick,
   });
   await pruefe('Q halten zeigt die Richtung, Loslassen feuert und trifft', async () => {
     await seite.waitForTimeout(700);
+    // Das Q aus dem übersprungenen Countdown kann noch in den Kampfbeginn gerutscht sein
+    await seite.evaluate(() => (window.arena.simulation.einheit(0).bereitAb.q = 0));
     const p = await bildpunkt(2, 0);
     await seite.mouse.move(p.x, p.y);
     await seite.keyboard.down('q');
@@ -317,8 +319,9 @@ gruppe('Kampf bedienen', async ({ seite, pruefe, warte, figur, bildpunkt, klick,
     if ((await figur()).bereitAb.q > 0) return false;
     const vorher = await gegnerleben();
     await seite.keyboard.up('q');
+    // Erst auf die Fähigkeit warten: Auch ein normaler Schlag kann im selben Moment treffen
+    await warte(() => window.arena.simulation.einheit(0).bereitAb.q > 0 && !window.arena.zielanzeige.form.visible);
     await warte((v) => window.arena.simulation.einheit(2).leben < v, vorher);
-    return (await figur()).bereitAb.q > 0 && !(await seite.evaluate(() => window.arena.zielanzeige.form.visible));
   });
   await pruefe('gleich noch einmal Q meldet, dass die Fähigkeit nicht bereit ist', async () => {
     await seite.keyboard.press('q');
@@ -4607,6 +4610,77 @@ gruppe('Vollbild und Maus', async ({ seite, pruefe, warte, figur, versetzen, bil
     await gefangen();
     await seite.evaluate(() => window.arena.beenden());
     await gefangen(false);
+  });
+});
+
+gruppe('Angriffsklick', async ({ seite, pruefe, warte, figur, bildpunkt, klick, starten, stellen, adresse }) => {
+  /** Zwei Gegner rechts von der eigenen Figur, der erste dichter an ihr, der zweite dichter an der Maus. */
+  const aufstellen = async () => {
+    await stellen(0, 0, 0);
+    await stellen(2, 2.2, 0);
+    await stellen(3, 4.4, 0);
+  };
+  const greiftAn = (id) => warte((i) => window.arena.simulation.einheit(0).angriffsziel === i, id);
+  const einstellen = async (text) => {
+    await seite.keyboard.press('Escape');
+    // „Sofort“ steht auch bei den Fähigkeiten
+    await seite.click(`.fenster fieldset:has(input[name^="angriff"]) label:has-text("${text}")`);
+    await seite.screenshot({ path: path.join(bilder, 'angriffsklick.png') });
+    await seite.click('.fenster >> text=Weiterspielen');
+    await warte(() => !window.arena.pausiert);
+  };
+  await starten();
+  await pruefe('A und Linksklick neben die Gegner: Es trifft den nächsten an der Maus', async () => {
+    await aufstellen();
+    await seite.keyboard.press('a');
+    await klick(5.7, 1.2, 'left');
+    await greiftAn(3);
+    return (await figur()).auftrag === 'angreifen';
+  });
+  await pruefe('umgestellt trifft es wieder den nächsten an der Figur', async () => {
+    await einstellen('Nächster an dir');
+    await aufstellen();
+    await seite.keyboard.press('a');
+    await klick(5.7, 1.2, 'left');
+    await greiftAn(2);
+    await einstellen('Nächster an der Maus');
+  });
+  await pruefe('mit „Sofort“ reicht die Taste, ohne Klick', async () => {
+    await einstellen('Sofort');
+    await aufstellen();
+    const p = await bildpunkt(5.7, 1.2);
+    await seite.mouse.move(p.x, p.y);
+    await seite.waitForTimeout(100);
+    await seite.keyboard.press('a');
+    await greiftAn(3);
+    return !(await seite.evaluate(() => window.arena.eingabe.angriffBereit));
+  });
+  await pruefe('ohne Gegner in der Nähe läuft die Figur einfach zur Maus', async () => {
+    await stellen(0, 0, 0);
+    await stellen(2, 11, -10);
+    await stellen(3, 12.5, -10);
+    const p = await bildpunkt(-4, 2);
+    await seite.mouse.move(p.x, p.y);
+    await seite.waitForTimeout(100);
+    await seite.keyboard.press('a');
+    await warte(() => window.arena.simulation.einheit(0).auftrag === 'angriffsbewegung');
+  });
+  await pruefe('die Wahl bleibt nach dem Neuladen, und die Taste lässt sich ändern', async () => {
+    await seite.goto(adresse);
+    await warte(() => window.arena, null, 60000);
+    const { angriffsziel, angriffAusloesen } = await seite.evaluate(() => window.arena.einstellungen);
+    await seite.click('.menue nav >> text=Einstellungen');
+    await seite.click('button[aria-label="Angriffsklick: Taste ändern"]');
+    await seite.keyboard.press('x');
+    await seite.click('.fenster >> text=Fertig');
+    await starten();
+    await aufstellen();
+    const p = await bildpunkt(5.7, 1.2);
+    await seite.mouse.move(p.x, p.y);
+    await seite.waitForTimeout(100);
+    await seite.keyboard.press('x');
+    await greiftAn(3);
+    return angriffsziel === 'maus' && angriffAusloesen === 'sofort';
   });
 });
 

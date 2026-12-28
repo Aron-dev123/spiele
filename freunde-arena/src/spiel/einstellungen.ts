@@ -16,7 +16,7 @@ export const AKTIONEN = {
   '4': 'Item 4',
   '5': 'Item 5',
   '6': 'Item 6',
-  angriffsbewegung: 'Angriffsbewegung',
+  angriffsbewegung: 'Angriffsklick',
   stopp: 'Stehen bleiben',
   zentrieren: 'Kamera auf Champion',
   kameraWechsel: 'Kamera fest oder frei',
@@ -44,8 +44,17 @@ export const STUFENTEXT: Record<Koennen, { name: string; text: string }> = {
 export const AUSLOESEN = { loslassen: 'Beim Loslassen', schnell: 'Sofort', klick: 'Mit Linksklick' } as const;
 export type Ausloesen = keyof typeof AUSLOESEN;
 
+/** Wen der Angriffsklick auf den Boden trifft. */
+export const ANGRIFFSZIELE = { maus: 'Nächster an der Maus', figur: 'Nächster an dir' } as const;
+export type Angriffsziel = keyof typeof ANGRIFFSZIELE;
+/** Wann der Angriffsklick losgeht, nachdem seine Taste gedrückt ist. */
+export const ANGRIFFAUSLOESEN = { klick: 'Mit Linksklick', sofort: 'Sofort' } as const;
+export type Angriffausloesen = keyof typeof ANGRIFFAUSLOESEN;
+
 export interface Einstellungen {
   ausloesen: Ausloesen;
+  angriffsziel: Angriffsziel;
+  angriffAusloesen: Angriffausloesen;
   schadenszahlen: boolean;
   /** Ruckt und wackelt das Bild bei schweren Treffern? */
   wackeln: boolean;
@@ -80,6 +89,8 @@ export interface Einstellungen {
 
 export const STANDARD: Einstellungen = {
   ausloesen: 'loslassen',
+  angriffsziel: 'maus',
+  angriffAusloesen: 'klick',
   schadenszahlen: true,
   wackeln: true,
   grafik: 'mittel',
@@ -117,6 +128,8 @@ export function einstellungenLaden(): Einstellungen {
   }
   if (roh.grafik && roh.grafik in GRAFIKSTUFEN) e.grafik = roh.grafik;
   if (roh.ausloesen && roh.ausloesen in AUSLOESEN) e.ausloesen = roh.ausloesen;
+  if (roh.angriffsziel && roh.angriffsziel in ANGRIFFSZIELE) e.angriffsziel = roh.angriffsziel;
+  if (roh.angriffAusloesen && roh.angriffAusloesen in ANGRIFFAUSLOESEN) e.angriffAusloesen = roh.angriffAusloesen;
   for (const k of ['schadenszahlen', 'wackeln', 'kameraFest', 'randScrollen', 'mausFesthalten', 'bildrate', 'tastenhilfe', 'laufweg', 'ton', 'eingefuehrt'] as const) {
     if (typeof roh[k] === 'boolean') e[k] = roh[k];
   }

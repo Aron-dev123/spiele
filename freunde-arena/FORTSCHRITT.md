@@ -2,7 +2,7 @@
 
 ## Stand
 
-**Etappe 6 (Feinschliff) ist fertig gebaut und geprüft und wartet auf das Okay des Nutzers.** Etappe 1 bis 5 sind abgenommen, alle 14 Freunde sind freigegeben. Auf der Webseite steht der Stand vom 28.12.2026, mit Passwort und BETA. Nach Etappe 6 kamen am 24.12.2026 stärkere Fähigkeiten mit längeren Abklingzeiten, zwei weitere Angleichungen und der Nebel dazu, am 25.12.2026 neue Bilder für Items, Augments und Fähigkeiten sowie die Ideen 1 bis 6 aus dem Vorbild (siehe unten). Seit dem Abend des 25.12.2026 heißt das Spiel „Arena 2.0“. Dieser Stand mit Arons Gelbschein, dem neuen Robin, stärkeren Items und der sechsten Angleichung steht auf Wunsch des Nutzers seit demselben Abend auf der Webseite. Seit dem 26.12.2026 steht dort die leichtere Fassung mit weniger Leben und schwächeren Computern auf Leicht und Mittel (siehe „Schwierigkeit und Schaden“). Am selben Tag kamen auf Wunsch des Nutzers Treffergefühl, Licht und Farben dazu (siehe „Optik und Spielgefühl“). Seit dem 28.12.2026 kann man auf der Webseite mit Freunden spielen (siehe „Mit Freunden spielen“).
+**Etappe 6 (Feinschliff) ist fertig gebaut und geprüft und wartet auf das Okay des Nutzers.** Etappe 1 bis 5 sind abgenommen, alle 14 Freunde sind freigegeben. Auf der Webseite steht der Stand vom Abend des 28.12.2026, mit Passwort und BETA. Nach Etappe 6 kamen am 24.12.2026 stärkere Fähigkeiten mit längeren Abklingzeiten, zwei weitere Angleichungen und der Nebel dazu, am 25.12.2026 neue Bilder für Items, Augments und Fähigkeiten sowie die Ideen 1 bis 6 aus dem Vorbild (siehe unten). Seit dem Abend des 25.12.2026 heißt das Spiel „Arena 2.0“. Dieser Stand mit Arons Gelbschein, dem neuen Robin, stärkeren Items und der sechsten Angleichung steht auf Wunsch des Nutzers seit demselben Abend auf der Webseite. Seit dem 26.12.2026 steht dort die leichtere Fassung mit weniger Leben und schwächeren Computern auf Leicht und Mittel (siehe „Schwierigkeit und Schaden“). Am selben Tag kamen auf Wunsch des Nutzers Treffergefühl, Licht und Farben dazu (siehe „Optik und Spielgefühl“). Seit dem 28.12.2026 kann man auf der Webseite mit Freunden spielen (siehe „Mit Freunden spielen“).
 
 Geprüft mit 883 Regel-, Daten- und Klangtests und 349 Prüfungen im Browser (Chromium), darunter ein ganzes Match von der ersten Runde bis zum Endstand.
 
@@ -89,7 +89,9 @@ Seit Etappe 6 dazu:
 - [x] Optik und Spielgefühl weiter verbessert (Wunsch vom 26.12.2026), siehe „Optik und Spielgefühl“
 - [x] Okay für `main` mit dem Stand „Optik und Spielgefühl“ (Nutzer, 26.12.2026)
 - [x] Okay für `main` mit dem Online-Modus (Nutzer, 28.12.2026)
-- [ ] Vollbild mit festgehaltener Maus und Tausch von D und F (Wunsch vom 28.12.2026), gebaut, siehe „Vollbild und Tastentausch“. Der Nutzer testet mit zwei Bildschirmen, erst danach Frage nach `main`
+- [x] Vollbild mit festgehaltener Maus und Tausch von D und F (Wunsch vom 28.12.2026), siehe „Vollbild und Tastentausch“
+- [x] Angriffsklick auf den nächsten Gegner an der Maus (Wunsch vom 28.12.2026), siehe „Vollbild und Tastentausch“
+- [x] Okay für `main` mit Vollbild, Tastentausch und Angriffsklick (Nutzer, 28.12.2026)
 - [ ] Stil der Figuren: Vier Stilproben für Aron liegen im lokalen Zweig `arena-grafik` unter `freunde-arena/stilproben`. Die Wahl des Nutzers steht noch aus
 - [ ] „Nur ein Kampf“ läuft ohne Items. Dort sind die Unterschiede größer als im Match (44 bis 55 %), siehe „Dritte Angleichung“
 - [ ] Musik und Klänge anhören (kann nur der Nutzer)
@@ -186,6 +188,12 @@ Vollbild:
 - Wird die Maus wieder frei, steht der echte Zeiger dort, wo er festgehalten wurde. Das gibt der Browser so vor.
 - Auswahllisten im Übungsmodus geben die Maus frei, der nächste Klick ins Spiel hält sie wieder fest.
 
+Angriffsklick (in League of Legends „Attack Move Click“ und „Attack Move on Cursor“):
+
+- A und Linksklick greift jetzt den Gegner an, der der Maus am nächsten ist. Vorher war es der nächste an der eigenen Figur. In Frage kommt, wer in Suchweite der Figur steht (Reichweite und 1,5 m, mindestens 5 m) oder höchstens 3 m neben dem Klick. Steht dort niemand, läuft die Figur los und greift unterwegs an wie bisher.
+- In den Einstellungen lässt sich das auf „Nächster an dir“ zurückstellen und wählen, ob es mit Linksklick losgeht (Standard) oder sofort beim Drücken der Taste. Die Taste heißt in der Liste „Angriffsklick“, Standard ist A.
+- Die Regeln sind gleich geblieben, das Spiel schickt nur einen anderen Befehl. Computer betrifft es nicht.
+
 Tastentausch:
 
 - „D und F tauschen“ steht in den Einstellungen und in der Pause über der Tastenliste. Husch und Fersengeld tauschen Taste und Platz in der Leiste, noch einmal drücken tauscht zurück. Standard bleibt Husch auf D.
@@ -193,7 +201,7 @@ Tastentausch:
 - Mit eigenen Tasten tauscht der Knopf eben diese. Wer D und F von Hand in der Liste tauscht, bekommt dieselbe Leiste.
 - Texte von Augments und Items nennen die Zauber jetzt beim Namen statt „auf F“, das stimmte schon bei eigenen Tasten nicht.
 
-Geprüft: 936 von 936 Regeltests, darunter 20 zur Maus und 7 zum Tausch. Der volle Browsertest lief einmal, 358 Prüfungen bestanden. Fünf schlugen fehl, alle fünf lagen an den Prüfungen selbst, darunter die schon länger wackelige im Shop. Sie sind korrigiert und bestanden danach mehrmals hintereinander. Im installierten Chrome und Edge sind Vollbild, Festhalten und Esc unsichtbar geprüft. Nicht geprüft: das Einloggen mit dem richtigen Passwort (falsche weist die fertige Datei ab), Firefox, ein echter zweiter Bildschirm und das Zeigertempo bei Windows-Skalierung. Das kann nur der Nutzer.
+Geprüft: 940 von 940 Regeltests, darunter 20 zur Maus, 7 zum Tausch und 4 zum Angriffsklick. Der volle Browsertest lief einmal, 358 Prüfungen bestanden. Fünf schlugen fehl, alle fünf lagen an den Prüfungen selbst, darunter die schon länger wackelige im Shop. Sie sind korrigiert und bestanden danach mehrmals hintereinander. Im installierten Chrome und Edge sind Vollbild, Festhalten und Esc unsichtbar geprüft. Nicht geprüft: das Einloggen mit dem richtigen Passwort (falsche weist die fertige Datei ab), Firefox, ein echter zweiter Bildschirm und das Zeigertempo bei Windows-Skalierung. Das kann nur der Nutzer.
 
 ## Testrunde vom 23.12.2026
 

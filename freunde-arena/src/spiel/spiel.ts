@@ -14,6 +14,7 @@ import type { Gast } from '../netz/gast';
 import { Match, type Matchbefehl, type Matchereignis, karteIn, matchBelegung } from '../regeln/match';
 import { Simulation } from '../regeln/simulation';
 import { ATTRAPPE, type Einheit, type Ereignis, type Koennen, NIEMAND as KEINER, type Pingart, type Platzbelegung, type Spielstand, TAKT } from '../regeln/typen';
+import { zielAnDerMaus } from './angriffsklick';
 import { FLECK, Klickmarken, Staub, Weglinie, Zielklammern, fussfleck } from './effekte';
 import { Eingabe } from './eingabe';
 import { AKTIONEN, type Einstellungen, type Grafikstufe, einstellungenSpeichern, zauberreihe } from './einstellungen';
@@ -691,6 +692,14 @@ export class Spiel {
     return wer;
   }
 
+  /** Angriffsklick neben einen Gegner: Wer ist gemeint? Null heißt, die Figur läuft los und greift an, wer ihr am nächsten kommt. */
+  private angriffszielSuchen(): number | null {
+    const maus = this.kamera.bodenpunkt(this.eingabe.maus.x, this.eingabe.maus.y);
+    if (!maus || this.einstellungen.angriffsziel !== 'maus' || this.imSaal) return null;
+    const { einheiten, attrappen } = this.simulation!.stand;
+    return zielAnDerMaus(this.simulation!.einheit(this.ich)!, maus, [...einheiten.filter((e) => lebt(e) && this.darsteller.get(e.id)!.sichtbar), ...attrappen.filter((a) => blickfeld.ding(a))]);
+  }
+
   /** Figur oder Doppelgänger zu einer Id. */
   private zielbild(id: number): { ansicht: FigurAnsicht; ort: THREE.Vector3 } | null {
     return id >= ATTRAPPE ? this.attrappen.bild(id) : this.darsteller.get(id) ?? null;
@@ -698,7 +707,7 @@ export class Spiel {
 
   private klick(art: 'bewegen' | 'angriffsbewegung', gehalten: boolean): void {
     if (!this.simulation || this.blick.zuschauen || (gehalten && this.klickAufGegner)) return;
-    const gegner = gehalten ? null : this.gegnerSuchen();
+    const gegner = gehalten ? null : this.gegnerSuchen() ?? (art === 'angriffsbewegung' ? this.angriffszielSuchen() : null);
     this.klickAufGegner = gegner !== null;
     this.oberflaeche.hinweisVerbergen();
     if (gegner !== null) {

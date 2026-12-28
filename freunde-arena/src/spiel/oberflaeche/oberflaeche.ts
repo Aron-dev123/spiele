@@ -3,7 +3,7 @@ import { KLASSEN, TASTEN } from '../../daten/faehigkeiten';
 import { KARTEN } from '../../daten/karten';
 import { KOENNEN, type Koennen, type Spielstand } from '../../regeln/typen';
 import {
-  AKTIONEN, AKTIONSREIHE, AUSLOESEN, type Aktion, type Ausloesen, type Einstellungen, GRAFIKSTUFEN, type Grafikstufe, STANDARD, STUFENTEXT, einstellungenSpeichern,
+  AKTIONEN, AKTIONSREIHE, ANGRIFFAUSLOESEN, ANGRIFFSZIELE, type Angriffausloesen, type Angriffsziel, AUSLOESEN, type Aktion, type Ausloesen, type Einstellungen, GRAFIKSTUFEN, type Grafikstufe, STANDARD, STUFENTEXT, einstellungenSpeichern,
   tasteBelegen, tastenname, zauberTauschen, zauberreihe,
 } from '../einstellungen';
 import { el } from './dom';
@@ -321,7 +321,7 @@ export class Oberflaeche {
       zeile(zauberreihe(this.einstellungen).map((z) => t[z]).join(' '), zauberreihe(this.einstellungen).map((z) => AKTIONEN[z]).join(' und ')),
       zeile(`${t['1']} bis ${t['6']}`, 'Items benutzen'),
       zeile(t.stopp, 'Stehen bleiben'),
-      zeile(`${t.angriffsbewegung} + Linksklick`, 'Angriffsbewegung'),
+      zeile(this.einstellungen.angriffAusloesen === 'sofort' ? t.angriffsbewegung : `${t.angriffsbewegung} + Linksklick`, 'Angriffsklick'),
       zeile(t.zentrieren, 'Kamera auf Champion'),
       zeile(t.kameraWechsel, 'Kamera fest oder frei'),
       zeile(t.stumm, 'Ton an oder aus'),
@@ -404,6 +404,10 @@ export class Oberflaeche {
         el('div', {},
           el('h3', {}, 'Fähigkeiten'),
           auswahl('Auslösen', 'ausloesen', AUSLOESEN, e.ausloesen, (w: Ausloesen) => (e.ausloesen = w)),
+          el('h3', {}, 'Angriffsklick (Auto-Attack)'),
+          el('p', { class: 'erklaert-klein' }, 'Deine Figur läuft zur Maus und greift unterwegs an. Die Taste dafür steht in der Liste darunter, Standard ist A.'),
+          auswahl('Greift an', 'angriffsziel', ANGRIFFSZIELE, e.angriffsziel, (w: Angriffsziel) => (e.angriffsziel = w)),
+          auswahl('Geht los', 'angriffAusloesen', ANGRIFFAUSLOESEN, e.angriffAusloesen, (w: Angriffausloesen) => (e.angriffAusloesen = w)),
           el('h3', {}, 'Tasten'), tausch,
           ...AKTIONSREIHE.map((a) => {
             const knopf = el('button', { type: 'button', class: 'taste', ariaLabel: `${AKTIONEN[a]}: Taste ändern` }, e.tasten[a]);

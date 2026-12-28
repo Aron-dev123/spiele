@@ -200,7 +200,8 @@ export class Eingabe {
     }
     if (aktion === 'angriffsbewegung') {
       this.zielt = null;
-      this.angriffVormerken(true);
+      if (this.einstellungen.angriffAusloesen === 'sofort') this.ziele.angriffsbewegung();
+      else this.angriffVormerken(true);
     } else if (aktion === 'stopp') {
       this.rechtsSeit = -1;
       this.ziele.stopp();
