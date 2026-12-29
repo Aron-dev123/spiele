@@ -1,0 +1,74 @@
+@font-face{font-family:"Bowlby One";src:url(schriften/bowlby-one.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Figtree;src:url(schriften/figtree.woff2) format("woff2");font-weight:300 900;font-display:swap}
+:root{color-scheme:dark;--petrol:#0e3b43;--tief:#092a31;--hell:#17525c;--creme:#fff3da;--tinte:#14262a;--rot:#e8364f;--leise:#b9d3d2;
+  --erklaeren:#ffb627;--zeichnen:#ff8d5c;--pantomime:#bfa5f5;--wissen:#7fd3ea;--datum:#f6e27a;--alle:#ff9fca;--ziel:#fff3da;--kante:0 4px 0 #0003}
+*{box-sizing:border-box;min-width:0;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{background:var(--petrol);color:var(--creme);font:500 17px/1.45 Figtree,system-ui,sans-serif;overflow-x:clip;-webkit-text-size-adjust:100%}
+button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none;touch-action:manipulation}
+:focus-visible{outline:3px solid #fff;outline-offset:3px}#buehne:focus{outline:0}
+h1,h2,.gross{font-family:"Bowlby One",Impact,sans-serif;font-weight:400;line-height:1.05;text-wrap:balance}
+.unsichtbar{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}[hidden]{display:none!important}
+.bild{min-height:100dvh;max-width:560px;margin:auto;display:flex;flex-direction:column;gap:14px;padding:max(12px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(18px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+.kopf{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:700}.kopf .rechts{margin-left:auto;color:var(--leise);font-size:15px;font-weight:600;text-align:right}
+.kopf a{color:var(--creme);text-decoration:none;padding:10px 0}
+.rund{width:44px;height:44px;display:grid;place-items:center;border-radius:50%;background:var(--hell);flex:none}.rund svg{width:22px;fill:currentColor}
+.marke{display:inline-block;width:20px;height:20px;border-radius:50%;background:var(--t);border:3px solid #fff;flex:none;vertical-align:-3px}
+.unten{margin-top:auto;display:grid;gap:10px}
+.haupt,.neben{min-height:58px;padding:12px 18px;border-radius:16px;font-weight:800;font-size:19px;width:100%}
+.haupt{background:var(--creme);color:var(--tinte);box-shadow:var(--kante)}.haupt:active{transform:translateY(3px);box-shadow:none}.haupt:disabled{opacity:.45}
+.neben{background:var(--hell);font-size:17px;min-height:50px}.link{min-height:44px;text-decoration:underline;text-underline-offset:4px;color:var(--leise);font-weight:600}
+.gut{background:#2ec27e;color:#06281a}.weg{background:var(--rot);color:#fff}.paar{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+/* Start */
+.start{gap:10px}.start h1{font-size:clamp(46px,15vw,76px);text-align:center;color:var(--creme)}.start .unter{text-align:center;color:var(--leise);max-width:34ch;margin:0 auto}
+.brett{width:100%;max-width:min(100%,50dvh);margin:0 auto;display:block;overflow:visible}.start .brett{max-width:min(100%,46dvh)}
+.brett .feld{stroke:var(--petrol);stroke-width:2.5}.brett .sym{fill:none;stroke:var(--tinte);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}.brett .sym .voll{fill:var(--tinte)}
+.brett .std{font:800 12px Figtree,sans-serif;fill:var(--tinte);text-anchor:middle}.brett .ziel{fill:var(--rot)}.brett .zahl{font:400 25px "Bowlby One",sans-serif;fill:#fff;text-anchor:middle}.brett .uhr{font:700 11px Figtree,sans-serif;fill:#fff;text-anchor:middle}
+.brett .mach{fill:none;stroke:#fff;stroke-width:4;stroke-linejoin:round}.brett .platz{fill:var(--tinte)}.brett .plus{font:800 12px Figtree,sans-serif;fill:#fff;text-anchor:middle}
+.stein{transition:transform .24s ease-in-out}.stein circle{stroke:#fff;stroke-width:3.5}.stein text{font:800 13px Figtree,sans-serif;fill:#fff;text-anchor:middle}
+/* Einrichten */
+.karte{background:var(--tief);border-radius:20px;padding:16px;display:grid;gap:12px}.karte h2{font-size:19px}.karte p{color:var(--leise);font-size:15px}
+.teamfeld{display:grid;gap:8px;padding-left:14px;border-left:8px solid var(--t);border-radius:6px}.teamfeld+.teamfeld{margin-top:8px}
+.leute{display:grid;grid-template-columns:1fr 1fr;gap:8px}input{width:100%;height:46px;border-radius:12px;border:2px solid var(--hell);background:var(--petrol);padding:0 12px;font-size:16px;font-weight:600}input::placeholder{color:#8fb3b3}
+.klein{font-size:15px;min-height:44px;padding:0 14px;border-radius:12px;background:var(--hell);font-weight:700}.zeile{display:flex;flex-wrap:wrap;gap:8px}
+.wahl{display:flex;flex-wrap:wrap;gap:8px}.wahl button{flex:1 0 auto;min-height:48px;padding:6px 14px;border-radius:12px;background:var(--hell);font-weight:700;line-height:1.2}.wahl small{display:block;font-weight:500;color:var(--leise);font-size:13px}
+.wahl [aria-pressed=true]{background:var(--creme);color:var(--tinte)}.wahl [aria-pressed=true] small{color:#4b5d5f}
+/* Zugkarte */
+.zug{background:var(--f);color:var(--tinte);border-radius:20px;padding:14px 16px;display:grid;gap:4px}.zug .oben{display:flex;align-items:center;gap:10px}.zug h2{font-size:25px}.zug .oben svg{width:34px;height:34px;flex:none}
+.sym-l{fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}.sym-l .voll{fill:currentColor}
+.hilfe{margin-left:auto;min-height:44px;padding:0 12px;border-radius:12px;background:#0000001f;font-weight:700;font-size:15px;flex:none}
+.stufen{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.stufen button{background:var(--creme);color:var(--tinte);border-radius:16px;padding:9px 4px;font-weight:800;box-shadow:var(--kante);line-height:1.2}.stufen b{display:block;font:400 25px "Bowlby One",sans-serif}
+.joker{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}.joker button{min-height:44px;padding:4px 14px;border-radius:22px;border:2px dashed var(--creme);font-weight:700;font-size:15px}.auf .joker button{border-color:var(--tinte)}
+/* Aufgabe */
+.auf{max-width:none;background:var(--f);color:var(--tinte)}.auf>*{width:100%;max-width:528px;margin-inline:auto}.auf .unten{margin-top:auto}.auf .kopf .rechts{color:inherit}.auf .rund,.auf .neben{background:#0000001f}.auf .link{color:inherit}.auf .haupt{background:var(--tinte);color:#fff}.auf .haupt.gut{background:#0b6b41;color:#fff}.auf .haupt.weg{background:#b3172f}
+.mitte{margin-block:auto;display:grid;gap:14px;text-align:center;justify-items:center}.mitte .gross{font-size:clamp(32px,10vw,54px);overflow-wrap:break-word;max-width:100%}.mitte p{max-width:34ch}
+.zettel{background:#fff;color:var(--tinte);border-radius:22px;padding:22px 18px;display:grid;gap:12px;text-align:center;box-shadow:0 6px 0 #0002}.zettel .gross{font-size:clamp(28px,9.4vw,46px);overflow-wrap:break-word;hyphens:auto}.zettel .art{font-weight:700;color:#4b5d5f;font-size:15px}
+.verboten{display:grid;grid-template-columns:1fr 1fr;gap:8px;list-style:none;padding:0}.verboten li{background:#fde3e6;color:#8d1127;border-radius:10px;padding:8px 6px;font-weight:700;overflow-wrap:anywhere}.verboten-t{font-weight:800;color:#8d1127;font-size:15px}
+.zeit{display:grid;gap:8px;text-align:center}.zeit .gross{font-size:clamp(64px,22vw,104px);font-variant-numeric:tabular-nums}.balken{height:14px;border-radius:7px;background:#0000001f;overflow:hidden}.balken i{display:block;height:100%;background:var(--tinte);transform-origin:left}.knapp .zeit .gross{color:#b3172f}
+.antworten{display:grid;gap:8px}.antworten button,.antworten div{min-height:52px;padding:10px 14px;border-radius:14px;background:#fff;color:var(--tinte);font-weight:700;text-align:left;border:3px solid transparent;display:flex;align-items:center}.antworten .ja{background:#0b6b41;color:#fff}.antworten .nein{border-color:#b3172f}
+.frage{font-weight:800;font-size:clamp(20px,5.8vw,26px);line-height:1.25;text-wrap:balance}
+.strahl{position:relative;height:84px;border-radius:16px;background:#fff;touch-action:none;cursor:pointer;margin-top:4px}.monate{display:flex;height:100%;align-items:end;padding-bottom:8px;color:#4b5d5f;font-weight:700;font-size:14px}.monate i{font-style:normal;text-align:center;border-left:1px solid #0000001f}.monate i:first-child{border:0}.monate .an{color:var(--rot)}
+.zeiger{position:absolute;top:-5px;bottom:-5px;width:6px;margin-left:-3px;border-radius:3px;background:var(--t,var(--tinte));pointer-events:none;box-shadow:0 0 0 2px #fff}
+.schritte{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.schritte button{min-height:54px;border-radius:14px;background:#0000001f;font-size:14px;line-height:1.15}.schritte b{display:block;font-size:20px}
+.liste{display:grid;gap:8px;list-style:none;padding:0}.liste li{display:flex;gap:10px;align-items:center;background:#ffffff8c;border-radius:14px;padding:10px 12px;font-weight:700}.liste li span:last-child{margin-left:auto;text-align:right;white-space:nowrap;flex:none}.liste .sieg{background:#fff}
+/* Challenge */
+.chal{--f:#fff3da}.chal h1{font-size:clamp(30px,9.4vw,44px)}.kampf{background:var(--rot);color:#fff;font-weight:800;padding:6px 14px;border-radius:20px;justify-self:start;width:auto!important;margin-inline:0 auto!important;font-size:15px}
+.braucht{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:16px}.braucht dt{font-weight:800}
+.so{padding:0;list-style:none;counter-reset:n;display:grid;gap:10px}.so li{counter-increment:n;display:grid;grid-template-columns:28px 1fr;gap:10px;align-items:start}.so li::before{content:counter(n);width:28px;height:28px;border-radius:50%;background:var(--tinte);color:#fff;font-weight:800;font-size:15px;display:grid;place-items:center}
+.sieg-t{background:#0000000f;border-radius:14px;padding:10px 14px}.extra{background:#fff;border-radius:18px;padding:14px;display:grid;gap:10px;text-align:center}.extra .gross{font-size:clamp(24px,8vw,38px);overflow-wrap:break-word}.extra .neben{background:var(--tinte);color:#fff}.worte{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;font-weight:800;font-size:15px}.worte span{background:#fff3da;border-radius:10px;padding:10px 2px;overflow-wrap:anywhere}
+.sieger{display:grid;grid-template-columns:1fr 1fr;gap:10px}.sieger button{min-height:56px;border-radius:16px;background:var(--t);color:var(--ts,#fff);font-weight:800;padding:8px;overflow-wrap:anywhere;box-shadow:var(--kante)}.sieger .breit{grid-column:1/-1;background:#0000001f;color:inherit;box-shadow:none;min-height:48px}
+.duell{position:fixed;inset:0;z-index:5;display:grid;background:var(--tinte);touch-action:none;user-select:none;-webkit-user-select:none}.duell button{color:#fff;font:400 30px "Bowlby One",sans-serif;display:grid;place-content:center;gap:6px;text-align:center;border:6px solid var(--t)}.duell button small{font:700 17px Figtree,sans-serif}.duell button:first-child{transform:rotate(180deg)}.duell.los button{background:#2ec27e;color:#06281a}
+/* Ziel und Ende */
+.auswahl{display:grid;gap:10px}.auswahl button{background:#fff;color:var(--tinte);text-align:left;border-radius:18px;padding:14px 16px;display:grid;gap:4px;box-shadow:var(--kante)}.auswahl b{font:400 20px "Bowlby One",sans-serif}
+.ende{overflow:hidden;position:relative}.ende h1{font-size:clamp(34px,10vw,60px);text-align:center;overflow-wrap:break-word;hyphens:auto}.ende .brett{max-width:min(100%,40dvh)}.ende .liste li{background:var(--tief)}.konfetti{position:absolute;top:-20px;width:10px;height:16px;animation:fall 3.6s linear infinite}@keyframes fall{to{transform:translateY(112vh) rotate(720deg)}}
+.zugtext{text-align:center;display:grid;gap:6px}.zugtext .gross{font-size:clamp(26px,8vw,36px)}.zugtext p:not(.gross){color:var(--leise)}
+/* Blatt */
+dialog{border:0;padding:0;margin:auto auto 0;width:100%;max-width:600px;max-height:92dvh;border-radius:24px 24px 0 0;background:var(--creme);color:var(--tinte);overflow:auto;overscroll-behavior:contain}dialog::backdrop{background:#04181cc4}
+@media(min-width:640px){dialog{margin:auto;border-radius:24px}}
+.blatt{padding:20px 18px max(18px,env(safe-area-inset-bottom));display:grid;gap:14px}.blatt h2{font-size:28px}.blatt h3{font-size:19px;font-weight:800;margin-top:6px}.blatt .haupt{background:var(--tinte);color:#fff;position:sticky;bottom:0}.blatt .neben{background:#0000001a}
+.artknopf{display:flex;align-items:center;gap:12px;min-height:58px;border-radius:14px;padding:10px 14px;background:var(--f);font-weight:800;font-size:18px}.artknopf svg{width:28px;height:28px}
+.merk{text-align:center;font-weight:700;margin-top:18px}
+details{border-radius:14px;background:var(--f,#fff);overflow:hidden}summary{cursor:pointer;min-height:50px;padding:10px 14px;font-weight:800;display:flex;align-items:center;gap:10px;list-style:none}summary::-webkit-details-marker{display:none}summary svg{width:26px;height:26px;flex:none}summary::after{content:"+";margin-left:auto;font-size:24px;line-height:1}details[open] summary::after{content:"−"}details>div{padding:2px 14px 16px;display:grid;gap:12px}
+@media(max-height:740px){.bild{gap:9px;padding-top:max(6px,env(safe-area-inset-top));padding-bottom:max(12px,env(safe-area-inset-bottom))}.brett{max-width:42dvh}.start .brett{max-width:44dvh}.start h1{font-size:clamp(38px,12vw,60px)}.zug{padding:8px 14px;font-size:16px;line-height:1.35}.zug h2{font-size:21px}.zug .oben svg{width:28px;height:28px}.zeit .gross{font-size:clamp(46px,14vw,64px)}.zeit{gap:4px}.zettel{padding:14px;gap:8px}.haupt{min-height:52px}.neben{min-height:46px}}
+@media(max-height:600px){.brett{max-width:34dvh}.start .brett{max-width:40dvh}.stufen b{font-size:20px}.stufen button{padding:5px 4px}}
+@media(prefers-reduced-motion:reduce){.konfetti{display:none}.stein{transition:none}}
