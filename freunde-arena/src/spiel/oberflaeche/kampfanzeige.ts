@@ -1,12 +1,12 @@
 import type { GastDaten } from '../../daten/gaeste';
 import { HOECHSTSTUFE, augmentNach } from '../../daten/augments';
 import { championNach } from '../../daten/champions';
-import { type Ausloesetaste, type Faehigkeit, ITEMTASTEN, KLASSEN, TASTEN, ZAUBERTASTEN } from '../../daten/faehigkeiten';
+import { type Ausloesetaste, type Faehigkeit, ITEMTASTEN, KLASSEN, TASTEN } from '../../daten/faehigkeiten';
 import { itemNach } from '../../daten/items';
 import { kombostand, GESPERRT, assBereit, aufTaste, belebbar, bezahlbar, hat, lebt, machtPause, pulsdaten, punktestand, schild, sichtbarFuer, ueberredet, verstummt, wartezeit, wechselt, zurBrust } from '../../regeln/kampf';
 import { RUCKSACK, aufgabenstand } from '../../regeln/match';
 import type { Ablehnung, Einheit, Spielstand } from '../../regeln/typen';
-import type { Einstellungen } from '../einstellungen';
+import { type Einstellungen, zauberreihe } from '../einstellungen';
 import { Kontrolluhr } from '../kampf/kontrolle';
 import { pulsfarbe } from '../kampf/ueberkopf';
 import { el } from './dom';
@@ -155,7 +155,7 @@ export class Kampfanzeige {
       return k.wurzel;
     };
     const reihe = TASTEN.map((t) => knopf(t, kampf.klasse, t === 'r' ? 'ultimate' : ''));
-    const zauber = ZAUBERTASTEN.map((t) => knopf(t, 'zauber', 'zauber'));
+    const zauber = zauberreihe(einstellungen).map((t) => knopf(t, 'zauber', 'zauber'));
     // Items ohne Taste wirken von selbst und erklären sich nur
     const faecher = ITEMTASTEN.map((t, i) => {
       if (!e.items[i]) return el('div', { class: 'faehigkeit fach leer' });
@@ -254,6 +254,9 @@ export class Kampfanzeige {
 
   tastenAuffrischen(einstellungen: Einstellungen): void {
     for (const [t, k] of this.knoepfe) k.taste.textContent = einstellungen.tasten[t];
+    // Getauschte Zauber wechseln als ganzer Knopf den Platz, samt Abklingzeit und Erklärung
+    const [links, rechts] = zauberreihe(einstellungen).map((t) => this.knoepfe.get(t)?.wurzel);
+    if (links && rechts && links.nextSibling !== rechts) rechts.before(links);
   }
 
   abgelehnt(taste: Ausloesetaste, grund: Ablehnung): void {

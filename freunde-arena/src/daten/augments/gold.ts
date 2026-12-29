@@ -73,7 +73,7 @@ export const GOLD: AugmentDaten[] = [
   },
   {
     id: 'lokalrunde', name: 'Lokalrunde', symbol: 'lokalrunde', seltenheit: 'gold',
-    text: 'Ersetzt deinen Tempoboost auf F: Du schmeißt eine Runde und heilst dich und deinen Partner kräftig.',
+    text: 'Ersetzt Fersengeld: Du schmeißt eine Runde und heilst dich und deinen Partner kräftig.',
     eigen: { ersetztF: 'runde' },
     stufen: [
       { neu: 'Schneller wieder bereit, und jede Heilung ist stärker.', werte: { heilplus: 0.12, heilkraft: 0.12 }, eigen: { ersetztF: 'runde', zauberEile: 0.4 } },
@@ -82,7 +82,7 @@ export const GOLD: AugmentDaten[] = [
   },
   {
     id: 'tuersteher', name: 'Türsteher', symbol: 'tuersteher', seltenheit: 'gold',
-    text: 'Ersetzt deinen Tempoboost auf F: Ein lautes „Du kommst hier nicht rein“ stößt alle Gegner um dich herum weit weg.',
+    text: 'Ersetzt Fersengeld: Ein lautes „Du kommst hier nicht rein“ stößt alle Gegner um dich herum weit weg.',
     eigen: { ersetztF: 'tuersteher' },
     stufen: [
       { neu: 'Schneller wieder bereit, und du hältst mehr aus.', werte: { leben: 150, ruestung: 10, widerstand: 10 }, eigen: { ersetztF: 'tuersteher', zauberEile: 0.4 } },
