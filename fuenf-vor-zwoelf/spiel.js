@@ -66,6 +66,31 @@
   async function wachHalten() { try { if (stand && stand.phase !== "ende" && document.visibilityState === "visible" && !wach) { wach = await navigator.wakeLock.request("screen"); wach.addEventListener("release", () => { wach = null; }); } } catch { wach = null; } }
   document.addEventListener("visibilitychange", wachHalten);
 
+  // ---------- Vollbild ----------
+  // Am iPhone erlaubt Safari das für Webseiten nicht. Dort hilft das Symbol auf dem Home-Bildschirm.
+  const APPLE = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1), IPHONE = /iPhone|iPod/.test(navigator.userAgent);
+  const voll = {
+    geht: () => { const d = document.documentElement; return !!(d.requestFullscreen || d.webkitRequestFullscreen) && !!(document.fullscreenEnabled || document.webkitFullscreenEnabled); },
+    an: () => !!(document.fullscreenElement || document.webkitFullscreenElement),
+    alsApp: () => navigator.standalone === true || (!voll.an() && ["fullscreen", "standalone"].some(m => matchMedia(`(display-mode: ${m})`).matches)),
+    moeglich: () => !voll.alsApp() && (voll.geht() || APPLE),
+    async rein() { const d = document.documentElement; try { await (d.requestFullscreen ? d.requestFullscreen({ navigationUI: "hide" }) : d.webkitRequestFullscreen()); return true; } catch { return false; } },
+    // Wer es einmal eingeschaltet hat, bekommt es beim nächsten Spielstart wieder. Das iPad verlässt das Vollbild zum Beispiel beim Tippen von Namen.
+    wieder() { if (lager.lies("vollbild") && voll.geht() && !voll.an() && !voll.alsApp()) voll.rein(); },
+    async um() {
+      if (voll.an()) { lager.leg("vollbild", null); return (document.exitFullscreen || document.webkitExitFullscreen).call(document); }
+      if (voll.geht() && await voll.rein()) return lager.leg("vollbild", true);
+      blattAuf(`<h2 id="blatt-titel">Vollbild</h2><p>${IPHONE ? "Am iPhone gibt es für Webseiten kein Vollbild. Es geht aber über ein Symbol auf dem Home-Bildschirm, dann startet das Spiel ohne Browserleiste." : "Der Browser lässt hier kein Vollbild zu. Es geht aber über ein Symbol auf dem Home-Bildschirm."}</p>${schritteListe(["Öffnet im Browser das Menü „Teilen“, das Quadrat mit dem Pfeil nach oben. Manchmal steckt es hinter den drei Punkten.", "Wählt „Zum Home-Bildschirm“ und dann „Hinzufügen“.", "Startet das Spiel über das neue Symbol."])}<p class="sieg-t">Macht das vor dem Spielen. Namen und ein angefangenes Spiel ziehen nicht mit um.</p><button class="haupt" data-zu>Verstanden</button>`);
+    },
+    text: () => (voll.an() ? "Vollbild ausschalten" : "Vollbild einschalten"),
+    knopf: () => (voll.moeglich() ? `<button class="rund" id="voll" aria-label="${voll.text()}"><svg class="sym-l" viewBox="0 0 24 24" aria-hidden="true">${VOLLSYMBOL}</svg></button>` : ""),
+  };
+  const VOLLSYMBOL = '<g class="zu"><path d="M4 9V6a2 2 0 0 1 2-2h3M15 4h3a2 2 0 0 1 2 2v3M20 15v3a2 2 0 0 1-2 2h-3M9 20H6a2 2 0 0 1-2-2v-3"/></g><g class="offen"><path d="M9 4v3a2 2 0 0 1-2 2H4M20 9h-3a2 2 0 0 1-2-2V4M15 20v-3a2 2 0 0 1 2-2h3M4 15h3a2 2 0 0 1 2 2v3"/></g>';
+  for (const n of ["fullscreenchange", "webkitfullscreenchange"]) document.addEventListener(n, () => {
+    document.body.classList.toggle("voll", voll.an()); document.body.classList.toggle("ipad", APPLE && !IPHONE);
+    const k = document.getElementById("voll"), m = document.getElementById("m-voll"); if (k) k.setAttribute("aria-label", voll.text()); if (m) m.textContent = voll.text();
+  });
+
   // ---------- Bilder ----------
   const P = (d, k) => `<path d="${d}"${k ? ` class="${k}"` : ""}/>`;
   const SYMBOL = {
@@ -164,8 +189,8 @@
   }
   const challengeText = c => `<dl class="braucht"><div><dt>Wer spielt</dt><dd>${esc(c.wer)}</dd></div><div><dt>Ihr braucht</dt><dd>${esc(c.braucht)}</dd></div></dl>${schritteListe(c.so)}<p class="sieg-t"><b>Gewonnen hat:</b> ${esc(c.sieg)}</p>`;
   function menueAuf() {
-    blattAuf(`<h2 id="blatt-titel">Pause</h2><button class="neben" id="m-hilfe">So geht’s</button><button class="neben" id="m-brett">Spielfeld ansehen</button><button class="neben" id="m-ton" aria-pressed="${ton}">${ton ? "Ton ausschalten" : "Ton einschalten"}</button><button class="neben" id="m-ende">Spiel verlassen</button><button class="haupt" data-zu>Weiterspielen</button>`);
-    klick("m-hilfe", anleitung);
+    blattAuf(`<h2 id="blatt-titel">Pause</h2><button class="neben" id="m-hilfe">So geht’s</button><button class="neben" id="m-brett">Spielfeld ansehen</button><button class="neben" id="m-ton" aria-pressed="${ton}">${ton ? "Ton ausschalten" : "Ton einschalten"}</button>${voll.moeglich() ? `<button class="neben" id="m-voll">${voll.text()}</button>` : ""}<button class="neben" id="m-ende">Spiel verlassen</button><button class="haupt" data-zu>Weiterspielen</button>`);
+    klick("m-hilfe", anleitung); klick("m-voll", voll.um);
     klick("m-ton", () => { ton = !ton; lager.leg("ton", ton); menueAuf(); });
     klick("m-ende", () => { blatt.close(); startbild(); });
     klick("m-brett", () => {
@@ -179,16 +204,16 @@
   const zierfelder = R.brett(36, (s => () => (s = (s * 16807) % 2147483647) / 2147483647)(11));
   function startbild() {
     const alt = gespeichert(); stand = null; const b = brettSvg(zierfelder, [17, 21], [], true);
-    zeige(`<main class="bild start"><div class="kopf"><a href="../index.html">← Zurück</a></div><h1>Fünf<br>vor zwölf</h1><p class="unter"><span>Erklären, zeichnen, vorspielen, raten. Wer ist zuerst im neuen Jahr?</span></p>
+    zeige(`<main class="bild start"><div class="kopf"><a href="../index.html">← Zurück</a>${voll.knopf()}</div><h1>Fünf<br>vor zwölf</h1><p class="unter"><span>Erklären, zeichnen, vorspielen, raten. Wer ist zuerst im neuen Jahr?</span></p>
       <div class="buehnenbild" aria-hidden="true">${b.html}</div>
       <div class="unten">${alt && alt.phase !== "ende" ? '<button class="haupt" id="weiter">Weiterspielen</button><button class="neben" id="neu">Neues Spiel</button>' : '<button class="haupt" id="neu">Neues Spiel</button>'}<button class="neben" id="hilfe">So geht’s</button></div></main>`);
     steineSetzen(buehne.querySelector(".brett"), b.mitte, [17, 21]);
-    klick("weiter", () => { vorher = lager.frisch("vorher"); setzen(alt); }); klick("neu", einrichten); klick("hilfe", anleitung);
+    klick("voll", voll.um); klick("weiter", () => { voll.wieder(); vorher = lager.frisch("vorher"); setzen(alt); }); klick("neu", einrichten); klick("hilfe", anleitung);
   }
   function einrichten() {
     const da = R.passende(A.CHALLENGES, e.material).length;
     const oben = scrollY;
-    zeige(`<main class="bild"><div class="kopf"><button class="link" id="zurueck">← Zurück</button></div><h1 style="font-size:42px">Neues Spiel</h1>
+    zeige(`<main class="bild"><div class="kopf"><button class="link" id="zurueck">← Zurück</button>${voll.knopf()}</div><h1 style="font-size:42px">Neues Spiel</h1>
       <section class="karte"><h2>Wer spielt mit?</h2>${e.teams.map((t, i) => `<div class="teamfeld" style="${tf(i)}">${marke(i)}<input id="team-${i}" aria-label="Name von Team ${i + 1}" maxlength="18" placeholder="${TEAMS[i][0]}" value="${esc(t.name)}">
         <div class="leute">${t.leute.map((p, j) => `<input id="p-${i}-${j}" aria-label="Team ${i + 1}, Person ${j + 1}" maxlength="14" placeholder="Person ${j + 1}" value="${esc(p)}">`).join("")}</div>
         <div class="zeile">${t.leute.length < R.MAX_LEUTE ? `<button class="klein" data-pp="${i}">+ Person</button>` : ""}${t.leute.length > R.MIN_LEUTE ? `<button class="klein" data-pm="${i}">− Person</button>` : ""}</div></div>`).join("")}
@@ -202,13 +227,13 @@
     const lesen = () => { e.teams.forEach((t, i) => { t.name = document.getElementById("team-" + i).value; t.leute = t.leute.map((_, j) => document.getElementById(`p-${i}-${j}`).value); }); lager.mitZeit("einst", e); };
     buehne.querySelectorAll("input").forEach(i => { i.oninput = lesen; });
     const um = fn => () => { lesen(); fn(); lager.mitZeit("einst", e); einrichten(); };
-    klick("zurueck", () => { lesen(); startbild(); });
+    klick("voll", voll.um); klick("zurueck", () => { lesen(); startbild(); });
     klick("tp", um(() => e.teams.push({ name: "", leute: ["", ""] }))); klick("tm", um(() => e.teams.pop()));
     jeder("[data-pp]", k => um(() => e.teams[+k.dataset.pp].leute.push(""))()); jeder("[data-pm]", k => um(() => e.teams[+k.dataset.pm].leute.pop())());
     jeder("#laenge button", k => um(() => { e.laenge = k.dataset.w; })()); jeder("#zeit button", k => um(() => { e.zeit = +k.dataset.w; })());
     jeder("#material button", k => um(() => { const m = k.dataset.w; e.material = e.material.includes(m) ? e.material.filter(x => x !== m) : [...e.material, m]; })());
     klick("los", () => {
-      lesen(); vorher = null; lager.leg("vorher", null);
+      lesen(); voll.wieder(); vorher = null; lager.leg("vorher", null);
       const teams = e.teams.map((t, i) => ({ name: t.name.trim() || TEAMS[i][0], leute: t.leute.map((p, j) => p.trim() || "Person " + (j + 1)) }));
       setzen(Object.assign(R.neuesSpiel({ teams, laenge: e.laenge, zeit: e.zeit, material: e.material }, zufall), { erklaert: [] }));
     });
@@ -251,7 +276,7 @@
     const p = stand.pos[stand.dran], art = stand.umArt || R.feldart(stand), F = A.FELDER[art], duell = art === "datum";
     const b = brettSvg(stand.felder, stand.pos, duell ? [p + 3] : R.STUFEN.map(s => p + R.SCHRITTE[s]).map(z => Math.min(z, stand.laenge)));
     const wer = art === "wissen" ? `${teamName(stand.dran)} berät sich gemeinsam.` : duell ? "Alle Teams tippen." : art === "alle" ? `<b>${esc(R.vormacher(stand))}</b> macht es vor, alle raten.` : `<b>${esc(R.vormacher(stand))}</b> ${{ erklaeren: "erklärt", zeichnen: "zeichnet", pantomime: "spielt vor" }[art]}, ${esc(und(R.ratende(stand)))} ${R.ratende(stand).length > 1 ? "raten" : "rät"}.`;
-    zeige(`<main class="bild">${standKopf()}<div class="feld-r">${ecken()}${b.html}</div>
+    zeige(`<main class="bild tafel">${standKopf()}<div class="feld-r">${ecken()}${b.html}</div>
       <section class="zug"><div class="oben">${kachel(art)}<h2>${F.name}</h2><button class="hilfe" id="hilfe">So geht’s</button></div><p>${esc(F.kurz)}</p><p>${wer}</p></section>
       <div class="unten">${duell ? `<button class="haupt" id="los">Los, es geht um ${felder(R.DATUM_SCHRITTE)}</button>` : `<div class="stufen">${R.STUFEN.map((s, i) => `<button data-s="${s}" aria-label="${STUFE[s]}, ${felder(R.SCHRITTE[s])}"><b>+${R.SCHRITTE[s]}</b>${STUFE[s]}<small>${[0, 1, 2].map(k => `<i class="${k <= i ? "an" : ""}"></i>`).join("")}</small></button>`).join("")}</div>`}
       ${stand.umArt ? "" : jokerKnopf("feld", "joker")}</div></main>`, "", art);
@@ -373,7 +398,7 @@
     const text = grund === "ziel-daneben" ? `${teamName(stand.dran)} versucht es im nächsten Zug noch einmal.` : wer.some(i => nach[i] >= stand.laenge) ? "Im nächsten Zug kommt die Zielaufgabe." : grund === "daneben" && x && x.wort ? `Gesucht war „${esc(x.wort)}“.` : grund === "challenge" && wer.length > 1 ? "Unentschieden, jedes Team darf ein Feld weiter." : wer.length === 1 ? `Neue Zeit: ${R.uhrzeit(nach[wer[0]], stand.laenge)} Uhr` : "";
     const unDo = vorher && !(stand.aufgabe && stand.aufgabe.auswahl) && !(stand.aufgabe && stand.aufgabe.art === "datum");
     const plus = wer.length === 1 ? nach[wer[0]] - von[wer[0]] : wer.length ? Math.max(...wer.map(i => nach[i] - von[i])) : 0;
-    zeige(`<main class="bild">${standKopf()}<div class="feld-r">${ecken()}${b.html}</div><div class="zugtext" ${wer.length ? `style="${tf(wer[0])}"` : ""}>${plus ? `<p class="plus" aria-hidden="true">+${plus}</p>` : ""}<p class="gross">${titel}</p><p>${text}</p></div><div class="unten"><button class="haupt" id="weiter">Weiter</button>${unDo ? '<button class="link" id="undo">Vertippt? Zurück</button>' : ""}</div></main>`);
+    zeige(`<main class="bild tafel">${standKopf()}<div class="feld-r">${ecken()}${b.html}</div><div class="zugtext" ${wer.length ? `style="${tf(wer[0])}"` : ""}>${plus ? `<p class="plus" aria-hidden="true">+${plus}</p>` : ""}<p class="gross">${titel}</p><p>${text}</p></div><div class="unten"><button class="haupt" id="weiter">Weiter</button>${unDo ? '<button class="link" id="undo">Vertippt? Zurück</button>' : ""}</div></main>`);
     const svg = buehne.querySelector(".brett"); let jetzt = von.slice(); steineSetzen(svg, b.mitte, jetzt);
     if (!wer.length) klaenge.schade();
     else if (ruhig.matches) { steineSetzen(svg, b.mitte, nach); klaenge.gut(); }
@@ -436,7 +461,7 @@
   function zielWahlBild() {
     if (!stand.vorschlag || stand.vorschlag.zug !== stand.zuege) { stand = Object.assign({}, stand, { vorschlag: { zug: stand.zuege, ids: R.zielVorschlaege(stand, A.ZIEL, zufall) } }); sichern(); }
     const gegner = stand.teams.filter((_, i) => i !== stand.dran).map(t => t.name);
-    zeige(`<main class="bild chal">${kopf(`${symbol("ziel")}Ziel erreicht`)}<h1>Zielaufgabe</h1><p class="kontext"><b>${esc(und(gegner))}</b> ${gegner.length > 1 ? "suchen" : "sucht"} aus, was ${teamName(stand.dran)} schaffen muss. Klappt es, ist das Spiel gewonnen.</p>
+    zeige(`<main class="bild chal zielwahl">${kopf(`${symbol("ziel")}Ziel erreicht`)}<h1>Zielaufgabe</h1><p class="kontext"><b>${esc(und(gegner))}</b> ${gegner.length > 1 ? "suchen" : "sucht"} aus, was ${teamName(stand.dran)} schaffen muss. Klappt es, ist das Spiel gewonnen.</p>
       <div class="auswahl">${stand.vorschlag.ids.map(id => { const z = A.ZIEL.find(y => y.id === id); return `<button data-z="${id}">${kachel(z.was)}<b>${esc(z.name)}</b><span>${esc(z.so[0])} ${esc(z.so[z.so.length - 1])}</span></button>`; }).join("")}</div></main>`, "", "ziel");
     jeder("[data-z]", k => { klaenge.los(); setzen(R.zielWaehlen(stand, A.ZIEL.find(z => z.id === k.dataset.z))); });
   }
