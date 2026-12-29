@@ -1,4 +1,4 @@
-// Anleitungen, Challenges, Joker und Zielaufgaben von „Fünf vor elf“.
+// Anleitungen, Challenges, Joker und Zielaufgaben von „Fünf vor zwölf“.
 // Hier steht nichts Geheimes. Begriffe und Fragen liegen in inhalte.js.
 (function (w, f) { const m = f(); if (typeof module === "object" && module.exports) module.exports = m; else w.FVE_AUFGABEN = m; })(typeof self !== "undefined" ? self : this, () => {
   "use strict";
@@ -117,10 +117,10 @@
   ];
 
   const ABLAUF = [
-    ["Worum geht es?", ["Das Spielfeld ist eine Uhr. Jedes Feld sind fünf Minuten, das Ziel ist 23 Uhr.", "Wer am Zug ist, sucht sich aus, wie schwer die Aufgabe sein soll: Leicht bringt 2 Felder, Mittel 3, Knifflig 4.", "Geschafft? Dann zieht ihr vor. Nicht geschafft? Dann bleibt ihr stehen und das nächste Team ist dran."]],
+    ["Worum geht es?", ["Das Spielfeld ist eine Uhr. Jedes Feld sind fünf Minuten, das Ziel ist Neujahr um 0 Uhr.", "Wer am Zug ist, sucht sich aus, wie schwer die Aufgabe sein soll: Leicht bringt 2 Felder, Mittel 3, Knifflig 4.", "Geschafft? Dann zieht ihr vor. Nicht geschafft? Dann bleibt ihr stehen und das nächste Team ist dran."]],
     ["Wer macht was?", ["Das Handy sagt vor jedem Zug, wer dran ist. Im Team wechselt ihr euch dabei ab.", "Den Begriff sieht nur die Person, die ihn erklärt, zeichnet oder vorspielt."]],
   ];
-  const ZIEL_TEXT = ["Bei 23 Uhr bleibt ihr stehen, auch wenn ihr weiter ziehen könntet.", "In eurem nächsten Zug braucht ihr noch eine Zielaufgabe. Das Handy schlägt drei vor, das andere Team sucht eine aus.", "Geschafft? Dann habt ihr gewonnen. Sonst versucht ihr es im nächsten Zug noch einmal."];
+  const ZIEL_TEXT = ["Bei 0 Uhr bleibt ihr stehen, auch wenn ihr weiter ziehen könntet.", "In eurem nächsten Zug braucht ihr noch eine Zielaufgabe. Das Handy schlägt drei vor, das andere Team sucht eine aus.", "Geschafft? Dann habt ihr gewonnen. Sonst versucht ihr es im nächsten Zug noch einmal."];
   const CHALLENGE_TEXT = ["Nach jeder dritten Runde spielen alle Teams gegeneinander.", "Das Siegerteam zieht 3 Felder vor. Bei Unentschieden zieht jedes Team 1 Feld.", "Passt euch eine Challenge nicht, tippt auf „Andere Challenge“."];
 
   return { FELDER, JOKER, MATERIAL, CHALLENGES, ZIEL, ABLAUF, ZIEL_TEXT, CHALLENGE_TEXT };

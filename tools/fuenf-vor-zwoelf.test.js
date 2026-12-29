@@ -1,15 +1,15 @@
-// Prüft die Spielregeln von „Fünf vor elf“: node --test tools/fuenf-vor-elf.test.js
+// Prüft die Spielregeln von „Fünf vor zwölf“: node --test tools/fuenf-vor-zwoelf.test.js
 const test = require("node:test"), assert = require("node:assert/strict"), fs = require("fs"), path = require("path");
-const R = require("../fuenf-vor-elf/regeln.js"), A = require("../fuenf-vor-elf/aufgaben.js");
+const R = require("../fuenf-vor-zwoelf/regeln.js"), A = require("../fuenf-vor-zwoelf/aufgaben.js");
 const wuerfel = (s = 7) => () => (s = (s * 16807) % 2147483647) / 2147483647;
 const einst = (mehr = {}) => Object.assign({ teams: [{ name: "Rot", leute: ["A", "B"] }, { name: "Blau", leute: ["C", "D"] }], laenge: "normal", zeit: 60, material: [] }, mehr);
 const spiel = (mehr, s) => R.neuesSpiel(einst(mehr), wuerfel(s));
 const auf = (s, art) => Object.assign({}, s, { pos: s.pos.map((p, i) => (i === s.dran ? s.felder.indexOf(art) : p)) });
 const lauf = (s, art = "erklaeren", stufe = "mittel") => R.starten(R.aufdecken(R.beginnen(auf(s, art), stufe, "x")));
 
-test("Uhr: jede Länge endet um 23 Uhr", () => {
-  assert.equal(R.uhrzeit(0, 36), "20:00"); assert.equal(R.uhrzeit(0, 24), "21:00"); assert.equal(R.uhrzeit(0, 48), "19:00");
-  for (const l of Object.values(R.LAENGEN)) { assert.equal(R.uhrzeit(l, l), "23:00"); assert.equal(R.uhrzeit(l - 1, l), "22:55"); }
+test("Uhr: jede Länge endet um 0 Uhr", () => {
+  assert.equal(R.uhrzeit(0, 36), "21:00"); assert.equal(R.uhrzeit(0, 24), "22:00"); assert.equal(R.uhrzeit(0, 48), "20:00");
+  for (const l of Object.values(R.LAENGEN)) { assert.equal(R.uhrzeit(l, l), "0:00"); assert.equal(R.uhrzeit(l - 1, l), "23:55"); }
 });
 test("Brett: nach 2, 3 oder 4 Schritten kommt immer eine andere Aufgabe, alle sechs Arten kommen vor", () => {
   for (let k = 1; k < 200; k++) for (const l of Object.values(R.LAENGEN)) {
@@ -68,7 +68,7 @@ test("Challenges: nur was mit dem vorhandenen Material geht, ohne Material bleib
   assert.equal(R.passende(A.CHALLENGES, Object.keys(A.MATERIAL)).length, A.CHALLENGES.length);
   for (const m of Object.keys(A.MATERIAL)) assert.ok(A.CHALLENGES.some(c => c.material.includes(m)), m);
 });
-test("Ziel: bei 23 Uhr ist Schluss, dann entscheidet die Zielaufgabe", () => {
+test("Ziel: bei 0 Uhr ist Schluss, dann entscheidet die Zielaufgabe", () => {
   let s = spiel(); s = Object.assign({}, s, { pos: s.pos.map((_, i) => (i === s.dran ? s.felder.lastIndexOf("erklaeren") : 0)) });
   const t = s.dran; s = R.starten(R.aufdecken(R.beginnen(s, "knifflig", "x"))); while (s.pos[t] < 36) s = Object.assign(R.werten(s, t), { phase: "lauf" });
   assert.equal(s.pos[t], 36); s = Object.assign({}, s, { phase: "brett", dran: t, aufgabe: null }); assert.equal(R.beginnen(s, "leicht", "x"), s);
@@ -93,7 +93,7 @@ test("Anleitungen: jede Feldart, jeder Joker, jede Challenge und Zielaufgabe ist
   for (const z of A.ZIEL) assert.ok(z.name && z.so.length >= 3 && z.brauche >= 1, z.id);
   const text = JSON.stringify(A); assert.ok(!/[–—]/.test(text), "Gedankenstrich"); assert.ok(!/ß?\u201d|"\w/.test(text.replace(/"/g, "")), "falsche Anführungszeichen");
 });
-const datei = path.join(__dirname, "../fuenf-vor-elf/inhalte.js");
+const datei = path.join(__dirname, "../fuenf-vor-zwoelf/inhalte.js");
 test("Inhalte: vollständig, eindeutig und im Repository nicht lesbar", { skip: !fs.existsSync(datei) }, () => {
   const roh = fs.readFileSync(datei, "utf8"), I = R.entpacken(roh.match(/"([^"]+)"/)[1]);
   assert.ok(!/Pizza|verboten|antwort/.test(roh));

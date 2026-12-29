@@ -1,4 +1,4 @@
-// Oberfläche von „Fünf vor elf“. Die Regeln stehen in regeln.js, die Anleitungen in aufgaben.js,
+// Oberfläche von „Fünf vor zwölf“. Die Regeln stehen in regeln.js, die Anleitungen in aufgaben.js,
 // Begriffe und Fragen in inhalte.js (wird erzeugt). Der Spielstand liegt nur auf diesem Gerät.
 {
   "use strict";
@@ -9,7 +9,7 @@
   const eintragMit = new Map([...I.erklaeren, ...I.zeichnen, ...I.pantomime, ...I.wissen, ...I.schaetzen, ...DATUM].map(x => [x.id, x]));
   const TEAMS = [["Team Rot", "#f5294d", "#fff", "#ff93a4"], ["Team Blau", "#2f6bff", "#fff", "#9cbcff"], ["Team Gelb", "#ffcc00", "#0c0d13", "#fff0a3"], ["Team Grün", "#0f9d58", "#fff", "#7fe8b4"]];
   const FARBE = { erklaeren: "#ffb020", zeichnen: "#ff7650", pantomime: "#ab8ffb", wissen: "#3cd3f2", datum: "#c4ee3a", alle: "#ff7ac6" };
-  const LAENGEN = { kurz: ["Kurz", "ab 21 Uhr, etwa 45 Minuten"], normal: ["Normal", "ab 20 Uhr, etwa eine Stunde"], lang: ["Lang", "ab 19 Uhr, etwa 90 Minuten"] };
+  const LAENGEN = { kurz: ["Kurz", "ab 22 Uhr, etwa 45 Minuten"], normal: ["Normal", "ab 21 Uhr, etwa eine Stunde"], lang: ["Lang", "ab 20 Uhr, etwa 90 Minuten"] };
   const STUFE = { leicht: "Leicht", mittel: "Mittel", knifflig: "Knifflig" };
   const TAG_MS = 24 * 60 * 60 * 1000;
   const esc = t => String(t).replace(/[&<>"']/g, z => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[z]);
@@ -22,8 +22,8 @@
   // Spielstand und Namen verschwinden nach 24 Stunden. Die Nummern gespielter Begriffe bleiben,
   // damit beim nächsten Spiel zuerst neue kommen.
   const lager = {
-    lies(k, vorn = "fuenf-vor-elf:") { try { return JSON.parse(localStorage.getItem(vorn + k)); } catch { return null; } },
-    leg(k, w, vorn = "fuenf-vor-elf:") { try { w === null ? localStorage.removeItem(vorn + k) : localStorage.setItem(vorn + k, JSON.stringify(w)); } catch { /* ohne Speicher spielbar */ } },
+    lies(k, vorn = "fuenf-vor-zwoelf:") { try { return JSON.parse(localStorage.getItem(vorn + k)); } catch { return null; } },
+    leg(k, w, vorn = "fuenf-vor-zwoelf:") { try { w === null ? localStorage.removeItem(vorn + k) : localStorage.setItem(vorn + k, JSON.stringify(w)); } catch { /* ohne Speicher spielbar */ } },
     frisch(k) { const w = this.lies(k); if (w && Date.now() - w.zeit < TAG_MS && w.zeit <= Date.now() + 60000) return w.wert; if (w) this.leg(k, null); return null; },
     mitZeit(k, wert) { this.leg(k, wert === null ? null : { zeit: Date.now(), wert }); },
   };
@@ -106,7 +106,7 @@
     const spur = pos.map((p, t) => `<path class="band" data-b="${t}" pathLength="${n}" stroke="${TEAMS[t][1]}" stroke-width="${f1(Math.max(2, breit * 0.07))}" stroke-dasharray="${p} ${n * 2}" ${p ? "" : 'visibility="hidden"'} d="M${linie(0, n - 0.6, breit * (0.89 + (t - (pos.length - 1) / 2) * 0.075), n * 6).join("L")}"/>`).join("");
     const striche = Array.from({ length: 60 }, (_, i) => { const g = i % 5 === 0; return `<path d="M${punkt(g ? 205 : 207, i / 5)}L${punkt(211, i / 5)}" stroke="#fff" stroke-opacity="${g ? 0.5 : 0.18}" stroke-width="${g ? 1.8 : 1}" stroke-linecap="round"/>`; }).join("");
     const zielAn = mach.some(i => i >= n);
-    aus += `${zielAn ? '<circle class="an" cx="200" cy="200" r="46" fill="none" stroke="#ff7650" stroke-opacity=".6" stroke-width="10"/>' : ""}<circle cx="200" cy="200" r="38" fill="#11131b" stroke="url(#fve-ziel)" stroke-width="${zielAn ? 6 : 4}"/><text class="zahl" x="200" y="205">23:00</text><text class="uhr" x="200" y="219">Ziel</text>`;
+    aus += `${zielAn ? '<circle class="an" cx="200" cy="200" r="46" fill="none" stroke="#ff7650" stroke-opacity=".6" stroke-width="10"/>' : ""}<circle cx="200" cy="200" r="38" fill="#11131b" stroke="url(#fve-ziel)" stroke-width="${zielAn ? 6 : 4}"/><text class="zahl" x="200" y="205">0:00</text><text class="uhr" x="200" y="219">Neujahr</text>`;
     const steine = pos.map((p, t) => `<g class="stein" data-t="${t}">${stand && t === stand.dran && stand.phase === "brett" ? `<circle class="welle" r="12" fill="none" stroke="${TEAMS[t][1]}" stroke-width="3"/>` : ""}<g class="kern"><ellipse cy="5" rx="12" ry="11" fill="#000" opacity=".45"/><circle r="11.500" fill="url(#fve-t${t})" stroke="#fff" stroke-width="2.600"/><text y="4.600" fill="${TEAMS[t][2]}">${t + 1}</text></g></g>`).join("");
     const defs = `<defs><linearGradient id="fve-ziel" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffd36b"/><stop offset=".5" stop-color="#ff7650"/><stop offset="1" stop-color="#ff62ba"/></linearGradient>${TEAMS.map((t, i) => `<radialGradient id="fve-t${i}" cx=".33" cy=".26" r=".8"><stop stop-color="${t[3]}"/><stop offset=".65" stop-color="${t[1]}"/></radialGradient>`).join("")}</defs>`;
     return { html: `<svg class="brett" viewBox="-12 -12 424 424" role="img" aria-label="Spielfeld als Uhr. ${pos.map((p, t) => (stand ? teamName(t) : TEAMS[t][0]) + " steht bei " + R.uhrzeit(p, n) + " Uhr").join(", ")}.">${defs}${striche}${aus}${spur}${steine}</svg>`, mitte };
@@ -179,7 +179,7 @@
   const zierfelder = R.brett(36, (s => () => (s = (s * 16807) % 2147483647) / 2147483647)(11));
   function startbild() {
     const alt = gespeichert(); stand = null; const b = brettSvg(zierfelder, [17, 21], [], true);
-    zeige(`<main class="bild start"><div class="kopf"><a href="../index.html">← Zurück</a></div><h1>Fünf<br>vor elf</h1><p class="unter"><span>Erklären, zeichnen, vorspielen, raten. Wer ist zuerst bei 23 Uhr?</span></p>
+    zeige(`<main class="bild start"><div class="kopf"><a href="../index.html">← Zurück</a></div><h1>Fünf<br>vor zwölf</h1><p class="unter"><span>Erklären, zeichnen, vorspielen, raten. Wer ist zuerst im neuen Jahr?</span></p>
       <div class="buehnenbild" aria-hidden="true">${b.html}</div>
       <div class="unten">${alt && alt.phase !== "ende" ? '<button class="haupt" id="weiter">Weiterspielen</button><button class="neben" id="neu">Neues Spiel</button>' : '<button class="haupt" id="neu">Neues Spiel</button>'}<button class="neben" id="hilfe">So geht’s</button></div></main>`);
     steineSetzen(buehne.querySelector(".brett"), b.mitte, [17, 21]);
@@ -369,7 +369,7 @@
   // ---------- Vorziehen ----------
   function zugBild() {
     const { von, nach, grund } = stand.letzte, wer = stand.teams.map((_, i) => i).filter(i => nach[i] > von[i]), b = brettSvg(stand.felder, von);
-    const x = stand.aufgabe && stand.aufgabe.id && eintragMit.get(stand.aufgabe.id), titel = grund === "ziel-daneben" ? "Noch nicht geschafft" : !wer.length ? (stand.pos[stand.dran] >= stand.laenge ? "Alle bleiben stehen" : `${teamName(stand.dran)} bleibt stehen`) : wer.length === 1 ? (nach[wer[0]] >= stand.laenge ? `${teamName(wer[0])} steht auf 23 Uhr!` : `${teamName(wer[0])} zieht ${felder(nach[wer[0]] - von[wer[0]])} vor`) : wer.length === stand.teams.length ? "Alle ziehen vor" : und(wer.map(teamName)) + " ziehen vor";
+    const x = stand.aufgabe && stand.aufgabe.id && eintragMit.get(stand.aufgabe.id), titel = grund === "ziel-daneben" ? "Noch nicht geschafft" : !wer.length ? (stand.pos[stand.dran] >= stand.laenge ? "Alle bleiben stehen" : `${teamName(stand.dran)} bleibt stehen`) : wer.length === 1 ? (nach[wer[0]] >= stand.laenge ? `${teamName(wer[0])} erreicht Neujahr!` : `${teamName(wer[0])} zieht ${felder(nach[wer[0]] - von[wer[0]])} vor`) : wer.length === stand.teams.length ? "Alle ziehen vor" : und(wer.map(teamName)) + " ziehen vor";
     const text = grund === "ziel-daneben" ? `${teamName(stand.dran)} versucht es im nächsten Zug noch einmal.` : wer.some(i => nach[i] >= stand.laenge) ? "Im nächsten Zug kommt die Zielaufgabe." : grund === "daneben" && x && x.wort ? `Gesucht war „${esc(x.wort)}“.` : grund === "challenge" && wer.length > 1 ? "Unentschieden, jedes Team darf ein Feld weiter." : wer.length === 1 ? `Neue Zeit: ${R.uhrzeit(nach[wer[0]], stand.laenge)} Uhr` : "";
     const unDo = vorher && !(stand.aufgabe && stand.aufgabe.auswahl) && !(stand.aufgabe && stand.aufgabe.art === "datum");
     const plus = wer.length === 1 ? nach[wer[0]] - von[wer[0]] : wer.length ? Math.max(...wer.map(i => nach[i] - von[i])) : 0;

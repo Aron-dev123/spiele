@@ -1,7 +1,7 @@
-// Spielregeln von „Fünf vor elf“. Reine Funktionen ohne Oberfläche, mit Node testbar.
+// Spielregeln von „Fünf vor zwölf“. Reine Funktionen ohne Oberfläche, mit Node testbar.
 (function (w, f) { const m = f(); if (typeof module === "object" && module.exports) module.exports = m; else w.FVE = m; })(typeof self !== "undefined" ? self : this, () => {
   "use strict";
-  const ZIEL_UHR = 23 * 60, FELD_MIN = 5;
+  const ZIEL_UHR = 24 * 60, FELD_MIN = 5;
   const LAENGEN = { kurz: 24, normal: 36, lang: 48 };
   const STUFEN = ["leicht", "mittel", "knifflig"], SCHRITTE = { leicht: 2, mittel: 3, knifflig: 4 };
   const DATUM_SCHRITTE = 3, CHALLENGE_SCHRITTE = 3, UNENTSCHIEDEN_SCHRITTE = 1, CHALLENGE_ALLE = 3;
@@ -10,7 +10,7 @@
   const MIN_TEAMS = 2, MAX_TEAMS = 4, MIN_LEUTE = 2, MAX_LEUTE = 4;
 
   const mische = (liste, zufall) => { const a = liste.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(zufall() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-  const uhrzeit = (feld, laenge) => { const m = ZIEL_UHR - (laenge - feld) * FELD_MIN; return Math.floor(m / 60) + ":" + String(m % 60).padStart(2, "0"); };
+  const uhrzeit = (feld, laenge) => { const m = ZIEL_UHR - (laenge - feld) * FELD_MIN; return Math.floor(m / 60) % 24 + ":" + String(m % 60).padStart(2, "0"); };
 
   // Fünf Felder wiederholen sich in gleicher Reihenfolge. So landet man nach 2, 3 oder 4 Schritten
   // immer auf einer anderen Aufgabe. Der fünfte Platz wechselt zwischen „Wann war das?“ und „Alle raten“.
