@@ -80,19 +80,19 @@ export const SCHUTZ: ItemDaten[] = [
   },
   {
     id: 'kaktus', name: 'Kaktus im Topf', symbol: 'kaktus', gruppe: 'schutz', preis: 2500,
-    text: 'Wer dich trifft, sticht sich. Vier Sekunden lang heilt alles bei ihm nur noch gut halb so viel.',
+    text: 'Wer dich trifft, sticht sich und hat vier Sekunden lang Klaffende Wunden: Bei ihm heilt alles 40 Prozent weniger.',
     werte: { ruestung: 58, leben: 420 }, klassen: ['tank', 'kaempfer'],
     ausloeser: [{ wann: 'getroffen', pause: 0.5, aufZiel: [{ art: 'schaden', typ: 'magie', grund: 14 }, { art: 'zustand', zustand: 'wund', dauer: 4, staerke: 0.4 }] }],
   },
   {
     id: 'bauhelm', name: 'Bauhelm', symbol: 'bauhelm', gruppe: 'schutz', preis: 2500,
-    text: 'Jeder Treffer härtet dich ab: bis zu zehnmal 3 Rüstung und 3 Magieschutz, solange der Kampf andauert.',
+    text: 'Jeder Treffer härtet dich ab: bis zu zehnmal 3 Rüstung und 3 Magieresistenz, solange der Kampf andauert.',
     werte: { leben: 600, ruestung: 18, widerstand: 18 }, klassen: ['tank'],
     stapel: { wann: 'getroffen', je: { ruestung: 3, widerstand: 3 }, hoechstens: 10, dauer: 6 },
   },
   {
     id: 'schubkarre', name: 'Schubkarre', symbol: 'schubkarre', gruppe: 'schutz', preis: 2500,
-    text: 'Masse schiebt: Ein Teil deines Lebens kommt als Angriff dazu.',
+    text: 'Masse schiebt: Ein Teil deines Lebens kommt als Angriffsschaden dazu.',
     werte: { leben: 740, lebenZuAngriff: 0.012 }, klassen: ['tank', 'kaempfer'],
   },
   {
@@ -123,7 +123,7 @@ export const SCHUTZ: ItemDaten[] = [
   },
   {
     id: 'stinkesocken', name: 'Stinkesocken', symbol: 'stinkesocken', gruppe: 'schutz', preis: 2500,
-    text: 'In deiner Nähe vergeht allen der Appetit: Gegner um dich herum heilen sich nur noch gut halb so viel.',
+    text: 'In deiner Nähe vergeht allen der Appetit: Gegner um dich herum haben Klaffende Wunden und heilen sich 40 Prozent weniger.',
     werte: { leben: 680, eile: 0.19, widerstand: 19 }, klassen: ['tank', 'unterstuetzer'],
     ausloeser: [{ wann: 'uhr', pause: 1, umMich: { radius: 4.5, wirkungen: [{ art: 'zustand', zustand: 'wund', dauer: 1.2, staerke: 0.4 }] } }],
   },

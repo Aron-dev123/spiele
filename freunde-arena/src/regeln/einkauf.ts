@@ -119,7 +119,7 @@ function umbauwert(s: Spieler): number {
 const magisch = (c: ChampionDaten): boolean => c.kampf.werte.macht > c.kampf.werte.angriff;
 const machtWund = (i: ItemDaten): boolean => (i.ausloeser ?? []).some((a) => [...(a.aufZiel ?? []), ...(a.umMich?.wirkungen ?? [])].some((w: Wirkung) => w.art === 'zustand' && w.zustand === 'wund'));
 
-/** Wie gut hilft ein Item gegen genau diese Gegner? Rüstung gegen Schläge, Magieschutz gegen Zauber, Durchschlag gegen Panzer, Wunden gegen Heiler. */
+/** Wie gut hilft ein Item gegen genau diese Gegner? Rüstung gegen Schläge, Magieresistenz gegen Zauber, Durchdringung gegen Panzer, Wunden gegen Heiler. */
 function gegenmittel(gegner: readonly Gegner[]): (i: ItemDaten) => number {
   if (!gegner.length) return () => 0;
   const arten = gegner.map((g) => championNach(g.champion));

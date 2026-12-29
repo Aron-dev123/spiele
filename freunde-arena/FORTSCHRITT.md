@@ -2,16 +2,16 @@
 
 ## Stand
 
-**Etappe 6 (Feinschliff) ist fertig gebaut und geprüft und wartet auf das Okay des Nutzers.** Etappe 1 bis 5 sind abgenommen, alle 14 Freunde sind freigegeben. Auf der Webseite steht der Stand vom Abend des 28.12.2026, mit Passwort und BETA. Nach Etappe 6 kamen am 24.12.2026 stärkere Fähigkeiten mit längeren Abklingzeiten, zwei weitere Angleichungen und der Nebel dazu, am 25.12.2026 neue Bilder für Items, Augments und Fähigkeiten sowie die Ideen 1 bis 6 aus dem Vorbild (siehe unten). Seit dem Abend des 25.12.2026 heißt das Spiel „Arena 2.0“. Dieser Stand mit Arons Gelbschein, dem neuen Robin, stärkeren Items und der sechsten Angleichung steht auf Wunsch des Nutzers seit demselben Abend auf der Webseite. Seit dem 26.12.2026 steht dort die leichtere Fassung mit weniger Leben und schwächeren Computern auf Leicht und Mittel (siehe „Schwierigkeit und Schaden“). Am selben Tag kamen auf Wunsch des Nutzers Treffergefühl, Licht und Farben dazu (siehe „Optik und Spielgefühl“). Seit dem 28.12.2026 kann man auf der Webseite mit Freunden spielen (siehe „Mit Freunden spielen“).
+**Etappe 6 (Feinschliff) ist fertig gebaut und geprüft und wartet auf das Okay des Nutzers.** Etappe 1 bis 5 sind abgenommen, alle 14 Freunde sind freigegeben. Auf der Webseite steht der Stand vom 29.12.2026, mit Passwort und BETA. Nach Etappe 6 kamen am 24.12.2026 stärkere Fähigkeiten mit längeren Abklingzeiten, zwei weitere Angleichungen und der Nebel dazu, am 25.12.2026 neue Bilder für Items, Augments und Fähigkeiten sowie die Ideen 1 bis 6 aus dem Vorbild (siehe unten). Seit dem Abend des 25.12.2026 heißt das Spiel „Arena 2.0“. Dieser Stand mit Arons Gelbschein, dem neuen Robin, stärkeren Items und der sechsten Angleichung steht auf Wunsch des Nutzers seit demselben Abend auf der Webseite. Seit dem 26.12.2026 steht dort die leichtere Fassung mit weniger Leben und schwächeren Computern auf Leicht und Mittel (siehe „Schwierigkeit und Schaden“). Am selben Tag kamen auf Wunsch des Nutzers Treffergefühl, Licht und Farben dazu (siehe „Optik und Spielgefühl“). Seit dem 28.12.2026 kann man auf der Webseite mit Freunden spielen (siehe „Mit Freunden spielen“).
 
-Geprüft mit 883 Regel-, Daten- und Klangtests und 349 Prüfungen im Browser (Chromium), darunter ein ganzes Match von der ersten Runde bis zum Endstand.
+Geprüft mit 948 Regel-, Daten- und Klangtests und 409 Prüfungen im Browser (Chromium), darunter ein ganzes Match von der ersten Runde bis zum Endstand.
 
 - Ablauf: Championauswahl, auf Wunsch mit Partner, dann Runden aus Vorbereitung, Kampf und Rundenergebnis, bis ein Team übrig ist. Es laufen immer zwei Kämpfe gleichzeitig. Wer früher fertig ist, schaut beim anderen zu. Bei drei Teams setzt reihum eines aus.
 - Festzelt vor Runde 2 und 8: Drei Gaststars stehen zur Wahl, alle laufen auf eines der drei Felder, dann wird jemand gezogen. Der Gast auf seinem Feld bleibt bis zum Ende des Matchs. Zwanzig Gaststars, alle erfunden. Neun greifen in den Kampf ein, elf ändern eine Regel für alle.
 - Geld wie im Vorbild (seit dem 24.12.2026): 500 Gold zum Start, je 2500 in den Runden 4, 6, 9, 11 und 13, dazu 250 für beide Partner, sobald ihr Team in einer Runde das erste Mal jemanden besiegt. Links steht ein Plan mit den nächsten sechs Runden.
 - Augments in den Runden 1, 3, 5, 7, 10 und 12, also immer zwischen den Geldrunden: Silber, Gold und Prismatisch kommen gleich oft, alle Spieler einer Runde haben dieselbe Seltenheit. 36 Augments, je 12 pro Seltenheit. Jedes lässt sich ab Runde 5 aufwerten, bis Stufe 3.
 - Würfe: Jede der drei Karten lässt sich bei jeder Auswahl einmal neu würfeln. Wertepakete lassen sich nicht würfeln.
-- Shop mit einem Regal je Klasse (Kämpfer, Schütze, Assassine, Magier, Tank, Support), dazu „Empfohlen“, „Schuhe“ und „Alle“. Unter „Empfohlen“ stehen oben immer drei Vorschläge zum Gold von jetzt. 77 Items, 66 davon mit eigener Wirkung, 10 lassen sich benutzen. Ein Item kann in mehreren Klassen stehen. Die acht Paar Schuhe gibt es nur unter „Schuhe“, jeder trägt höchstens eines. Außerdem drei Zufallskäufe mit je drei Karten zur Wahl: Wertepaket, Wundertüte (große Items), Überraschung (26 prismatische Items, vorher 8). Mit dem ersten Gaststar bekommt jeder ein prismatisches Item geschenkt, mit dem zweiten ein großes Wertepaket.
+- Shop mit einem Regal je Klasse (Kämpfer, Schütze, Assassine, Magier, Tank, Support), dazu „Empfohlen“, „Schuhe“ und „Alle“. Unter „Empfohlen“ stehen oben immer drei Vorschläge zum Gold von jetzt. 86 Items ohne Schuhe, 73 davon mit eigener Wirkung, 10 lassen sich benutzen. Ein Item kann in mehreren Klassen stehen. Die acht Paar Schuhe gibt es nur unter „Schuhe“, jeder trägt höchstens eines. Außerdem drei Zufallskäufe mit je drei Karten zur Wahl: Wertepaket, Wundertüte (große Items), Überraschung (28 prismatische Items, anfangs 8). Mit dem ersten Gaststar bekommt jeder ein prismatisches Item geschenkt, mit dem zweiten ein großes Wertepaket.
 - Fünf Karten mit eigenem Grundriss, Boden, Wetter und Licht: Herbsthof, Frostlichtung, Palmenoase, Glutkammer, Seerosenteich. Jede Runde eine andere. Becken (Wasser, Eisloch, Lava) sperren den Weg, Geschosse fliegen darüber.
 - Zwei Portale je Karte, zwei Brezelsträucher mit drei Brezeln zum Anklicken (Leben als grüne Felder darüber und als Ring am Boden), zwei Knallerbsenbüsche, dazu die Sperrstunde (violetter Ring) ab Sekunde 35.
 - Husch schlägt mit goldenem Blitz am Start und am Ziel ein.
@@ -89,6 +89,10 @@ Seit Etappe 6 dazu:
 - [x] Optik und Spielgefühl weiter verbessert (Wunsch vom 26.12.2026), siehe „Optik und Spielgefühl“
 - [x] Okay für `main` mit dem Stand „Optik und Spielgefühl“ (Nutzer, 26.12.2026)
 - [x] Okay für `main` mit dem Online-Modus (Nutzer, 28.12.2026)
+- [x] Mehr Items mit Chance auf kritische Treffer und Begriffe wie im Original (Wunsch vom 28.12.2026), siehe „Kritische Treffer und Begriffe“
+- [x] Charaktere mit „Open Generative AI“ überarbeiten: gemalte Bilder für alle 14 Freunde (Wunsch vom 28.12.2026), siehe „Kritische Treffer und Begriffe“
+- [ ] Dürfen auch die 20 Gaststars gemalte Bilder bekommen? Und die Items? Das entscheidet der Nutzer
+- [x] Okay für `main` mit den Krit-Items, den neuen Begriffen und den gemalten Bildern (Nutzer, 29.12.2026)
 - [x] Vollbild mit festgehaltener Maus und Tausch von D und F (Wunsch vom 28.12.2026), siehe „Vollbild und Tastentausch“
 - [x] Angriffsklick auf den nächsten Gegner an der Maus (Wunsch vom 28.12.2026), siehe „Vollbild und Tastentausch“
 - [x] Okay für `main` mit Vollbild, Tastentausch und Angriffsklick (Nutzer, 28.12.2026)
@@ -660,6 +664,77 @@ Rechenzeit für ein Bild mitten im Kampf, ohne Grafikkarte gemessen, vorher und 
 
 Endprüfung: 883 von 883 Regeltests und 349 von 349 Browserprüfungen bestanden, darunter elf neue. Klicktest mit Robin, Joel und Janko bis Runde 3 (49.000 Bilder) ohne Fund. Sechs Kämpfe hintereinander auf Hoch lassen den Grafikspeicher nicht anwachsen. Die drei neuen Klänge hat noch niemand gehört.
 
+## Kritische Treffer und Begriffe (28.12.2026)
+
+Wunsch des Nutzers: mehr Items mit Chance auf kritische Treffer, Begriffe wie im Original (Beispiel „Fähigkeitstempo“), Charaktere mit „Open Generative AI“ überarbeiten.
+
+### Neue Items
+
+Vorher gab es fünf Items mit Krit im Shop und zwei prismatische, jetzt sind es 14 und vier. Mit vier großen Krit-Items trifft jeder Angriff kritisch.
+
+| Item | Preis | Werte | Wirkung | Regale |
+|---|---|---|---|---|
+| Glücksschwein | 500 | 7 Angriffsschaden, 10 % Krit | – | Kämpfer, Schütze, Assassine |
+| Dosenöffner | 2500 | 45 Angriffsschaden, 25 % Krit, 30 % Rüstungs- und Magiedurchdringung | – | Schütze, Assassine |
+| Salzstreuer | 2500 | 41 Angriffsschaden, 25 % Krit, 25 % Angriffstempo | Angriffe verursachen 4 s Klaffende Wunden (40 % weniger Heilung) | Kämpfer, Schütze, Assassine |
+| Rettungsring | 2500 | 40 Angriffsschaden, 25 % Krit, 200 Leben | unter 35 % Leben einmal je Kampf ein Schild (90 + 14 % Leben, 4 s) | Kämpfer, Schütze, Assassine |
+| Fliegenklatsche | 2500 | 50 Angriffsschaden, 25 % Krit, 120 Leben | 20 % mehr Schaden gegen Gegner unter 35 % Leben | Schütze, Assassine |
+| Würfelbecher | 2500 | 44 Angriffsschaden, 25 % Krit, 20 Fähigkeitstempo, 120 Leben | kritische Treffer verkürzen Q, W und E um 10 % | Kämpfer, Schütze, Assassine |
+| Nudelholz | 2500 | 34 Angriffsschaden, 25 % Krit, 360 Leben | kritische Treffer heilen 18 + 1,8 % Leben | Kämpfer, Assassine (nur Nahkampf) |
+| Vierblättriges Kleeblatt | 2500 | 34 Angriffsschaden, 15 % Krit, 34 % Angriffstempo | je Angriff 4 % mehr Krit, bis zu fünfmal, 4 s | Kämpfer, Schütze, Assassine |
+| Springseil | 2500 | 18 Angriffsschaden, 25 % Krit, 50 % Angriffstempo, 6 % Lauftempo | nach kritischen Treffern 1,5 s lang 20 % schneller | Kämpfer, Schütze, Assassine |
+| Einarmiger Bandit | prismatisch | 42 Angriffsschaden, 40 % Krit, 20 % kritischer Schaden, 15 % Angriffstempo | jeder dritte kritische Treffer trifft alle in der Nähe und heilt | Kämpfer, Schütze, Assassine |
+| Glückskeks | prismatisch | 80 Fähigkeitsstärke, 35 % Krit, 12 Fähigkeitstempo | auch Fähigkeiten treffen kritisch | Magier, Support |
+
+Ein Freund landet je Kampf nur 6 bis 13 normale Treffer, und nur die können kritisch sein. In der ersten Fassung verlor ein Rucksack nur aus Krit deshalb deutlich: 39 % gegen 53 % mit dem Einkaufszettel. Die großen neuen Items haben darauf mehr Angriffstempo, Leben oder Angriffsschaden bekommen, danach waren es 47 gegen 51 %. Einzeln liegen sie zwischen 0,9 Punkten unter und 2,3 Punkten über dem Schnitt aller großen Items, die alten zwischen 7 darunter und 3,5 darüber. Der Rettungsring half fast jedem mehr als der bisherige Zettel und ist deshalb leicht zurückgenommen.
+
+Einkaufszettel neu gemessen, zweimal mit verschiedenen Startwerten (gilt für „Empfohlen“ und die Computer):
+
+| Freund | neu dabei | dafür weg |
+|---|---|---|
+| Cedi | Rettungsring, Dosenöffner | Nagelpistole, Starthilfekabel |
+| Tim München Master | Springseil, Kreissäge | Starthilfekabel, Dönermesser |
+| Janik | Dosenöffner | Motorsense |
+
+Die 14 Freunde liegen weiter so nah beieinander wie vorher: 47,6 bis 54,2 % der Kämpfe statt 47,5 bis 54,5 % (Mittel und Schwer zusammen, je Freund etwa 3000 Kämpfe). An ihren Werten ist nichts geändert. Der simulierte Mensch gewinnt auf Leicht 65, auf Mittel 51 und auf Schwer 26 % der Kämpfe, also wie die Richtwerte.
+
+Das Beschreibungsfeld im Shop war für lange Texte bis zu 14 Pixel zu niedrig, die Zeilen stehen jetzt enger. Ein neuer Browsertest misst das für jedes Item in sieben Fenstergrößen.
+
+### Begriffe
+
+| vorher | jetzt |
+|---|---|
+| Angriff | Angriffsschaden |
+| Zaubermacht | Fähigkeitsstärke |
+| Magieschutz | Magieresistenz |
+| 20 % Eile | 20 Fähigkeitstempo |
+| Eile der Ultimate | Fähigkeitstempo für die Ultimate |
+| Durchschlag | Rüstungs- und Magiedurchdringung |
+| Wartezeit | Abklingzeit |
+| Bremst | Verlangsamt |
+
+Fähigkeitstempo steht als Punktzahl da, weil es genauso rechnet wie im Original: Abklingzeit geteilt durch (1 + Punkte / 100). An den Regeln hat sich dadurch nichts geändert. Im Quelltext heißen die Werte weiter `eile`, `macht` und so weiter. Ältere Abschnitte in dieser Datei benutzen noch die alten Wörter. Namen von Items, Augments, Zaubern und Fähigkeiten bleiben eigene Erfindungen, so steht es im Auftrag. „Heilung durch Fähigkeiten“ und „Heilung und Schilde für den Partner“ sind geblieben, weil der genaue Begriff im Original nicht zu belegen war.
+
+### Charaktere mit „Open Generative AI“
+
+Gemeint ist `Anil-matcha/Open-Generative-AI`, ein Studio für Bilder und Videos. 3D-Figuren macht es nicht, die Figuren im Kampf sind deshalb unverändert. Es liefert aber gemalte Bilder, und die waren schon im Auftrag vorgesehen. Alle 14 Freunde haben jetzt eines.
+
+- **Kostenlos und ohne fremden Dienst.** Das Studio bietet zwei Wege: einen Bezahldienst (MuAPI) oder Modelle auf dem eigenen Rechner. Benutzt ist der zweite, mit dem Bildmodell Z-Image Turbo. Quellen und Lizenzen stehen in `CREDITS.md`.
+- **Vorlage sind nur die 3D-Figuren aus dem Spiel**, dazu eine Beschreibung je Freund. Fotos der Freunde wurden nicht benutzt.
+- **Zu sehen sind sie** in der Championreihe, im Kampf, in Teamliste, Vorbereitung, Ergebnis und Raum. Für die kleinen Felder gibt es einen Kopfausschnitt, weil Gesichter auf 34 Pixeln sonst nicht zu erkennen sind.
+- **Neu im Menü:** Auf der Seite „Über …“ hängt das ganze Bild als Plakat neben der Figur.
+- **Gaststars** haben weiter Fotos ihrer 3D-Figuren.
+- Die 3D-Figuren werden beim Start trotzdem alle einmal gezeichnet. Ohne das brauchte jede bei ihrem ersten Auftritt 60 bis 160 ms, und der erste Kampf hätte gestockt.
+- Nachmalen geht mit `npm run portraets -- <id>`, die Beschreibungen stehen in `werkzeuge/portraets/beschreibungen.json`.
+
+Geprüft: alle Regeltests, die gebaute Datei (ohne Durchlauf mit Passwort) und der ganze Browserdurchlauf in der Entwicklungsfassung. Neu ist eine Prüfung, dass das Plakat in vier Fenstergrößen nichts verdeckt. Beim Prüfen fielen im Raum für Freunde zwei ältere Kleinigkeiten auf: Der Hinweis „Gib zuerst deinen Namen ein“ verschwand, sobald eine neue Raumliste eintraf (behoben). Und beginnt im gemeinsamen Match die nächste Phase, schließt sich ein offenes Menü, danach öffnet Esc es wieder (so gelassen).
+
+### Zusammengeführt am 29.12.2026
+
+Mit dem Stand von `main` (Vollbild, Tastentausch, Angriffsklick, freie Kamera) zusammengeführt. Der einzige Konflikt war die Offen-Liste in dieser Datei, beide Seiten sind behalten (Okay des Nutzers).
+
+Geprüft: 948 von 948 Regeltests und 409 von 409 Prüfungen im Browser, zum ersten Mal in der Cloud auf der gebauten Datei samt Passwortabfrage. Benutzt wurde dafür eine Kopie mit eigenem Testpasswort, sonst Zeichen für Zeichen gleich. Drei Fehler lagen am Browsertest selbst und sind dort behoben: die festgehaltene Maus unter Linux, ein zu früher Griff an den Speicher der Seite und eine Prüfung, die den neuen Angriffsklick noch nicht kannte.
+
 ## Etappen
 
 1. Grundlage: abgenommen
@@ -781,6 +856,7 @@ Endprüfung: 883 von 883 Regeltests und 349 von 349 Browserprüfungen bestanden,
 | Ideen 1 bis 6 aus dem Vorbild (25.12.2026) | siehe „Ideen aus dem Vorbild“ |
 | auf Mittel eine Chance haben, mehr Schaden spüren (25.12.2026) | weniger Leben für alle, Computer auf Leicht und Mittel schwächer, siehe „Schwierigkeit und Schaden“ |
 | Symbole für Q, W, E und R schöner (25.12.2026) | 72 neue Bilder im Stil der Items, dazu ein Hintergrund mit Strahlen in der Farbe der Klasse |
+| mehr Items mit kritischen Treffern, Begriffe wie im Original (28.12.2026) | neun neue Items im Shop, zwei prismatische, siehe „Kritische Treffer und Begriffe“ |
 | Support mit passenden Items | 26 Items, davon neu: Walkie-Talkie, Picknickdecke, Freundschaftsband, Kofferradio, Taktiktafel |
 
 ## Startwerte

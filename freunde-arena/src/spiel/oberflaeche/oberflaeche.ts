@@ -13,6 +13,7 @@ import { Bilanztafel } from './grundwerte';
 import { type MatchZiele, Matchanzeige } from './matchanzeige';
 import { type UebungsZiele, Uebungstafel, matcherklaerung } from './uebungstafel';
 import { Wahlanzeige } from './wahlanzeige';
+import { gemaelde } from '../portraets';
 
 export interface OberflaechenZiele {
   championWaehlen(id: string): void;
@@ -67,6 +68,8 @@ export class Oberflaeche {
   private readonly personenseite = el('div', { class: 'person', role: 'tabpanel' });
   /** Sprechblase neben der Figur im Menü. */
   readonly menuespruch = el('q', { class: 'spruch', hidden: true });
+  /** Gemaltes Bild neben der Figur, solange „Über …“ offen ist. */
+  private readonly plakat = el('img', { class: 'plakat', hidden: true, draggable: false });
   private seite: 'faehigkeiten' | 'person' = 'faehigkeiten';
   private readonly faehigkeiten = el('div', { class: 'faehigkeiten' });
   private readonly erklaerung = el('div', { class: 'erklaerung' });
@@ -115,7 +118,7 @@ export class Oberflaeche {
           el('label', { class: 'partnerwahl' }, 'Stufe', this.stufe),
           el('button', { type: 'button', class: 'neben', title: 'Zwei gegen zwei, ohne Shop und Runden', onclick: () => ziele.starten() }, 'Nur ein Kampf'),
           el('label', { class: 'partnerwahl' }, 'Karte', this.karte))),
-      riege, this.menuespruch);
+      riege, this.plakat, this.menuespruch);
 
     this.anzeige = el('section', { class: 'anzeige' },
       ueberkopf, this.kampf.wurzel, this.wahl.wurzel, this.uebung.wurzel, this.hilfe, this.bildrate, this.hinweis,
@@ -180,10 +183,14 @@ export class Oberflaeche {
     this.personenseite.replaceChildren(
       el('p', {}, c.geschichte ?? ''),
       el('dl', {}, el('dt', {}, 'Stärke'), el('dd', {}, c.staerke ?? ''), el('dt', {}, 'Schwäche'), el('dd', {}, c.schwaeche ?? '')));
+    this.plakat.src = gemaelde(id) ?? '';
+    this.plakat.alt = `${c.name} als Gemälde`;
+    this.plakat.style.setProperty('--ton', FARBE(c.figur.farbton));
     const blaettern = (seite: 'faehigkeiten' | 'person') => {
       this.seite = seite;
       const person = fertig && seite === 'person';
       this.personenseite.hidden = !person;
+      this.plakat.hidden = !person || !gemaelde(id);
       this.faehigkeitenseite.hidden = person;
       [...this.reiter.children].forEach((k, i) => k.setAttribute('aria-selected', String(person === (i === 1))));
       this.einpassen();

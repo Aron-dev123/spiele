@@ -61,7 +61,7 @@ export const MACHT: ItemDaten[] = [
   },
   {
     id: 'saure-gurken', name: 'Saure Gurken', symbol: 'saure-gurken', gruppe: 'macht', preis: 2500,
-    text: 'Deine Fähigkeiten verderben den Appetit: Vier Sekunden lang heilt alles beim Gegner nur noch gut halb so viel.',
+    text: 'Deine Fähigkeiten verderben den Appetit und verursachen vier Sekunden lang Klaffende Wunden: Beim Gegner heilt alles 40 Prozent weniger.',
     werte: { macht: 73, leben: 540 }, klassen: ['magier', 'unterstuetzer'],
     ausloeser: [{ wann: 'faehigkeit', aufZiel: [{ art: 'zustand', zustand: 'wund', dauer: 4, staerke: 0.4 }] }],
   },
@@ -73,13 +73,13 @@ export const MACHT: ItemDaten[] = [
   },
   {
     id: 'powerbank', name: 'Powerbank', symbol: 'powerbank', gruppe: 'macht', preis: 2500,
-    text: 'Jede Fähigkeit, die trifft, lädt dich weiter auf: bis zu achtmal 6 Zaubermacht, solange du dranbleibst.',
+    text: 'Jede Fähigkeit, die trifft, lädt dich weiter auf: bis zu achtmal 6 Fähigkeitsstärke, solange du dranbleibst.',
     werte: { macht: 66, leben: 480 }, klassen: ['magier'],
     stapel: { wann: 'faehigkeit', je: { macht: 6 }, hoechstens: 8, dauer: 6 },
   },
   {
     id: 'poesiealbum', name: 'Poesiealbum', symbol: 'poesiealbum', gruppe: 'macht', preis: 2500,
-    text: 'Jeder gefallene Gegner, an dem du beteiligt warst, bringt dir bis zum Ende des Matchs 6 Zaubermacht, höchstens zwölfmal.',
+    text: 'Jeder gefallene Gegner, an dem du beteiligt warst, bringt dir bis zum Ende des Matchs 6 Fähigkeitsstärke, höchstens zwölfmal.',
     werte: { macht: 55, leben: 340 }, klassen: ['magier'],
     stapel: { wann: 'beteiligt', je: { macht: 6 }, hoechstens: 12, bleibt: true },
   },

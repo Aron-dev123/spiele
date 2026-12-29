@@ -68,7 +68,7 @@ export const GOLD: AugmentDaten[] = [
   },
   {
     id: 'dauerredner', name: 'Dauerredner', symbol: 'dauerredner', seltenheit: 'gold',
-    text: 'Jeder Treffer mit einem Angriff oder einer Fähigkeit verkürzt deine laufenden Wartezeiten.',
+    text: 'Jeder Treffer mit einem Angriff oder einer Fähigkeit verkürzt deine laufenden Abklingzeiten.',
     ausloeser: reden(0.12, 0.07), stufen: [{ neu: 'Verkürzt sie um die Hälfte mehr.', ausloeser: reden(0.18, 0.105) }, { neu: 'Verkürzt sie doppelt so stark.', ausloeser: reden(0.24, 0.14) }],
   },
   {

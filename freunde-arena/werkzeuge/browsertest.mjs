@@ -22,7 +22,11 @@ const bilder = path.resolve(import.meta.dirname, '../testbilder');
 fs.mkdirSync(bilder, { recursive: true });
 
 /** Jede Reihe bekommt ihren eigenen Browser. In einem gemeinsamen teilen sich alle Fenster einen Grafikprozess und bremsen sich aus. */
-const browserStarten = () => playwright.chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+/**
+ * Die abgespeckte Fassung ohne Fenster kann unter Linux keine Maus festhalten: Zu jeder Bewegung kommt sofort die Gegenbewegung, dazu tausende leere
+ * je Sekunde, bis der Speicher voll ist. `ganz` nimmt dort den vollständigen Chromium von Playwright, der kann es auch ohne Fenster.
+ */
+const browserStarten = (ganz = false) => playwright.chromium.launch({ ...(ganz && process.platform === 'linux' && { channel: 'chromium' }), args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const zaehler = { fehler: 0 };
 
 /** Läuft im Browser: Wo eine Sperrfläche ist, muss etwas stehen, und knapp daneben darf nichts sein. */
@@ -72,10 +76,13 @@ const gruppe = (titel, pruefungen, grob = true) => {
 async function gruppeLaufen(browser, titel, pruefungen, grob) {
   const zeilen = [titel];
   const kontext = await browser.newContext({ viewport: { width: 1000, height: 600 } });
-  // Die meisten Prüfungen rechnen mit einer Kamera, die der Figur folgt. Standard im Spiel ist die freie
+  // Die meisten Prüfungen rechnen mit einer Kamera, die der Figur folgt. Standard im Spiel ist die freie.
+  // Nur beim ersten Laden: Wer bei einer lokalen Datei so früh an den Speicher geht, findet ihn später manchmal leer vor, samt Passwort und Tasten
   await kontext.addInitScript(() => {
+    if (window.name === 'vorbelegt') return;
     try {
       localStorage['freunde-arena-einstellungen'] ??= '{"fassung":2,"kameraFest":true}';
+      window.name = 'vorbelegt';
     } catch { /* leere Seite ohne Speicher */ }
   });
   const seite = await kontext.newPage();
@@ -185,6 +192,31 @@ gruppe('Menü und Laufen', async ({ seite, pruefe, warte, figur, versetzen, klic
   await pruefe('wechselt den Champion', async () => {
     await seite.click('.riege button:has-text("Tim München Master")');
     return (await seite.textContent('.vorstellung h2')) === 'Tim München Master';
+  });
+  await pruefe('auf der Seite „Über …“ hängt das gemalte Bild des Freundes, ohne etwas zu verdecken', async () => {
+    const vorher = seite.viewportSize();
+    const schlecht = [];
+    for (const [width, height] of [[1024, 600], [1280, 585], [1366, 768], [1920, 950]]) {
+      await seite.setViewportSize({ width, height });
+      schlecht.push(...await seite.evaluate(async () => {
+        const l = [];
+        const plakat = document.querySelector('.plakat');
+        for (const knopf of document.querySelectorAll('.riege button')) {
+          knopf.click();
+          document.querySelectorAll('.reiter button')[1].click();
+          await plakat.decode();
+          // Leicht gedreht und beim Aufhängen in Bewegung: gemessen wird die Lage ohne Drehung
+          const p = { l: plakat.offsetLeft, r: plakat.offsetLeft + plakat.offsetWidth, o: plakat.offsetTop, u: plakat.offsetTop + plakat.offsetHeight };
+          const trifft = (s) => { const r = document.querySelector(s).getBoundingClientRect(); return r.left < p.r && r.right > p.l && r.top < p.u && r.bottom > p.o; };
+          if (!plakat.naturalWidth || plakat.offsetWidth < 150 || p.r > innerWidth || ['.vorstellung', '.riege', '.menue > header'].some(trifft)) l.push(`${innerWidth}x${innerHeight} ${knopf.textContent}`);
+        }
+        document.querySelector('.reiter button').click();
+        if (plakat.offsetWidth) l.push('hängt auch bei den Fähigkeiten');
+        return l;
+      }));
+    }
+    await seite.setViewportSize(vorher);
+    if (schlecht.length) throw new Error(schlecht.slice(0, 4).join('; '));
   });
   await pruefe('das Menü passt auch auf kleinen Laptops ganz ins Fenster, mit jedem Text', async () => {
     const vorher = seite.viewportSize();
@@ -2880,6 +2912,23 @@ gruppe('Match bedienen', async ({ seite, pruefe, warte }) => {
     return JSON.stringify(Object.keys(rest)) === JSON.stringify(namen) && schuhe.length === 8 && alle.length >= 75 && Object.values(rest).every((l) => l.length >= 16)
       && ![alle, ...Object.values(rest)].flat().some((id) => schuhe.includes(id)) && Object.entries(regale).map(([n, l]) => `${n} ${l.length}`).join(', ');
   });
+  await pruefe('Jede Itembeschreibung im Shop passt ganz in ihr Feld, auch in kleinen Fenstern', async () => {
+    const groesse = seite.viewportSize();
+    await seite.click('.warenreiter button:text-is("Alle")');
+    const zuLang = [];
+    for (const [width, height] of [[1000, 600], [1024, 768], [1280, 720], [1366, 625], [1366, 768], [1536, 730], [1920, 1080]]) {
+      await seite.setViewportSize({ width, height });
+      await seite.waitForTimeout(150);
+      zuLang.push(...await seite.evaluate(() => {
+        const feld = document.querySelector('.ware');
+        return [...document.querySelectorAll('.regal .kachel[data-ware]')].filter((k) => (k.onmouseenter(), feld.scrollHeight > feld.clientHeight + 1)).map((k) => `${k.dataset.ware} bei ${innerWidth} × ${innerHeight}`);
+      }));
+    }
+    await seite.setViewportSize(groesse);
+    await seite.click('.warenreiter button >> nth=0');
+    if (zuLang.length) throw new Error(`Abgeschnitten: ${zuLang.join(', ')}`);
+    return true;
+  });
   await pruefe('Schuhe: ein Paar lässt sich kaufen, ein zweites nicht', async () => {
     await seite.evaluate(() => Object.assign(window.arena.match.spieler(0), { gold: 1500, items: [] }));
     await seite.click('.warenreiter button:text-is("Schuhe")');
@@ -4040,13 +4089,14 @@ gruppe('Alle Tasten', async ({ seite, pruefe, warte, bildpunkt, starten, stellen
     });
   }
   await pruefe('Angriffsbewegung, Stopp, Zeichen, Kamera, Ton und Übersicht hören auf die neuen Tasten', async () => {
-    // Neben den Gegner klicken, sonst wird daraus ein normaler Angriff
+    // Je nach Sicht gilt der Klick dem Boden oder dem nächsten sichtbaren Gegner. Beides kommt von der neuen Taste
     await stellen(2, 6, -4);
     const boden = await bildpunkt(-3, 4);
     await tippe(NEU[12]);
     await seite.mouse.click(boden.x, boden.y);
     for (const n of [13, 18, 19]) await tippe(NEU[n]);
-    await warte(() => ['angriffsbewegung', 'stopp', 'angriff', 'rueckzug'].every((x) => window.gesendet.includes(x)), null, 15000);
+    await warte(() => ['stopp', 'angriff', 'rueckzug'].every((x) => window.gesendet.includes(x))
+      && ['angriffsbewegung', 'angreifen'].some((x) => window.gesendet.includes(x)), null, 15000);
     const vorher = await seite.evaluate(() => { const { kameraFest, ton } = window.arena.einstellungen; return { kameraFest, ton }; });
     await tippe(NEU[15]);
     await tippe(NEU[16]);
@@ -4180,6 +4230,17 @@ gruppe('Mit Freunden', async ({ seite: host, pruefe, adresse: ohne }) => {
   }
   const takt = (s) => s.evaluate(() => window.arena.match.stand.takt);
   const leute = (s) => s.evaluate(() => [...document.querySelectorAll('.raum .raumteams .sitz')].map((p) => (p.matches('.frei') ? '' : p.querySelector('strong').textContent)).join());
+  /** Klickt im Menü des laufenden Matchs. Beginnt gerade die nächste Phase, schließt sich das Menü, dann noch einmal Esc. */
+  const imMenue = async (s, knopf) => {
+    for (let i = 0; ; i++) {
+      if (!(await s.isVisible(knopf))) await s.keyboard.press('Escape');
+      try {
+        return await s.click(knopf, { timeout: 5000 });
+      } catch (e) {
+        if (i === 3) throw e;
+      }
+    }
+  };
   const eintrag = (s) => s.evaluate(() => document.querySelector('.raum .raeume')?.textContent ?? '');
   /** Augment nehmen und bereit melden. */
   const bereit = async (s) => {
@@ -4196,8 +4257,11 @@ gruppe('Mit Freunden', async ({ seite: host, pruefe, adresse: ohne }) => {
     await gast.click('text=Mit Freunden spielen');
     await gast.waitForSelector('text=Gerade ist kein Raum offen');
     await gast.click('text=Raum erstellen');
-    const gefragt = await gast.isVisible('text=Gib zuerst deinen Namen ein.');
+    const steht = () => gast.isVisible('text=Gib zuerst deinen Namen ein.');
+    // Die Bitte muss auch stehen bleiben, wenn genau jetzt eine neue Raumliste eintrifft
+    const gefragt = (await steht()) && (await gast.evaluate(() => window.arena.freunde.anzeige.raeumeZeigen([], null)), await steht());
     await gast.fill('#spielername', 'Zweiter');
+    if (await steht()) return false;
     await gast.keyboard.press('Escape');
     await gast.click('text=Mit Freunden spielen');
     return gefragt && (await gast.inputValue('#spielername')) === 'Zweiter';
@@ -4297,8 +4361,7 @@ gruppe('Mit Freunden', async ({ seite: host, pruefe, adresse: ohne }) => {
     return gast.evaluate(() => window.arena.ich === 2 && window.arena.match.spieler(2).champion === 'robin');
   });
   await pruefe('geht der Mitspieler, übernimmt der Computer', async () => {
-    await gast.keyboard.press('Escape');
-    await gast.click('text=Match verlassen');
+    await imMenue(gast, 'text=Match verlassen');
     await gast.waitForSelector('.menue.offen');
     await warteIn(host, () => window.arena.match.spieler(2).steuerung === 'computer');
     return gast.evaluate(() => window.arena.ich === 0 && !window.arena.match);
@@ -4315,8 +4378,7 @@ gruppe('Mit Freunden', async ({ seite: host, pruefe, adresse: ohne }) => {
     return gleich;
   });
   await pruefe('nach dem Endstand geht es zurück in den Raum und gleich ins nächste Match', async () => {
-    await host.keyboard.press('Escape');
-    await host.click('text=Match für alle beenden');
+    await imMenue(host, 'text=Match für alle beenden');
     await gast.click('text=Mit Freunden spielen');
     await gast.waitForSelector('text=Gerade ist kein Raum offen');
     await host.click('text=Mit Freunden spielen');
@@ -4855,7 +4917,12 @@ if (!gruppen.length) {
 }
 const helfer = async () => {
   const browser = await browserStarten();
-  for (let g = gruppen.shift(); g; g = gruppen.shift()) await gruppeLaufen(browser, ...g);
+  for (let g = gruppen.shift(); g; g = gruppen.shift()) {
+    // Nur wo die Maus festgehalten wird, der vollständige Chromium braucht mehr Speicher
+    const eigener = g[0] === 'Vollbild und Maus' ? await browserStarten(true) : null;
+    await gruppeLaufen(eigener ?? browser, ...g);
+    await eigener?.close();
+  }
   await browser.close();
 };
 await Promise.all(Array.from({ length: Math.min(3, gruppen.length) }, helfer));

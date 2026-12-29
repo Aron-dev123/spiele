@@ -26,6 +26,19 @@ describe('Championdateien', () => {
 
   it('sind fehlerfrei', () => expect(alleChampionsPruefen()).toEqual([]));
 
+  it('haben je ein gemaltes Porträt samt Beschreibung zum Nachmalen', () => {
+    const wurzel = path.resolve(import.meta.dirname, '..');
+    const ids = CHAMPIONS.map((c) => c.id).sort();
+    const { stil, freunde } = JSON.parse(fs.readFileSync(path.join(wurzel, 'werkzeuge/portraets/beschreibungen.json'), 'utf8'));
+    expect(Object.keys(freunde).sort()).toEqual(ids);
+    expect(stil).toContain('{figur}');
+    expect(stil).toContain('{hintergrund}');
+    const ordner = path.join(wurzel, 'src/bilder/portraets');
+    expect(fs.readdirSync(ordner).sort()).toEqual(ids.flatMap((id) => [`${id}.webp`, `${id}-klein.webp`]).sort());
+    // Alle stecken in der einen Spieldatei, deshalb dürfen sie nicht groß werden
+    for (const id of ids) expect(fs.statSync(path.join(ordner, `${id}.webp`)).size, id).toBeLessThan(60_000);
+  });
+
   it('melden Fehler verständlich', () => {
     const c = structuredClone(championNach('aron'));
     Object.assign(c, { titel: null, sprueche: [] });

@@ -1,0 +1,111 @@
+{
+  "stil": "Hand-painted fantasy game splash art, upper body portrait of a stylized chibi hero with a big head: {figur}. Background: {hintergrund}. Dramatic warm key light and strong colored rim light, visible painterly brush strokes, richly detailed cloth, hair and metal, high contrast, saturated colors, epic heroic mood, digital painting",
+  "freunde": {
+    "adi-hue": {
+      "licht": [224, 130, 50],
+      "figur": "a stern cartoon salesman with slicked short black hair, big black sunglasses pushed up on his head, thick black eyebrows, bushy black moustache, silver earrings, black turtleneck sweater, silver chain with a round pendant, gripping a huge rectangular chocolate bar with brown square chocolate segments sticking out of a torn orange and silver foil wrapper",
+      "hintergrund": "warm orange street lights and plain blank glowing playing cards in dark smoke",
+      "staerke": 0.55,
+      "startwert": 23
+    },
+    "aron": {
+      "licht": [210, 50, 90],
+      "figur": "a grim cartoon karate mage with messy light brown hair, white and blue headband with a star, full reddish beard, white karate gi with black belt, juggling small colorful balls in one hand and holding an open dark red folder in the other hand",
+      "hintergrund": "swirling crimson magic smoke with floating yellow paper sheets",
+      "staerke": 0.62,
+      "startwert": 11
+    },
+    "bastue": {
+      "licht": [235, 150, 60],
+      "figur": "an overworked cartoon accountant with wild spiky brown hair, white sweatband, one single blue ballpoint pen behind his left ear, sweat drops on his forehead, reddish cheeks, very short closely trimmed light brown beard stubble along his jaw and chin, small thin reddish brown moustache, visible smiling mouth, plain right ear, open cream shirt with dark pinstripes, gold and red necklaces, black smartwatch, holding a black pocket calculator with grey number buttons",
+      "hintergrund": "warm office lamp light with flying blank paper receipts",
+      "staerke": 0.52,
+      "startwert": 23,
+      "kopf": [70, 66, 370]
+    },
+    "cedi": {
+      "licht": [60, 200, 120],
+      "figur": "a cartoon tennis player with dark hair in curtain bangs, thin black moustache, white retro football shirt with black red gold stripes on the chest, green and white striped scarf over one shoulder, holding a yellow and black tennis racket",
+      "hintergrund": "green stadium floodlights and glowing tennis balls streaking through dark mist",
+      "staerke": 0.62,
+      "startwert": 11
+    },
+    "chiggi": {
+      "licht": [250, 195, 60],
+      "figur": "a proud cartoon workshop king with a big golden crown with red and blue jewels, short blond hair, thin light moustache, blue mechanic overall with brown tool belt, holding a fan of colorful banknotes and a wooden flagpole with a blue flag",
+      "hintergrund": "golden sparks from a workshop and warm rays of light",
+      "staerke": 0.55,
+      "startwert": 23,
+      "kopf": [70, 36, 390]
+    },
+    "heiko": {
+      "licht": [215, 60, 75],
+      "figur": "a grinning cartoon gymnast with tousled brown hair, short brown beard, long golden dangling earring, black vest with golden sunglasses hanging from the collar, open cream shirt, holding a tall glass of beer with foam, chalk dust on his fist",
+      "hintergrund": "deep red tavern light with white chalk dust clouds and gymnastic rings",
+      "staerke": 0.62,
+      "startwert": 11
+    },
+    "j": {
+      "licht": [40, 205, 180],
+      "figur": "a smiling cartoon runner with a shiny bald head, full brown beard, raised fists, teal running tank top with a white stripe and a race number bib that reads \"JANIK 42\"",
+      "hintergrund": "turquoise speed trails and glowing finish line lights in the dark",
+      "staerke": 0.62,
+      "startwert": 11,
+      "kopf": [70, 120, 370],
+      "ganz": [36, 10, 440]
+    },
+    "janko": {
+      "licht": [90, 140, 235],
+      "figur": "a cool cartoon photographer with silver white curly hair on top and dark shaved sides, full dark beard, golden nose ring and golden hoop earrings, blue and white knitted jacket over a red and white checkered shirt, holding up one single flat smartphone in a red and white checkered case with his right hand, his other hand is an empty fist",
+      "hintergrund": "blue neon light, camera flash bokeh and floating glowing hearts",
+      "staerke": 0.55,
+      "startwert": 23
+    },
+    "joel": {
+      "licht": [240, 105, 50],
+      "figur": "a tough cartoon gamer with very short dark hair, brown moustache, closed mouth, black sleeveless vest, long beige trousers with a black belt, presenting a big white gaming computer mouse with turquoise lights on a plain dark mousepad with orange border like a tray, the mouse cable hangs down over the edge, bare hands without gloves",
+      "hintergrund": "orange kitchen fire glow and turquoise sparks in dark smoke",
+      "staerke": 0.58,
+      "startwert": 5,
+      "kopf": [58, 112, 360]
+    },
+    "julian": {
+      "licht": [130, 205, 70],
+      "figur": "a sly cartoon card shark with short styled brown hair, wide white grin, stubble, dark cardigan over a white shirt, round golden sunglasses hanging from the collar, holding three colorful playing cards in one hand and gripping the black handle of a squash racket in the other hand",
+      "hintergrund": "green card table light with glowing cards flying through dark smoke",
+      "staerke": 0.62,
+      "startwert": 11
+    },
+    "kev": {
+      "licht": [100, 125, 240],
+      "figur": "a sleepy adult cartoon man with short spiky brown hair and shaved sides, heavy half closed tired eyes, big thick brown moustache, stubble, plain ears, plain white t-shirt with a small dark blue neckerchief, bare wrists, a stars and stripes blanket worn as a cape, dragging a white and blue striped pillow",
+      "hintergrund": "moonlit deep blue night sky with stars and drifting feathers",
+      "staerke": 0.55,
+      "startwert": 23
+    },
+    "meggl": {
+      "licht": [200, 205, 70],
+      "figur": "a confident cartoon calisthenics athlete with a very big head, slicked back blond hair, big black angular sunglasses pushed up on his head, blond moustache, white pearl earrings, open olive green jacket over a white shirt, brown patterned neckerchief, raised fists",
+      "hintergrund": "yellow green evening sun through dust with the silhouette of a pull-up bar",
+      "staerke": 0.55,
+      "startwert": 23,
+      "kopf": [66, 48, 380]
+    },
+    "robin": {
+      "licht": [70, 200, 110],
+      "figur": "a cheeky cartoon hero with short brown beard, bold eyebrows, smirk, black baseball cap with a white number \"1\" and a small checkered flag, white t-shirt, holding a tall glass of beer with foam with a blue label with the number \"1\" and a big golden trophy cup overflowing with foam, the blue band on the trophy reads \"OLYMPIADAY\"",
+      "hintergrund": "green glowing mist with golden confetti in a dark arena",
+      "staerke": 0.62,
+      "startwert": 11,
+      "kopf": [76, 86, 360]
+    },
+    "tim": {
+      "licht": [235, 80, 160],
+      "figur": "a charming cartoon traveller with a big mop of curly brown hair, thick brown moustache, bright smile, white sleeveless shirt, black shoulder strap across his chest, red checkered flannel shirt tied around his waist, colorful festival wristbands",
+      "hintergrund": "pink sunset light with glowing travel stamps and clouds",
+      "staerke": 0.55,
+      "startwert": 23,
+      "kopf": [80, 82, 370]
+    }
+  }
+}

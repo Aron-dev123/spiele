@@ -28,7 +28,7 @@ Alle 14 Freunde sind eingebaut. Für einen weiteren eine neue Datei mit einem vo
 | `kampf.angriffsbewegungen` | Bewegungen beim normalen Schlag. Ab 3 m Reichweite dazu `angriffsbild` |
 | `kampf.passive` | eine der Arten aus `Passive` in `faehigkeiten.ts` |
 | `kampf.faehigkeiten` | Q, W, E, R als Listen aus Bausteinen |
-| `figur` | Grundfigur und Farbton. Der Farbton färbt auch den Hintergrund des Porträts |
+| `figur` | Grundfigur und Farbton. Der Farbton färbt auch den Hintergrund, solange es kein gemaltes Porträt gibt |
 
 Die Bausteine stehen mit Erklärung in `src/daten/faehigkeiten.ts`: `geschoss`, `flaeche`, `sprung`, `packen`, `huetchen`, `spur`, `versetzen`, `attrappe`, `runde`, `wittern`, `abschluss`, `huepfer`, `erstattung`, `schlag`, `selbst` und `partner`. Ihre Wirkungen sind Schaden, Zustand, Brand, Zerlegen, Sammeln, Manaraub, Heilung, Abkühlen, Reinigen, Puls, Stoß, Später, Wette und Opfern. Flächen können auch dem eigenen Team helfen (`freunde`), als Haltepunkt dienen (`anker`, dazu `zug` beim Geschoss) oder einen Zaun hinterlassen (`zaun`).
 
@@ -47,6 +47,7 @@ Der Datentest nennt alles, was fehlt.
 | Was | Wo |
 |---|---|
 | Symbole für Passive, Q, W, E, R | je ein kleines Modell in `werkzeuge/bilder/skills-c.js` (Köpfe, Figuren und Hände stehen fertig in `leute.js`), dann `npm run bilder` |
+| gemaltes Porträt | Eintrag in `werkzeuge/portraets/beschreibungen.json`, dann `npm run portraets -- <id>`. Was dafür auf dem Rechner liegen muss, steht oben in `werkzeuge/portraets.mjs` |
 | Geschosse (`bild`, `angriffsbild`) | `STILE` in `src/spiel/kampf/geschosse.ts`, Gegenstände in `kampf/requisiten.ts` |
 | Flächen (`bild`) | `FLAECHENBILDER` und Zeichnung in `src/spiel/kampf/effekte.ts` |
 | Klänge | Rezept in `REZEPTE`, Zuordnung in `GESCHOSSTON` und `FLAECHENTON` (`src/spiel/ton/klaenge.ts`) |

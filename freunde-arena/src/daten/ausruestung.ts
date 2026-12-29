@@ -20,9 +20,9 @@ export interface Wertbonus {
   angriffstempo?: number;
   /** Anteil auf das eigene Lauftempo. */
   tempo?: number;
-  /** Fähigkeiten sind um diesen Anteil schneller wieder bereit. */
+  /** Fähigkeitstempo, 0,2 sind 20 Punkte. Die Abklingzeit wird durch 1 + Eile geteilt, 100 Punkte halbieren sie also. */
   eile?: number;
-  /** Dasselbe nur für die Ultimate, kommt zur Eile dazu. */
+  /** Dasselbe nur für die Ultimate, kommt zum Fähigkeitstempo dazu. */
   ultimateEile?: number;
   /** Chance, dass ein Angriff kritisch trifft. */
   krit?: number;
@@ -30,7 +30,7 @@ export interface Wertbonus {
   lebensraub?: number;
   /** Dasselbe für Fähigkeiten und Effekte. */
   sog?: number;
-  /** Dieser Anteil der gegnerischen Rüstung und des Magieschutzes zählt nicht. */
+  /** Dieser Anteil der gegnerischen Rüstung und Magieresistenz zählt nicht. */
   durchschlag?: number;
   /** Festhalten, Verlangsamen und Ähnliches dauert um diesen Anteil kürzer. */
   zaehigkeit?: number;
@@ -44,33 +44,37 @@ export interface Wertbonus {
   heilplus?: number;
   /** Heilung und Schilde, die man dem Partner gibt, sind um diesen Anteil größer. */
   heilkraft?: number;
-  /** Zuschlag auf die gesamte Zaubermacht. */
+  /** Zuschlag auf die gesamte Fähigkeitsstärke. */
   machtAnteil?: number;
-  /** Dieser Anteil vom Leben oder Mana kommt als Angriff oder Zaubermacht dazu. */
+  /** Dieser Anteil vom Leben oder Mana kommt als Angriffsschaden oder Fähigkeitsstärke dazu. */
   lebenZuAngriff?: number;
   lebenZuMacht?: number;
   manaZuMacht?: number;
 }
 
-export const WERTNAMEN: Record<keyof Wertbonus, { name: string; anteil?: boolean; einheit?: string }> = {
-  leben: { name: 'Leben' }, lebenAnteil: { name: 'Leben', anteil: true }, mana: { name: 'Mana' }, manaProSekunde: { name: 'Mana pro Sekunde' },
-  angriff: { name: 'Angriff' }, macht: { name: 'Zaubermacht' }, ruestung: { name: 'Rüstung' }, widerstand: { name: 'Magieschutz' },
-  angriffstempo: { name: 'Angriffstempo', anteil: true }, tempo: { name: 'Lauftempo', anteil: true }, eile: { name: 'Eile', anteil: true },
-  ultimateEile: { name: 'Eile für die Ultimate', anteil: true }, krit: { name: 'Chance auf kritische Treffer', anteil: true },
+/**
+ * So heißen die Werte im Spiel, mit den Begriffen aus dem Vorbild (Wunsch vom 28.12.2026). `punkte` steht im Code als
+ * Anteil und auf dem Bildschirm mal hundert ohne Prozentzeichen: 0,2 Eile sind 20 Fähigkeitstempo.
+ */
+export const WERTNAMEN: Record<keyof Wertbonus, { name: string; anteil?: boolean; punkte?: boolean; einheit?: string }> = {
+  leben: { name: 'Leben' }, lebenAnteil: { name: 'Leben', anteil: true }, mana: { name: 'Mana' }, manaProSekunde: { name: 'Manaregeneration pro Sekunde' },
+  angriff: { name: 'Angriffsschaden' }, macht: { name: 'Fähigkeitsstärke' }, ruestung: { name: 'Rüstung' }, widerstand: { name: 'Magieresistenz' },
+  angriffstempo: { name: 'Angriffstempo', anteil: true }, tempo: { name: 'Lauftempo', anteil: true }, eile: { name: 'Fähigkeitstempo', punkte: true },
+  ultimateEile: { name: 'Fähigkeitstempo für die Ultimate', punkte: true }, krit: { name: 'Chance auf kritische Treffer', anteil: true },
   lebensraub: { name: 'Lebensraub', anteil: true }, sog: { name: 'Heilung durch Fähigkeiten', anteil: true },
-  durchschlag: { name: 'Durchschlag', anteil: true }, zaehigkeit: { name: 'Zähigkeit', anteil: true },
-  kritSchaden: { name: 'Schaden kritischer Treffer', anteil: true }, heilplus: { name: 'Heilung, die du bekommst', anteil: true },
+  durchschlag: { name: 'Rüstungs- und Magiedurchdringung', anteil: true }, zaehigkeit: { name: 'Zähigkeit', anteil: true },
+  kritSchaden: { name: 'kritischer Schaden', anteil: true }, heilplus: { name: 'Heilung, die du bekommst', anteil: true },
   heilkraft: { name: 'Heilung und Schilde für den Partner', anteil: true },
-  machtAnteil: { name: 'der gesamten Zaubermacht', anteil: true }, lebenZuAngriff: { name: 'vom Leben als Angriff', anteil: true },
-  lebenZuMacht: { name: 'vom Leben als Zaubermacht', anteil: true }, manaZuMacht: { name: 'vom Mana als Zaubermacht', anteil: true },
+  machtAnteil: { name: 'der gesamten Fähigkeitsstärke', anteil: true }, lebenZuAngriff: { name: 'vom Leben als Angriffsschaden', anteil: true },
+  lebenZuMacht: { name: 'vom Leben als Fähigkeitsstärke', anteil: true }, manaZuMacht: { name: 'vom Mana als Fähigkeitsstärke', anteil: true },
   reichweite: { name: 'Reichweite für Fernkämpfer', einheit: ' m' }, armlaenge: { name: 'Reichweite für Nahkämpfer', einheit: ' m' },
 };
 
-/** „+16 Angriff“, „+30 % Angriffstempo“ */
+/** „+16 Angriffsschaden“, „+30 % Angriffstempo“, „+20 Fähigkeitstempo“ */
 export function wertzeilen(w: Wertbonus): string[] {
   return (Object.entries(w) as [keyof Wertbonus, number][]).map(([k, v]) => {
-    const { name, anteil, einheit } = WERTNAMEN[k];
-    const betrag = String(anteil ? Math.round(Math.abs(v) * 1000) / 10 : Math.abs(v)).replace('.', ',');
+    const { name, anteil, punkte, einheit } = WERTNAMEN[k];
+    const betrag = String(anteil || punkte ? Math.round(Math.abs(v) * 1000) / 10 : Math.abs(v)).replace('.', ',');
     return `${v < 0 ? '−' : '+'}${betrag}${anteil ? ' %' : einheit ?? ''} ${name}`;
   });
 }
@@ -247,7 +251,7 @@ export function teilPruefen(t: ItemDaten | AugmentDaten): string[] {
   if (!wirkt && !t.werte) sagen('Bewirkt nichts.');
   for (const [k, v] of Object.entries(t.werte ?? {})) {
     if (!(k in WERTNAMEN)) sagen(`Den Wert „${k}“ gibt es nicht.`);
-    else if (WERTNAMEN[k as keyof Wertbonus].anteil && Math.abs(v) > (('stufe' in t && t.stufe) || 1) * 0.6) sagen(`${k} ist mit ${v} zu hoch. Anteile gehen von 0 bis 0,6, bei Aufwertungen entsprechend höher.`);
+    else if ((WERTNAMEN[k as keyof Wertbonus].anteil || WERTNAMEN[k as keyof Wertbonus].punkte) && Math.abs(v) > (('stufe' in t && t.stufe) || 1) * 0.6) sagen(`${k} ist mit ${v} zu hoch. Anteile gehen von 0 bis 0,6, bei Aufwertungen entsprechend höher.`);
   }
   for (const a of t.ausloeser ?? []) {
     if (a.wann === 'uhr' && !a.pause) sagen('Ein Auslöser nach der Uhr braucht eine Pause.');

@@ -7,7 +7,7 @@ import { abstand } from './geometrie';
 import { type Lauf, lebt, wirken } from './kampf';
 import { type Ausstattung, type Einheit, inTakten } from './typen';
 
-/** Zuwachs je Stufe. Rüstung und Magieschutz in Punkten, der Rest als Anteil der Grundwerte. Das Leben wächst je Champion anders, siehe `lebenJeStufe`. */
+/** Zuwachs je Stufe. Rüstung und Magieresistenz in Punkten, der Rest als Anteil der Grundwerte. Das Leben wächst je Champion anders, siehe `lebenJeStufe`. */
 export const STUFE = { angriff: 0.03, macht: 0.045, abwehr: 1.2, faehigkeit: 0.045 };
 /** Mit Opa Alfons als Gaststar wachsen alle. */
 export const RIESE = { groesse: 1.32, leben: 1.2 };

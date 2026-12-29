@@ -9,7 +9,7 @@ const NAMEN: Partial<Record<Zustandsart, string>> = {
   betaeubt: 'Betäubt', verwurzelt: 'Hält fest', heimwaerts: 'Schickt nach Hause', betoert: 'Betört', verwirrt: 'Verwirrt', geblendet: 'Blendet', stumm: 'Verstummt',
 };
 
-/** Schaden, Betäubung und Bremse einer Fähigkeit in Zahlen, etwa „Schaden 183 + 218, betäubt 1,5 s“. */
+/** Schaden, Betäubung und Bremse einer Fähigkeit in Zahlen, etwa „Schaden 183 + 218 · Betäubt 1,5 s“. */
 export function wirkungszeile(f: Faehigkeit, w: Rechenwerte): string {
   const stufe = 1 + STUFE.faehigkeit * (w.stufe - 1);
   const schaden: string[] = [];
@@ -23,7 +23,7 @@ export function wirkungszeile(f: Faehigkeit, w: Rechenwerte): string {
       } else if (x.art === 'heilung') helfen.add(`Heilt ${Math.round(x.menge * stufe + (x.macht ?? 0) * w.macht + (x.anteil ?? 0) * w.leben)}`);
       else if (x.art === 'spaeter') merken(x.wirkungen);
       else if (x.art === 'zustand') {
-        if (x.zustand === 'verlangsamt') zustaende.set('verlangsamt', `Bremst ${Math.round((x.staerke ?? 0) * 100)} %`);
+        if (x.zustand === 'verlangsamt') zustaende.set('verlangsamt', `Verlangsamt ${Math.round((x.staerke ?? 0) * 100)} %`);
         else if (x.zustand === 'schild') helfen.add(`Schild ${Math.round((x.staerke ?? 0) * stufe + (x.macht ?? 0) * w.macht + (x.anteil ?? 0) * w.leben)}`);
         else if (NAMEN[x.zustand]) zustaende.set(x.zustand, `${NAMEN[x.zustand]} ${x.jeVorrat ? 'ab ' : ''}${mal > 1 ? 'im Bereich' : sekunden(x.dauer)}`);
       }
