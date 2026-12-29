@@ -22,7 +22,11 @@ const bilder = path.resolve(import.meta.dirname, '../testbilder');
 fs.mkdirSync(bilder, { recursive: true });
 
 /** Jede Reihe bekommt ihren eigenen Browser. In einem gemeinsamen teilen sich alle Fenster einen Grafikprozess und bremsen sich aus. */
-const browserStarten = () => playwright.chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+/**
+ * Die abgespeckte Fassung ohne Fenster kann unter Linux keine Maus festhalten: Zu jeder Bewegung kommt sofort die Gegenbewegung, dazu tausende leere
+ * je Sekunde, bis der Speicher voll ist. `ganz` nimmt dort den vollständigen Chromium von Playwright, der kann es auch ohne Fenster.
+ */
+const browserStarten = (ganz = false) => playwright.chromium.launch({ ...(ganz && process.platform === 'linux' && { channel: 'chromium' }), args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const zaehler = { fehler: 0 };
 
 /** Läuft im Browser: Wo eine Sperrfläche ist, muss etwas stehen, und knapp daneben darf nichts sein. */
@@ -72,6 +76,15 @@ const gruppe = (titel, pruefungen, grob = true) => {
 async function gruppeLaufen(browser, titel, pruefungen, grob) {
   const zeilen = [titel];
   const kontext = await browser.newContext({ viewport: { width: 1000, height: 600 } });
+  // Die meisten Prüfungen rechnen mit einer Kamera, die der Figur folgt. Standard im Spiel ist die freie.
+  // Nur beim ersten Laden: Wer bei einer lokalen Datei so früh an den Speicher geht, findet ihn später manchmal leer vor, samt Passwort und Tasten
+  await kontext.addInitScript(() => {
+    if (window.name === 'vorbelegt') return;
+    try {
+      localStorage['freunde-arena-einstellungen'] ??= '{"fassung":2,"kameraFest":true}';
+      window.name = 'vorbelegt';
+    } catch { /* leere Seite ohne Speicher */ }
+  });
   const seite = await kontext.newPage();
   const meldungen = [];
   seite.on('console', (m) => {
@@ -335,6 +348,8 @@ gruppe('Kampf bedienen', async ({ seite, pruefe, warte, figur, bildpunkt, klick,
   });
   await pruefe('Q halten zeigt die Richtung, Loslassen feuert und trifft', async () => {
     await seite.waitForTimeout(700);
+    // Das Q aus dem übersprungenen Countdown kann noch in den Kampfbeginn gerutscht sein
+    await seite.evaluate(() => (window.arena.simulation.einheit(0).bereitAb.q = 0));
     const p = await bildpunkt(2, 0);
     await seite.mouse.move(p.x, p.y);
     await seite.keyboard.down('q');
@@ -342,8 +357,9 @@ gruppe('Kampf bedienen', async ({ seite, pruefe, warte, figur, bildpunkt, klick,
     if ((await figur()).bereitAb.q > 0) return false;
     const vorher = await gegnerleben();
     await seite.keyboard.up('q');
+    // Erst auf die Fähigkeit warten: Auch ein normaler Schlag kann im selben Moment treffen
+    await warte(() => window.arena.simulation.einheit(0).bereitAb.q > 0 && !window.arena.zielanzeige.form.visible);
     await warte((v) => window.arena.simulation.einheit(2).leben < v, vorher);
-    return (await figur()).bereitAb.q > 0 && !(await seite.evaluate(() => window.arena.zielanzeige.form.visible));
   });
   await pruefe('gleich noch einmal Q meldet, dass die Fähigkeit nicht bereit ist', async () => {
     await seite.keyboard.press('q');
@@ -2827,12 +2843,15 @@ gruppe('Match bedienen', async ({ seite, pruefe, warte }) => {
   await pruefe('Shop: kaufen, zurücknehmen, verkaufen', async () => {
     // Augments können Gold bringen oder Preise senken. Hier zählt der Shop allein
     await seite.evaluate(() => Object.assign(window.arena.match.spieler(0), { gold: 1500, augments: [], items: [] }));
+    await seite.waitForTimeout(600);
     await seite.click('.kachel:has-text("Taschenlampe")');
     await warte(() => window.arena.match.spieler(0).items.length === 1);
     const gekauft = await ich();
     await seite.click('text=Zurücknehmen');
     await warte(() => window.arena.match.spieler(0).items.length === 0);
     const zurueck = await ich();
+    // Vorgeschlagene Kacheln nehmen eine Drittelsekunde lang keinen zweiten Klick an
+    await seite.waitForTimeout(450);
     await seite.click('.kachel:has-text("Taschenlampe")');
     await warte(() => window.arena.match.spieler(0).items.length === 1);
     await seite.click('.rucksack button >> nth=0');
@@ -3525,7 +3544,26 @@ gruppe('Kartenereignisse', async ({ seite, pruefe, warte, starten, stellen }) =>
     });
   });
 });
-gruppe('Kamera', async ({ seite, pruefe, versetzen, starten }) => {
+gruppe('Kamera', async ({ seite, pruefe, versetzen, starten, warte, adresse }) => {
+  await pruefe('von Haus aus ist die Kamera frei: Sie bleibt stehen, wenn die Figur läuft, und die Leertaste holt sie zurück', async () => {
+    // Auch wer schon früher gespielt hat, bekommt den neuen Standard
+    await seite.evaluate(() => (localStorage['freunde-arena-einstellungen'] = '{"kameraFest":true}'));
+    await seite.goto(adresse);
+    await warte(() => window.arena, null, 60000);
+    await starten();
+    await seite.mouse.move(500, 300);
+    const vorher = await seite.evaluate(() => ({ ...window.arena.kamera.mitte }));
+    await versetzen(6, 2);
+    const stehen = await seite.evaluate((v) => Math.hypot(window.arena.kamera.mitte.x - v.x, window.arena.kamera.mitte.z - v.z), vorher);
+    await seite.keyboard.down('Space');
+    await warte(() => Math.hypot(window.arena.kamera.mitte.x - 6, window.arena.kamera.mitte.z - 2) < 0.3);
+    await seite.keyboard.up('Space');
+    await seite.evaluate(() => {
+      window.arena.beenden();
+      window.arena.einstellungen.kameraFest = true;
+    });
+    return stehen < 0.05;
+  });
   await starten();
   await pruefe('feste Kamera folgt der Figur', async () => {
     await versetzen(8, 0);
@@ -3911,7 +3949,7 @@ gruppe('Einführung', async ({ seite, pruefe, warte, bildpunkt }) => {
     await seite.click('.erklaert >> text=Match starten');
     await warte(() => window.arena.match);
     await seite.evaluate(() => window.arena.beenden());
-    return seite.evaluate(() => !document.querySelector('.menue nav .neu') && document.querySelector('.menue nav button').textContent === 'Einführung' && JSON.parse(Object.values(localStorage).find((x) => x.includes('eingefuehrt'))).eingefuehrt);
+    return seite.evaluate(() => !document.querySelector('.menue nav .neu') && [...document.querySelectorAll('.menue nav button')].some((k) => k.textContent === 'Einführung') && JSON.parse(Object.values(localStorage).find((x) => x.includes('eingefuehrt'))).eingefuehrt);
   });
   await pruefe('bricht man mittendrin ab, bleibt nichts davon in der Welt zurück', async () => {
     await seite.click('.menue nav >> text=Einführung');
@@ -4051,13 +4089,14 @@ gruppe('Alle Tasten', async ({ seite, pruefe, warte, bildpunkt, starten, stellen
     });
   }
   await pruefe('Angriffsbewegung, Stopp, Zeichen, Kamera, Ton und Übersicht hören auf die neuen Tasten', async () => {
-    // Neben den Gegner klicken, sonst wird daraus ein normaler Angriff
+    // Je nach Sicht gilt der Klick dem Boden oder dem nächsten sichtbaren Gegner. Beides kommt von der neuen Taste
     await stellen(2, 6, -4);
     const boden = await bildpunkt(-3, 4);
     await tippe(NEU[12]);
     await seite.mouse.click(boden.x, boden.y);
     for (const n of [13, 18, 19]) await tippe(NEU[n]);
-    await warte(() => ['angriffsbewegung', 'stopp', 'angriff', 'rueckzug'].every((x) => window.gesendet.includes(x)), null, 15000);
+    await warte(() => ['stopp', 'angriff', 'rueckzug'].every((x) => window.gesendet.includes(x))
+      && ['angriffsbewegung', 'angreifen'].some((x) => window.gesendet.includes(x)), null, 15000);
     const vorher = await seite.evaluate(() => { const { kameraFest, ton } = window.arena.einstellungen; return { kameraFest, ton }; });
     await tippe(NEU[15]);
     await tippe(NEU[16]);
@@ -4372,13 +4411,518 @@ gruppe('Mit Freunden', async ({ seite: host, pruefe, adresse: ohne }) => {
   });
 });
 
+gruppe('Vollbild und Maus', async ({ seite, pruefe, warte, figur, versetzen, bildpunkt, klick, starten, stellen }) => {
+  const zustand = () => seite.evaluate(() => {
+    const { vollbild, eingabe } = window.arena;
+    return { an: vollbild.an, dom: !!document.fullscreenElement, gefangen: eingabe.gefangen, fang: !!document.pointerLockElement };
+  });
+  const gefangen = (an = true) => warte((a) => window.arena.eingabe.gefangen === a && !!document.pointerLockElement === a, an);
+  const vollbild = (an) => warte((a) => window.arena.vollbild.an === a && !!document.fullscreenElement === a, an);
+  const beschriftet = (wo, an) => warte(([w, a]) => {
+    const k = document.querySelector(`${w} .vollbildknopf`);
+    return !!k && k.textContent.trim() === (a ? 'Vollbild beenden' : 'Vollbild') && k.getAttribute('aria-pressed') === String(a);
+  }, [wo, an]);
+  const zeiger = () => seite.evaluate(() => window.arena.eingabe.zeiger && { ...window.arena.eingabe.zeiger });
+  const bildZuSehen = () => seite.evaluate(() => [...document.querySelectorAll('.zeigerbild')].some((b) => b.checkVisibility({ opacityProperty: true, visibilityProperty: true })));
+  /**
+   * Schiebt den gezeichneten Zeiger an eine Stelle. Bei gefangener Maus zählt nur der Unterschied zur letzten Playwright-Position,
+   * deshalb erst an einen festen Punkt, dann um den fehlenden Rest in Schritten weiter.
+   */
+  let maus = { x: 500, y: 300 };
+  /** Bewegt die Maus um so viele Bildpunkte, egal wo sie gerade steht. */
+  const schieben = async (dx, dy, steps = 4) => {
+    maus = { x: maus.x + dx, y: maus.y + dy };
+    await seite.mouse.move(maus.x, maus.y, { steps });
+  };
+  const hin = async (x, y) => {
+    maus = { x: 500, y: 300 };
+    await seite.mouse.move(500, 300);
+    // So weite Sprünge hält das Spiel kurz zurück, bis klar ist, dass sie echt sind
+    await warte(() => !window.arena.eingabe.fang.filter.offen);
+    const z = await zeiger() ?? { x: 500, y: 300 };
+    await schieben(x - z.x, y - z.y, 6);
+    await warte(([a, b]) => { const p = window.arena.eingabe.zeiger; return !!p && Math.hypot(p.x - a, p.y - b) < 2; }, [x, y]);
+  };
+  /** Klick dort, wo der gezeichnete Zeiger steht. `mouse.click` würde die Maus vorher bewegen. */
+  const druecken = async (button = 'left') => {
+    await seite.mouse.down({ button });
+    await seite.mouse.up({ button });
+  };
+  const mitte = (auswahl) => seite.evaluate((a) => { const r = document.querySelector(a).getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; }, auswahl);
+  const bilderAbwarten = (n = 3) => seite.evaluate((anzahl) => new Promise((fertig) => {
+    const naechstes = () => (anzahl-- > 0 ? requestAnimationFrame(naechstes) : fertig());
+    naechstes();
+  }), n);
+  const fortsetzen = async () => {
+    await seite.click('.fenster >> text=Weiterspielen');
+    await warte(() => !window.arena.pausiert);
+  };
+
+  await pruefe('der Browser kann Vollbild', () => seite.evaluate(() => window.arena.vollbild.moeglich));
+  await pruefe('Knopf im Hauptmenü schaltet Vollbild an und wieder aus', async () => {
+    await beschriftet('.menue nav', false);
+    await seite.click('.menue nav .vollbildknopf');
+    await vollbild(true);
+    await beschriftet('.menue nav', true);
+    await seite.screenshot({ path: path.join(bilder, 'vollbild-menue.png') });
+    await seite.click('.menue nav .vollbildknopf');
+    await vollbild(false);
+    await beschriftet('.menue nav', false);
+  });
+  await pruefe('auch in den Einstellungen, und der Schalter zum Festhalten ist an', async () => {
+    await seite.click('.menue nav >> text=Einstellungen');
+    await beschriftet('.fenster', false);
+    const haken = await seite.isChecked('.fenster label.zeile:has-text("Maus im Vollbild festhalten") input');
+    await seite.click('.fenster .vollbildknopf');
+    await vollbild(true);
+    await beschriftet('.fenster', true);
+    await seite.click('.fenster .vollbildknopf');
+    await vollbild(false);
+    await seite.click('.fenster >> text=Fertig');
+    return haken && !(await zustand()).gefangen;
+  });
+
+  await seite.click('.menue nav .vollbildknopf');
+  await vollbild(true);
+  await pruefe('im Menü bleibt die Maus trotz Vollbild frei', async () => {
+    await bilderAbwarten();
+    return !(await zustand()).gefangen && !(await bildZuSehen());
+  });
+  await starten();
+  await versetzen(0, 0);
+  await pruefe('im Kampf wird die Maus gefangen, der gezeichnete Zeiger ist zu sehen', async () => {
+    await gefangen();
+    await hin(500, 300);
+    return (await bildZuSehen()) && seite.evaluate(() => getComputedStyle(document.querySelector('.zeigerbild')).pointerEvents === 'none');
+  });
+  await pruefe('große Bewegungen: der Zeiger bleibt im Bild und liegt an jedem Rand an', async () => {
+    for (const [dx, dy, x, y] of [[-3000, 0, 0, null], [3000, 0, 999, null], [0, -3000, null, 0], [0, 3000, null, 599], [-3000, -3000, 0, 0], [3000, 3000, 999, 599]]) {
+      await hin(500, 300);
+      await schieben(dx, dy);
+      await warte(([a, b]) => { const p = window.arena.eingabe.zeiger; return !!p && (a === null || p.x === a) && (b === null || p.y === b); }, [x, y]);
+      await bilderAbwarten();
+      const z = await zeiger();
+      const r = await seite.evaluate(() => { const q = document.querySelector('.zeigerbild').getBoundingClientRect(); return { x: q.x, y: q.y }; });
+      if (Math.abs(r.x - z.x) > 36 || Math.abs(r.y - z.y) > 36) throw new Error(`Bild bei ${Math.round(r.x)}/${Math.round(r.y)}, Zeiger bei ${z.x}/${z.y}`);
+    }
+  });
+  await pruefe('freie Kamera: scrollt an allen vier Rändern und in allen Ecken in die richtige Richtung', async () => {
+    await seite.evaluate(() => (window.arena.einstellungen.kameraFest = false));
+    try {
+      for (const [sx, sz] of [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+        await hin(500, 300);
+        await seite.evaluate(() => window.arena.kamera.mitte.set(0, 0, 0));
+        await schieben(sx * 2000, sz * 2000);
+        await warte(([a, b]) => {
+          const m = window.arena.kamera.mitte;
+          return (a ? m.x * a > 1 : Math.abs(m.x) < 0.05) && (b ? m.z * b > 1 : Math.abs(m.z) < 0.05);
+        }, [sx, sz]).catch(async () => {
+          throw new Error(`Richtung ${sx}/${sz}: Kamera bei ${await seite.evaluate(() => JSON.stringify(window.arena.kamera.mitte))}`);
+        });
+      }
+      await hin(500, 300);
+    } finally {
+      await seite.evaluate(() => (window.arena.einstellungen.kameraFest = true));
+    }
+  });
+  await pruefe('Rechtsklick landet am gezeichneten Zeiger', async () => {
+    await versetzen(0, 0);
+    const p = await bildpunkt(4, 2);
+    await hin(p.x, p.y);
+    const soll = await seite.evaluate(() => window.arena.kamera.bodenpunkt(window.arena.eingabe.maus.x, window.arena.eingabe.maus.y));
+    await druecken('right');
+    await warte(() => window.arena.simulation.einheit(0).weg.length > 0);
+    const ziel = (await figur()).weg.at(-1);
+    const ab = Math.hypot(ziel.x - soll.x, ziel.z - soll.z);
+    if (ab > 0.6 || Math.hypot(soll.x - 4, soll.z - 2) > 0.3) throw new Error(`Ziel ${ziel.x.toFixed(1)}/${ziel.z.toFixed(1)}, Zeiger ${soll.x.toFixed(1)}/${soll.z.toFixed(1)}`);
+  });
+  await pruefe('Überfahren zeigt die Erklärung einer Fähigkeit und den Hinweistext eines Grundwerts', async () => {
+    await versetzen(0, 0);
+    const f = await mitte('.leiste .reihe .faehigkeit:not(.passiv)');
+    await hin(f.x, f.y);
+    await warte(() => document.querySelector('.leiste .reihe .faehigkeit:not(.passiv) .tipp').checkVisibility({ opacityProperty: true, visibilityProperty: true }));
+    const g = await mitte('.grundwerte [title]');
+    await hin(g.x, g.y);
+    await warte(() => {
+      const t = document.querySelector('.zeigertipp');
+      return !!t && t.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && t.textContent.includes(':');
+    });
+    await hin(500, 250);
+    await warte(() => !document.querySelector('.faehigkeit.zeigt') && !document.querySelector('.zeigertipp')?.checkVisibility({ opacityProperty: true, visibilityProperty: true }));
+  });
+  await pruefe('die Zeigerform wechselt bei A und über einem Gegner', async () => {
+    // Alles, was das Bild ausmacht, aber nicht seine Lage
+    const form = async () => {
+      await bilderAbwarten();
+      return seite.evaluate(() => {
+        const b = document.querySelector('.zeigerbild');
+        return [b, ...b.querySelectorAll('*')].map((n) => `${n.getAttribute('src')} ${getComputedStyle(n).backgroundImage} ${getComputedStyle(n).content}`).join() + b.innerHTML;
+      });
+    };
+    await versetzen(0, 0);
+    const leer = await bildpunkt(-4, 2);
+    await hin(leer.x, leer.y);
+    const normal = await form();
+    await seite.keyboard.press('a');
+    await warte(() => document.querySelector('#bild').classList.contains('zielt'));
+    const zielt = await form();
+    await seite.keyboard.press('Escape');
+    await warte(() => !document.querySelector('#bild').classList.contains('zielt') && !window.arena.pausiert);
+    await stellen(2, 3, 0);
+    const g = await bildpunkt(3, 0);
+    await hin(g.x, g.y - 15);
+    await warte(() => document.querySelector('#bild').classList.contains('gegner'));
+    const gegner = await form();
+    await stellen(2, 11, -10);
+    await hin(leer.x, leer.y);
+    await warte(() => !document.querySelector('#bild').classList.contains('gegner'));
+    return normal !== zielt && normal !== gegner && zielt !== gegner && (await form()) === normal;
+  });
+  await pruefe('Klick auf den Menüknopf an der gezeichneten Stelle öffnet die Pause genau einmal und gibt die Maus frei', async () => {
+    await seite.evaluate(() => {
+      window.geoeffnet = 0;
+      window.waechter = new MutationObserver((m) => (window.geoeffnet += m.flatMap((x) => [...x.addedNodes]).filter((n) => n.classList?.contains('fenster')).length));
+      for (const s of document.querySelectorAll('.schleier')) window.waechter.observe(s, { childList: true });
+    });
+    const k = await mitte('.menueknopf');
+    await hin(k.x, k.y);
+    await druecken();
+    await warte(() => window.arena.pausiert);
+    await gefangen(false);
+    await seite.waitForTimeout(500);
+    const n = await seite.evaluate(() => { window.waechter.disconnect(); return window.geoeffnet; });
+    if (n !== 1) throw new Error(`${n}-mal geöffnet`);
+    return !(await bildZuSehen());
+  });
+  await pruefe('Vollbildknopf in der Pause schaltet aus und an, Weiterspielen fängt wieder', async () => {
+    await beschriftet('.fenster', true);
+    await seite.click('.fenster .vollbildknopf');
+    await vollbild(false);
+    await beschriftet('.fenster', false);
+    await seite.click('.fenster .vollbildknopf');
+    await vollbild(true);
+    await beschriftet('.fenster', true);
+    await fortsetzen();
+    await gefangen();
+  });
+  await pruefe('Fensterwechsel: Maus frei, keine Taste hängt, danach fängt ein Klick wieder', async () => {
+    await seite.evaluate(() => (window.arena.einstellungen.kameraFest = false));
+    try {
+      await hin(500, 300);
+      await seite.keyboard.down('Space');
+      await seite.keyboard.down('ArrowRight');
+      await seite.mouse.down({ button: 'right' });
+      // Headless verliert nie wirklich den Fokus, deshalb nachgestellt
+      await seite.evaluate(() => {
+        document.hasFocus = () => false;
+        window.dispatchEvent(new Event('blur'));
+        document.exitPointerLock();
+      });
+      await warte(() => !document.pointerLockElement && !window.arena.eingabe.gefangen);
+      await bilderAbwarten();
+      const haengt = await seite.evaluate(() => { const e = window.arena.eingabe; return e.zentrieren || e.rechtsSeit >= 0 || e.pfeile.size > 0; });
+      await seite.mouse.up({ button: 'right' });
+      await seite.keyboard.up('ArrowRight');
+      await seite.keyboard.up('Space');
+      await seite.evaluate(() => {
+        delete document.hasFocus;
+        window.dispatchEvent(new Event('focus'));
+      });
+      if (haengt) throw new Error('eine Taste hängt');
+      if (await seite.evaluate(() => window.arena.pausiert)) throw new Error('der Fensterwechsel hat das Menü geöffnet');
+      await seite.mouse.move(500, 250);
+      await druecken();
+      await gefangen();
+    } finally {
+      await seite.evaluate(() => (window.arena.einstellungen.kameraFest = true));
+    }
+  });
+  await pruefe('gibt der Browser die Maus von sich aus frei (Esc ohne Tastensperre), geht das Menü auf', async () => {
+    await gefangen();
+    await seite.evaluate(() => document.exitPointerLock());
+    await warte(() => window.arena.pausiert && !!document.querySelector('.schleier.offen .fenster'));
+    await fortsetzen();
+    await gefangen();
+  });
+  await pruefe('Vollbild mitten im Kampf verlassen: Maus frei, normal weiterspielbar', async () => {
+    await seite.evaluate(() => document.exitFullscreen());
+    await vollbild(false);
+    await gefangen(false);
+    // Beendet der Browser das Vollbild und nicht unser Knopf, geht kurz darauf das Menü auf
+    await warte(() => window.arena.pausiert);
+    await fortsetzen();
+    await versetzen(0, 0);
+    await seite.mouse.move(640, 280);
+    await warte(() => window.arena.eingabe.zeiger?.x === 640 && window.arena.eingabe.zeiger.y === 280);
+    await klick(4, 2);
+    await warte(() => window.arena.simulation.einheit(0).weg.length > 0);
+    return !(await bildZuSehen()) && !(await zustand()).gefangen;
+  });
+  await pruefe('Einstellung aus: Vollbild ohne Fang', async () => {
+    await seite.keyboard.press('Escape');
+    await seite.click('.fenster label.zeile:has-text("Maus im Vollbild festhalten") input');
+    await seite.click('.fenster .vollbildknopf');
+    await vollbild(true);
+    await fortsetzen();
+    await bilderAbwarten(5);
+    await seite.mouse.click(500, 250);
+    await bilderAbwarten(5);
+    const z = await zustand();
+    const aus = !z.gefangen && !z.fang && !(await bildZuSehen());
+    await seite.keyboard.press('Escape');
+    await seite.click('.fenster label.zeile:has-text("Maus im Vollbild festhalten") input');
+    await fortsetzen();
+    await gefangen();
+    return aus;
+  });
+  await pruefe('Match: im Shop ist die Maus frei, im Kampf fängt sie sich von selbst wieder', async () => {
+    await seite.evaluate(() => window.arena.beenden());
+    await gefangen(false);
+    await seite.click('text=Match starten');
+    await warte(() => window.arena.match?.stand.phase === 'vorbereitung');
+    await seite.evaluate(() => (window.arena.match.stand.bis += 3600 * 60));
+    await bilderAbwarten(5);
+    if ((await zustand()).gefangen || (await bildZuSehen())) throw new Error('im Shop gefangen');
+    await warte(() => document.querySelector('.augmentkarte') || !window.arena.match.spieler(0).angebot);
+    if (await seite.$('.augmentkarte')) await seite.click('.augmentkarte >> nth=0');
+    await warte(() => !window.arena.match.spieler(0).angebot);
+    await seite.click('.vorbereitung .unten .haupt');
+    await warte(() => window.arena.match.stand.phase === 'kampf' && window.arena.simulation, null, 30000);
+    await gefangen();
+    await seite.keyboard.press('Escape');
+    await warte(() => window.arena.pausiert);
+    await gefangen(false);
+    await seite.keyboard.press('Escape');
+    await warte(() => !window.arena.pausiert);
+    await gefangen();
+    await seite.evaluate(() => window.arena.beenden());
+    await gefangen(false);
+  });
+});
+
+gruppe('Angriffsklick', async ({ seite, pruefe, warte, figur, bildpunkt, klick, starten, stellen, adresse }) => {
+  /** Zwei Gegner rechts von der eigenen Figur, der erste dichter an ihr, der zweite dichter an der Maus. */
+  const aufstellen = async () => {
+    await stellen(0, 0, 0);
+    await stellen(2, 2.2, 0);
+    await stellen(3, 4.4, 0);
+  };
+  const greiftAn = (id) => warte((i) => window.arena.simulation.einheit(0).angriffsziel === i, id);
+  const einstellen = async (text) => {
+    await seite.keyboard.press('Escape');
+    // „Sofort“ steht auch bei den Fähigkeiten
+    await seite.click(`.fenster fieldset:has(input[name^="angriff"]) label:has-text("${text}")`);
+    await seite.screenshot({ path: path.join(bilder, 'angriffsklick.png') });
+    await seite.click('.fenster >> text=Weiterspielen');
+    await warte(() => !window.arena.pausiert);
+  };
+  await starten();
+  await pruefe('A und Linksklick neben die Gegner: Es trifft den nächsten an der Maus', async () => {
+    await aufstellen();
+    await seite.keyboard.press('a');
+    await klick(5.7, 1.2, 'left');
+    await greiftAn(3);
+    return (await figur()).auftrag === 'angreifen';
+  });
+  await pruefe('umgestellt trifft es wieder den nächsten an der Figur', async () => {
+    await einstellen('Nächster an dir');
+    await aufstellen();
+    await seite.keyboard.press('a');
+    await klick(5.7, 1.2, 'left');
+    await greiftAn(2);
+    await einstellen('Nächster an der Maus');
+  });
+  await pruefe('mit „Sofort“ reicht die Taste, ohne Klick', async () => {
+    await einstellen('Sofort');
+    await aufstellen();
+    const p = await bildpunkt(5.7, 1.2);
+    await seite.mouse.move(p.x, p.y);
+    await seite.waitForTimeout(100);
+    await seite.keyboard.press('a');
+    await greiftAn(3);
+    return !(await seite.evaluate(() => window.arena.eingabe.angriffBereit));
+  });
+  await pruefe('ohne Gegner in der Nähe läuft die Figur einfach zur Maus', async () => {
+    await stellen(0, 0, 0);
+    await stellen(2, 11, -10);
+    await stellen(3, 12.5, -10);
+    const p = await bildpunkt(-4, 2);
+    await seite.mouse.move(p.x, p.y);
+    await seite.waitForTimeout(100);
+    await seite.keyboard.press('a');
+    await warte(() => window.arena.simulation.einheit(0).auftrag === 'angriffsbewegung');
+  });
+  await pruefe('die Wahl bleibt nach dem Neuladen, und die Taste lässt sich ändern', async () => {
+    await seite.goto(adresse);
+    await warte(() => window.arena, null, 60000);
+    const { angriffsziel, angriffAusloesen } = await seite.evaluate(() => window.arena.einstellungen);
+    await seite.click('.menue nav >> text=Einstellungen');
+    await seite.click('button[aria-label="Angriffsklick: Taste ändern"]');
+    await seite.keyboard.press('x');
+    await seite.click('.fenster >> text=Fertig');
+    await starten();
+    await aufstellen();
+    const p = await bildpunkt(5.7, 1.2);
+    await seite.mouse.move(p.x, p.y);
+    await seite.waitForTimeout(100);
+    await seite.keyboard.press('x');
+    await greiftAn(3);
+    return angriffsziel === 'maus' && angriffAusloesen === 'sofort';
+  });
+});
+
+gruppe('D und F tauschen', async ({ seite, pruefe, warte, bildpunkt, starten, stellen, adresse }) => {
+  /** Die beiden Zauber in der Leiste von links nach rechts. */
+  const leiste = () => seite.evaluate(() => [...document.querySelectorAll('.leiste .zauberpaar .faehigkeit')].map((k) => ({
+    taste: k.querySelector('kbd').textContent, name: k.querySelector('.tipp strong')?.textContent, bild: k.querySelector('.symbol').outerHTML,
+    wartet: k.classList.contains('wartet'), zeit: k.querySelector(':scope > b').textContent,
+  })));
+  const belegung = () => seite.evaluate(() => ({ ...window.arena.einstellungen.tasten }));
+  const kurz = (l) => l.map((k) => `${k.taste} ${k.name}`).join(', ');
+  const steht = async (soll) => {
+    await warte((s) => [...document.querySelectorAll('.leiste .zauberpaar .faehigkeit')].map((k) => `${k.querySelector('kbd').textContent} ${k.querySelector('.tipp strong')?.textContent}`).join(', ') === s, soll)
+      .catch(async () => { throw new Error(`Leiste zeigt ${kurz(await leiste())} statt ${soll}`); });
+  };
+  /** Die Zeile der Tastenhilfe zu den Zaubern, Tasten und Namen in ihrer Reihenfolge. */
+  const hilfe = () => seite.evaluate(() => {
+    const z = [...document.querySelectorAll('.hilfe > div')].find((d) => d.querySelector('dd').textContent.includes('Husch'));
+    return `${z.querySelector('dt').textContent}: ${z.querySelector('dd').textContent}`;
+  });
+  const hilfeStimmt = (text, d, f) => text === `${d} ${f}: Husch und Fersengeld` || text === `${f} ${d}: Fersengeld und Husch`;
+  const tauschen = () => seite.click('.fenster .zaubertausch');
+  const pause = async () => {
+    await seite.keyboard.press('Escape');
+    await warte(() => window.arena.pausiert);
+  };
+  const weiter = async () => {
+    await seite.click('.fenster >> text=Weiterspielen');
+    await warte(() => !window.arena.pausiert);
+  };
+  const mitschreiben = () => seite.evaluate(() => {
+    // Nur einmal einhängen, sonst steht jeder Befehl doppelt da
+    if (window.gesendet) return;
+    window.gesendet = [];
+    const { befehle } = window.arena;
+    const alt = befehle.push.bind(befehle);
+    befehle.push = (...b) => { window.gesendet.push(...b.map((x) => x.taste ?? x.was ?? x.art)); return alt(...b); };
+  });
+  const gesendet = async (taste, was) => {
+    await seite.evaluate(() => (window.gesendet.length = 0));
+    await seite.keyboard.press(taste);
+    await warte((w) => window.gesendet.includes(w), was);
+    return seite.evaluate(() => window.gesendet.join());
+  };
+
+  await seite.click('.riege button:has-text("Tim München Master")');
+  await pruefe('Einstellungen: tauschen und zurücktauschen', async () => {
+    await seite.click('.menue nav >> text=Einstellungen');
+    const text = await seite.textContent('.fenster .zaubertausch');
+    await tauschen();
+    const a = await belegung();
+    await tauschen();
+    const b = await belegung();
+    await seite.click('.fenster >> text=Fertig');
+    return /D und F tauschen/.test(text) && a.d === 'F' && a.f === 'D' && b.d === 'D' && b.f === 'F' && seite.evaluate(() => !window.arena.einstellungen.zauberGetauscht);
+  });
+  await starten();
+  await stellen(0, 0, 3);
+  const vorher = await leiste();
+  await pruefe('vorher liegt Husch auf D links, Fersengeld auf F rechts', async () => {
+    await steht('D Husch, F Fersengeld');
+    return hilfeStimmt(await hilfe(), 'D', 'F');
+  });
+  await pruefe('Tausch in der Pause mitten im Kampf: D steht links, F rechts, die Symbole haben die Plätze gewechselt', async () => {
+    await pause();
+    await tauschen();
+    await weiter();
+    await steht('D Fersengeld, F Husch');
+    const jetzt = await leiste();
+    if (jetzt[0].bild !== vorher[1].bild || jetzt[1].bild !== vorher[0].bild) throw new Error('die Symbole passen nicht zu den Namen');
+    const t = await hilfe();
+    if (!hilfeStimmt(t, 'F', 'D')) throw new Error(`Tastenhilfe: ${t}`);
+    await seite.screenshot({ path: path.join(bilder, 'zauber-getauscht.png') });
+  });
+  await mitschreiben();
+  const maus = await bildpunkt(3, 3);
+  await seite.mouse.move(maus.x, maus.y);
+  await pruefe('D löst Fersengeld aus, die Abklingzeit läuft links', async () => {
+    const was = await gesendet('d', 'f');
+    await warte(() => document.querySelector('.leiste .zauberpaar .faehigkeit').classList.contains('wartet'));
+    const l = await leiste();
+    return was === 'f' && l[0].zeit !== '' && !l[1].wartet && l[1].zeit === '';
+  });
+  await pruefe('F löst Husch aus, die Abklingzeit läuft auch rechts', async () => {
+    const was = await gesendet('f', 'd');
+    await warte(() => document.querySelectorAll('.leiste .zauberpaar .faehigkeit')[1].classList.contains('wartet'));
+    return was === 'd' && seite.evaluate(() => Math.hypot(window.arena.simulation.einheit(0).x, window.arena.simulation.einheit(0).z - 3) > 1);
+  });
+  await seite.goto(adresse);
+  await warte(() => window.arena, null, 60000);
+  await pruefe('nach dem Neuladen ist noch getauscht', async () => {
+    await starten();
+    await steht('D Fersengeld, F Husch');
+    const t = await belegung();
+    return t.d === 'F' && t.f === 'D' && hilfeStimmt(await hilfe(), 'F', 'D');
+  });
+  await pruefe('die Einführung nennt die getauschten Tasten', async () => {
+    await seite.evaluate(() => { window.arena.beenden(); window.arena.einfuehren(); for (let i = 0; i < 3; i++) window.arena.einfuehrung.weiter(); });
+    await warte(() => /Husch auf F/.test(document.querySelector('.lehrer').textContent) && /Benutze F/.test(document.querySelector('.lehrer').textContent));
+  });
+  await pruefe('zurückgetauscht ist alles wie vorher', async () => {
+    await seite.evaluate(() => window.arena.beenden());
+    await seite.click('.menue nav >> text=Einstellungen');
+    await tauschen();
+    await seite.click('.fenster >> text=Fertig');
+    await starten();
+    await steht('D Husch, F Fersengeld');
+    const l = await leiste();
+    const t = await belegung();
+    await mitschreiben();
+    const was = await gesendet('f', 'f');
+    return t.d === 'D' && t.f === 'F' && was === 'f' && l.every((k, i) => k.bild === vorher[i].bild) && hilfeStimmt(await hilfe(), 'D', 'F');
+  });
+  await pruefe('mit eigenen Tasten (X und C) tauscht der Knopf genau diese, sonst bleibt alles', async () => {
+    await seite.evaluate(() => window.arena.beenden());
+    await seite.click('.menue nav >> text=Einstellungen');
+    for (const [name, taste] of [['Husch', 'x'], ['Fersengeld', 'c']]) {
+      await seite.click(`button[aria-label="${name}: Taste ändern"]`);
+      await seite.keyboard.press(taste);
+    }
+    await seite.click('.fenster >> text=Fertig');
+    const eigene = await belegung();
+    await starten();
+    await steht('X Husch, C Fersengeld');
+    await mitschreiben();
+    await pause();
+    const text = await seite.textContent('.fenster .zaubertausch');
+    if (!/(X und C|C und X) tauschen/.test(text)) throw new Error(`Knopf heißt „${text}“`);
+    await tauschen();
+    const t = await belegung();
+    await weiter();
+    await steht('X Fersengeld, C Husch');
+    if (t.d !== 'C' || t.f !== 'X' || Object.keys(t).some((a) => a !== 'd' && a !== 'f' && t[a] !== eigene[a])) throw new Error(JSON.stringify(t));
+    const was = await gesendet('x', 'f');
+    await pause();
+    await tauschen();
+    const zurueck = await belegung();
+    await weiter();
+    await steht('X Husch, C Fersengeld');
+    return was === 'f' && JSON.stringify(zurueck) === JSON.stringify(eigene);
+  });
+});
+
 if (!gruppen.length) {
   console.error(`Keine Prüfgruppe passt zu „${process.argv[2]}“.`);
   process.exit(1);
 }
 const helfer = async () => {
   const browser = await browserStarten();
-  for (let g = gruppen.shift(); g; g = gruppen.shift()) await gruppeLaufen(browser, ...g);
+  for (let g = gruppen.shift(); g; g = gruppen.shift()) {
+    // Nur wo die Maus festgehalten wird, der vollständige Chromium braucht mehr Speicher
+    const eigener = g[0] === 'Vollbild und Maus' ? await browserStarten(true) : null;
+    await gruppeLaufen(eigener ?? browser, ...g);
+    await eigener?.close();
+  }
   await browser.close();
 };
 await Promise.all(Array.from({ length: Math.min(3, gruppen.length) }, helfer));

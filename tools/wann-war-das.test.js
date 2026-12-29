@@ -226,6 +226,16 @@ test("Nie zweimal hintereinander dieselbe Kategorie oder derselbe Monat, wenn al
     assert.equal(new Set(p.map(f => W.monatVon(f.tag))).size, 12, "alle Monate kommen vor");
   }
 });
+test("Eine große Kategorie kommt entsprechend oft dran, eine kleine nicht zu oft", () => {
+  const wie = { Sport: 48, Politik: 24, Wissenschaft: 6 }, l = [];
+  for (const k in wie) for (let i = 0; i < wie[k]; i++) l.push({ ...fragen[0], id: k + i, kategorie: k, tag: W.MONATSBEGINN[i % 12] + (i % 27) });
+  const n = {}; let doppelt = 0;
+  for (let g = 0; g < 200; g++) {
+    const k = W.planen(l, 10, [], wuerfel(g + 1)).map(id => id.replace(/\d+/, "")); k.forEach((x, i) => { n[x] = (n[x] || 0) + 1; if (x === k[i - 1]) doppelt++; });
+  }
+  assert.equal(doppelt, 0); assert.ok(n.Sport >= 900 && n.Sport <= 1000, "Sport " + n.Sport); assert.ok(n.Wissenschaft < 300, "Wissenschaft " + n.Wissenschaft);
+});
+
 test("Nochmal spielen: zuerst Fragen, die noch nicht dran waren", () => {
   const vorrat = W.passend(fragen, einst()).length; let gesehen = [];
   for (let i = 0; i < Math.floor(vorrat / 20); i++) { const p = neu({ runden: 20 }, gesehen, i + 1).plan; assert.ok(p.every(id => !gesehen.includes(id))); gesehen = gesehen.concat(p); }

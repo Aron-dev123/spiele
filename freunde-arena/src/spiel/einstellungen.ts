@@ -16,7 +16,7 @@ export const AKTIONEN = {
   '4': 'Item 4',
   '5': 'Item 5',
   '6': 'Item 6',
-  angriffsbewegung: 'Angriffsbewegung',
+  angriffsbewegung: 'Angriffsklick',
   stopp: 'Stehen bleiben',
   zentrieren: 'Kamera auf Champion',
   kameraWechsel: 'Kamera fest oder frei',
@@ -44,14 +44,29 @@ export const STUFENTEXT: Record<Koennen, { name: string; text: string }> = {
 export const AUSLOESEN = { loslassen: 'Beim Loslassen', schnell: 'Sofort', klick: 'Mit Linksklick' } as const;
 export type Ausloesen = keyof typeof AUSLOESEN;
 
+/** Wen der Angriffsklick auf den Boden trifft. */
+export const ANGRIFFSZIELE = { maus: 'Nächster an der Maus', figur: 'Nächster an dir' } as const;
+export type Angriffsziel = keyof typeof ANGRIFFSZIELE;
+/** Wann der Angriffsklick losgeht, nachdem seine Taste gedrückt ist. */
+export const ANGRIFFAUSLOESEN = { klick: 'Mit Linksklick', sofort: 'Sofort' } as const;
+export type Angriffausloesen = keyof typeof ANGRIFFAUSLOESEN;
+
+/** Zählt hoch, wenn ein neuer Standard auch für alle gelten soll, die schon Einstellungen gespeichert haben. */
+const FASSUNG = 2;
+
 export interface Einstellungen {
+  fassung: number;
   ausloesen: Ausloesen;
+  angriffsziel: Angriffsziel;
+  angriffAusloesen: Angriffausloesen;
   schadenszahlen: boolean;
   /** Ruckt und wackelt das Bild bei schweren Treffern? */
   wackeln: boolean;
   grafik: Grafikstufe;
   kameraFest: boolean;
   randScrollen: boolean;
+  /** Bleibt die Maus im Vollbild während des Kampfs auf dem Spielbildschirm? */
+  mausFesthalten: boolean;
   /** Faktor von 0.5 bis 2. */
   kameraTempo: number;
   bildrate: boolean;
@@ -63,6 +78,8 @@ export interface Einstellungen {
   /** Lautstärke der Musik, 0 bis 1. */
   musik: number;
   tasten: Record<Aktion, string>;
+  /** Haben Husch und Fersengeld die Plätze getauscht? Dann steht Fersengeld in der Leiste links. */
+  zauberGetauscht: boolean;
   champion: string;
   /** Wunschpartner im Match, null für einen zufälligen. */
   partner: string | null;
@@ -75,12 +92,16 @@ export interface Einstellungen {
 }
 
 export const STANDARD: Einstellungen = {
+  fassung: FASSUNG,
   ausloesen: 'loslassen',
+  angriffsziel: 'maus',
+  angriffAusloesen: 'klick',
   schadenszahlen: true,
   wackeln: true,
   grafik: 'mittel',
-  kameraFest: true,
+  kameraFest: false,
   randScrollen: true,
+  mausFesthalten: true,
   kameraTempo: 1,
   bildrate: true,
   tastenhilfe: true,
@@ -91,6 +112,7 @@ export const STANDARD: Einstellungen = {
   tasten: {
     q: 'Q', w: 'W', e: 'E', r: 'R', d: 'D', f: 'F', '1': '1', '2': '2', '3': '3', '4': '4', '5': '5', '6': '6', uebersicht: 'Tab', angriffsbewegung: 'A', stopp: 'S', zentrieren: 'Leertaste', kameraWechsel: 'Y', stumm: 'M', pingAngriff: 'G', pingRueckzug: 'V',
   },
+  zauberGetauscht: false,
   champion: CHAMPIONS[0].id,
   partner: null,
   karte: '',
@@ -111,9 +133,13 @@ export function einstellungenLaden(): Einstellungen {
   }
   if (roh.grafik && roh.grafik in GRAFIKSTUFEN) e.grafik = roh.grafik;
   if (roh.ausloesen && roh.ausloesen in AUSLOESEN) e.ausloesen = roh.ausloesen;
-  for (const k of ['schadenszahlen', 'wackeln', 'kameraFest', 'randScrollen', 'bildrate', 'tastenhilfe', 'laufweg', 'ton', 'eingefuehrt'] as const) {
+  if (roh.angriffsziel && roh.angriffsziel in ANGRIFFSZIELE) e.angriffsziel = roh.angriffsziel;
+  if (roh.angriffAusloesen && roh.angriffAusloesen in ANGRIFFAUSLOESEN) e.angriffAusloesen = roh.angriffAusloesen;
+  for (const k of ['schadenszahlen', 'wackeln', 'kameraFest', 'randScrollen', 'mausFesthalten', 'bildrate', 'tastenhilfe', 'laufweg', 'ton', 'eingefuehrt'] as const) {
     if (typeof roh[k] === 'boolean') e[k] = roh[k];
   }
+  // Bis Fassung 1 war die feste Kamera Standard und stand deshalb bei jedem, ob gewollt oder nicht
+  if ((roh.fassung ?? 1) < 2) e.kameraFest = STANDARD.kameraFest;
   if (typeof roh.kameraTempo === 'number') e.kameraTempo = Math.min(2, Math.max(0.5, roh.kameraTempo));
   if (typeof roh.lautstaerke === 'number') e.lautstaerke = Math.min(1, Math.max(0, roh.lautstaerke));
   if (typeof roh.musik === 'number') e.musik = Math.min(1, Math.max(0, roh.musik));
@@ -126,6 +152,9 @@ export function einstellungenLaden(): Einstellungen {
     // Über tasteBelegen, damit alte Einstellungen nicht mit neuen Tasten zusammenstoßen
     if (typeof t === 'string' && t) tasteBelegen(e, a, t);
   }
+  // Erst jetzt: Unterwegs lagen die Tasten kurz anders
+  e.zauberGetauscht = roh.zauberGetauscht === true;
+  zauberAngleichen(e);
   return e;
 }
 
@@ -142,7 +171,26 @@ export function tasteBelegen(e: Einstellungen, aktion: Aktion, taste: string): v
   const andere = AKTIONSREIHE.find((a) => a !== aktion && e.tasten[a] === taste);
   if (andere) e.tasten[andere] = e.tasten[aktion];
   e.tasten[aktion] = taste;
+  zauberAngleichen(e);
 }
+
+/** Wer D und F von Hand in der Tastenliste tauscht, bekommt dieselbe Leiste wie mit dem Knopf. Bei eigenen Tasten entscheidet allein der Knopf. */
+function zauberAngleichen(e: Einstellungen): void {
+  const { d, f } = e.tasten;
+  if (d === 'D' && f === 'F') e.zauberGetauscht = false;
+  if (d === 'F' && f === 'D') e.zauberGetauscht = true;
+}
+
+/** Husch und Fersengeld tauschen Taste und Platz in der Leiste. Noch einmal tauscht zurück. */
+export function zauberTauschen(e: Einstellungen): void {
+  const { d, f } = e.tasten;
+  Object.assign(e.tasten, { d: f, f: d });
+  e.zauberGetauscht = !e.zauberGetauscht;
+  zauberAngleichen(e);
+}
+
+/** Die beiden Zauber so, wie sie in der Leiste stehen, von links nach rechts. `d` ist immer Husch, `f` immer der andere, egal auf welcher Taste. */
+export const zauberreihe = (e: Pick<Einstellungen, 'zauberGetauscht'>): readonly ['d', 'f'] | readonly ['f', 'd'] => (e.zauberGetauscht ? ['f', 'd'] : ['d', 'f']);
 
 const NAMEN: Record<string, string> = {
   Space: 'Leertaste', Escape: 'Esc', Tab: 'Tab', Enter: 'Eingabe', Backspace: 'Rücktaste',

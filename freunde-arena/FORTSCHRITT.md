@@ -2,9 +2,9 @@
 
 ## Stand
 
-**Etappe 6 (Feinschliff) ist fertig gebaut und geprüft und wartet auf das Okay des Nutzers.** Etappe 1 bis 5 sind abgenommen, alle 14 Freunde sind freigegeben. Auf der Webseite steht der Stand vom 28.12.2026, mit Passwort und BETA. Nach Etappe 6 kamen am 24.12.2026 stärkere Fähigkeiten mit längeren Abklingzeiten, zwei weitere Angleichungen und der Nebel dazu, am 25.12.2026 neue Bilder für Items, Augments und Fähigkeiten sowie die Ideen 1 bis 6 aus dem Vorbild (siehe unten). Seit dem Abend des 25.12.2026 heißt das Spiel „Arena 2.0“. Dieser Stand mit Arons Gelbschein, dem neuen Robin, stärkeren Items und der sechsten Angleichung steht auf Wunsch des Nutzers seit demselben Abend auf der Webseite. Seit dem 26.12.2026 steht dort die leichtere Fassung mit weniger Leben und schwächeren Computern auf Leicht und Mittel (siehe „Schwierigkeit und Schaden“). Am selben Tag kamen auf Wunsch des Nutzers Treffergefühl, Licht und Farben dazu (siehe „Optik und Spielgefühl“). Seit dem 28.12.2026 kann man auf der Webseite mit Freunden spielen (siehe „Mit Freunden spielen“).
+**Etappe 6 (Feinschliff) ist fertig gebaut und geprüft und wartet auf das Okay des Nutzers.** Etappe 1 bis 5 sind abgenommen, alle 14 Freunde sind freigegeben. Auf der Webseite steht der Stand vom 29.12.2026, mit Passwort und BETA. Nach Etappe 6 kamen am 24.12.2026 stärkere Fähigkeiten mit längeren Abklingzeiten, zwei weitere Angleichungen und der Nebel dazu, am 25.12.2026 neue Bilder für Items, Augments und Fähigkeiten sowie die Ideen 1 bis 6 aus dem Vorbild (siehe unten). Seit dem Abend des 25.12.2026 heißt das Spiel „Arena 2.0“. Dieser Stand mit Arons Gelbschein, dem neuen Robin, stärkeren Items und der sechsten Angleichung steht auf Wunsch des Nutzers seit demselben Abend auf der Webseite. Seit dem 26.12.2026 steht dort die leichtere Fassung mit weniger Leben und schwächeren Computern auf Leicht und Mittel (siehe „Schwierigkeit und Schaden“). Am selben Tag kamen auf Wunsch des Nutzers Treffergefühl, Licht und Farben dazu (siehe „Optik und Spielgefühl“). Seit dem 28.12.2026 kann man auf der Webseite mit Freunden spielen (siehe „Mit Freunden spielen“).
 
-Geprüft mit 883 Regel-, Daten- und Klangtests und 349 Prüfungen im Browser (Chromium), darunter ein ganzes Match von der ersten Runde bis zum Endstand.
+Geprüft mit 948 Regel-, Daten- und Klangtests und 409 Prüfungen im Browser (Chromium), darunter ein ganzes Match von der ersten Runde bis zum Endstand.
 
 - Ablauf: Championauswahl, auf Wunsch mit Partner, dann Runden aus Vorbereitung, Kampf und Rundenergebnis, bis ein Team übrig ist. Es laufen immer zwei Kämpfe gleichzeitig. Wer früher fertig ist, schaut beim anderen zu. Bei drei Teams setzt reihum eines aus.
 - Festzelt vor Runde 2 und 8: Drei Gaststars stehen zur Wahl, alle laufen auf eines der drei Felder, dann wird jemand gezogen. Der Gast auf seinem Feld bleibt bis zum Ende des Matchs. Zwanzig Gaststars, alle erfunden. Neun greifen in den Kampf ein, elf ändern eine Regel für alle.
@@ -92,7 +92,11 @@ Seit Etappe 6 dazu:
 - [x] Mehr Items mit Chance auf kritische Treffer und Begriffe wie im Original (Wunsch vom 28.12.2026), siehe „Kritische Treffer und Begriffe“
 - [x] Charaktere mit „Open Generative AI“ überarbeiten: gemalte Bilder für alle 14 Freunde (Wunsch vom 28.12.2026), siehe „Kritische Treffer und Begriffe“
 - [ ] Dürfen auch die 20 Gaststars gemalte Bilder bekommen? Und die Items? Das entscheidet der Nutzer
-- [ ] Okay für `main` mit den Krit-Items, den neuen Begriffen und den gemalten Bildern
+- [x] Okay für `main` mit den Krit-Items, den neuen Begriffen und den gemalten Bildern (Nutzer, 29.12.2026)
+- [x] Vollbild mit festgehaltener Maus und Tausch von D und F (Wunsch vom 28.12.2026), siehe „Vollbild und Tastentausch“
+- [x] Angriffsklick auf den nächsten Gegner an der Maus (Wunsch vom 28.12.2026), siehe „Vollbild und Tastentausch“
+- [x] Okay für `main` mit Vollbild, Tastentausch und Angriffsklick (Nutzer, 28.12.2026)
+- [ ] Stil der Figuren: Vier Stilproben für Aron liegen im lokalen Zweig `arena-grafik` unter `freunde-arena/stilproben`. Die Wahl des Nutzers steht noch aus
 - [ ] „Nur ein Kampf“ läuft ohne Items. Dort sind die Unterschiede größer als im Match (44 bis 55 %), siehe „Dritte Angleichung“
 - [ ] Musik und Klänge anhören (kann nur der Nutzer)
 - [ ] Edge und Firefox sind nicht getestet, nur Chromium (Grundlage von Chrome und Edge)
@@ -127,7 +131,7 @@ Gemessen:
 
 Geprüft: 896 von 896 Regeltests (13 neu). Im Browser 328 Prüfungen, darunter 12 neue zu zweit. Nicht gelaufen ist die Passwortabfrage, dafür fehlte das Passwort. Dazu drei ganze Matches zu zweit im Zeitraffer bis zum Endstand, ohne Absturz.
 
-Mit echter Grafikkarte klickt die Prüfung „Shop: kaufen, zurücknehmen, verkaufen“ schneller als der Schutz vor Doppelklicks erlaubt und schlägt fehl, auch im Stand vom 26.12.2026. Mit den normalen Einstellungen des Browsertests besteht sie.
+Mit echter Grafikkarte klickt die Prüfung „Shop: kaufen, zurücknehmen, verkaufen“ schneller als der Schutz vor Doppelklicks erlaubt und schlägt fehl, auch im Stand vom 26.12.2026. Mit den normalen Einstellungen des Browsertests besteht sie. Seit dem 28.12.2026 wartet die Prüfung lange genug.
 
 Schritt 2:
 
@@ -172,6 +176,38 @@ Der Nutzer hat die Regeln am 27.12.2026 eingefügt. Danach über Firebase geprü
 | Host stürzt ab: Meldung beim Gast, Raum weg | 6,5 s |
 
 Danach lag von den Tests nichts mehr in `arena2/raeume` und im Postkasten des letzten Raums. Ein einzelner winziger Zettel aus dem ersten Durchgang ist in `arena2/post` geblieben, ehe jeder seine Zettel selbst wegräumte. Er stört nicht. Zwischen zwei Rechnern und in Firefox und Edge ist noch nichts geprüft.
+
+## Vollbild und Tastentausch (28.12.2026)
+
+Zwei Wünsche aus der Spielrunde des Nutzers.
+
+Vollbild:
+
+- Der Knopf „Vollbild“ steht im Hauptmenü oben, in der Pause und in den Einstellungen. Noch einmal drücken beendet es.
+- Im Vollbild bleibt die Maus während des Kampfs auf dem Spielbildschirm. So schiebt sie die freie Kamera an allen Rändern und Ecken, auch mit einem zweiten Bildschirm daneben. In Menü, Shop, Kartenwahl, Festzelt, Pause und beim Rundenergebnis ist sie frei, zum nächsten Kampf wird sie meist von selbst wieder festgehalten.
+- Abschalten lässt sich das mit „Maus im Vollbild festhalten“ in den Einstellungen, Standard ist an.
+- Solange die Maus festgehalten ist, zeichnet das Spiel den Zeiger selbst. Klicks, Erklärungen zu Fähigkeiten und der Menüknopf gehen weiter.
+- Esc bricht ab oder öffnet die Pause, das Vollbild bleibt. Wer es über die Tastatur beenden will, hält Esc gedrückt. Browser ohne diese Tastensperre (Firefox) beenden bei Esc das Festhalten selbst, dann geht das Menü auf.
+- Nach Alt+Tab und wenn die letzte Eingabe vor dem ersten Kampf mehrere Sekunden her ist, verlangt der Browser einen Klick oder eine Taste, ehe er die Maus festhält. Der erste Rechtsklick reicht und zählt normal.
+- Wird die Maus wieder frei, steht der echte Zeiger dort, wo er festgehalten wurde. Das gibt der Browser so vor.
+- Auswahllisten im Übungsmodus geben die Maus frei, der nächste Klick ins Spiel hält sie wieder fest.
+
+Angriffsklick (in League of Legends „Attack Move Click“ und „Attack Move on Cursor“):
+
+- A und Linksklick greift jetzt den Gegner an, der der Maus am nächsten ist. Vorher war es der nächste an der eigenen Figur. In Frage kommt, wer in Suchweite der Figur steht (Reichweite und 1,5 m, mindestens 5 m) oder höchstens 3 m neben dem Klick. Steht dort niemand, läuft die Figur los und greift unterwegs an wie bisher.
+- In den Einstellungen lässt sich das auf „Nächster an dir“ zurückstellen und wählen, ob es mit Linksklick losgeht (Standard) oder sofort beim Drücken der Taste. Die Taste heißt in der Liste „Angriffsklick“, Standard ist A.
+- Die Regeln sind gleich geblieben, das Spiel schickt nur einen anderen Befehl. Computer betrifft es nicht.
+
+Kamera: Standard ist seit dem 28.12.2026 die freie Kamera (Wunsch des Nutzers), vorher folgte sie der Figur. Das gilt einmalig auch für alle, die schon gespielt haben, denn bei ihnen war der alte Standard gespeichert. Wer die feste will, drückt Y oder stellt sie in den Einstellungen um, das bleibt dann. Zu Beginn jedes Kampfs schaut die Kamera auf die eigene Figur, die Leertaste holt sie zurück.
+
+Tastentausch:
+
+- „D und F tauschen“ steht in den Einstellungen und in der Pause über der Tastenliste. Husch und Fersengeld tauschen Taste und Platz in der Leiste, noch einmal drücken tauscht zurück. Standard bleibt Husch auf D.
+- Gespeichert wird das nur im eigenen Browser, Mitspieler merken nichts. In den Regeln heißt Husch weiter `d`.
+- Mit eigenen Tasten tauscht der Knopf eben diese. Wer D und F von Hand in der Liste tauscht, bekommt dieselbe Leiste.
+- Texte von Augments und Items nennen die Zauber jetzt beim Namen statt „auf F“, das stimmte schon bei eigenen Tasten nicht.
+
+Geprüft: 940 von 940 Regeltests, darunter 20 zur Maus, 7 zum Tausch und 4 zum Angriffsklick. Der volle Browsertest lief einmal, 358 Prüfungen bestanden. Fünf schlugen fehl, alle fünf lagen an den Prüfungen selbst, darunter die schon länger wackelige im Shop. Sie sind korrigiert und bestanden danach mehrmals hintereinander. Im installierten Chrome und Edge sind Vollbild, Festhalten und Esc unsichtbar geprüft. Nicht geprüft: das Einloggen mit dem richtigen Passwort (falsche weist die fertige Datei ab), Firefox, ein echter zweiter Bildschirm und das Zeigertempo bei Windows-Skalierung. Das kann nur der Nutzer.
 
 ## Testrunde vom 23.12.2026
 
@@ -693,6 +729,12 @@ Gemeint ist `Anil-matcha/Open-Generative-AI`, ein Studio für Bilder und Videos.
 
 Geprüft: alle Regeltests, die gebaute Datei (ohne Durchlauf mit Passwort) und der ganze Browserdurchlauf in der Entwicklungsfassung. Neu ist eine Prüfung, dass das Plakat in vier Fenstergrößen nichts verdeckt. Beim Prüfen fielen im Raum für Freunde zwei ältere Kleinigkeiten auf: Der Hinweis „Gib zuerst deinen Namen ein“ verschwand, sobald eine neue Raumliste eintraf (behoben). Und beginnt im gemeinsamen Match die nächste Phase, schließt sich ein offenes Menü, danach öffnet Esc es wieder (so gelassen).
 
+### Zusammengeführt am 29.12.2026
+
+Mit dem Stand von `main` (Vollbild, Tastentausch, Angriffsklick, freie Kamera) zusammengeführt. Der einzige Konflikt war die Offen-Liste in dieser Datei, beide Seiten sind behalten (Okay des Nutzers).
+
+Geprüft: 948 von 948 Regeltests und 409 von 409 Prüfungen im Browser, zum ersten Mal in der Cloud auf der gebauten Datei samt Passwortabfrage. Benutzt wurde dafür eine Kopie mit eigenem Testpasswort, sonst Zeichen für Zeichen gleich. Drei Fehler lagen am Browsertest selbst und sind dort behoben: die festgehaltene Maus unter Linux, ein zu früher Griff an den Speicher der Seite und eine Prüfung, die den neuen Angriffsklick noch nicht kannte.
+
 ## Etappen
 
 1. Grundlage: abgenommen
@@ -701,7 +743,7 @@ Geprüft: alle Regeltests, die gebaute Datei (ohne Durchlauf mit Passwort) und d
 4. Ganzes Match: abgenommen
 5. Alle 14 Freunde, dazu `NEUER_CHAMPION.md`: abgenommen
 6. Feinschliff: fertig gebaut und geprüft, wartet auf das Okay
-7. Online-Test: freigegeben am 27.12.2026, mit einem Spieler als Host. Schritt 1 von 5 gebaut, siehe „Mit Freunden spielen“
+7. Online-Test: freigegeben am 27.12.2026, mit einem Spieler als Host. 3 von 5 Schritten sind fertig, siehe „Mit Freunden spielen“
 8. Online für Freunde (erst auf Ansage, vorher an das Einverständnis aller Freunde erinnern)
 
 ## Entscheidungen
