@@ -4,7 +4,7 @@
   const ZIEL_UHR = 24 * 60, FELD_MIN = 5;
   const LAENGEN = { kurz: 24, normal: 36, lang: 48 };
   const STUFEN = ["leicht", "mittel", "knifflig"], SCHRITTE = { leicht: 2, mittel: 3, knifflig: 4 };
-  const DATUM_SCHRITTE = 3, CHALLENGE_SCHRITTE = 3, UNENTSCHIEDEN_SCHRITTE = 1, CHALLENGE_ALLE = 3;
+  const DATUM_SCHRITTE = 3, CHALLENGE_SCHRITTE = 3, UNENTSCHIEDEN_SCHRITTE = 1, CHALLENGE_ALLE = 2;
   const ZEITEN = [45, 60, 90], WISSEN_ZEIT = 45, MEHR_ZEIT = 30;
   const VORMACHEN = ["erklaeren", "zeichnen", "pantomime"];
   const MIN_TEAMS = 2, MAX_TEAMS = 4, MIN_LEUTE = 2, MAX_LEUTE = 4;
@@ -119,7 +119,7 @@
   }
 
   // ---------- Reihenfolge ----------
-  // nach jeder dritten Runde kommt eine Challenge, solange eine passt
+  // nach jeder zweiten Runde (jedes Team hatte zwei Aufgaben) kommt eine Challenge, solange eine passt
   function weiter(s) {
     if (s.phase !== "zug") return s;
     const n = Object.assign({}, s, { aufgabe: null });

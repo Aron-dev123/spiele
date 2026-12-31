@@ -121,7 +121,7 @@
     ["Wer macht was?", ["Das Handy sagt vor jedem Zug, wer dran ist. Im Team wechselt ihr euch dabei ab.", "Den Begriff sieht nur die Person, die ihn erklärt, zeichnet oder vorspielt."]],
   ];
   const ZIEL_TEXT = ["Bei 0 Uhr bleibt ihr stehen, auch wenn ihr weiter ziehen könntet.", "In eurem nächsten Zug braucht ihr noch eine Zielaufgabe. Das Handy schlägt drei vor, das andere Team sucht eine aus.", "Geschafft? Dann habt ihr gewonnen. Sonst versucht ihr es im nächsten Zug noch einmal."];
-  const CHALLENGE_TEXT = ["Nach jeder dritten Runde spielen alle Teams gegeneinander.", "Das Siegerteam zieht 3 Felder vor. Bei Unentschieden zieht jedes Team 1 Feld.", "Passt euch eine Challenge nicht, tippt auf „Andere Challenge“."];
+  const CHALLENGE_TEXT = ["Sobald jedes Team zwei Aufgaben hatte, spielen alle Teams gegeneinander.", "Das Siegerteam zieht 3 Felder vor. Bei Unentschieden zieht jedes Team 1 Feld.", "Passt euch eine Challenge nicht, tippt auf „Andere Challenge“."];
 
   return { FELDER, JOKER, MATERIAL, CHALLENGES, ZIEL, ABLAUF, ZIEL_TEXT, CHALLENGE_TEXT };
 });
