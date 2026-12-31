@@ -270,7 +270,7 @@
   // ---------- Spielfeld ----------
   const bisChallenge = () => R.CHALLENGE_ALLE - (stand.runde - 1) % R.CHALLENGE_ALLE;
   const jokerKnopf = (k, id) => (stand.joker[stand.dran][k] ? `<div class="joker"><button id="${id}">${symbol("joker")}Joker: ${A.JOKER[k].name}</button></div>` : "");
-  const ecken = () => { const n = bisChallenge(); return `<div class="ecke l">Runde<b>${stand.runde}</b></div><div class="ecke r">Challenge<b>${n === 1 ? "gleich" : "in " + n + " Runden"}</b><span class="pips" aria-hidden="true">${[1, 2, 3].map(k => `<i class="${k <= R.CHALLENGE_ALLE + 1 - n ? "an" : ""}"></i>`).join("")}</span></div>`; };
+  const ecken = () => { const n = bisChallenge(); return `<div class="ecke l">Runde<b>${stand.runde}</b></div><div class="ecke r">Challenge<b>${n === 1 ? "gleich" : "in " + n + " Runden"}</b><span class="pips" aria-hidden="true">${Array.from({ length: R.CHALLENGE_ALLE }, (_, i) => i + 1).map(k => `<i class="${k <= R.CHALLENGE_ALLE + 1 - n ? "an" : ""}"></i>`).join("")}</span></div>`; };
   function brettBild() {
     if (R.amZiel(stand)) return zielWahlBild();
     const p = stand.pos[stand.dran], art = stand.umArt || R.feldart(stand), F = A.FELDER[art], duell = art === "datum";

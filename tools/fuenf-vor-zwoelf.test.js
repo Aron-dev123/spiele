@@ -53,14 +53,14 @@ test("Wann war das?: das nähere Team zieht 3 Felder, bei gleichem Abstand alle"
   const g = R.datumZiehen(R.datumWerten(R.tippen(R.tippen(d, 100), 200), 150)); assert.equal(g.pos[a], d.pos[a] + 3); assert.equal(g.pos[b], 3);
   assert.equal(R.tippen(d, 0), d); assert.equal(R.tippen(d, 366), d);
 });
-test("Nach jeder dritten Runde kommt eine Challenge und danach das Team, das dran ist", () => {
+test("Nach jeder zweiten Runde kommt eine Challenge und danach das Team, das dran ist", () => {
   let s = spiel(); const start = s.dran, wann = [];
   for (let i = 0; i < 24; i++) {
     s = R.weiter(R.werten(lauf(s), null));
     if (s.phase === "challenge") { wann.push(i + 1); s = R.naechsteChallenge(s, A.CHALLENGES, [], wuerfel(i + 1)); const vor = s.pos.slice(); s = R.challengeWerten(s, 1); assert.equal(s.pos[1], Math.min(36, vor[1] + 3)); s = R.weiter(s); assert.equal(s.dran, start); }
     assert.equal(s.phase, "brett"); s = Object.assign({}, s, { pos: [0, 0] });
   }
-  assert.deepEqual(wann, [6, 12, 18, 24]); assert.equal(new Set(s.challenges).size, 4);
+  assert.deepEqual(wann, [4, 8, 12, 16, 20, 24]); assert.equal(new Set(s.challenges).size, 6);
   const u = R.challengeWerten(Object.assign({}, s, { phase: "challenge" }), null); assert.deepEqual(u.pos, [1, 1]);
 });
 test("Challenges: nur was mit dem vorhandenen Material geht, ohne Material bleiben genug übrig", () => {
@@ -82,7 +82,7 @@ test("Ziehen: Neues zuerst, dann das am längsten Zurückliegende", () => {
   const l = ["a", "b", "c"].map(id => ({ id })); assert.equal(R.ziehen(l, ["a", "c"], wuerfel()).id, "b"); assert.equal(R.ziehen(l, ["b", "a", "c", "b"], wuerfel()).id, "a"); assert.equal(R.ziehen(l, [], wuerfel(), ["a", "b", "c"]), null);
 });
 test("Drei und vier Teams funktionieren, falsche Aufstellungen nicht", () => {
-  const vier = { teams: [1, 2, 3, 4].map(i => ({ name: "T" + i, leute: ["a", "b", "c"] })) }; let s = spiel(vier); for (let i = 0; i < 12; i++) s = R.weiter(R.werten(lauf(s), null)); assert.equal(s.phase, "challenge");
+  const vier = { teams: [1, 2, 3, 4].map(i => ({ name: "T" + i, leute: ["a", "b", "c"] })) }; let s = spiel(vier); for (let i = 0; i < 8; i++) s = R.weiter(R.werten(lauf(s), null)); assert.equal(s.phase, "challenge");
   assert.throws(() => spiel({ teams: [{ name: "x", leute: ["a", "b"] }] })); assert.throws(() => spiel({ teams: [{ name: "x", leute: ["a"] }, { name: "y", leute: ["a", "b"] }] }));
 });
 test("Anleitungen: jede Feldart, jeder Joker, jede Challenge und Zielaufgabe ist erklärt", () => {
