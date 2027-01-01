@@ -1,4 +1,4 @@
-// Prüft die Spielregeln von „Fünf vor zwölf“: node --test tools/fuenf-vor-zwoelf.test.js
+// Prüft die Spielregeln von „Quer durch 2027“: node --test tools/fuenf-vor-zwoelf.test.js
 const test = require("node:test"), assert = require("node:assert/strict"), fs = require("fs"), path = require("path");
 const R = require("../fuenf-vor-zwoelf/regeln.js"), A = require("../fuenf-vor-zwoelf/aufgaben.js");
 const wuerfel = (s = 7) => () => (s = (s * 16807) % 2147483647) / 2147483647;
@@ -7,9 +7,12 @@ const spiel = (mehr, s) => R.neuesSpiel(einst(mehr), wuerfel(s));
 const auf = (s, art) => Object.assign({}, s, { pos: s.pos.map((p, i) => (i === s.dran ? s.felder.indexOf(art) : p)) });
 const lauf = (s, art = "erklaeren", stufe = "mittel") => R.starten(R.aufdecken(R.beginnen(auf(s, art), stufe, "x")));
 
-test("Uhr: jede Länge endet um 0 Uhr", () => {
-  assert.equal(R.uhrzeit(0, 36), "21:00"); assert.equal(R.uhrzeit(0, 24), "22:00"); assert.equal(R.uhrzeit(0, 48), "20:00");
-  for (const l of Object.values(R.LAENGEN)) { assert.equal(R.uhrzeit(l, l), "0:00"); assert.equal(R.uhrzeit(l - 1, l), "23:55"); }
+test("Jahr: jede Länge geht vom 1. Januar durch alle Monate bis zum Ziel", () => {
+  assert.equal(R.datum(7, 36), "11. März"); assert.equal(R.datum(17, 24, "knapp"), "16. Sept."); assert.equal(R.datum(47, 48, "zahl"), "22.12.");
+  for (const l of Object.values(R.LAENGEN)) {
+    assert.equal(R.datum(0, l), "1. Januar"); assert.equal(R.datum(l, l), "Ziel"); assert.equal(R.monat(l - 1, l), 11);
+    const felder = Array.from({ length: l }, (_, i) => i); assert.equal(new Set(felder.map(i => R.datum(i, l))).size, l); assert.equal(felder.filter(i => R.monatsAnfang(i, l)).length, 12);
+  }
 });
 test("Brett: nach 2, 3 oder 4 Schritten kommt immer eine andere Aufgabe, alle sechs Arten kommen vor", () => {
   for (let k = 1; k < 200; k++) for (const l of Object.values(R.LAENGEN)) {
@@ -68,7 +71,7 @@ test("Challenges: nur was mit dem vorhandenen Material geht, ohne Material bleib
   assert.equal(R.passende(A.CHALLENGES, Object.keys(A.MATERIAL)).length, A.CHALLENGES.length);
   for (const m of Object.keys(A.MATERIAL)) assert.ok(A.CHALLENGES.some(c => c.material.includes(m)), m);
 });
-test("Ziel: bei 0 Uhr ist Schluss, dann entscheidet die Zielaufgabe", () => {
+test("Ziel: nach dem Dezember ist Schluss, dann entscheidet die Zielaufgabe", () => {
   let s = spiel(); s = Object.assign({}, s, { pos: s.pos.map((_, i) => (i === s.dran ? s.felder.lastIndexOf("erklaeren") : 0)) });
   const t = s.dran; s = R.starten(R.aufdecken(R.beginnen(s, "knifflig", "x"))); while (s.pos[t] < 36) s = Object.assign(R.werten(s, t), { phase: "lauf" });
   assert.equal(s.pos[t], 36); s = Object.assign({}, s, { phase: "brett", dran: t, aufgabe: null }); assert.equal(R.beginnen(s, "leicht", "x"), s);
