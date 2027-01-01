@@ -1,7 +1,8 @@
-// Spielregeln von „Fünf vor zwölf“. Reine Funktionen ohne Oberfläche, mit Node testbar.
+// Spielregeln von „Quer durch 2027“. Reine Funktionen ohne Oberfläche, mit Node testbar.
 (function (w, f) { const m = f(); if (typeof module === "object" && module.exports) module.exports = m; else w.FVE = m; })(typeof self !== "undefined" ? self : this, () => {
   "use strict";
-  const ZIEL_UHR = 24 * 60, FELD_MIN = 5;
+  const JAHR = 2027, MONATE = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
+  const KURZ = { Januar: "Jan.", Februar: "Feb.", August: "Aug.", September: "Sept.", Oktober: "Okt.", November: "Nov.", Dezember: "Dez." };
   const LAENGEN = { kurz: 24, normal: 36, lang: 48 };
   const STUFEN = ["leicht", "mittel", "knifflig"], SCHRITTE = { leicht: 2, mittel: 3, knifflig: 4 };
   const DATUM_SCHRITTE = 3, CHALLENGE_SCHRITTE = 3, UNENTSCHIEDEN_SCHRITTE = 1, CHALLENGE_ALLE = 2;
@@ -10,7 +11,11 @@
   const MIN_TEAMS = 2, MAX_TEAMS = 4, MIN_LEUTE = 2, MAX_LEUTE = 5;
 
   const mische = (liste, zufall) => { const a = liste.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(zufall() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-  const uhrzeit = (feld, laenge) => { const m = ZIEL_UHR - (laenge - feld) * FELD_MIN; return Math.floor(m / 60) % 24 + ":" + String(m % 60).padStart(2, "0"); };
+  // Das Spielfeld ist ein Jahr: je nach Länge zwei, drei oder vier Felder pro Monat.
+  // form: "voll" 11. September, "knapp" 11. Sept., "zahl" 11.9.
+  const monat = (feld, laenge) => Math.floor(feld / (laenge / 12)), monatsAnfang = (feld, laenge) => feld % (laenge / 12) === 0;
+  const tag = (feld, laenge) => { const je = laenge / 12; return { 2: [1, 16], 3: [1, 11, 21], 4: [1, 8, 15, 22] }[je][feld % je]; };
+  const datum = (feld, laenge, form = "voll") => { if (feld >= laenge) return "Ziel"; const m = monat(feld, laenge), t = tag(feld, laenge); return form === "zahl" ? `${t}.${m + 1}.` : `${t}. ${form === "knapp" ? KURZ[MONATE[m]] || MONATE[m] : MONATE[m]}`; };
 
   // Fünf Felder wiederholen sich in gleicher Reihenfolge. So landet man nach 2, 3 oder 4 Schritten
   // immer auf einer anderen Aufgabe. Der fünfte Platz wechselt zwischen „Wann war das?“ und „Alle raten“.
@@ -189,7 +194,7 @@
 
   return {
     LAENGEN, STUFEN, SCHRITTE, DATUM_SCHRITTE, CHALLENGE_SCHRITTE, UNENTSCHIEDEN_SCHRITTE, CHALLENGE_ALLE, ZEITEN, WISSEN_ZEIT, MEHR_ZEIT, VORMACHEN, MIN_TEAMS, MAX_TEAMS, MIN_LEUTE, MAX_LEUTE,
-    mische, uhrzeit, brett, ziehen, neuesSpiel, feldart, amZiel, vormacher, ratende, beginnen, aufdecken, starten, vergehen, antworten, jokerNutzen, tauschen, mehrZeit, werten, amTipp, tippen, datumWerten, datumZiehen, weiter,
+    JAHR, MONATE, mische, monat, monatsAnfang, datum, brett, ziehen, neuesSpiel, feldart, amZiel, vormacher, ratende, beginnen, aufdecken, starten, vergehen, antworten, jokerNutzen, tauschen, mehrZeit, werten, amTipp, tippen, datumWerten, datumZiehen, weiter,
     passende, naechsteChallenge, challengeWerten, zielVorschlaege, zielWaehlen, zielTreffer, zielErgebnis, zielWerten, rangliste, verpacken, entpacken,
   };
 });
