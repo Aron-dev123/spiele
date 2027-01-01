@@ -7,7 +7,7 @@
   const DATUM_SCHRITTE = 3, CHALLENGE_SCHRITTE = 3, UNENTSCHIEDEN_SCHRITTE = 1, CHALLENGE_ALLE = 2;
   const ZEITEN = [45, 60, 90], WISSEN_ZEIT = 45, MEHR_ZEIT = 30;
   const VORMACHEN = ["erklaeren", "zeichnen", "pantomime"];
-  const MIN_TEAMS = 2, MAX_TEAMS = 4, MIN_LEUTE = 2, MAX_LEUTE = 4;
+  const MIN_TEAMS = 2, MAX_TEAMS = 4, MIN_LEUTE = 2, MAX_LEUTE = 5;
 
   const mische = (liste, zufall) => { const a = liste.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(zufall() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   const uhrzeit = (feld, laenge) => { const m = ZIEL_UHR - (laenge - feld) * FELD_MIN; return Math.floor(m / 60) % 24 + ":" + String(m % 60).padStart(2, "0"); };
@@ -34,7 +34,7 @@
 
   function neuesSpiel(einst, zufall) {
     const teams = einst.teams.map((t, i) => ({ nr: i, name: t.name, leute: t.leute.slice() }));
-    if (teams.length < MIN_TEAMS || teams.length > MAX_TEAMS || teams.some(t => t.leute.length < MIN_LEUTE || t.leute.length > MAX_LEUTE)) throw new Error("Es braucht 2 bis 4 Teams mit je 2 bis 4 Personen.");
+    if (teams.length < MIN_TEAMS || teams.length > MAX_TEAMS || teams.some(t => t.leute.length < MIN_LEUTE || t.leute.length > MAX_LEUTE)) throw new Error("Es braucht 2 bis 4 Teams mit je 2 bis 5 Personen.");
     const laenge = LAENGEN[einst.laenge]; if (!laenge) throw new Error("Unbekannte Spiellänge");
     return {
       v: 1, teams, laenge, zeit: einst.zeit, material: einst.material.slice(), felder: brett(laenge, zufall),

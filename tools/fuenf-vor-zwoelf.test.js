@@ -85,6 +85,11 @@ test("Drei und vier Teams funktionieren, falsche Aufstellungen nicht", () => {
   const vier = { teams: [1, 2, 3, 4].map(i => ({ name: "T" + i, leute: ["a", "b", "c"] })) }; let s = spiel(vier); for (let i = 0; i < 8; i++) s = R.weiter(R.werten(lauf(s), null)); assert.equal(s.phase, "challenge");
   assert.throws(() => spiel({ teams: [{ name: "x", leute: ["a", "b"] }] })); assert.throws(() => spiel({ teams: [{ name: "x", leute: ["a"] }, { name: "y", leute: ["a", "b"] }] }));
 });
+test("Bis zu fünf Personen je Team: alle machen reihum vor, sechs sind zu viele", () => {
+  const leute = ["a", "b", "c", "d", "e"]; let s = spiel({ teams: [{ name: "A", leute }, { name: "B", leute }] }); const t = s.dran, wer = [];
+  for (let i = 0; i < 10; i++) { if (s.dran === t) { wer.push(R.vormacher(s)); assert.equal(R.ratende(s).length, 4); } s = R.weiter(R.werten(lauf(s), null)); if (s.phase === "challenge") s = R.weiter(R.challengeWerten(s, null)); s = Object.assign({}, s, { pos: [0, 0] }); }
+  assert.deepEqual(wer.slice().sort(), leute); assert.throws(() => spiel({ teams: [{ name: "A", leute: [...leute, "f"] }, { name: "B", leute }] }));
+});
 test("Anleitungen: jede Feldart, jeder Joker, jede Challenge und Zielaufgabe ist erklärt", () => {
   for (const f of ["erklaeren", "zeichnen", "pantomime", "wissen", "datum", "alle"]) { const x = A.FELDER[f]; assert.ok(x.name && x.kurz && x.so.length >= 3 && x.geschafft, f); }
   for (const j of Object.values(A.JOKER)) assert.ok(j.name && j.kurz && j.wann);
